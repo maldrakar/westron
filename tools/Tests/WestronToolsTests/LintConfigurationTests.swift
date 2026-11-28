@@ -166,6 +166,66 @@ struct LintConfigurationTests {
         #expect(outcome.errors.first?.hasPrefix("westron-lint: " + error) == true, "\(outcome.errors)")
     }
 
+    @Test("a linked file is covered by where it really is, the same in the walk and as an argument")
+    func linkedFiles() throws {
+        let outside = try Scratch(["Outside.swift": ".padding(12)\n"])
+        let scratch = try Scratch([
+            "westron-lint.json": #"{"rawValues": {"paths": ["Sources/UI"]}}"#,
+            "Sources/UI/Screen.swift": ".padding(12)\n",
+        ])
+        let links = scratch.url.appendingPathComponent("Sources/UI")
+        try FileManager.default.createSymbolicLink(
+            at: links.appendingPathComponent("Out.swift"),
+            withDestinationURL: outside.url.appendingPathComponent("Outside.swift"))
+        try FileManager.default.createSymbolicLink(
+            atPath: links.appendingPathComponent("Alias.swift").path, withDestinationPath: "Screen.swift")
+        try FileManager.default.createSymbolicLink(
+            atPath: links.appendingPathComponent("Dangling.swift").path, withDestinationPath: "Gone.swift")
+
+        let whole = scratch.run()
+        #expect(
+            whole.errors == [
+                "Sources/UI/Screen.swift:1:1: raw value (size or spacing) `.padding(12)`: use a token; "
+                    + "for a deliberate exception: // westron-lint: allow <reason>",
+                "westron-lint: files checked: 1, exceptions: 0, violations: 1",
+            ], "\(whole)")
+        let out = scratch.run(["Sources/UI/Out.swift"])
+        #expect(out.output == ["westron-lint: files checked: 0, exceptions: 0, no violations"], "\(out)")
+        let alias = scratch.run(["Sources/UI/Alias.swift", "Sources/UI/Screen.swift"])
+        #expect(alias.errors.first?.hasPrefix("Sources/UI/Screen.swift:1:1:") == true, "\(alias)")
+        #expect(alias.errors.last == "westron-lint: files checked: 1, exceptions: 0, violations: 1")
+    }
+
+    @Test("the walk does not follow a link to a directory, so a loop reads each file once")
+    func linkLoop() throws {
+        let scratch = try Scratch([
+            "westron-lint.json": #"{"rawValues": {"paths": ["Screens"]}}"#,
+            "Screens/A.swift": ".padding(12)\n",
+            "Screens/Rows/B.swift": ".padding(12)\n",
+        ])
+        try FileManager.default.createSymbolicLink(
+            atPath: scratch.url.appendingPathComponent("Screens/loop").path, withDestinationPath: "..")
+        try FileManager.default.createSymbolicLink(
+            atPath: scratch.url.appendingPathComponent("Screens/Rows/up").path, withDestinationPath: "../Rows")
+        #expect(scratch.run().errors.last == "westron-lint: files checked: 2, exceptions: 0, violations: 2")
+        let given = scratch.run(["Screens/loop/Screens"])
+        #expect(given.errors.last == "westron-lint: files checked: 2, exceptions: 0, violations: 2", "\(given)")
+    }
+
+    @Test("hidden directories and files below a listed path are not read, in the walk or as arguments")
+    func hiddenNames() throws {
+        let scratch = try Scratch([
+            "westron-lint.json": #"{"rawValues": {"paths": ["."]}}"#,
+            "Screen.swift": ".padding(Westron.space.m)\n",
+            ".build/checkouts/Dependency/View.swift": ".padding(12)\n",
+            ".git/hooks/hook.swift": ".padding(12)\n",
+            "Rows/.Draft.swift": ".padding(12)\n",
+        ])
+        #expect(scratch.run().output == ["westron-lint: files checked: 1, exceptions: 0, no violations"])
+        let given = scratch.run([".build/checkouts/Dependency/View.swift", "Rows/.Draft.swift", ".git"])
+        #expect(given.output == ["westron-lint: files checked: 0, exceptions: 0, no violations"], "\(given)")
+    }
+
     @Test("westron's own westron-lint.json lists WestronUI")
     func westronsOwn() throws {
         let configuration = try LintConfiguration.load(from: repositoryRoot)

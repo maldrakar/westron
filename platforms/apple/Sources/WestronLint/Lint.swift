@@ -68,11 +68,18 @@ extension LintConfiguration {
     /// Checks the listed paths or, when `arguments` are given, those files and directories of them the list covers;
     /// the rest is skipped, so a hook can pass every edited file. Relative arguments resolve against `base`.
     /// Throws when a listed path or an argument does not exist, or a file cannot be read as UTF-8.
+    ///
+    /// One rule for both: a file is covered by where it really is. Every path, listed, excluded, given or met in a
+    /// directory, is taken with its symbolic links resolved; a file is covered when that real path is inside a listed
+    /// path, below it in no hidden directory (`.build`, `.git`), and inside no excluded path. The walk of a directory
+    /// skips hidden names and does not follow a link to a directory, so each real file is read once and a loop reads
+    /// nothing twice.
     public func run(arguments: [String] = [], base: URL) throws(LintError) -> LintReport {
         let included = try resolve(paths, what: "a listed path")
         let excluded = try resolve(exclude, what: "an excluded path")
         func covered(_ file: URL) -> Bool {
-            included.contains { Self.contains($0, file) } && !excluded.contains { Self.contains($0, file) }
+            included.contains { Self.contains($0, file) && !Self.hidden(file, below: $0) }
+                && !excluded.contains { Self.contains($0, file) }
         }
 
         var candidates: [URL] = []
@@ -138,8 +145,16 @@ extension LintConfiguration {
             && Array(fileComponents.prefix(rootComponents.count)) == rootComponents
     }
 
-    /// The files at a path: the file itself, or every file inside a directory, recursively, in a stable order.
+    /// Whether a component of `file`'s path below `root` is hidden (starts with a dot).
+    static func hidden(_ file: URL, below root: URL) -> Bool {
+        file.pathComponents.dropFirst(root.pathComponents.count).contains { $0.hasPrefix(".") }
+    }
+
+    /// The files at a path, with symbolic links resolved: the file itself, or every file inside a directory,
+    /// recursively, in a stable order. Inside a directory, hidden names are skipped, a link to a file gives the file it
+    /// resolves to, and a link to a directory is not followed.
     static func files(at url: URL) throws(LintError) -> [URL] {
+        let url = url.resolvingSymlinksInPath()
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return [] }
         guard isDirectory.boolValue else { return [url] }
@@ -150,8 +165,18 @@ extension LintConfiguration {
             throw LintError("cannot list \(url.path): \(error.localizedDescription)")
         }
         var result: [URL] = []
-        for name in names.sorted() {
-            result += try files(at: url.appendingPathComponent(name).standardizedFileURL)
+        for name in names.sorted() where !name.hasPrefix(".") {
+            let entry = url.appendingPathComponent(name).standardizedFileURL
+            let type = try? FileManager.default.attributesOfItem(atPath: entry.path)[.type] as? FileAttributeType
+            if type == .typeSymbolicLink {
+                var target: ObjCBool = false
+                let resolved = entry.resolvingSymlinksInPath()
+                guard FileManager.default.fileExists(atPath: resolved.path, isDirectory: &target), !target.boolValue
+                else { continue }
+                result.append(resolved)
+            } else {
+                result += try files(at: entry)
+            }
         }
         return result
     }
