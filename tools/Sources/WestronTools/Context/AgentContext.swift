@@ -1,4 +1,5 @@
 import Foundation
+import WestronLint
 
 /// The context bundle for agents that write UI in a product that uses westron (#37, decisions/0016): from the
 /// contracts, the tokens, the icon registry, `spec/conventions.md` and the design language it writes the `context/`
@@ -26,14 +27,18 @@ public struct AgentContext: Generator {
     public let conventionsFile: String
     public let designLanguageDirectory: String
     public let patternsDirectory: String
+    /// The repository's root, where the block for a product's AGENTS.md, `SKILL.md` and the plugin's manifests are
+    /// read and the block's paths are looked up (`ProductAgents`).
+    public let repositoryRoot: String
 
     public init(
         contractsDirectory: String = ContractCheck.defaultDirectory, schemaFile: String = ContractSchema.defaultFile,
         resolverFile: String = TokenCheck.defaultResolver, iconsFile: String = IconRegistry.defaultFile,
         conventionsFile: String = AgentContext.conventionsFile,
         designLanguageDirectory: String = AgentContext.designLanguageDirectory,
-        patternsDirectory: String = PatternCheck.defaultDirectory
+        patternsDirectory: String = PatternCheck.defaultDirectory, repositoryRoot: String = "."
     ) {
+        self.repositoryRoot = repositoryRoot
         self.contractsDirectory = contractsDirectory
         self.schemaFile = schemaFile
         self.resolverFile = resolverFile
@@ -68,6 +73,8 @@ public struct AgentContext: Generator {
         public var readme: String?
         /// Each pattern's text and its path, sorted by path, proposed ones too: every one is checked.
         public var patterns: [(text: String, source: String)]
+        /// The block for a product's AGENTS.md and what its check reads; nil leaves it out, unchecked and unlinked.
+        var productAgents: ProductAgents.Inputs?
 
         public init(
             contracts: [(text: String, source: String)], icons: IconRegistry, conventions: String,
@@ -101,10 +108,11 @@ public struct AgentContext: Generator {
         let patterns = try PatternCheck.files(in: patternsDirectory).map { path in
             (text: try String(contentsOfFile: path, encoding: .utf8), source: path)
         }
-        let sources = Sources(
+        var sources = Sources(
             contracts: contracts, icons: try IconRegistry.load(file: iconsFile),
             conventions: try String(contentsOfFile: conventionsFile, encoding: .utf8), chapters: chapters,
             readme: readme, patterns: patterns)
+        sources.productAgents = try ProductAgents.inputs(root: repositoryRoot)
         return try Self.files(
             sources, tokens: try AppleTokenModel(Resolution(resolverFile: resolverFile)),
             conventionsSource: conventionsFile)
@@ -121,6 +129,8 @@ public struct AgentContext: Generator {
         let names = ContextNames(model: tokens, functions: Set(cards.first?.expected.functions.map(\.name) ?? []))
         let tokenPages = try ContextTokens.pages(tokens, names: names)
         let patterns = try Self.checkedPatterns(sources, cards: cards, names: names)
+        if let block = sources.productAgents { try ProductAgents.check(block, names: names) }
+        let productAgents = sources.productAgents != nil
         for index in cards.indices {
             cards[index].patterns = patterns.filter { $0.components.contains(cards[index].contract.id) }.map {
                 (title: $0.title, path: Self.patternPath($0.id))
@@ -155,7 +165,7 @@ public struct AgentContext: Generator {
             Self.index(
                 cards: cards, patterns: patterns, tokens: tokenPages, icons: sources.icons,
                 chapters: chapters.map { (Self.chapterPath($0.chapter.source), $0.title, $0.summary) },
-                sources: sourceList))
+                sources: sourceList, productAgents: productAgents))
         for card in cards {
             add(ComponentCard.path(card.contract.id), card.markdown())
             if let details = card.details() { add(ComponentCard.detailsPath(card.contract.id), details) }
@@ -187,7 +197,7 @@ public struct AgentContext: Generator {
                 contents: Self.llms(
                     cards: cards, patterns: patterns, tokens: tokenPages,
                     chapters: chapters.map { (Self.chapterPath($0.chapter.source), $0.title, $0.summary) },
-                    sources: sourceList)))
+                    sources: sourceList, productAgents: productAgents)))
         return files
     }
 
@@ -278,7 +288,7 @@ public struct AgentContext: Generator {
 
     static func index(
         cards: [ComponentCard], patterns: [Pattern] = [], tokens: [ContextTokens.Page], icons: IconRegistry,
-        chapters: [(path: String, title: String, summary: String?)], sources: [String]
+        chapters: [(path: String, title: String, summary: String?)], sources: [String], productAgents: Bool = false
     ) -> String {
         var out = ContextMarkdown.header(sources)
         out += ["", "# westron: index", ""]
@@ -325,7 +335,18 @@ public struct AgentContext: Generator {
         for chapter in chapters {
             out.append("- [\(chapter.title)](\(chapter.path))" + (chapter.summary.map { ": \($0)" } ?? ""))
         }
+        if productAgents {
+            out += ["", "## The product's instructions", "", productAgentsLine(path: "../" + productAgentsName)]
+        }
         return out.joined(separator: "\n") + "\n"
+    }
+
+    /// The block for a product's AGENTS.md, beside `SKILL.md`.
+    static let productAgentsName = fileName(ProductAgents.file)
+
+    static func productAgentsLine(path: String) -> String {
+        "- [The block for a product's AGENTS.md](\(path)): westron's rules in short, for every agent in the product, "
+            + "with the raw-values lint's command, `\(LintCommand.command)`, and its marker for an exception"
     }
 
     // MARK: - Icons
@@ -485,7 +506,7 @@ public struct AgentContext: Generator {
 
     static func llms(
         cards: [ComponentCard], patterns: [Pattern] = [], tokens: [ContextTokens.Page],
-        chapters: [(path: String, title: String, summary: String?)], sources: [String]
+        chapters: [(path: String, title: String, summary: String?)], sources: [String], productAgents: Bool = false
     ) -> String {
         let base = outputDirectory + "/"
         var out = ContextMarkdown.header(sources)
@@ -505,6 +526,9 @@ public struct AgentContext: Generator {
             "- [Index](\(base)\(indexPath)): every component, pattern, token page, the icons and the design language, "
                 + "one line each",
             "- [Rules for agents](\(AgentContext.skillDirectory)/SKILL.md): how to build UI with westron and what not to do",
+        ]
+        if productAgents { out.append(productAgentsLine(path: ProductAgents.file)) }
+        out += [
             "- [westron in SwiftUI](\(base)\(swiftUIPath)): how a contract's concepts become SwiftUI API",
             "- [Icons](\(base)\(iconsPath)): the icon names and how a glyph is asked for",
         ]

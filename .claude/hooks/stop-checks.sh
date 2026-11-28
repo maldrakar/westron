@@ -82,7 +82,7 @@ westron_contract='^platforms/apple/Sources/WestronContract/'
 apple_script='^tools/apple/check\.sh$'
 swift_sources='^(Package\.swift|platforms/apple/.*\.swift|tools/(Package\.swift|Sources/.*\.swift|Tests/.*\.swift))$'
 format_inputs="$swift_sources|^\.swift-format$|$apple_script|$toolchain"
-package_inputs="$package_manifest|^platforms/apple/(Sources|Tests)/|^spec/components/[^/]+/[^/]+\.spec\.yaml$|^spec/patterns/|$apple_script|$toolchain"
+package_inputs="$package_manifest|^platforms/apple/(Sources|Tests|Plugins)/|^spec/components/[^/]+/[^/]+\.spec\.yaml$|^spec/patterns/|$apple_script|$toolchain"
 platforms_inputs="$package_manifest|^platforms/apple/Sources/|$apple_script|$toolchain"
 snapshot_tests='^platforms/apple/Tests/WestronSnapshotTests/'
 catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sources/WestronCatalog/|$snapshot_tests|$apple_script|$toolchain"
@@ -110,10 +110,19 @@ generated='^platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Ge
 agent_context_inputs='^(spec/conventions\.md|design-language/|spec/patterns/)'
 agent_context_outputs='^(plugins/westron/skills/westron/context/|llms\.txt$)'
 skill='^plugins/westron/skills/westron/SKILL\.md$'
+# The block for a product's AGENTS.md (decisions/0019), which the generator checks against SKILL.md, the plugin's
+# manifest and the marketplace's; the tools' tests also hold the names the plugin's hook and /westron:adopt write.
+plugin_block='^(plugins/westron/(skills/westron/product-agents\.md|\.claude-plugin/plugin\.json)|\.claude-plugin/marketplace\.json)$'
+plugin_sources="$plugin_block|^plugins/westron/(skills/adopt/SKILL\.md|hooks/)"
+# The raw-values lint (decisions/0019): its core, which tools/ compiles from the root package (whose manifest tools/
+# depends on by path) and whose names the generator's check of the block reads; its executable and command plugin;
+# and westron-lint.json, what the step raw-values reads.
+lint_core='^platforms/apple/Sources/WestronLint/'
+lint_entry='^(platforms/apple/Sources/westron-lint/|platforms/apple/Plugins/|westron-lint\.json$)'
 tools_steps=(
-  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill"
-  "raw-values|$westron_ui"
-  "generate|$tokens|$spec|$generated|$agent_context_inputs|$agent_context_outputs"
+  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$lint_core|$lint_entry|^Package\.swift$"
+  "raw-values|$westron_ui|$lint_core|$lint_entry"
+  "generate|$tokens|$spec|$generated|$agent_context_inputs|$agent_context_outputs|$skill|$plugin_block|$lint_core"
   "tokens|$tokens"
   "contrast|$tokens"
   "icons|^spec/icons/"
@@ -125,11 +134,11 @@ tools_steps=(
 )
 
 checks=()
-# Every changed shell script of the tools and the hooks is parsed (`bash -n`, a fraction of a second): most of them
+# Every changed shell script of the tools, the hooks and the plugins is parsed (`bash -n`, a fraction of a second): most of them
 # no other check runs.
 while IFS= read -r script; do
   [ -f "$script" ] && checks+=("bash -n $(printf '%q' "$script")")
-done < <(grep -E '^(tools/.*\.sh|tools/westron|\.claude/hooks/.*\.sh)$' <<< "$changed")
+done < <(grep -E '^(tools/.*\.sh|tools/westron|\.claude/hooks/.*\.sh|plugins/.*\.sh)$' <<< "$changed")
 # The snapshot matrix's page builder and comparison, compiled by snapshot-matrix.sh only when it runs: type-checked
 # here. A reference set's environment file, which `check` and `record` read with jq: parsed.
 if has '^tools/apple/snapshot-pages\.swift$|'"$toolchain"; then

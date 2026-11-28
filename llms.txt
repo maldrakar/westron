@@ -16,6 +16,7 @@ Claude Code the same files come as the plugin `westron` from the marketplace in 
 
 - [Index](plugins/westron/skills/westron/context/index.md): every component, pattern, token page, the icons and the design language, one line each
 - [Rules for agents](plugins/westron/skills/westron/SKILL.md): how to build UI with westron and what not to do
+- [The block for a product's AGENTS.md](plugins/westron/skills/westron/product-agents.md): westron's rules in short, for every agent in the product, with the raw-values lint's command, `swift package westron-lint`, and its marker for an exception
 - [westron in SwiftUI](plugins/westron/skills/westron/context/swiftui.md): how a contract's concepts become SwiftUI API
 - [Icons](plugins/westron/skills/westron/context/icons.md): the icon names and how a glyph is asked for
 - [Colors](plugins/westron/skills/westron/context/tokens/color.md): 66 semantic colors, `Westron.Color`: `.foregroundStyle(.text.primary)`, `.background(.background.surface)`; 12 list colors, `Westron.Category`

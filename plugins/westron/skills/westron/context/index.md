@@ -70,3 +70,7 @@ Why westron looks and behaves as it does; read a chapter when a card or a token 
 - [07. Icons](design-language/07-icons.md): Icon names, system icons and westron's domain set, status glyphs, size relative to text
 - [08. Accessibility](design-language/08-accessibility.md): Targets and how westron checks them
 - [09. Platform adaptation](design-language/09-platform-adaptation.md): What stays with the system and what westron controls (#9)
+
+## The product's instructions
+
+- [The block for a product's AGENTS.md](../product-agents.md): westron's rules in short, for every agent in the product, with the raw-values lint's command, `swift package westron-lint`, and its marker for an exception

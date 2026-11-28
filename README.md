@@ -49,6 +49,16 @@ claude plugin install westron@westron --scope project
 
 The repository is public, so neither command needs credentials. Agents outside Claude Code read [`llms.txt`](llms.txt).
 
+The product's own `AGENTS.md`, which every agent reads, takes [the block](plugins/westron/skills/westron/product-agents.md) between its `westron:begin` and `westron:end` markers: the rules in short, where the context is, and how to run the lint (decisions/0019). Copy it from the revision the product pins, or run `/westron:adopt` in Claude Code, which writes or refreshes it and proposes a `westron-lint.json`; where the product has only a `CLAUDE.md`, that file imports `AGENTS.md` with a line `@AGENTS.md`.
+
+The raw-values lint runs in the package that depends on westron directly, over the paths its `westron-lint.json` lists:
+
+```sh
+swift package westron-lint
+```
+
+It is the lint of the westron revision the package pins and needs nothing but Swift, so the product's CI runs it after its build. A deliberate exception carries `// westron-lint: allow <reason>` on its line or on the line above; the reason is required. In Claude Code the plugin's hook runs the lint after each edit of a listed Swift file; a product without a `westron-lint.json` sees nothing of it.
+
 ## License
 
 Code, tokens and contracts: [MIT](LICENSE). Design language texts in `design-language/`: [CC BY 4.0](design-language/LICENSE).

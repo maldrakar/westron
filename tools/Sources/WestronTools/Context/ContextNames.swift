@@ -26,6 +26,10 @@ struct ContextNames {
     let textRoles: Set<String>
     /// The list colors' cases, `amber`.
     let categories: Set<String>
+    /// The Swift modules a product imports and the types of `WestronTokens` that prose names as types, `WestronUI`,
+    /// `Westron.Icon`: each module from the directory its generator writes into, each type only where the model has
+    /// what it holds, so the block for a product's AGENTS.md cannot keep a renamed one (`ProductAgents`).
+    let swiftNames: Set<String>
 
     /// Every token's Swift member, `space.withinGroup`.
     var members: Set<String> { Set(tokens.values) }
@@ -45,6 +49,25 @@ struct ContextNames {
         self.functions = functions
         textRoles = Set(model.textRoles.map { AppleTokensSwift.reference($0.members) })
         categories = Set(model.categories?.categories.map(\.caseName) ?? [])
+        let modules = [AppleTokens.tokensFile, AppleComponents.contractDirectory, APIParity.defaultSources]
+            .compactMap(Self.module)
+        let types =
+            [AppleIcons.iconType]
+            + (model.categories == nil ? [] : [Self.namespace + ".Category"])
+            + (model.colors.isEmpty ? [] : [Self.namespace + ".Color"])
+            + (model.textRoles.isEmpty ? [] : [Self.namespace + ".TextRole"])
+            + (model.shadows.isEmpty ? [] : [Self.namespace + ".Shadow"])
+        swiftNames = Set(modules + types)
+    }
+
+    /// The enum WestronTokens declares its types in, `Westron` of `Westron.Icon`.
+    static let namespace = String(AppleIcons.iconType.split(separator: ".")[0])
+
+    /// The module of a path under `platforms/apple/Sources/`: the directory after `Sources`.
+    static func module(_ path: String) -> String? {
+        let parts = path.split(separator: "/").map(String.init)
+        guard let index = parts.firstIndex(of: "Sources"), index + 1 < parts.count else { return nil }
+        return parts[index + 1]
     }
 
     struct Missing: Error, CustomStringConvertible {
