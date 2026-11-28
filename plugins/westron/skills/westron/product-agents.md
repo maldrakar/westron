@@ -20,7 +20,7 @@ tokens and patterns; on Apple, the Swift modules `WestronUI`, `WestronTokens` an
   its tokens. Never a control of the product's own that redraws or imitates one of westron's.
 - **No raw values**: no literal color, font size, padding, spacing, frame size, corner radius, line width,
   opacity, shadow, duration or spring in UI code or in the models it reads; use the token. A deliberate exception
-  carries `// westron-lint: allow <why no token fits>` on its line or on the line above.
+  carries `// westron-lint: allow <why no token fits>` on its line or alone on the line above.
   `swift package westron-lint` checks the paths `westron-lint.json` lists; CI runs it.
 - **Models keep westron's vocabulary, not its values.** Shared code that cannot import SwiftUI names the option
   enums of `WestronContract` and `Westron.Icon` and `Westron.Category` of `WestronTokens`, and holds no size,

@@ -57,7 +57,7 @@ The raw-values lint runs in the package that depends on westron directly, over t
 swift package westron-lint
 ```
 
-It is the lint of the westron revision the package pins and needs nothing but Swift, so the product's CI runs it after its build. A deliberate exception carries `// westron-lint: allow <reason>` on its line or on the line above; the reason is required. In Claude Code the plugin's hook runs the lint after each edit of a listed Swift file; a product without a `westron-lint.json` sees nothing of it.
+It is the lint of the westron revision the package pins and needs nothing but Swift, so the product's CI runs it after its build. A deliberate exception carries `// westron-lint: allow <reason>` on its line or alone on the line above; the reason is required. In Claude Code the plugin's hook runs the lint after each edit of a listed Swift file and returns what it finds; when it cannot check, for instance while the product's own build holds the package, it says so in a note and does not block the edit. A product without a `westron-lint.json` sees nothing of it.
 
 ## License
 

@@ -8,8 +8,9 @@ argument-hint: "[paths for westron-lint.json]"
 # Adopt westron in this product
 
 Bring this product's own instructions in step with westron (decisions/0019): the block for its `AGENTS.md`, and a
-`westron-lint.json` for the raw-values lint. Change only the files named below, in the project's root, show the whole
-diff at the end, and commit nothing: the person reviews and commits.
+`westron-lint.json` for the raw-values lint. Change only the files named below: `AGENTS.md` and `CLAUDE.md` in the
+project's root, and `westron-lint.json` at the root of the package that depends on westron, which may be a
+subdirectory. Show the whole diff at the end, and commit nothing: the person reviews and commits.
 
 The block's source is `${CLAUDE_PLUGIN_ROOT}/skills/westron/product-agents.md`. The block is that file's text from its
 line that starts with `<!-- westron:begin` to its line `<!-- westron:end -->`, both lines included, copied byte for
@@ -26,6 +27,9 @@ Look at `AGENTS.md` and `CLAUDE.md` in the project's root.
 - **`AGENTS.md` exists without the block**: add the block at its end, after one empty line.
 - **`AGENTS.md` has only one of the two markers, or either one twice**: change nothing; say what you found and ask the
   person how to proceed.
+- **Both files exist and `CLAUDE.md` has no line `@AGENTS.md`**: besides the block in `AGENTS.md` (above), propose
+  adding `@AGENTS.md` on a line of its own near the top of `CLAUDE.md`, the rest unchanged, so that Claude Code reads
+  the block too; ask before you write it.
 - **There is no `AGENTS.md`, only a `CLAUDE.md`**: propose creating `AGENTS.md` with the block and adding a line
   `@AGENTS.md` to `CLAUDE.md`, so that agents outside Claude Code read the block and Claude Code reads it through the
   import. Ask before you write either file; on yes, write `AGENTS.md` with the block alone and put `@AGENTS.md` on a
@@ -62,7 +66,7 @@ other key is allowed.
 4. Write the file with the paths the person chose, and check that each exists.
 5. If `swift` is available and the person agrees, run `swift package westron-lint` in that directory and show the
    tail of its output. Raw values it reports are not this command's to fix: list them, and say that each either takes
-   a token or carries `// westron-lint: allow <reason>` on its line or on the line above.
+   a token or carries `// westron-lint: allow <reason>` on its line or alone on the line above.
 
 ## 3. The result
 
