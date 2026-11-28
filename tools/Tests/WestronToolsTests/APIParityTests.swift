@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WestronLint
 import WestronTools
 
 /// A Button-like contract: a variant without a default, a size, a system option, a bool option, and states the system

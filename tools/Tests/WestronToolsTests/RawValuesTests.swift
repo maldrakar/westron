@@ -1,5 +1,6 @@
+import Foundation
 import Testing
-import WestronTools
+import WestronLint
 
 private func kinds(_ lines: [String]) -> [String] {
     RawValues.find(in: lines.joined(separator: "\n")).map { "\($0.line):\($0.kind):\($0.text)" }

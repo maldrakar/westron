@@ -1,21 +1,8 @@
 import Foundation
 
-/// The "no raw values" lint: in westron component code, colors, sizes, spacing, radii, opacity and animation
-/// come only from tokens (decisions/0005).
-///
-/// An exception for a line: a `// westron-lint: allow <reason>` comment on it or on the line above.
-public enum RawValues {
-    public struct Violation: Equatable, Sendable {
-        public let line: Int
-        public let column: Int
-        public let text: String
-        public let kind: String
-    }
-
-    public static let allowMarker = "westron-lint: allow"
-    /// What `tools/westron lint raw-values` checks without arguments, relative to the repository root.
-    public static let defaultRoots = ["platforms/apple/Sources/WestronUI"]
-
+/// Swift's rule set: SwiftUI's and UIKit's literal colors, font sizes, layout labels, opacity, scale and motion
+/// parameters. 0 is allowed, and 1 for opacity and scale. Comments are skipped.
+extension RawValues {
     struct Rule {
         let kind: String
         let pattern: Regex<AnyRegexOutput>
@@ -30,7 +17,7 @@ public enum RawValues {
         }
     }
 
-    static func rules() -> [Rule] {
+    static func swiftRules() -> [Rule] {
         let number = #"(-?\d+(?:\.\d+)?)"#
         let layoutLabels = [
             "spacing", "cornerRadius", "radius", "lineWidth", "width", "height", "minWidth", "idealWidth", "maxWidth",
@@ -57,10 +44,10 @@ public enum RawValues {
         ]
     }
 
-    public static func find(in source: String) -> [Violation] {
-        let rules = rules()
+    static func swiftScan(_ source: String) -> Scan {
+        let rules = swiftRules()
         let lines = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
-        var violations: [Violation] = []
+        var scan = Scan()
         var inBlockComment = false
         for (index, rawLine) in lines.enumerated() {
             var line = rawLine
@@ -82,28 +69,44 @@ public enum RawValues {
                 line = String(line[..<commentStart.lowerBound])
             }
 
-            let previous = index > 0 ? lines[index - 1] : ""
-            if rawLine.contains(allowMarker)
-                || (previous.trimmingCharacters(in: .whitespaces).hasPrefix("//") && previous.contains(allowMarker))
-            {
-                continue
+            // A marker on this line: an exception when it has a reason, a violation when it has none. One alone on the
+            // line above was counted or reported on that line, and excuses this one.
+            let marker = reason(in: rawLine, blockCommentEnd: "*/")
+            if let marker, !marker.reason.isEmpty {
+                scan.exceptions += 1
+            } else if let marker {
+                scan.violations.append(
+                    Violation(
+                        line: index + 1, column: marker.column, text: allowMarker, kind: missingReason,
+                        message: "\(missingReason) `// \(allowMarker)`: write after it why no token fits"))
             }
+            let previous = index > 0 ? lines[index - 1] : ""
+            let markerAbove =
+                previous.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+                ? reason(in: previous, blockCommentEnd: nil) : nil
+            let excused = marker.map { !$0.reason.isEmpty } == true || markerAbove.map { !$0.reason.isEmpty } == true
 
+            var found: [Violation] = []
             for rule in rules {
                 for match in line.matches(of: rule.pattern) {
                     let captured = match.output.dropFirst().lazy.compactMap(\.substring).first
                     if let captured, let value = Double(captured), rule.allowed.contains(value) { continue }
-                    violations.append(
+                    let text = String(line[match.range])
+                    found.append(
                         Violation(
                             line: index + 1,
                             column: line.distance(from: line.startIndex, to: match.range.lowerBound) + 1,
-                            text: String(line[match.range]),
-                            kind: rule.kind
+                            text: text,
+                            kind: rule.kind,
+                            message: "raw value (\(rule.kind)) `\(text)`: use a token; "
+                                + "for a deliberate exception: // \(allowMarker) <reason>"
                         ))
                 }
             }
+            if !excused { scan.violations += found }
         }
-        return violations.sorted { ($0.line, $0.column) < ($1.line, $1.column) }
+        scan.violations.sort { ($0.line, $0.column) < ($1.line, $1.column) }
+        return scan
     }
 
     /// Replaces a range with spaces, so that the columns of what follows stay the same.
