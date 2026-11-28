@@ -60,6 +60,26 @@ struct ProductAgentsTests {
         #expect(ProductAgents.repositoryPaths(inputs.text) == [ProductAgents.file, AgentContext.llmsFile])
     }
 
+    @Test("generation runs the check, and links the block from the index and llms.txt")
+    func generation() throws {
+        let contracts = try ContractCheck.files(in: path(ContractCheck.defaultDirectory)).map { file in
+            (text: try String(contentsOfFile: file, encoding: .utf8), source: file)
+        }
+        var sources = AgentContext.Sources(
+            contracts: contracts, icons: try IconRegistry.load(file: path(IconRegistry.defaultFile)),
+            conventions: try read(AgentContext.conventionsFile), chapters: [], readme: nil)
+        let tokens = try AppleTokenModel(Resolution(resolverFile: path(TokenCheck.defaultResolver)))
+        sources.productAgents = try ProductAgents.inputs(root: repositoryRoot.path)
+        let files = try AgentContext.files(sources, tokens: tokens)
+        let index = try #require(files.first { $0.path == AgentContext.outputDirectory + "/index.md" }).contents
+        #expect(index.contains("\n- [The block for a product's AGENTS.md](../product-agents.md): "))
+        let llms = try #require(files.first { $0.path == AgentContext.llmsFile }).contents
+        #expect(llms.contains("\n- [The block for a product's AGENTS.md](\(ProductAgents.file)): "))
+
+        replacing("`Westron.Category`", "`Westron.ListColor`")(&sources.productAgents!)
+        #expect(throws: ProductAgents.Problems.self) { try AgentContext.files(sources, tokens: tokens) }
+    }
+
     @Test("a renamed westron name fails generation")
     func renamedName() throws {
         let found = try problems(replacing("`Westron.Icon`", "`Westron.Glyph`"))
