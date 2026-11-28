@@ -1,18 +1,28 @@
 #!/usr/bin/env bash
 # westron's PostToolUse hook (Edit|Write|MultiEdit) in a product (decisions/0019, point 2.6): after an edit of a Swift
 # file that the nearest westron-lint.json above it, within the project, lists, it runs the raw-values lint of the
-# westron revision the product pins, `swift package westron-lint <file>`, in that file's directory, and on a non-zero
-# exit returns the output to the agent through stderr with exit 2. Anything else, it does nothing: a product without a
+# westron revision the product pins, `swift package westron-lint <file>`, in that file's directory. Raw values it finds
+# go back to the agent through stderr with exit 2. Anything else, it does nothing: a product without a
 # westron-lint.json, a file outside the project, a file the list does not cover, a file that is not Swift.
 #
-# The input is the hook's JSON on stdin; only tool_input.file_path is read. JSON is read with jq, plutil (macOS) or
-# python3, whichever is there; with none of them the file's path is taken by a pattern, and whether the list covers
-# the file is left to the lint, which skips what its list does not cover. With no `swift` on PATH it tells the agent
-# the lint did not run and exits 0.
+# When the lint cannot give an answer it says so in a note (hookSpecificOutput.additionalContext) and exits 0, since
+# blocking the edit would help nobody: with no `swift` on PATH; when another SwiftPM process (the product's own build
+# or test) holds the package's .build for more than 3 s, it stops waiting; when the run takes longer than 100 s (the
+# hook's timeout in hooks.json is 120 s); when the package is misconfigured, a westron-lint.json where
+# `swift package westron-lint` does not exist (no direct dependency on westron) or that the lint rejects, it says so
+# once per session and directory, and nothing more while the error stays the same.
+#
+# The input is the hook's JSON on stdin; tool_input.file_path, cwd and session_id are read. JSON is read with jq,
+# plutil (macOS) or python3, whichever is there; with none of them the file's path is taken by a pattern, and whether
+# the list covers the file is left to the lint, which skips what its list does not cover. POSIX tools only beyond
+# bash: no flock, no timeout(1).
 set -uo pipefail
 
 verb=westron-lint
 config=westron-lint.json
+# Tenths of a second: how long to wait for another SwiftPM process's lock, and for the whole run.
+lock_limit=30
+run_limit=1000
 
 input="$(cat)"
 
@@ -50,6 +60,15 @@ for item in (value if isinstance(value, list) else [] if value is None else [val
   fi
 }
 
+# Prints the hook's JSON with $1 as the note for the agent: backslashes and quotes escaped, a line break written \n,
+# every other control character a space, so a file name or SwiftPM's output cannot break the JSON.
+note() {
+  local text
+  text="$(printf '%s' "$1" | LC_ALL=C sed 's/\\/\\\\/g; s/"/\\"/g' | LC_ALL=C tr '\000-\011\013-\037\177' ' ' \
+    | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }')"
+  printf '{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "%s"}}\n' "$text"
+}
+
 file="$(json_get tool_input.file_path <<< "$input")"
 if [ $? -eq 3 ]; then
   file="$(sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' <<< "$input" | head -n 1)"
@@ -62,7 +81,14 @@ project="${CLAUDE_PROJECT_DIR:-$(json_get cwd <<< "$input")}"
 [ -n "$project" ] && [ -d "$project" ] || exit 0
 project="$(cd -P "$project" && pwd -P)" || exit 0
 case "$file" in /*) ;; *) file="$project/$file" ;; esac
-[ -f "$file" ] || exit 0
+# A linked file is taken by where it really is, as the lint takes it (decisions/0019, point 2.2).
+hops=0
+while [ -L "$file" ] && [ "$hops" -lt 40 ]; do
+  target="$(readlink "$file")" || exit 0
+  case "$target" in /*) file="$target" ;; *) file="$(dirname "$file")/$target" ;; esac
+  hops=$((hops + 1))
+done
+[ -f "$file" ] && [ ! -L "$file" ] || exit 0
 file="$(cd -P "$(dirname "$file")" && pwd -P)/$(basename "$file")" || exit 0
 case "$file" in "$project"/*) ;; *) exit 0 ;; esac
 
@@ -105,21 +131,93 @@ if [ "${readers:-}" != none ]; then
   fi
 fi
 
+relative="${file#"$directory"/}"
 if ! command -v swift > /dev/null 2>&1; then
-  note="westron: no swift on PATH, so the raw-values lint did not check ${file#"$directory"/}; run"
-  note="$note \`swift package $verb\` in $directory before you finish."
-  printf '{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "%s"}}\n' \
-    "$(sed 's/\\/\\\\/g; s/"/\\"/g' <<< "$note")"
+  note "westron: no swift on PATH, so the raw-values lint did not check $relative; run \`swift package $verb\` in $directory before you finish."
   exit 0
 fi
 
 cd "$directory" || exit 0
-if ! output="$(swift package "$verb" "$file" 2>&1)"; then
+log="$(mktemp "${TMPDIR:-/tmp}/westron-lint.XXXXXX")" || exit 0
+trap 'rm -f "$log"' EXIT
+
+# The run, in a process group of its own (set -m), so that stopping it stops whatever `swift` started.
+set -m
+swift package "$verb" "$file" < /dev/null > "$log" 2>&1 &
+run=$!
+set +m
+
+# SwiftPM waits as long as another of its processes holds the package's .build, after a line "Another instance of
+# SwiftPM (PID …) is already running using '…/.build', waiting…", and prints more once it goes on. The run is stopped
+# when that line has stood alone for lock_limit, or the run has taken run_limit.
+stopped=""
+lock_size=""
+lock_ticks=0
+ticks=0
+while kill -0 "$run" 2> /dev/null; do
+  size="$(wc -c < "$log" | tr -d ' ')"
+  if [ -z "$lock_size" ] && grep -q 'Another instance of SwiftPM' "$log"; then
+    lock_size="$size"
+  elif [ -n "$lock_size" ] && [ "$lock_size" != done ]; then
+    if [ "$size" = "$lock_size" ]; then
+      lock_ticks=$((lock_ticks + 1))
+      [ "$lock_ticks" -ge "$lock_limit" ] && stopped=lock
+    else
+      lock_size=done
+    fi
+  fi
+  ticks=$((ticks + 1))
+  [ "$ticks" -ge "$run_limit" ] && stopped=slow
+  if [ -n "$stopped" ]; then
+    kill -TERM -- "-$run" 2> /dev/null || kill -TERM "$run" 2> /dev/null
+    break
+  fi
+  sleep 0.1
+done
+wait "$run" 2> /dev/null
+status=$?
+
+case "$stopped" in
+  lock)
+    note "westron: the raw-values lint did not check $relative: another SwiftPM process (the product's own build or test) holds $directory/.build, and the hook does not wait for it. Run \`swift package $verb\` in $directory once that is done, before you finish."
+    exit 0
+    ;;
+  slow)
+    note "westron: the raw-values lint did not finish on $relative within $((run_limit / 10)) s, so it was stopped; the first run in a package resolves it and builds the lint. Run \`swift package $verb\` in $directory before you finish."
+    exit 0
+    ;;
+esac
+
+# SwiftPM's progress and the line that it waited go; its warnings and errors, and the lint's findings, stay.
+output="$(sed 's/^Another instance of SwiftPM .*finished execution\.\.\.//' "$log" \
+  | grep -vE '^(\[[0-9]+/[0-9]+\] |Building for |Build complete!|Build of product .* complete!|Planning build|Compiling plugin|Fetching |Fetched |Creating working copy|Working copy of |Computing version|Computed |Updating |Updated )' \
+  | grep -v '^[[:space:]]*$')"
+[ "$status" -eq 0 ] && exit 0
+
+# The plugin's line for raw values is "error: westron-lint: exit 1, …" (WestronLintPlugin.swift); any other failure
+# means the check did not run.
+if grep -q "$verb: exit 1," <<< "$output"; then
   {
-    echo "westron: the raw-values lint found problems in ${file#"$directory"/} ($config in $directory):"
-    # SwiftPM's progress lines go; its warnings and errors, and the lint's findings, stay.
-    grep -vE '^(\[[0-9]+/[0-9]+\] |Building for |Build complete!|Planning build)' <<< "$output"
+    echo "westron: the raw-values lint found problems in $relative ($config in $directory):"
+    echo "$output"
   } >&2
   exit 2
 fi
+
+# The check could not run. The note is given once per session, directory and error: until the error changes, an edit
+# of a listed file says nothing more, rather than the same note on every edit.
+session="$(json_get session_id <<< "$input")"
+if [ -n "$session" ]; then
+  state="${TMPDIR:-/tmp}/westron-lint-hook-$(id -u)"
+  mkdir -p "$state" 2> /dev/null
+  key="$(printf '%s\n%s\n%s\n' "$session" "$directory" "$output" | cksum | tr ' ' -)"
+  [ -e "$state/$key" ] && exit 0
+  : > "$state/$key" 2> /dev/null
+fi
+if grep -q "Unknown subcommand or plugin name" <<< "$output"; then
+  why="\`swift package $verb\` does not exist there, since that package does not depend on westron directly (SwiftPM: $(grep -m 1 'Unknown subcommand' <<< "$output")). A $config belongs at the root of the package that depends on westron (decisions/0019, point 2.2): add the dependency or move the file. Until then nothing is checked there."
+else
+  why="$(tail -n 20 <<< "$output")"
+fi
+note "westron: the raw-values lint could not run ($config in $directory, exit $status), so it checked nothing; this note is given once per session. $why"
 exit 0

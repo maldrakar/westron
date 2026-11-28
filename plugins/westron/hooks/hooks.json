@@ -8,7 +8,7 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/westron-lint.sh\"",
-            "timeout": 300
+            "timeout": 120
           }
         ]
       }
