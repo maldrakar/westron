@@ -150,9 +150,9 @@ jobs:
     name: Behaviour UI tests (${{ matrix.platform }})
     # The catalog's behaviour UI tests (`tools/apple/check.sh behavior`): ButtonBehaviorTests, CheckboxBehaviorTests,
     # TextFieldBehaviorTests, TextFieldAccessibilityFrameTests, IconAccessibilityTests, IconTileAccessibilityTests,
-    # ChipBehaviorTests, ListRowBehaviorTests, DisclosureBehaviorTests, ChoiceListSheetTests, EmptyStateTests and
-    # FormTests, each with branches of its own for iOS and macOS where the platforms differ, so one leg on each, gated by
-    # `audit-needed` as the audit is.
+    # ChipBehaviorTests, ListRowBehaviorTests, DisclosureBehaviorTests, ChoiceListSheetTests, EmptyStateTests, FormTests
+    # and ErrorsTests, each with branches of its own for iOS and macOS where the platforms differ, so one leg on each,
+    # gated by `audit-needed` as the audit is.
     #
     # A run that fails for infrastructure is retried once by check.sh, for the tests that have not passed (#97): one
     # whose log gains no line for 5 minutes (WESTRON_BEHAVIOR_STALL_LIMIT, 300 s) is stopped first, as the iOS leg of
@@ -168,15 +168,15 @@ jobs:
     # attempt's jobs, the ones not re-run carried over as they were (seen on CI run 44461921450, attempt 2).
     # `gh workflow run` instead starts all twelve Mac jobs again.
     #
-    # Locally on an iPhone 17 simulator (iOS 26.3, 2026-11-20) all 20 tests passed in 182 and 185 s in two runs, 2 of
-    # them skipped (a keyboard shortcut the simulator's typeKey does not reach; keyboard focus, measured on macOS), the
-    # step 224 and 192 s with an incremental build. On the runner, at 2.2–3 times a local Mac, the tests take about
-    # 7–9 min, after 6–17 min of build and setup: at most about 26 min, so a timeout of 40. A leg the timeout kills
-    # uploads no logs, and a macOS UI test run has gone silent on CI for an hour (run 44461921450), so the step stops
-    # itself 3 minutes before it (WESTRON_BEHAVIOR_DEADLINE: xcodebuild and the test daemon stopped, a line in the log,
-    # exit 1) and the failure upload runs. A retry fits before it: the worst usual one, a stall in the first test after
-    # 17 min, ends by 17 + 5 (the stall limit) + 1.5 (xcodebuild and the runner) + 9 (every test again) = 32.5 min, and
-    # a later stall leaves fewer tests to run. check.sh starts no retry it does not expect to finish by the deadline.
+    # On the runner the iOS leg's 61 tests took 1218 s on 2026-11-28 (run 46136838303), after about 11 min of build
+    # and setup (6–17 min on earlier nights), and the leg 32–36 min on the last three nights; FormTests (8 tests) and
+    # ErrorsTests (5 on iOS) came after them, about 4.5 min more at that pace: about 25 min of tests, at most about
+    # 42 min with the slowest setup, so a timeout of 55. A leg the timeout kills uploads no logs, and a macOS UI test
+    # run has gone silent on CI for an hour (run 44461921450), so the step stops itself 3 minutes before it
+    # (WESTRON_BEHAVIOR_DEADLINE: xcodebuild and the test daemon stopped, a line in the log, exit 1) and the failure
+    # upload runs. A retry fits before it: the worst usual one, a stall in the first test after 17 min, ends by 17 + 5
+    # (the stall limit) + 1.5 (xcodebuild and the runner) + 25 (every test again) = 48.5 min, and a later stall leaves
+    # fewer tests to run. check.sh starts no retry it does not expect to finish by the deadline.
     #
     # The macOS leg was not run when this job was added (its tests take over the screen, and the Mac was in use), so
     # its first night is its first run on CI: Automation Mode is on for the runner (decisions/0008), as the snapshot
@@ -194,13 +194,13 @@ jobs:
       fail-fast: false
       matrix:
         platform: [ios, macos]
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
       - name: Behaviour UI tests
         env:
           # 3 minutes before the job's timeout, in minutes from the step's start: the failure upload below still runs.
-          WESTRON_BEHAVIOR_DEADLINE: 37
+          WESTRON_BEHAVIOR_DEADLINE: 52
         run: tools/apple/check.sh behavior ${{ matrix.platform }}
       # As the audit's legs: a leg that retried keeps its logs, the first run's and the retry's, even when the retry
       # passed; whether there is a retry's log is a shell step's output, not `hashFiles()`.
