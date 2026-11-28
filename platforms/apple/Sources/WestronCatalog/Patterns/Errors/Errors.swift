@@ -13,8 +13,8 @@ struct Confirmation {
 }
 
 extension View {
-    /// The system's alert while `confirmation` holds a question: its title and message, the destructive action, then
-    /// Cancel. Either button, or Esc, takes the question away.
+    /// The system's alert, on every platform, while `confirmation` holds a question: its title and message, the
+    /// destructive action, then Cancel. Either button, or Esc on the Mac, takes the question away; nothing outside it.
     func confirmation(_ confirmation: Binding<Confirmation?>) -> some View {
         alert(
             confirmation.wrappedValue?.title ?? "",
@@ -24,7 +24,7 @@ extension View {
             presenting: confirmation.wrappedValue
         ) { asked in
             Button(asked.action, role: .destructive, action: asked.confirm)
-            Button("Cancel", role: .cancel) {}  // the system sets it apart, and presses it for Esc
+            Button("Cancel", role: .cancel) {}  // the system sets it apart, and presses it for Esc on the Mac
         } message: { asked in
             Text(asked.message)
         }

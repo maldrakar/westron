@@ -19,7 +19,10 @@ import WestronUI
 // (`fan_out_limit` in tools/apple/audit-scope.sh). The samples are told apart by their space.
 //
 // The alert is not up when the page appears, so that the screenshots and the audit see the page; launched with
-// `-WestronErrorsAsks`, the page puts the confirmation up as it appears, for a screenshot of the alert.
+// `-WestronErrorsAsks`, the page puts the confirmation up as it appears, for a screenshot of the alert. Launched with
+// `-WestronErrorsContainer dialog` (its title shown) or `dialogAutomatic` (its title as the system decides), the page
+// asks the same question in the confirmation dialog the pattern rejects (its rule 3), from the command, so that
+// `ErrorsTests` measures the two containers on one question.
 
 extension CatalogEntry {
     static let errors = CatalogEntry(id: "errors", title: "Pattern: errors", section: .patterns) {
@@ -42,6 +45,22 @@ enum ErrorsSample {
     static let notSaved = "The change could not be saved, so nothing was written."
     /// Whether the page puts the confirmation up as it appears.
     static let asksOnAppear = ProcessInfo.processInfo.arguments.contains("-WestronErrorsAsks")
+    /// The container the page asks in, `-WestronErrorsContainer <name>`: the pattern's alert unless it says otherwise.
+    static let container: ErrorsContainer = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-WestronErrorsContainer"), flag + 1 < arguments.count else {
+            return .alert
+        }
+        return ErrorsContainer(rawValue: arguments[flag + 1]) ?? .alert
+    }()
+}
+
+/// The containers the page can ask in: the pattern's alert, and the confirmation dialog the pattern rejects (its rule
+/// 3), measured beside it on the same question by `ErrorsTests`, its title shown, or left to the system.
+enum ErrorsContainer: String {
+    case alert
+    case dialog
+    case dialogAutomatic
 }
 
 /// The three samples, live; what the confirmation did is recorded under them.
@@ -74,6 +93,10 @@ struct ErrorsPage: View {
                             }
                             .buttonStyle(.secondary, size: .m)
                             .accessibilityLabel(ErrorsPageID.deleteCommand)
+                            // The rejected dialog, measured: on the command, where its popover points.
+                            .confirmationAsDialog(
+                                ErrorsSample.container == .alert ? .constant(nil) : $confirmation,
+                                titleVisibility: ErrorsSample.container == .dialog ? .visible : .automatic)
                         }
                     }
                     VStack(alignment: .leading, spacing: .space.withinGroup) {
@@ -109,7 +132,7 @@ struct ErrorsPage: View {
             }
         }
         .background(.background.canvas)
-        .confirmation($confirmation)
+        .confirmation(ErrorsSample.container == .alert ? $confirmation : .constant(nil))
         .onAppear { if ErrorsSample.asksOnAppear { askToDelete() } }
     }
 
@@ -144,6 +167,28 @@ struct ErrorsPage: View {
         #else
             .space.page.wide
         #endif
+    }
+}
+
+extension View {
+    /// The same question in the system's confirmation dialog, which the pattern rejects (its rule 3): the title, the
+    /// message, the destructive action and Cancel, as `confirmation(_:)` puts them in the alert.
+    fileprivate func confirmationAsDialog(
+        _ confirmation: Binding<Confirmation?>, titleVisibility: Visibility
+    ) -> some View {
+        confirmationDialog(
+            confirmation.wrappedValue?.title ?? "",
+            isPresented: Binding(
+                get: { confirmation.wrappedValue != nil },
+                set: { isUp in if !isUp { confirmation.wrappedValue = nil } }),
+            titleVisibility: titleVisibility,
+            presenting: confirmation.wrappedValue
+        ) { asked in
+            Button(asked.action, role: .destructive, action: asked.confirm)
+            Button("Cancel", role: .cancel) {}
+        } message: { asked in
+            Text(asked.message)
+        }
     }
 }
 

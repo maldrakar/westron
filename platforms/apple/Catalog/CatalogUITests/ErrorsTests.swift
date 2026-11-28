@@ -123,6 +123,13 @@ final class ErrorsTests: XCTestCase {
         screenshot.name = "errors-\(name)"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+        #if os(macOS)
+            // The catalog's window alone, with its sheet: the Mac's screen holds other windows too.
+            let window = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+            window.name = "errors-\(name)-window"
+            window.lifetime = .keepAlways
+            add(window)
+        #endif
     }
 
     @MainActor
@@ -233,12 +240,17 @@ final class ErrorsTests: XCTestCase {
         XCTAssertLessThan(
             named(Sample.notLoaded)[0].frame.maxY, named(Sample.notSaved)[0].frame.minY,
             "the line under the content is not under it")
+        // The line under the content comes after the content in the hierarchy's order too, as it stands: the page's
+        // stack holds the scroll view, then the line. The query's order lists it first, by depth (`textsInOrder`).
+        print("errors: the texts by the query: \(app.staticTexts.allElementsBoundByIndex.map(\.label))")
+        let order = textsInOrder()
+        print("errors: the texts in the hierarchy's order: \(order)")
+        let parts = [Sample.list, "Deployments", Sample.notLoaded, Sample.notSaved]
+        XCTAssertEqual(order.filter(parts.contains), parts, "the line under the content does not come last")
         #if os(iOS)
             XCTAssertTrue(has(texts("Deployments").firstMatch, .header), "the section's title is not a heading")
             XCTAssertFalse(has(named(Sample.notLoaded)[0], .header), "the sentence is a heading")
             // The sentence is read right after the section's heading: the next text in the hierarchy's order.
-            let order = app.staticTexts.allElementsBoundByIndex.map(\.label)
-            print("errors: the texts in order: \(order)")
             if let heading = order.firstIndex(of: "Deployments") {
                 XCTAssertEqual(
                     order.firstIndex(of: Sample.notLoaded), heading + 1, "the sentence is not read after the heading")
@@ -348,14 +360,128 @@ final class ErrorsTests: XCTestCase {
         XCTAssertFalse(app.buttons[Sample.retry].exists, "the retry stays after it succeeded")
     }
 
-    /// The line under the content stands until the person's next action on the page.
+    /// The line under the content stands until the person's next action on the page, and its going moves nothing of
+    /// the content above it: the scroll view gives way at its bottom edge.
     @MainActor
     func testTheLineGoesWithTheNextAction() {
         launch()
         XCTAssertTrue(line(Sample.notSaved).exists, "the line is not there as the page appears")
+        let place = texts(Sample.list).firstMatch.frame
         ask()
         press(confirmation.buttons["Cancel"])
         XCTAssertTrue(confirmationIsGone())
         XCTAssertFalse(line(Sample.notSaved).exists, "the next action did not take the line away")
+        let after = texts(Sample.list).firstMatch.frame
+        print("errors: the list's text with the line \(place), without it \(after)")
+        XCTAssertEqual(after.minY, place.minY, accuracy: 0.5, "the content moved as the line went")
+    }
+
+    /// A tap or a click outside the alert leaves it up and changes nothing: only its buttons, and Esc on the Mac, take
+    /// it away (measured on iOS 26.3, iPhone 17 and iPad Pro 11-inch (M5), and macOS 27.2.1, 2026-11-29).
+    @MainActor
+    func testNothingOutsideTheAlertAnswers() {
+        launch()
+        ask()
+        pressOutside()
+        XCTAssertFalse(confirmationIsGone(timeout: 2), "a press outside took the alert away")
+        XCTAssertFalse(app.staticTexts[Sample.last].exists, "a press outside deleted")
+        press(confirmation.buttons["Cancel"])
+        XCTAssertTrue(confirmationIsGone())
+        assertNothingChanged("a press outside, then Cancel")
+    }
+
+    /// The confirmation dialog the pattern rejects (its rule 3), asked the same question in the same place, and
+    /// measured beside the alert (2026-11-29). On iOS, the iPhone's compact width and the iPad's regular one alike, it
+    /// is a popover that hangs from the command: the title only where the product asks for it (`titleVisibility:
+    /// .visible`), the message, the destructive action and no Cancel button, whose place a press anywhere outside the
+    /// popover takes. On the Mac it is the alert's own sheet, whatever the title's visibility.
+    @MainActor
+    func testTheRejectedDialog() {
+        for (container, titled) in [("dialog", true), ("dialogAutomatic", false)] {
+            launch(["-WestronErrorsContainer", container])
+            let command = app.buttons[Sample.command].frame
+            press(app.buttons[Sample.command])
+            XCTAssertTrue(
+                texts(Sample.message).firstMatch.waitForExistence(timeout: 5), "\(container): the question is not up")
+            record(container)
+            let buttons = { (label: String) in
+                self.app.windows.firstMatch.buttons.matching(NSPredicate(format: "label == %@", label)).count
+            }
+            XCTAssertEqual(buttons(Sample.action), 1, "\(container): not one button \(Sample.action)")
+            #if os(iOS)
+                let popover = app.popovers.firstMatch
+                XCTAssertTrue(popover.exists, "\(container): not a popover")
+                print(line("\(container): the popover", popover))
+                XCTAssertGreaterThanOrEqual(popover.frame.minY, command.maxY - 1, "\(container): not under the command")
+                XCTAssertTrue(
+                    popover.frame.minX <= command.midX && command.midX <= popover.frame.maxX,
+                    "\(container): does not hang from the command")
+                XCTAssertEqual(
+                    texts(Sample.question).count, titled ? 1 : 0,
+                    "\(container): the title is \(titled ? "hidden" : "shown")")
+                XCTAssertEqual(buttons("Cancel"), 0, "\(container): the dialog draws a Cancel button")
+                // A press outside it is its Cancel: it takes the question away and changes nothing.
+                pressOutside()
+                XCTAssertTrue(
+                    isGone(texts(Sample.message).firstMatch), "\(container): a press outside did not take it away")
+                assertNothingChanged("\(container): a press outside")
+            #else
+                XCTAssertEqual(texts(Sample.question).count, 1, "\(container): the title is hidden on the Mac")
+                let sheet = confirmation
+                XCTAssertTrue(sheet.exists, "\(container): not the alert's sheet")
+                print(line("\(container): the sheet", sheet))
+                XCTAssertLessThan(
+                    sheet.buttons["Cancel"].frame.minX, sheet.buttons[Sample.action].frame.minX,
+                    "\(container): Cancel is not at the leading side")
+                pressOutside()
+                XCTAssertFalse(confirmationIsGone(timeout: 2), "\(container): a click outside took it away")
+                app.typeKey(.escape, modifierFlags: [])
+                XCTAssertTrue(confirmationIsGone(), "\(container): Esc did not take it away")
+                assertNothingChanged("\(container): Esc")
+            #endif
+            app.terminate()
+        }
+    }
+
+    /// A press on the window, low on the page, away from the question and from every control.
+    @MainActor
+    private func pressOutside() {
+        let point = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        #if os(macOS)
+            point.click()
+        #else
+            point.tap()
+        #endif
+    }
+
+    /// Whether the element is gone within the timeout.
+    @MainActor
+    private func isGone(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if !element.exists { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return false
+    }
+
+    /// The words of the window's texts in the hierarchy's own order, depth first: the order in which the accessibility
+    /// containers hold them. `app.staticTexts` lists them by depth instead, so the line under the scroll view, a level
+    /// above the content's texts, comes first there.
+    @MainActor
+    private func textsInOrder() -> [String] {
+        guard let root = try? app.windows.firstMatch.snapshot() else {
+            XCTFail("the window has no snapshot")
+            return []
+        }
+        var words: [String] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            if node.elementType == .staticText {
+                words.append(node.label.isEmpty ? (node.value as? String ?? "") : node.label)
+            }
+            node.children.forEach(walk)
+        }
+        walk(root)
+        return words
     }
 }
