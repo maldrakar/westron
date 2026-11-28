@@ -30,6 +30,12 @@ public struct LintReport: Equatable, Sendable {
 /// The command both entry points run, `swift package westron-lint` (through the `westron-lint` executable) and
 /// `tools/westron lint raw-values`: `westron-lint.json` in a directory, over its paths or the arguments it covers.
 public enum LintCommand {
+    /// The command plugin's verb, as the root package's manifest declares it.
+    public static let verb = "westron-lint"
+    /// How a package that depends on westron runs the lint; the block for a product's AGENTS.md and the skill name
+    /// it (decisions/0019), and the agent context's check holds them to this.
+    public static let command = "swift package " + verb
+
     public struct Outcome: Equatable, Sendable {
         /// 0, nothing found; 1, raw values or a marker without a reason; 2, a usage or configuration error.
         public let exitCode: Int32

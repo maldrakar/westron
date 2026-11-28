@@ -8,9 +8,9 @@ import WestronLint
 // Exit codes: 0, nothing found; 1, raw values or a marker without a reason; 2, a usage or configuration error.
 
 let usage = """
-    usage: swift package westron-lint [FILE | DIRECTORY …]
-    Checks the paths westron-lint.json lists, or the files and directories given that its list covers; relative paths
-    are relative to the package's directory. A deliberate exception: // westron-lint: allow <reason>
+    usage: \(LintCommand.command) [FILE | DIRECTORY …]
+    Checks the paths \(LintConfiguration.fileName) lists, or the files and directories given that its list covers;
+    relative paths are relative to the package's directory. A deliberate exception: // \(RawValues.allowMarker) <reason>
     """
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -20,7 +20,7 @@ if arguments == ["--help"] || arguments == ["-h"] {
 }
 let outcome = LintCommand.run(
     arguments: arguments, directory: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
-    prefix: "westron-lint")
+    prefix: LintCommand.verb)
 for line in outcome.output { print(line) }
 for line in outcome.errors { FileHandle.standardError.write(Data((line + "\n").utf8)) }
 if outcome.exitCode == 2 { FileHandle.standardError.write(Data((usage + "\n").utf8)) }

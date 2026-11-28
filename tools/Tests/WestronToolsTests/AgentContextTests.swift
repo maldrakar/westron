@@ -76,7 +76,7 @@ private func generator() -> AgentContext {
         resolverFile: path(TokenCheck.defaultResolver), iconsFile: path(IconRegistry.defaultFile),
         conventionsFile: path(AgentContext.conventionsFile),
         designLanguageDirectory: path(AgentContext.designLanguageDirectory),
-        patternsDirectory: path(PatternCheck.defaultDirectory))
+        patternsDirectory: path(PatternCheck.defaultDirectory), repositoryRoot: repositoryRoot.path)
 }
 
 /// A pattern on the real Rule, in a status. It is not one of westron's patterns.
