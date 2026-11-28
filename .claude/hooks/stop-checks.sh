@@ -111,8 +111,9 @@ agent_context_inputs='^(spec/conventions\.md|design-language/|spec/patterns/)'
 agent_context_outputs='^(plugins/westron/skills/westron/context/|llms\.txt$)'
 skill='^plugins/westron/skills/westron/SKILL\.md$'
 # The block for a product's AGENTS.md (decisions/0019), which the generator checks against SKILL.md, the plugin's
-# manifest and the marketplace's, and the plugin's hook and /westron:adopt, whose names the tools' tests hold.
-plugin_sources='^(plugins/westron/(skills/westron/product-agents\.md|skills/adopt/SKILL\.md|hooks/.*|\.claude-plugin/plugin\.json)|\.claude-plugin/marketplace\.json)$'
+# manifest and the marketplace's; the tools' tests also hold the names the plugin's hook and /westron:adopt write.
+plugin_block='^(plugins/westron/(skills/westron/product-agents\.md|\.claude-plugin/plugin\.json)|\.claude-plugin/marketplace\.json)$'
+plugin_sources="$plugin_block|^plugins/westron/(skills/adopt/SKILL\.md|hooks/)"
 # The raw-values lint (decisions/0019): its core, which tools/ compiles from the root package (whose manifest tools/
 # depends on by path) and whose names the generator's check of the block reads; its executable and command plugin;
 # and westron-lint.json, what the step raw-values reads.
@@ -121,7 +122,7 @@ lint_entry='^(platforms/apple/Sources/westron-lint/|platforms/apple/Plugins/|wes
 tools_steps=(
   "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$lint_core|$lint_entry|^Package\.swift$"
   "raw-values|$westron_ui|$lint_core|$lint_entry"
-  "generate|$tokens|$spec|$generated|$agent_context_inputs|$agent_context_outputs|$skill|$plugin_sources|$lint_core"
+  "generate|$tokens|$spec|$generated|$agent_context_inputs|$agent_context_outputs|$skill|$plugin_block|$lint_core"
   "tokens|$tokens"
   "contrast|$tokens"
   "icons|^spec/icons/"
