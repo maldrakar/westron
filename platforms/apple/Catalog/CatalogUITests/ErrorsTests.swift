@@ -222,6 +222,7 @@ final class ErrorsTests: XCTestCase {
             }
         #else
             print("errors: images on macOS: \(images.count)")
+            XCTAssertEqual(images.count, 0, "a glyph adds an image element on macOS")
         #endif
         // The retry is one button named by its words, after its sentence; the command names what it does, and to what.
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", Sample.retry)).count, 1)
@@ -235,6 +236,15 @@ final class ErrorsTests: XCTestCase {
         #if os(iOS)
             XCTAssertTrue(has(texts("Deployments").firstMatch, .header), "the section's title is not a heading")
             XCTAssertFalse(has(named(Sample.notLoaded)[0], .header), "the sentence is a heading")
+            // The sentence is read right after the section's heading: the next text in the hierarchy's order.
+            let order = app.staticTexts.allElementsBoundByIndex.map(\.label)
+            print("errors: the texts in order: \(order)")
+            if let heading = order.firstIndex(of: "Deployments") {
+                XCTAssertEqual(
+                    order.firstIndex(of: Sample.notLoaded), heading + 1, "the sentence is not read after the heading")
+            } else {
+                XCTFail("no text \"Deployments\"")
+            }
             XCTAssertEqual(app.buttons[Sample.retry].frame.height, 36, accuracy: 0.5, "the retry is not size m")
         #endif
 
@@ -253,6 +263,11 @@ final class ErrorsTests: XCTestCase {
         XCTAssertTrue(alert.buttons[Sample.action].exists, "the alert has no button \(Sample.action)")
         XCTAssertTrue(alert.buttons["Cancel"].exists, "the alert has no button Cancel")
         XCTAssertEqual(alert.buttons.count, 2, "the alert does not hold exactly two buttons")
+        #if os(iOS)
+            XCTAssertLessThan(
+                alert.buttons["Cancel"].frame.minX, alert.buttons[Sample.action].frame.minX,
+                "Cancel is not at the leading side")
+        #endif
         press(alert.buttons["Cancel"])
         XCTAssertTrue(confirmationIsGone(), "Cancel did not take the alert away")
     }

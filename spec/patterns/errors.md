@@ -81,10 +81,11 @@ Not for:
    opened it (Apple's documentation of `confirmationDialog`; neither measured here). A dialog is for a choice among
    several acts a person started, a choice this pattern does not cover ("Not covered").
 4. **Nothing changes until the act is pressed, and every other way out is Cancel.** The product puts the question up
-   and does nothing else; the act runs only from its button. Cancel, and Esc on the Mac and on a keyboard, take the
-   question away and change nothing. iOS has no tap outside an alert. Return presses neither button on the Mac: the
-   system gives the alert no default button, so a Return meant for the screen never deletes ("Accessibility"); on iOS
-   with a keyboard, not measured. A product sets no `.keyboardShortcut(.defaultAction)` on the act.
+   and does nothing else; the act runs only from its button. Cancel, and Esc on the Mac, take the question away and
+   change nothing; Esc on an iPad's keyboard is the pilot's claim, not measured here. iOS has no tap outside an
+   alert. Return presses neither button on the Mac: the system gives the alert no default button, so a Return meant
+   for the screen never deletes ("Accessibility"); on iOS with a keyboard, not measured. A product sets no
+   `.keyboardShortcut(.defaultAction)` on the act.
 5. **A failure is a status line, where it happened.** The product's sentence says what failed and what it left
    (design-language/01): "The change could not be saved, so nothing was written.", "The tasks could not be read, so
    this list may be out of date.". The general sentence where the cause is not known, never a cause it may not be; no
@@ -98,12 +99,17 @@ Not for:
    that failed ("so nothing was written"), so there is nothing to try again, and the person's next action is the way
    on. While the retry runs, its button loads and takes no second press; one that succeeds takes the line away, and
    the content takes its place; one that fails again leaves the line, with the product's sentence, old or new.
+   `run` returns only when the request has ended and the product has updated or removed the line: a product whose
+   `send` only starts the work elsewhere, as the pilot's does, awaits its request's end in `run`, since
+   `{ send(.retry) }` would return at once, announce the old sentence as failed again and load for a frame.
 7. **The line stays until the failure is mended or the person acts again.** It does not go by itself after a time: a
    person who reads slowly, or who hears the screen, would lose it (WCAG 2.2.1). It has no close button: the pilot's
    sentence goes with the person's next action on the screen, which the pilot's module answers by clearing it
    (`TaskList`, `state.problem = nil`), and so does the line. A line that appears, and a retry that fails again, are
-   announced with the sentence (`AccessibilityNotification.Announcement`), so that a person on another part of the
-   screen hears it.
+   announced once with the sentence (`AccessibilityNotification.Announcement`), so that a person on another part of
+   the screen hears it. The line announces itself as it appears, with its screen too, since the failure is news then;
+   a product that shows the line in a `List` or a lazy stack, where it appears again each time it scrolls back into
+   view, announces from its model when the failure happens instead, and drops the line's `onAppear`.
 8. **A form's save that failed is the form's line, above its actions.** The draft stays as typed, the line stands under
    the last field and above Cancel and the primary action, and the primary action is the retry: the line has no "Try
    again" of its own. No field is wrong, so the sentence stands under none of them; the pilot's quick entry today puts
@@ -140,8 +146,9 @@ the Mac, Esc is Cancel and changes nothing, and Return presses nothing: the aler
 and Esc then takes it away. The retry loads while it runs; the page's first try fails again, and the line stays and
 the retry ends; the second succeeds, and the deployments take the line's place. The line under the content goes with
 the person's next action on the page. Not measured: what VoiceOver says of the announcement, since a UI test hears
-nothing; whether VoiceOver stops on G2's image; Return in an iOS alert with a keyboard; a form's line (rule 8) and an
-alert for a failure (rule 9).
+nothing; whether VoiceOver stops on G2's image; Esc and Return in an iOS alert with a keyboard; whether the alert
+shows an empty title while it goes away, as its title is read from the binding, which turns nil then; a form's line
+(rule 8) and an alert for a failure (rule 9).
 
 The iOS audit passes its five tests (the default settings, the dark and both high-contrast themes, the accessibility
 text sizes) with no suppression. Before the sentence took the height its words need (rule 10), it reported "Text
@@ -169,6 +176,9 @@ screen, `.confirmation($confirmation)`. It lays the line under its content in th
 0) { ScrollView { … }; if let problem { StatusLine(sentence: problem).padding(.horizontal, .space.page.narrow) } }`,
 and in the content's place where it has nothing else to show, `StatusLine(sentence: problem, action:
 StatusAction(title: "Try again") { await reload() })`, where `reload` clears the problem when the read succeeds.
+`Confirmation`'s title, message and action are `String`s, which are never looked up, so the product passes its own
+localized words (`String(localized:)`), as it does for `StatusLine`'s sentence; `Button("Cancel")` and
+`StatusAction`'s title are keys.
 
 ```swift
 import SwiftUI
@@ -204,7 +214,8 @@ extension View {
 /// The one action that can mend a failure, where there is one: the same request again.
 struct StatusAction {
     let title: LocalizedStringKey  // a verb: "Try again"
-    let run: () async -> Void  // asks again; the product takes the line away when it succeeds
+    // Asks again, and returns only once the request has ended and the product has updated or removed the line.
+    let run: () async -> Void
 }
 
 /// A failure told where it happened: its glyph, the product's sentence and, where one makes sense, the action that
@@ -214,7 +225,7 @@ struct StatusLine: View {
     // A String, not a key: the product makes it at run time, in the person's language.
     let sentence: String
     var action: StatusAction? = nil
-    @State private var isRunning = false
+    @State private var mending: String?  // while the action runs, the sentence it set out to mend
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -234,15 +245,15 @@ struct StatusLine: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if let action {
                 Button(action.title) {
-                    guard !isRunning else { return }
-                    isRunning = true
+                    guard mending == nil else { return }
+                    mending = sentence
                     Task {
                         await action.run()
-                        isRunning = false
+                        mending = nil
                     }
                 }
                 .buttonStyle(.secondary, size: .m)
-                .loading(isRunning)
+                .loading(mending != nil)
             }
         }
         .padding(.space.card)
@@ -252,9 +263,10 @@ struct StatusLine: View {
                 .strokeBorder(.status.danger.border, lineWidth: .stroke.thin)
         }
         .onAppear(perform: announce)
-        .onChange(of: sentence) { announce() }
-        // An action that ended with the line still standing failed again: say so, though the words may be the same.
-        .onChange(of: isRunning) { _, running in if !running { announce() } }
+        .onChange(of: sentence) { announce() }  // once, whether or not an action runs
+        // An action that ended with the line still standing and the same sentence failed again: say so; a new
+        // sentence has said so above.
+        .onChange(of: mending) { asked, now in if now == nil && asked == sentence { announce() } }
     }
 
     private func announce() {

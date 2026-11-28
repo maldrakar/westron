@@ -34,7 +34,8 @@ extension View {
 /// The one action that can mend a failure, where there is one: the same request again.
 struct StatusAction {
     let title: LocalizedStringKey  // a verb: "Try again"
-    let run: () async -> Void  // asks again; the product takes the line away when it succeeds
+    // Asks again, and returns only once the request has ended and the product has updated or removed the line.
+    let run: () async -> Void
 }
 
 /// A failure told where it happened: its glyph, the product's sentence and, where one makes sense, the action that
@@ -44,7 +45,7 @@ struct StatusLine: View {
     // A String, not a key: the product makes it at run time, in the person's language.
     let sentence: String
     var action: StatusAction? = nil
-    @State private var isRunning = false
+    @State private var mending: String?  // while the action runs, the sentence it set out to mend
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -64,15 +65,15 @@ struct StatusLine: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if let action {
                 Button(action.title) {
-                    guard !isRunning else { return }
-                    isRunning = true
+                    guard mending == nil else { return }
+                    mending = sentence
                     Task {
                         await action.run()
-                        isRunning = false
+                        mending = nil
                     }
                 }
                 .buttonStyle(.secondary, size: .m)
-                .loading(isRunning)
+                .loading(mending != nil)
             }
         }
         .padding(.space.card)
@@ -82,9 +83,10 @@ struct StatusLine: View {
                 .strokeBorder(.status.danger.border, lineWidth: .stroke.thin)
         }
         .onAppear(perform: announce)
-        .onChange(of: sentence) { announce() }
-        // An action that ended with the line still standing failed again: say so, though the words may be the same.
-        .onChange(of: isRunning) { _, running in if !running { announce() } }
+        .onChange(of: sentence) { announce() }  // once, whether or not an action runs
+        // An action that ended with the line still standing and the same sentence failed again: say so; a new
+        // sentence has said so above.
+        .onChange(of: mending) { asked, now in if now == nil && asked == sentence { announce() } }
     }
 
     private func announce() {
