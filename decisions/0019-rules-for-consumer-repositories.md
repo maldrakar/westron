@@ -298,7 +298,10 @@ One pull request for #38 (decisions/0005), in pieces that can each be checked:
 
 - A product gets one block for its instructions and one command for its CI, both from the revision it pins; Claude
   Code agents also get the hook. The marker is in the block, so an agent no longer learns it by accident.
-- The root package gains three targets and two products; none is built unless the plugin runs or `tools/` builds. The
+- The root package gains three targets and two products. `WestronLint` and the executable are built only when the
+  plugin runs or `tools/` builds; the plugin's one source file is compiled into `.build/plugins/cache/` on every build
+  of a package that depends on westron (corrected on 2026-11-29: it read "none is built unless the plugin runs or
+  `tools/` builds", which piece 1's measurement disproved). The
   API parity lint reads `WestronUI` and `WestronContract` only, so it is unaffected; piece 1 confirms it.
 - `tools/` depends on the root package by path. `RawValues.defaultRoots` gives way to westron's `westron-lint.json`.
 - `SKILL.md`'s advice to run the lint in westron's checkout goes; the skill and the block name the command instead.

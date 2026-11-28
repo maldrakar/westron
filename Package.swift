@@ -29,8 +29,8 @@ let package = Package(
         // raw-values` and the lint's tests), not for a product's code: a product runs the lint through the plugin.
         .library(name: "WestronLint", targets: ["WestronLint"]),
         // `swift package westron-lint` in a package that depends on westron directly: the raw-values lint of the
-        // revision it pins, over the paths its westron-lint.json lists (decisions/0019). SwiftPM builds the plugin and
-        // its executable only when the command runs, never for a product's own targets.
+        // revision it pins, over the paths its westron-lint.json lists (decisions/0019). SwiftPM builds its executable
+        // only when the command runs; the plugin's one source file it compiles on every build of a dependent package.
         .plugin(name: "WestronLintPlugin", targets: ["WestronLintPlugin"]),
     ],
     targets: [
