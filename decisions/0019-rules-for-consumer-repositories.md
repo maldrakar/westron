@@ -33,7 +33,11 @@ What westron gives a product today, verified in this repository on 2026-11-28:
 - **The skill's last line** says "If westron's repository is at hand, `tools/westron lint raw-values <files or
   directories>` there finds raw values in a product's Swift files". It does not mention the marker.
 
-What the pilot shows (todo-app at `0162887`, read only; the check of #37 on the branch `evidence/37-pilot-check`):
+What the pilot shows (todo-app at `0162887`, read only; the check of #37 on the branch `evidence/37-pilot-check`).
+The pilot is evidence of what a product's UI code contains and needs (its targets, its CI, the kinds and counts of raw
+values), not a reference: some of what it does today may be wrong (the owner, 2026-11-28). So no rule below follows
+from "the pilot does it this way"; each is justified from westron's own decisions, and what the rules would flag as
+wrong in the pilot is listed apart (point 2.8).
 
 - **No westron dependency on `main` yet.** The check of #37 used a local path dependency in a copy; its answer plans a
   URL dependency in the root package (`todo-core`), whose shared code would import `WestronTokens` and
@@ -107,8 +111,11 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
    weighed and not taken: it is prose a person reviews, as `SKILL.md` is, and only its names need the check.
 4. **How a product takes it.** Two ways, one text:
    - *In Claude Code:* `/westron:adopt`, a command of the plugin that only a person starts. It writes the block into
-     the product's `AGENTS.md`, or into `CLAUDE.md` where the product has no `AGENTS.md` (todo-app), or replaces the
-     text between the markers where the block is already there; proposes a `westron-lint.json` (point 2) from the
+     the product's `AGENTS.md`, or replaces the text between the markers where the block is already there. Where the
+     product has no `AGENTS.md` (todo-app has only a `CLAUDE.md`), it proposes creating one with the block and adding
+     `@AGENTS.md` to `CLAUDE.md`, as westron's own `CLAUDE.md` does. The reason is westron's, not the product's habit:
+     decisions/0016, point 2, sends agents outside the Claude family to "a paragraph for the product's `AGENTS.md`",
+     and a block only in `CLAUDE.md` reaches Claude Code alone. It proposes a `westron-lint.json` (point 2) from the
      product's packages and asks which paths to list; shows the diff, and commits nothing.
    - *By hand:* copy the block from the file at the revision the product pins. To refresh, replace what stands between
      the two markers.
@@ -156,23 +163,29 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
 
    Paths are files or directories relative to the file's directory; a directory is read recursively; `exclude` takes
    the same forms. JSON, because Foundation reads it, so the core keeps no dependency. The product lists the code that
-   has moved to westron, its views and the models they read, and widens the list screen by screen: the pilot holds 420
-   raw values in its sources and tests (M1), its own design system, which lives beside westron's until the last screen
-   moves (the answer of #37, section 7), so a lint over everything would fail on code no one is moving yet. Tests are
-   left out: they assert on numbers. With no arguments the plugin reads the listed paths; with files as arguments it
+   has moved to westron, its views and the models they read, and widens the list screen by screen. The reason is
+   westron's: its rules hold UI built from westron (decisions/0016, point 5, moves a product screen by screen, and
+   its check is "the raw-values lint passes on the moved screens"); code still drawn by a product's own design system
+   uses no westron token, so every literal in it is a finding with no token to take its place yet. The pilot shows the
+   scale of that (420 raw values in its sources and tests, M1), not the reason. Tests are left out because they are
+   not UI: a test may assert a number a token resolves to. With no arguments the plugin reads the listed paths; with files as arguments it
    reads those of them the list covers and skips the rest, so a hook can pass every edited file. westron itself gets a
    `westron-lint.json` listing `platforms/apple/Sources/WestronUI`, which replaces `RawValues.defaultRoots`, so westron
    runs its lint the way a product does.
-3. **What counts as a raw value: the same rules as in `WestronUI`.** No looser set for products. In the pilot's SwiftUI
-   views, the 12 values the lint finds are: three window and sheet sizes (`minWidth: 320`, `minHeight: 400`,
-   `idealWidth: 320`), a drag zone (`CGFloat = 60`), a scroll anchor's fraction (`UnitPoint(x:y: 0.5)`), hairline and
-   bar heights (1, 2, 4), two paddings (52, 14), an opacity (0.08) and a `UIColor(red:`. Five are numbers no token
-   should hold: the sheet sizes (the pattern `choice-list-sheet` already marks its own as gap G4, #172), the drag zone
-   and the anchor. The other seven are the look westron's tokens carry. The 167 in the features' metrics and the 30 in
-   `Sources/DesignSystem` are all the product's own look, the values decisions/0017's point 4 takes out of models. So
-   a product's legitimate non-token numbers are few, and each becomes a marked exception with its reason: countable,
-   reviewable, and a list of candidate gaps for westron. A looser product tier (allow `minWidth:`, `idealWidth:`,
-   `CGFloat` constants) would hide the seven with the five.
+3. **What counts as a raw value: the same rules as in `WestronUI`.** No looser set for products. The reason is
+   westron's own: a product's screen built from westron takes its color, type, space, shape and motion from the same
+   tokens as westron's components (design-language chapters 02 to 06, decisions/0013), so the literal that is wrong in
+   `WestronUI` is wrong in a product's view; decisions/0014 makes a product's own row or header a composition "laid
+   out in westron's tokens", and decisions/0017, point 4, takes sizes, colors, fonts, radii, spacing and durations out
+   of models. Where no token fits, westron already has the answer it uses itself: the marker with a reason, as
+   `WestronUI`'s 12 exceptions and the pattern `choice-list-sheet` (the Mac sheet's least size, gap G4, #172) write it.
+   Each exception is then countable, reviewable and a candidate gap for westron. A product tier that allows some
+   labels unmarked (`minWidth:`, `idealWidth:`, `CGFloat` constants) would hide exactly the values westron wants to
+   hear about.
+   The pilot is the evidence of what such numbers are in a product, not of the rule: in its SwiftUI views the lint
+   finds 12, of which 5 are numbers westron has no token for and arguably should not (three window and sheet sizes, a
+   drag zone, a scroll anchor's fraction), and 7 are look values westron's tokens carry (point 2.8). The few that
+   remain after a screen moves are what the marker is for.
    The lint is a floor, not a proof: it knows SwiftUI's labels, not a product's own. In the pilot's features 733
    labelled numeric arguments stand, of which it flags 167 (`topMargin:`, `leadingPadding:`, `glyphSize:` pass). The
    block's rule on models and review hold the rest.
@@ -197,6 +210,24 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
    set by file extension and skips files whose extension has none, so phase 6 adds a set for `.css` (raw hex, `px` and
    `rem` outside `var(--westron-…)`) and its comment syntax. Whether a web product runs the same Swift executable or a
    package of its own ecosystem is phase 6's decision; nothing here assumes SwiftPM beyond the Apple entry point.
+8. **What the rules would flag as wrong in the pilot**, once a screen is on westron and listed (M1; for todo-app to
+   weigh, not changed from here):
+   - *In its SwiftUI views (lint):* hairline and bar heights 1, 2 and 4 (`Accessories.swift`, `ListsScreen.swift`,
+     `ListsSidebar.swift`), where westron has `stroke` and `size` tokens; paddings 52 and 14 (`ListsScreen.swift`,
+     `ListsSidebar.swift`), where it has the space ladder; `.opacity(0.08)` on a glass edge (`Bar.swift`), where the
+     bars are the system's glass (decisions/0015); a `UIColor(red:` (`Color+DesignSystem.swift`).
+   - *Marked exceptions, not errors:* the sheet and window sizes (`MovePickerSheet.swift`, `QuickEntryView.swift`),
+     the drag's edge zone (`ListsDragGesture.swift`, `CGFloat = 60`) and the scroll anchor (`ListsTree.swift`,
+     `y: 0.5`), each with its reason; the sizes are westron's gap G4 already.
+   - *In shared code (lint):* the 167 values of the features' metrics (61 in `TaskList+Metrics.swift`, 60 in
+     `TaskList+PaneMetrics.swift`, 46 in `TaskViewList+Components.swift`), corner radii, heights, widths, spacing and
+     font sizes in models, and the 30 in `Sources/DesignSystem` (22 durations and delays): decisions/0017, point 4.
+   - *Wrong by the same rule, not seen by the lint:* the 14 colors written `RGB(hex: 0x…)` in
+     `Sources/DesignSystem/Color.swift`, and the numbers under the product's own labels in its models (`topMargin:`,
+     `trailingPadding:` …, most of the 733 labelled numbers of `Sources/Features`). The block's rule on models says so;
+     review holds it.
+   - *A rule of the pilot's that westron's rules invert,* found by the check of #37: "a component's look is its
+     style" (`docs/style.md`): on a westron screen the look is westron's components' and tokens', not a model's.
 
 ### 3. What was considered and rejected
 
@@ -255,11 +286,11 @@ One pull request for #38 (decisions/0005), in pieces that can each be checked:
 3. **The plugin's hook and `/westron:adopt`.** *Done:* `claude plugin validate .`; in a scratch product with the plugin
    installed from the branch (`claude plugin marketplace add <path to the worktree>`): an edit of a listed file with a
    raw value returns it to the agent (exit 2), a marked one and an unlisted file pass, a product with no
-   `westron-lint.json` runs nothing; `/westron:adopt` writes the block into a scratch `AGENTS.md` and into a
-   `CLAUDE.md` where no `AGENTS.md` exists, and refreshes an existing block in place. Output and screenshots in the
+   `westron-lint.json` runs nothing; `/westron:adopt` writes the block into a scratch `AGENTS.md`, creates one with
+   `@AGENTS.md` in `CLAUDE.md` where only a `CLAUDE.md` exists, and refreshes an existing block in place. Output and screenshots in the
    pull request.
 4. **The pilot, in todo-app (after #38's pull request, not in it).** With the next screen todo-app moves to westron:
-   the block in its `CLAUDE.md`, a `westron-lint.json` listing that screen's views and models, the step in its Linux
+   the block in an `AGENTS.md` its `CLAUDE.md` imports, a `westron-lint.json` listing that screen's views and models, the step in its Linux
    job. *Done:* todo-app's CI green with the step; recorded as a comment on #38.
 
 ## Consequences
@@ -288,8 +319,9 @@ Each with the recommended answer first; one line each is enough.
    (point 2.3). *Alternative:* a product tier that allows window and sheet sizes and gesture distances unmarked.
 4. **A reason after the marker.** *Recommended:* required, in `WestronUI` and in products. *Alternative:* as today,
    the marker alone.
-5. **Which file takes the block.** *Recommended:* `AGENTS.md`, or `CLAUDE.md` where a product has no `AGENTS.md`.
-   *Alternative:* always `CLAUDE.md`, which only Claude Code reads.
+5. **Which file takes the block.** *Recommended:* `AGENTS.md`, created where a product has none and imported from
+   `CLAUDE.md` with `@AGENTS.md` (decisions/0016, point 2). *Alternative:* `CLAUDE.md` where a product has no
+   `AGENTS.md`, which only Claude Code reads.
 6. **The hook.** *Recommended:* shipped in the plugin, opt-in by the product's `westron-lint.json` (point 2.6).
    *Alternative:* a snippet the product copies into its own `.claude/settings.json`.
 7. **The configuration.** *Recommended:* `westron-lint.json` at the root of the package that depends on westron.
