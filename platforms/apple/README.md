@@ -8,6 +8,8 @@ A SwiftUI library for iOS, iPadOS, macOS and watchOS. The package manifest lives
 | `Sources/WestronContract/` | The contracts' vocabulary: the generated option enums, with no imports, for a product's shared code (decisions/0017) |
 | `Sources/WestronUI/` | Styles, components and the SwiftUI accessors of the tokens: what products import; re-exports the two above |
 | `Sources/WestronCatalog/` | Catalog entries, their host and launch arguments |
+| `Sources/WestronLint/` | The raw-values lint's core, Foundation only: the rules by file extension, the file walk, `westron-lint.json` (decisions/0019); its library product is for `tools/`, whose tests cover it |
+| `Sources/westron-lint/`, `Plugins/WestronLintPlugin/` | The lint's executable and the command plugin `swift package westron-lint`, built only when the command runs |
 | `Tests/` | Package tests (Swift Testing); `Tests/WestronSnapshotTests/` renders the snapshot matrix, on iOS inside the catalog app |
 | `Snapshots/` | The snapshot matrix's references, recorded on the CI runner (PNGs in Git LFS) |
 | `Catalog/` | Catalog app for iOS and macOS and its UI tests: screenshots, the accessibility audit and behaviour |
