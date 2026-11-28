@@ -80,7 +80,7 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
      its tokens. Never a control of the product's own that redraws or imitates one of westron's.
    - **No raw values**: no literal color, font size, padding, spacing, frame size, corner radius, line width,
      opacity, shadow, duration or spring in UI code or in the models it reads; use the token. A deliberate exception
-     carries `// westron-lint: allow <why no token fits>` on its line or on the line above.
+     carries `// westron-lint: allow <why no token fits>` on its line or alone on the line above.
      `swift package westron-lint` checks the paths `westron-lint.json` lists; CI runs it.
    - **Models keep westron's vocabulary, not its values.** Shared code that cannot import SwiftUI names the option
      enums of `WestronContract` and `Westron.Icon` and `Westron.Category` of `WestronTokens`, and holds no size,
@@ -116,7 +116,9 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
      `@AGENTS.md` to `CLAUDE.md`, as westron's own `CLAUDE.md` does. The reason is westron's, not the product's habit:
      decisions/0016, point 2, sends agents outside the Claude family to "a paragraph for the product's `AGENTS.md`",
      and a block only in `CLAUDE.md` reaches Claude Code alone. It proposes a `westron-lint.json` (point 2) from the
-     product's packages and asks which paths to list; shows the diff, and commits nothing.
+     product's packages and asks which paths to list; shows the diff, and commits nothing. Where both `AGENTS.md` and
+     `CLAUDE.md` exist and `CLAUDE.md` has no line `@AGENTS.md`, it also proposes adding that line, so that Claude
+     Code reads the block too (added on 2026-11-29, from the review of the pull request).
    - *By hand:* copy the block from the file at the revision the product pins. To refresh, replace what stands between
      the two markers.
    The markers make the block a unit a tool can find and replace, and say where it comes from; the product's own text
@@ -132,7 +134,10 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
    - *It runs the lint of the revision the product pins*, with no path to find: SwiftPM builds it from the same
      checkout as `WestronUI`. This answers decisions/0016's open point 2 for the lint.
    - *It is light.* The core alone builds cold in 4.8 s and fetches nothing (M3); a product that never runs the plugin
-     builds nothing more, since SwiftPM builds only the targets a command needs. The `westron` executable of `tools/`
+     builds little more: SwiftPM compiles the plugin's one source file into `.build/plugins/cache/` on every build of a
+     package that depends on westron, and builds neither `WestronLint` nor the executable until the plugin runs
+     (corrected on 2026-11-29: it read "builds nothing more, since SwiftPM builds only the targets a command needs",
+     which piece 1's measurement disproved; "Consequences" says the same). The `westron` executable of `tools/`
      takes 59 s cold, fetches 255 MB of four packages (swift-syntax, Yams, swift-json-schema, swift-collections) and
      writes 1.0 GB, on macOS with swift-syntax's prebuilt libraries (M2); on Linux it was not measured.
    - *It needs nothing but Swift*, which every product with a Swift package has, on macOS and on Linux: the plugin was
@@ -173,6 +178,14 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
    westron itself gets a
    `westron-lint.json` listing `platforms/apple/Sources/WestronUI`, which replaces `RawValues.defaultRoots`, so westron
    runs its lint the way a product does.
+   *Links and hidden names (added on 2026-11-29, from the review of the pull request):* one rule for the whole run and
+   for files given as arguments, since they disagreed (a linked file in a listed directory that points outside was
+   read by the one and skipped by the other, and a link `Screens/loop -> ..` made a directory of 7 files report 254).
+   A file is covered by where it really is: every path, listed, excluded, given or met in a directory, is taken with
+   its symbolic links resolved, and a file is covered when that real path is inside a listed path, below it in no
+   hidden directory, and inside no excluded path. The walk of a directory skips hidden names (`.build`, `.git`, which
+   it read before) and does not follow a link to a directory, so each real file is read once and a loop reads nothing
+   twice. The plugin's hook resolves a linked file the same way before it looks for the configuration.
 3. **What counts as a raw value: the same rules as in `WestronUI`.** No looser set for products. The reason is
    westron's own: a product's screen built from westron takes its color, type, space, shape and motion from the same
    tokens as westron's components (design-language chapters 02 to 06, decisions/0013), so the literal that is wrong in
@@ -207,6 +220,29 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
    the agent with exit 2, as westron's own `post-edit.sh` does. If `swift` is missing it prints a note and exits 0. So
    the hook is opt-in by the product's configuration, and products that installed the plugin without one see nothing.
    A warm run took 0.7 s in the measured package (M4).
+   *When the check cannot run (added on 2026-11-29, from the review of the pull request).* The hook's run uses the
+   product's own `.build`, so while the product's `swift build` or `swift test` held SwiftPM's lock, every edit of a
+   listed file waited for it, and SwiftPM's line "Another instance of SwiftPM (PID …) is already running using
+   '…/.build', waiting…" came back to the agent as a finding (the reviewer: a build started 3 s before the hook, the
+   hook returned after 13 s with that line; here, 14.0 s). Now the hook runs `swift package westron-lint` in a process
+   group of its own and watches its output; when that line has stood alone for 3 s, long enough for a second hook's
+   warm run of 0.7 s to finish, it stops the run and returns a note through `hookSpecificOutput.additionalContext`,
+   exit 0: the check did not run because another SwiftPM process holds the package, and `swift package westron-lint`
+   is to be run later (measured: 3.7 s, against 14.0 s before). A run over 100 s is stopped with a note as well, and
+   the hook's timeout in `hooks.json` drops from 300 s to 120 s. A first cold run, in a package where neither the
+   plugin nor the core is built yet, resolves the package and builds both, and gives the lint's own answer: 3.9 s with
+   westron as a path dependency, 9.0 s with two remote dependencies (swift-syntax, Yams) resolved from SwiftPM's cache.
+   Two other ways were measured and not taken. A scratch path of the hook's own (`--scratch-path`) avoids the lock but
+   clones and resolves every dependency again into it: 138 MB more for a package with swift-syntax and Yams, and the
+   plugin and core built twice. Running the built executable in `.build` directly takes 11 ms but depends on SwiftPM's
+   layout (`.build/<host triple>/debug/westron-lint-tool`), does not exist before the first run, and stays the old
+   revision's after the product moves its pin until something rebuilds it.
+   A package that has a `westron-lint.json` but does not depend on westron directly is misconfigured (SwiftPM:
+   "Unknown subcommand or plugin name 'westron-lint'"), and blocking every edit on it helps nobody: the hook says that
+   the check could not run and why in a note, exit 0, once per session and directory while the error stays the same;
+   so does a configuration the lint rejects (exit 2, such as a listed path that does not exist). Only raw values or a
+   marker without a reason, the lint's exit 1, return exit 2. Every note escapes control characters, so a file name
+   with a quote or a line break cannot break the hook's JSON.
 7. **The web, later.** The configuration and the marker are language-neutral by construction: the core picks a rule
    set by file extension and skips files whose extension has none, so phase 6 adds a set for `.css` (raw hex, `px` and
    `rem` outside `var(--westron-…)`) and its comment syntax. Whether a web product runs the same Swift executable or a
