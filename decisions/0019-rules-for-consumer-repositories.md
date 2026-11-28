@@ -1,7 +1,7 @@
 # 0019. Rules for consumer repositories: a block for a product's AGENTS.md, and the raw-values lint as a package plugin
 
-Date: 2026-11-28. Status: proposed (#38), for the coordinating agent, to whom the owner delegated phase 5's decisions
-on 2026-11-28.
+Date: 2026-11-28. Status: accepted on 2026-11-29 (#38) by the coordinating agent, to whom the owner delegated phase
+5's decisions on 2026-11-28, with the recommended answer to each of the eight questions (below, "Questions answered").
 
 ## Context
 
@@ -168,8 +168,9 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
    its check is "the raw-values lint passes on the moved screens"); code still drawn by a product's own design system
    uses no westron token, so every literal in it is a finding with no token to take its place yet. The pilot shows the
    scale of that (420 raw values in its sources and tests, M1), not the reason. Tests are left out because they are
-   not UI: a test may assert a number a token resolves to. With no arguments the plugin reads the listed paths; with files as arguments it
-   reads those of them the list covers and skips the rest, so a hook can pass every edited file. westron itself gets a
+   not UI: a test may assert a number a token resolves to. With no arguments the plugin reads the listed paths; with
+   files as arguments it reads those of them the list covers and skips the rest, so a hook can pass every edited file.
+   westron itself gets a
    `westron-lint.json` listing `platforms/apple/Sources/WestronUI`, which replaces `RawValues.defaultRoots`, so westron
    runs its lint the way a product does.
 3. **What counts as a raw value: the same rules as in `WestronUI`.** No looser set for products. The reason is
@@ -287,11 +288,11 @@ One pull request for #38 (decisions/0005), in pieces that can each be checked:
    installed from the branch (`claude plugin marketplace add <path to the worktree>`): an edit of a listed file with a
    raw value returns it to the agent (exit 2), a marked one and an unlisted file pass, a product with no
    `westron-lint.json` runs nothing; `/westron:adopt` writes the block into a scratch `AGENTS.md`, creates one with
-   `@AGENTS.md` in `CLAUDE.md` where only a `CLAUDE.md` exists, and refreshes an existing block in place. Output and screenshots in the
-   pull request.
+   `@AGENTS.md` in `CLAUDE.md` where only a `CLAUDE.md` exists, and refreshes an existing block in place. Output and
+   screenshots in the pull request.
 4. **The pilot, in todo-app (after #38's pull request, not in it).** With the next screen todo-app moves to westron:
-   the block in an `AGENTS.md` its `CLAUDE.md` imports, a `westron-lint.json` listing that screen's views and models, the step in its Linux
-   job. *Done:* todo-app's CI green with the step; recorded as a comment on #38.
+   the block in an `AGENTS.md` its `CLAUDE.md` imports, a `westron-lint.json` listing that screen's views and models,
+   the step in its Linux job. *Done:* todo-app's CI green with the step; recorded as a comment on #38.
 
 ## Consequences
 
@@ -305,30 +306,23 @@ One pull request for #38 (decisions/0005), in pieces that can each be checked:
 - decisions/0016's open point 2 is answered for the lint and for the plain files (the block sends other agents to the
   pinned checkout's `llms.txt`); the plugin a Claude Code agent reads is still the newest.
 
-## Open questions
+## Questions answered
 
-Each with the recommended answer first; one line each is enough.
+The coordinating agent took the recommended answer to each, on 2026-11-29.
 
-1. **Where the product's lint lives.** *Recommended:* a command plugin of the root package over a dependency-free core
-   (point 2.1). *Alternative:* the `tools/` executable from the product's checkout (rejected option (a)), which needs
-   no code moved but costs a minute and 255 MB cold.
-2. **How `tools/` keeps the lint's tests.** *Recommended:* a library product `WestronLint` of the root package that
-   `tools/` depends on by path, so the tests stay in `tools/` and run on Linux. *Alternative:* a test target in the
-   root package, run only on macOS (`tools/apple/check.sh package`), with no library product a product could import.
-3. **Rules for products.** *Recommended:* the same rules as `WestronUI`, every non-token number marked with a reason
-   (point 2.3). *Alternative:* a product tier that allows window and sheet sizes and gesture distances unmarked.
-4. **A reason after the marker.** *Recommended:* required, in `WestronUI` and in products. *Alternative:* as today,
-   the marker alone.
-5. **Which file takes the block.** *Recommended:* `AGENTS.md`, created where a product has none and imported from
-   `CLAUDE.md` with `@AGENTS.md` (decisions/0016, point 2). *Alternative:* `CLAUDE.md` where a product has no
-   `AGENTS.md`, which only Claude Code reads.
-6. **The hook.** *Recommended:* shipped in the plugin, opt-in by the product's `westron-lint.json` (point 2.6).
-   *Alternative:* a snippet the product copies into its own `.claude/settings.json`.
-7. **The configuration.** *Recommended:* `westron-lint.json` at the root of the package that depends on westron.
-   *Alternative:* YAML (needs Yams in the core) or arguments in the product's CI step only (then the hook cannot know
-   the paths).
-8. **When the pilot adopts it.** *Recommended:* with the next screen todo-app moves to westron, in todo-app's own pull
-   request (piece 4). *Alternative:* a todo-app pull request right after #38 with only the block and an empty list.
+1. **Where the product's lint lives.** A command plugin of the root package over a dependency-free core (point 2.1),
+   not the `tools/` executable from the product's checkout (rejected option (a)).
+2. **How `tools/` keeps the lint's tests.** A library product `WestronLint` of the root package that `tools/` depends
+   on by path, so the tests stay in `tools/` and run on Linux; no test target in the root package.
+3. **Rules for products.** The same rules as `WestronUI`, every non-token number marked with a reason (point 2.3); no
+   product tier.
+4. **A reason after the marker.** Required, in `WestronUI` and in products.
+5. **Which file takes the block.** `AGENTS.md`, created where a product has none and imported from `CLAUDE.md` with
+   `@AGENTS.md` (decisions/0016, point 2).
+6. **The hook.** Shipped in the plugin, opt-in by the product's `westron-lint.json` (point 2.6).
+7. **The configuration.** `westron-lint.json` at the root of the package that depends on westron.
+8. **When the pilot adopts it.** With the next screen todo-app moves to westron, in todo-app's own pull request
+   (piece 4), not from here.
 
 ## Appendix: measurements
 
