@@ -99,8 +99,8 @@ Not for:
    bars and its controls; where the content will stand, nothing for the first second, then `ProgressView()`, centred in
    that place, until the read ends. The indicator takes its room from the start, drawn clear and hidden from assistive
    technology, so that nothing on the screen moves when it shows: this holds by construction, since `.opacity` and
-   `.accessibilityHidden` change no layout, and it is measured (the next section's heading stands where it stood before
-   the delay, "Accessibility"). One second is rule 1's limit; it is this
+   `.accessibilityHidden` change no layout, and it is measured on iOS (the next section's heading stands where it stood
+   before the delay, "Accessibility"). One second is rule 1's limit; it is this
    pattern's number, which no token holds (G3), and the choice of it is open. It weighs two pieces of guidance: the HIG
    asks to "show something as soon as possible", since people who wait with nothing on screen "can interpret the lack of
    content as a problem with your app or game", which is why the title and the bars stand from the start; and a sign
@@ -189,15 +189,24 @@ indicator with no label, the value "1" and the trait "updates frequently", 20 ×
 indicator of the same frame; on macOS one activity indicator with no label and the value "0", 32 × 32 pt. So the
 system's indicator has no name of its own in the hierarchy on either platform (G5); the audit reports nothing on it,
 and what VoiceOver says when it reaches it, or when it goes, has not been listened to. Before the delay the place holds
-no element: 0.32 s after the press on iOS, 0.58 s on the Mac (the first look the test can take), the old content is
-gone and the section's heading is followed by the next section's; the indicator is first seen 1.29 s after the press on
-iOS and 1.69 s on the Mac, polling every tenth of a second. Once the read has ended no indicator is left, whether it
+no element: in one snapshot of the window 0.32–0.36 s after the press on iOS (0.58 s on the Mac; the first look the
+test can take, almost all of it the synthesized press), the old content is gone and the section's heading is followed
+by the next section's; the indicator is first seen 1.16–1.29 s after the press on iOS and 1.69 s on the Mac, polling
+every tenth of a second. The clock starts before the press, so a look it times within the second was taken before the
+delay ended; a first look that comes later, as it may on a slower runner, is logged as not measured and not asserted
+on. Nothing moves when the indicator shows: the next section's heading, "Builds", has the same frame before the delay
+and with the indicator, (20, 265, 47.7 × 22) on the iPhone. Once the read has ended no indicator is left, whether it
 came to the content, the empty state (one element named by its title, "No deployments yet") or the failure's line with
-its "Try again"; that retry brings no indicator back, and the content takes the line's place.
+its "Try again"; that retry brings no indicator back: 1.53 s after its press returned, past the delay, with the line
+standing and "Try again" loading, the window holds no indicator, and then the content takes the line's place. The
+next section's frame and the look during the retry were measured on iOS only: the Mac's screen was locked when the
+test ran again (its UI tests could not activate the catalog), so on the Mac they are not measured.
 
 The action's button stays one button named by its words, "Deploy", enabled, with the value "Loading" from the press
 (seen 0.33 s after it on iOS, 0.58 s on the Mac, the first look) until the work has ended, and the value empty at rest
-and after; a second press while it loads deploys nothing more. Its loading indicator is no element: the window holds
+and after; a second press while it loads deploys nothing more, looked at once Refresh, pressed after it, has ended,
+when a second deploy would have ended too (with the refusals removed, the button's and `perform(_:showing:)`'s, the
+test fails there: "a second press while loading deployed again"). Its loading indicator is no element: the window holds
 one indicator, the first read's, while Deploy, Refresh and the read all wait. Deploy, with only its words, widens
 while it loads, its trailing edge where it was: from 90 to 108.3 pt on the iPhone, 90 to 108.5 on the iPad, 78 to
 93 on the Mac; Refresh from 95.7 to 114 and 82.5 to 97.5 (G4). Refresh runs while Deploy loads. A refresh keeps the
