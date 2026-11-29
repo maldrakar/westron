@@ -249,4 +249,43 @@ final class ChoiceListSheetTests: XCTestCase {
         XCTAssertTrue(isCurrent(Sample.current), "Cancel did not put the first choice back")
         XCTAssertFalse(isCurrent(Sample.section))
     }
+
+    #if os(macOS)
+        /// On the Mac the sheet takes the system's size, with no frame of the product's (the pattern's rule 7): from
+        /// macOS 15 the width of a form and the height of what the sheet holds, its scroll view's rows included. So the
+        /// scroll view shows every part of the sample, each row, the section, the heading and the hint, with no scroll,
+        /// and the sheet holds Cancel; with the content's ideal size alone (`.fitted`) its last row fell below the
+        /// sheet's edge (macOS 27.2.1, 2026-11-29). The parts are held to the scroll view's frame, not the sheet's,
+        /// which also holds the bottom bar: a row under the bar is inside the sheet and still reported hittable. The
+        /// frames are printed for the pattern's "Apple" section.
+        @MainActor
+        func testTheSheetHoldsWhatItShows() {
+            launch()
+            let sheet = app.sheets.firstMatch
+            XCTAssertTrue(sheet.exists, "the entry presents no sheet")
+            let scrollView = sheet.scrollViews.firstMatch
+            XCTAssertTrue(scrollView.exists, "the sheet holds no scroll view")
+            let shown = scrollView.frame
+            print(
+                "choice-list-sheet: the sheet's frame \(sheet.frame), its scroll view's \(shown), the window's "
+                    + "\(app.windows.firstMatch.frame)")
+            let hint = app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", Sample.hint, Sample.hint)
+            )
+            .firstMatch
+            let heading =
+                named(Sample.heading).first { $0.elementType == .staticText } ?? app.staticTexts[Sample.heading]
+            let parts = Sample.choices.map(choice) + [choice(Sample.section), heading, hint]
+            for part in parts {
+                XCTAssertTrue(part.exists, "\(part) does not exist")
+                XCTAssertTrue(
+                    shown.contains(part.frame),
+                    "\(part.label) \(part.frame) is not wholly in view in the scroll view \(shown)")
+            }
+            let cancel = app.buttons["Cancel"]
+            XCTAssertTrue(sheet.frame.contains(cancel.frame), "Cancel \(cancel.frame) stands outside the sheet")
+            XCTAssertFalse(shown.intersects(cancel.frame), "Cancel stands over the scroll view")
+            XCTAssertTrue(cancel.isHittable, "Cancel is not in reach")
+        }
+    #endif
 }
