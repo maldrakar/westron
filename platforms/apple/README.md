@@ -130,8 +130,8 @@ fail or stall each other, as a macOS UI test captures whatever window is on top 
 alone, the simulator (by its UDID) or, on macOS, the Mac's screen, after their build and until they exit (`package-ios`
 until its tests end, so that `all` goes on without it; `tools/apple/lock.sh`). A run that finds it held prints once whom
 it waits for (pid, command and folder, since when) and waits, at most `WESTRON_LOCK_TIMEOUT` seconds (default 5400, 90
-minutes: above the longest CI limit on work that takes the lock, 55, the pull request audit's and the nightly behaviour
-legs' (the iOS render's step has 45), with room for a longer local audit), then fails saying who still holds it. With
+minutes: above the longest CI limit on work that takes the lock, 58, the nightly behaviour legs' (the pull request
+audit's has 55, the iOS render's step 45), with room for a longer local audit), then fails saying who still holds it. With
 nobody else running it waits for nothing. A lock whose process died is taken over at once: one killed with SIGKILL, or
 stopped by Ctrl-C while bash 3.2 waited for a foreground command, which ends it without its EXIT trap. A script under
 one that holds the lock goes on. The macOS render of the snapshot matrix draws in a window that is never ordered in, so
@@ -457,12 +457,13 @@ timeout when its build and images come within about two thirds of it (the arithm
 
 `ButtonBehaviorTests`, `CheckboxBehaviorTests`, `TextFieldBehaviorTests`, `TextFieldAccessibilityFrameTests`,
 `IconAccessibilityTests`, `IconTileAccessibilityTests`, `ChipBehaviorTests`, `ListRowBehaviorTests`,
-`DisclosureBehaviorTests`, `ChoiceListSheetTests`, `EmptyStateTests`, `FormTests` and `ErrorsTests` (the patterns'
-entries), in `Catalog/CatalogUITests`, check on the catalog's entries what a unit test cannot reach: presses, hit areas
-and hover, the accessibility hierarchy, the keyboard. Each class has branches of its own for iOS and macOS where the platforms
-differ. `tools/apple/check.sh behavior` runs them, like the audit: the build first, a step of its own, then one
-`xcodebuild test-without-building` for the classes named (all thirteen by default); it prints each failure with its
-message, each skip with its reason, the test cases and the totals, and stops the simulator's test daemon afterwards. The
+`DisclosureBehaviorTests`, `ChoiceListSheetTests`, `EmptyStateTests`, `FormTests`, `ErrorsTests` and `LoadingTests`
+(the patterns' entries), in `Catalog/CatalogUITests`, check on the catalog's entries what a unit test cannot reach:
+presses, hit areas and hover, the accessibility hierarchy, the keyboard. Each class has branches of its own for iOS and
+macOS where the platforms differ. `tools/apple/check.sh behavior` runs them, like the audit: the build first, a step of
+its own, then one `xcodebuild test-without-building` for the classes named (all fourteen by default); it prints each
+failure with its message, each skip with its reason, the test cases and the totals, and stops the simulator's test
+daemon afterwards. The
 log goes to `.build/logs/behavior-<platform>[-<classes>].log`, the result bundle to `.build/xcode/results/`.
 
 A run whose log gains no line for `WESTRON_BEHAVIOR_STALL_LIMIT` seconds (default 300; xcodebuild's own `[MT]`

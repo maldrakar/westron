@@ -40,6 +40,7 @@ its screen.
 - [An empty state](patterns/empty-state.md): What a screen shows when it has nothing; the system's ContentUnavailableView with the thing's IconTile, a title, a line that says what fills it and at most one action.
 - [Errors beyond a field](patterns/errors.md): How a screen says that something failed, or asks before what cannot be undone; the system's alert with a destructive action and Cancel for a confirmation, on every platform, and a status line in place, with a retry where one can mend it, for a failure.
 - [A form](patterns/form.md): Fields a person fills and the product keeps; framed fields with a label above, an error or a hint under each, Cancel and one primary Button at the end, or inline fields kept as they are typed.
+- [Loading](patterns/loading.md): How a screen shows that something is in progress, and when it shows nothing; the button that started work loads with .loading(_:) from the press, a first read shows the system's ProgressView in the content's place only after a second, and a refresh keeps what is shown where it stands.
 
 ## Tokens
 

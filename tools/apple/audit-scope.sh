@@ -17,6 +17,9 @@
 #     pattern's example and the page that shows it → the entries that directory declares, the pattern's own. A pattern
 #     whose directory declares no entry has no Apple example in the catalog yet, and gives nothing. A pattern's entry
 #     draws components, so its directory is read with the pages below (see "Use"): a component's change selects it too;
+#     and it may draw another pattern's catalog code (`loading` draws `EmptyState` and `StatusLine`), so a pattern's
+#     path also selects every other entry that reaches a unit of its directory, as a component page's does (see
+#     "Use"), with the same limit;
 #   - a page of WestronCatalog's Foundations, or its root, that declares entries and shares nothing with other files
 #     (every other type it declares is used by no other file of WestronCatalog, and it extends no type but
 #     CatalogEntry) → those entries;
@@ -59,6 +62,10 @@
 #     controls, which a change to that page
 #     selected until Button was declared base (tools/apple/audit-scope-test.sh holds the rule in a copy with Button's
 #     cut lifted);
+#   - a change to a pattern (its document or any file of its catalog directory) also selects every entry that reaches
+#     a unit of that directory: `empty-state`'s and `errors`' select `loading` (LoadingPage → EmptyState, LoadingPage →
+#     StatusAction). The directory is the grain, as a component's implementation is, since the document is its
+#     example; the search stops at every base component, and past the limit the script fails, as for a page;
 #   - the cut, declared: a base component (`base_components` below, each with its reason) is drawn on so many entries
 #     that auditing them all on its pull requests would cost as much as the nightly full audit. A change to it selects
 #     its own entries only and says so; the others wait for the nightly run, as a shared file's do. The search does not
@@ -89,7 +96,8 @@
 #
 #   tools/apple/audit-scope.sh --registry   prints the registry's entry names, one per line, as the script reads them
 #   tools/apple/audit-scope.sh --uses       prints, for each component, what a change to its implementation and to its
-#                                           page selects beyond its own entries, and through which units
+#                                           page selects beyond its own entries, and through which units; then the
+#                                           same for each pattern's catalog directory
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -104,9 +112,9 @@ registry="$catalog/Catalog.swift"
 fan_out_limit=5
 # The base components (see "Use" above), "<Name>: <reason>" per line.
 base_components="
-Button: the action of every screen, drawn on 8 other entries on 2026-11-28 (TextField's three live entries,
-  color-in-use, controls and the patterns empty-state, form and errors), and its page's FlowLayout on 5 (checkbox,
-  chip, color-categories, color-in-use and controls); the owner's decision of 2026-11-27 (#35)
+Button: the action of every screen, drawn on 9 other entries on 2026-11-29 (TextField's three live entries,
+  color-in-use, controls and the patterns empty-state, form, errors and loading), and its page's FlowLayout on 5
+  (checkbox, chip, color-categories, color-in-use and controls); the owner's decision of 2026-11-27 (#35)
 Icon: every glyph of the catalog is an Icon, drawn on 13 other entries on 2026-11-24 (Chip, Disclosure, ListRow,
   TextField's glyphs, the color and status pages)
 ListRow: the row of every list, drawn on 7 other entries on 2026-11-24 (the four floating Button entries, Disclosure,
@@ -495,6 +503,25 @@ for my $c (@components) {
       (join('; ', map { $id->($_) . ": $path->{$_}" } @extra) || '-')), "\n";
   }
 }
+# A pattern's catalog directory, as a component's page: the other entries that use its code (the pattern `loading`
+# draws `EmptyState` and `StatusLine`), not going on through any base component.
+my %patterns = map { m{^\Q$catalog\E/Patterns/([^/]+)/[^/]+\.swift$} ? ($1 => 1) : () } @files;
+for my $p (sort keys %patterns) {
+  my $in = sub { $units[$_[0]]{file} =~ m{^\Q$catalog\E/Patterns/\Q$p\E/[^/]+\.swift$} };
+  my %own = map { $_ => 1 } grep { $in->($_) } @entries;
+  my $path = reach([grep { $in->($_) } 0 .. $#units], \%base);
+  my @extra = grep { exists $path->{$_} && !$own{$_} } @entries;
+  my $fan = @extra;
+  my $ids = join ',', map { $id->($_) } @extra;
+  push @errors, "audit-scope: a change to the pattern directory $catalog/Patterns/$p would select $fan entries beyond"
+    . " its own, which use its code, more than the limit of $limit (fan_out_limit, one leg of the audit): $ids."
+    . " Decide: move the code they share out of the pattern's directory into a shared file of the catalog"
+    . " (Foundations/), whose changes wait for the nightly run; or raise fan_out_limit and accept larger audits"
+    if $fan > $limit;
+  print join("\t", $p, 'pattern', 0, $fan,
+    (join(' ', map { "$units[$_]{name}:" . $id->($_) } @extra) || '-'),
+    (join('; ', map { $id->($_) . ": $path->{$_}" } @extra) || '-')), "\n";
+}
 die join("\n", @errors) . "\n" if @errors;
 PERL
 }
@@ -561,6 +588,7 @@ while IFS= read -r path || [ -n "$path" ]; do
       fi
       page="$(pattern_pages "$name")"
       [ -n "$page" ] || why="the pattern has no entry in $catalog/Patterns/$name: no Apple example in the catalog yet"
+      use="$name pattern"
       ;;
     "$catalog"/Foundations/*.swift | "$catalog"/*.swift)
       if [ -f "$path" ] && [ -n "$(declared "$path")" ] && self_contained "$path"; then
@@ -586,7 +614,8 @@ uses="$(sort -u <<< "$uses" | sed '/^$/d')"
 if [ -n "$uses" ]; then
   while read -r name kind; do
     what="$name is" verb="drawn on"
-    [ "$kind" = impl ] || what="the code of ${name}Pages.swift is" verb="used by"
+    [ "$kind" != page ] || what="the code of ${name}Pages.swift is" verb="used by"
+    [ "$kind" != pattern ] || what="the code of $catalog/Patterns/$name is" verb="used by"
     while IFS=$'\t' read -r _ _ cut fan entries _; do
       if [ "$cut" = 1 ]; then
         note "$name is a base component (base_components in this script): only its own" \
