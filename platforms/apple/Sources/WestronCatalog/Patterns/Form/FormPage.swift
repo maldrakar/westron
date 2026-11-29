@@ -129,10 +129,7 @@ struct FormPage: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(FormPageID.sheet)
-            #if os(macOS)
-                // The Mac sheet's least size, no token yet (spec/patterns/choice-list-sheet, G4, #172).
-                .frame(minWidth: 320, minHeight: 240)
-            #endif
+            // On the Mac the system sizes the sheet: no frame of the product's (spec/patterns/form, rule 2).
         }
     }
 

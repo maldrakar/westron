@@ -12,8 +12,8 @@ import WestronUI
 // contrast the audit and the screenshots see is against the page's ground, not a sheet's.
 //
 // On macOS a NavigationStack that is the window's content gives its title and toolbar to the window, and the entry's
-// container is lost with it, so there the entry is a page that presents the sheet, a real `.sheet` with the pattern's
-// least size (its rule 7): the Mac draws it as a sheet of its own over the window, which is how the pattern looks
+// container is lost with it, so there the entry is a page that presents the sheet, a real `.sheet` in the system's
+// size (the pattern's rule 7): the Mac draws it as a sheet of its own over the window, which is how the pattern looks
 // there. Cancel closes it, as a product's does, and the page's button opens it again.
 //
 // A choice taken moves the current mark to it, where a product would close the sheet, and Cancel puts the first back:

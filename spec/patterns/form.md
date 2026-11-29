@@ -116,9 +116,10 @@ Not for:
    keyboard, its Return key and its text input stay the system's: a field says what it holds with the system's
    `.submitLabel(_:)`, `.keyboardType(_:)`, `.textContentType(_:)`, `.textInputAutocapitalization(_:)` and
    `.autocorrectionDisabled()` (an address takes the URL keyboard, no capitals and no correction; the HIG's Text
-   fields: "show the appropriate keyboard type"). On the Mac the sheet needs a least size of its own, as
-   `choice-list-sheet`'s rule 7 and its G4 (#172) say, since a scroll view asks for no height (the HIG's Sheets, on
-   macOS: "Present a sheet in a reasonable default size").
+   fields: "show the appropriate keyboard type"). On the Mac the sheet takes the system's size, with no frame of the
+   product's, as `choice-list-sheet`'s rule 7 says (the HIG's Sheets, on macOS: "Present a sheet in a reasonable
+   default size"): from macOS 15 the width of a form and the height of what it holds, 549 × 184 pt for quick entry on
+   macOS 27.2.1 (2026-11-29), its scroll view as tall as the form.
 3. **Framed or inline.** A form's fields, and a name typed in a row, are framed: each stands on its own, filled. A
    thing's own text typed where it is shown, a card's title and notes, is inline, in the role and color of that text
    (TextField's contract). A row being renamed is replaced, for that time, by the product's framed field where the
@@ -380,8 +381,8 @@ Surface would put it in the pull-request audit of every change to Surface, which
 pilot does. A product presents a form that is submitted in its sheet as the pilot presents quick entry:
 `.sheet(isPresented: $isAdding) { ScrollView { TaskEntryForm(title: $draft, problem: $problem, add: add, cancel: {
 isAdding = false }).padding(.space.page.narrow) } }`, where `add` keeps the task, closes the sheet and returns nil, or
-returns its sentence; with `space.page.wide` in the regular size class and on the Mac, where the sheet also takes its
-least size (rule 2). The pilot's view sends its gestures through a `send` that returns nothing (`QuickEntryView`'s
+returns its sentence; with `space.page.wide` in the regular size class and on the Mac, where the system sizes the
+sheet (rule 2). The pilot's view sends its gestures through a `send` that returns nothing (`QuickEntryView`'s
 `send: (QuickEntry.UserAction) -> Void`), so its `add` would check first and send after, returning the module's
 sentence for a title that trims to nothing, "A title cannot be empty.", or nil and then sending `.addButtonTapped`.
 "New service" splits the product's part in two, `check`, which returns the sentences by field and runs as a field
@@ -653,7 +654,7 @@ or a slow store (rule 10); a field with a control in it, a clear mark or a butto
 contract has no slot for a control); a form of several steps or pages; dates, pickers and choices in a form; asking
 before a sheet with typed text is swiped away or cancelled (`.interactiveDismissDisabled(_:)`, the system's; rule 2); a
 form whose Cancel and primary action stand in the sheet's navigation bar, where the HIG places them on iOS (rule 7);
-the macOS sheet's own size (`choice-list-sheet`'s G4); watchOS (#34), where a field opens the system's text input; the
+a sheet's size on macOS 14, not measured (`choice-list-sheet`'s rule 7); watchOS (#34), where a field opens the system's text input; the
 web, with phase 6.
 
 ## Gaps

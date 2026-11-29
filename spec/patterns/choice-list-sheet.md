@@ -8,7 +8,7 @@ components: [list-row, icon-tile, icon, rule, text]
 tokens: [space.page.narrow, space.page.wide, space.within-group, typography.footnote.regular, color.text.secondary,
   color.text.primary]
 icons: [check]
-gaps: [G3, G4, G5]
+gaps: [G3, G5]
 ---
 
 # A list of choices in a sheet
@@ -27,7 +27,9 @@ on the same site): the HIG's [Sheets](https://developer.apple.com/design/human-i
 [Menus](https://developer.apple.com/design/human-interface-guidelines/menus),
 [Pickers](https://developer.apple.com/design/human-interface-guidelines/pickers) and
 [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), and SwiftUI's documentation of
-[`cancellationAction`](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/cancellationaction).
+[`cancellationAction`](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/cancellationaction),
+[`PresentationSizing.automatic`](https://developer.apple.com/documentation/swiftui/presentationsizing/automatic) and
+[`fitted`](https://developer.apple.com/documentation/swiftui/presentationsizing/fitted).
 
 Where the pattern differs from the pilot today (todo-app, `MovePickerSheet.swift`):
 
@@ -37,9 +39,11 @@ Where the pattern differs from the pilot today (todo-app, `MovePickerSheet.swift
   `.presentationBackground(Color(.paper))`.
 - Only the current row has anything at its end (rule 3). The pilot keeps the check's room on every row, so that the
   rows end in one column (its owner's word on todo-app's #163).
+- On the Mac the sheet takes the system's size, with no frame of the product's (rule 7). The pilot gives it a least
+  size of its own, `.frame(minWidth: 320, minHeight: 400)`.
 
 The title in the bar beside Cancel, Cancel at `.cancellationAction`, the check on the current row, the unavailable
-places dimmed, "Top level" first and the Mac's least size are the pilot's own today.
+places dimmed and "Top level" first are the pilot's own today.
 
 ## When to use
 
@@ -105,11 +109,26 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    a title that names a list reaches it already ("Move “Core” to…" is 15 characters) and runs past it with a longer
    name ("Move “Groceries” to…", 20). The name stays, since it is what lets the person check which item moves; how an
    inline title that long draws beside Cancel is not measured.
-7. On the Mac the product gives the sheet a least size of its own, under `#if os(macOS)` and marked for the
-   raw-values lint, until a token exists (G4): the HIG's Sheets, on macOS, "Present a sheet in a reasonable default
-   size", and a sheet there is as large as what it holds. The numbers in the example, 320 by 400 pt, are the pilot's
-   today, and they are an open choice of this pattern until G4's token. `.presentationSizing(.form)` is not used:
-   macOS 14 lacks it, and whether it gives a scroll view a height is not measured.
+7. On the Mac the sheet takes the system's size: the product gives it no frame and no `.presentationSizing(_:)`. The
+   HIG's Sheets, on macOS: "Present a sheet in a reasonable default size. People don’t generally expect to resize
+   sheets, so it’s important to use a size that’s appropriate for the content you display." From macOS 15 the system
+   gives that size by default: "On macOS, `.automatic` resolves to `.form.fitted(horizontal: false, vertical: true)`"
+   (SwiftUI's `PresentationSizing.automatic`), the width of a form and the height of what the sheet holds, a scroll
+   view's rows included. Measured on the catalog's entry with no frame (macOS 27.2.1, 2026-11-29): the sheet is 549 ×
+   418 pt and holds every row of the sample and Cancel (`ChoiceListSheetTests`); with 40 rows, in a probe build of the
+   entry, it stopped at 724 pt in a window 796 pt tall, the rows scrolled and Cancel stayed in reach; the pattern
+   `form`'s quick entry, in the same probe, took 549 × 184 pt, as tall as its form. A size of the product's only
+   adds room: the least size of 320 × 400 pt the first version of this pattern wrote made this sheet 549 × 465 pt,
+   its width still the system's, and quick entry's 240 made its sheet taller than its form. The system's other
+   sizings fit less well, in the same probe: `.form` is 549 × 400 pt whatever the sheet holds, 216 pt of it empty
+   under quick entry's actions; `.page` is 704 × 724 pt; `.fitted`, "dictated by the ideal size of the content", is
+   320 pt wide, 216 pt for quick entry, and left the sample's last row below the sheet's edge. So westron has no
+   token for a sheet's size: it is a screen-level measure (design-language/06), and on the Mac the system's. This
+   answers the first version's gap G4 (#172), which asked for a token for a least size; none is needed. macOS 14,
+   the least version the pilot runs on, has no presentation sizing and was not measured, as no Mac here runs it:
+   there a sheet presumably takes its content's ideal size, as `.fitted` does from macOS 15, and may then be as
+   narrow as `.fitted` measured. A product that supports macOS 14 checks its sheets there; a width it then sets is
+   its own screen-level measure.
 8. A product with views of its own named `Icon` or `Rule` writes `WestronUI.Icon` and `WestronUI.Rule`.
 
 ## Accessibility
@@ -145,7 +164,7 @@ own sheet on iOS 27 may meet it too.
 The catalog's entry `choice-list-sheet` runs this code (decisions/0018, stage 2):
 `platforms/apple/Sources/WestronCatalog/Patterns/ChoiceListSheet/ChoiceSheet.swift` is this block, character for
 character, and `PatternExampleTests` fails when the two differ. On iOS the entry shows the sheet's content alone, on
-macOS a real sheet over a page, where it measured 549 × 465 pt with the least size below (macOS 26.7). The iOS entry
+macOS a real sheet over a page, where it measured 549 × 418 pt, the system's size (rule 7; macOS 27.2.1). The iOS entry
 draws no sheet's ground, so the contrast its audit and screenshots see there is against the page's ground, not a
 sheet's.
 
@@ -195,10 +214,6 @@ struct ChoiceSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel, action: cancel) }
             }
         }
-        #if os(macOS)
-            // westron-lint: allow the Mac sheet's least size, no token yet (spec/patterns/choice-list-sheet, G4, #172)
-            .frame(minWidth: 320, minHeight: 400)
-        #endif
     }
 
     @ViewBuilder private func row(_ choice: Choice) -> some View {
@@ -243,8 +258,8 @@ struct ChoiceSheet: View {
 ## Not covered
 
 Several choices at once, or choices confirmed with Done; search in the sheet (`.searchable`, the system's); a list
-short enough for a `Menu`; making a new destination from the sheet; a popover instead of a sheet; watchOS (#34); the
-web, with phase 6.
+short enough for a `Menu`; making a new destination from the sheet; a popover instead of a sheet; the sheet's size on
+macOS 14, not measured (rule 7); watchOS (#34); the web, with phase 6.
 
 ## Gaps
 
@@ -254,8 +269,6 @@ Each is an issue against westron, opened at the owner's word on 2026-11-25; none
   traits, announced as a heading and a button at once (measured on iOS 26.3, 2026-11-25, "Accessibility" above); and a
   row whose title draws no words, an unnamed section's line, has no accessible name, since no initializer takes
   a label. Issue: "ListRow and Rule: the name and traits of a section that is a choice".
-- **G4** (#172): no token for a sheet's least size on the Mac, where a sheet is as large as what it holds and a scroll
-  view asks for no height. Issue: "Tokens: a least size for a sheet on macOS".
 - **G5** (#174): a decorative IconTile in a ListRow's leading slot is an unnamed image element beside the row on iOS,
   against IconTile's contract; whether VoiceOver stops on it has not been listened to (measured on iOS 26.3,
   2026-11-25, "Accessibility" above; `ChoiceListSheetTests` pins it). Issue: "ListRow and IconTile: a decorative tile

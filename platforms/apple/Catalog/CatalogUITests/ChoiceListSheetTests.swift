@@ -270,4 +270,34 @@ final class ChoiceListSheetTests: XCTestCase {
         XCTAssertTrue(isCurrent(Sample.current), "Cancel did not put the first choice back")
         XCTAssertFalse(isCurrent(Sample.section))
     }
+
+    #if os(macOS)
+        /// On the Mac the sheet takes the system's size, with no frame of the product's (the pattern's rule 7): from
+        /// macOS 15 the width of a form and the height of what the sheet holds, its scroll view's rows included. So the
+        /// sheet holds every part of the sample, each row, the section, the heading, the hint and Cancel, with no
+        /// scroll; with the content's ideal size alone (`.fitted`) its last row fell below the sheet's edge (macOS
+        /// 27.2.1, 2026-11-29). The frame is printed for the pattern's "Apple" section.
+        @MainActor
+        func testTheSheetHoldsWhatItShows() {
+            launch()
+            let sheet = app.sheets.firstMatch
+            XCTAssertTrue(sheet.exists, "the entry presents no sheet")
+            let frame = sheet.frame
+            print("choice-list-sheet: the sheet's frame \(frame), the window's \(app.windows.firstMatch.frame)")
+            let hint = app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", Sample.hint, Sample.hint)
+            )
+            .firstMatch
+            let heading =
+                named(Sample.heading).first { $0.elementType == .staticText } ?? app.staticTexts[Sample.heading]
+            let parts = Sample.choices.map(choice) + [choice(Sample.section), heading, hint, app.buttons["Cancel"]]
+            for part in parts {
+                XCTAssertTrue(part.exists, "\(part) does not exist")
+                XCTAssertTrue(
+                    frame.contains(part.frame), "\(part.label) \(part.frame) stands outside the sheet \(frame)")
+            }
+            XCTAssertTrue(choice(Sample.choices.last!).isHittable, "the last row is not in reach")
+            XCTAssertTrue(app.buttons["Cancel"].isHittable, "Cancel is not in reach")
+        }
+    #endif
 }
