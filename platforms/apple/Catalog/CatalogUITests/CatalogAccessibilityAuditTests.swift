@@ -282,8 +282,12 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
         var position = scrollPosition(entry)
         for screen in 1...Self.maxScreens {
             settle(entry, entryID, screen: screen)
+            let dragged = draggedPage(entry)
+            if screen == 1 && dragged != entry {
+                print("a11y: \(entryID) is dragged by its scroll view, which ends at \(dragged.frame.maxY)")
+            }
             let deferred = auditScreen(
-                app, entryID, configuration, types: types, screen: screen, nextDrag: entry.frame.height * Self.step)
+                app, entryID, configuration, types: types, screen: screen, nextDrag: dragged.frame.height * Self.step)
             // The end is where a drag no longer moves the page. It is told by where the page's first text is after
             // each drag (an audit may move the page a little), not by a picture: the scroll indicator shows after
             // every drag, at the end of the page too.
@@ -297,7 +301,7 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                     return screen
                 }
             #endif
-            scrollDown(entry)
+            scrollDown(dragged)
             settle(entry, entryID, screen: screen)
             let next = scrollPosition(entry)
             if next == position {
@@ -644,6 +648,14 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
         let bars = app.navigationBars
         let navigationBar = bars.count > 0 ? bars.firstMatch.frame : nil
         var deferred: [String] = []
+        // Looked up at the first contrast issue only: most screenfuls report none.
+        var clipping: ClippingScrollView??
+        func clippingScrollView() -> ClippingScrollView? {
+            if let clipping { return clipping }
+            let found = ClippingScrollView(app)
+            clipping = .some(found)
+            return found
+        }
         // Each audit's time, for the audits that give up (#127): one that completes takes 0.2–3.5 s, one that gives
         // up 15 s.
         let started = Date()
@@ -662,6 +674,17 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             {
                 print(
                     "a11y: suppressed in \(entryID): \(Self.describe(issue)) (off the screen or under the status bar)")
+                return true
+            }
+            // The same below the edge of a scroll view that ends above the bottom of the screen, where a sample stands
+            // under it (`ClippingScrollView`): the scroll view does not draw an element it holds there, and the audit
+            // measures it on the sample's pixels. It is judged on the screenful that shows it.
+            if issue.auditType == .contrast, let element = issue.element, !element.frame.isEmpty,
+                let scroll = clippingScrollView(), scroll.holds(element), element.frame.minY >= scroll.bottom
+            {
+                print(
+                    "a11y: suppressed in \(entryID): \(Self.describe(issue)) (below the edge of the scroll view, under "
+                        + "it a sample outside the scroll view)")
                 return true
             }
             // The same under a navigation bar, which only a pattern's entry that is a sheet's content holds
@@ -687,9 +710,16 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             // under the home indicator, whose color changes with the page beneath it. On the CI runner "Report not
             // sent" on color-in-use, 18 pt of it on screen, failed contrast once and passed on the rerun (#74). It is
             // judged on the next screenful, but only if the next drag brings it whole into view; if no screenful
-            // follows after all (the page ends), it counts (`auditScreens`).
+            // follows after all (the page ends), it counts (`auditScreens`). An element that the edge of a scroll view
+            // with a sample under it cuts (`ClippingScrollView`) is measured on the sample's pixels too: the same.
             if issue.auditType == .contrast, let element = issue.element, let nextDrag,
                 Self.cutByBottom(element.frame, visible: visible, nextDrag: nextDrag)
+                    || clippingScrollView().map({ scroll in
+                        var page = visible
+                        page.size.height = max(scroll.bottom - visible.minY, 0)
+                        return scroll.holds(element)
+                            && Self.cutByBottom(element.frame, visible: page, nextDrag: nextDrag)
+                    }) == true
             {
                 let description = Self.describe(issue)
                 print(
@@ -722,6 +752,65 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
         frame.maxY > visible.maxY && frame.minY < visible.maxY
             && frame.minY - nextDrag >= visible.minY + dragMargin
             && frame.maxY - nextDrag <= visible.maxY - dragMargin
+    }
+
+    /// The page's scroll view where a sample of the entry stands under it, directly in the window: the samples outside
+    /// the scroll view of `icon` and `icon-tile` (#188), the status line of `errors`. The scroll view ends above the
+    /// bottom of the screen and clips
+    /// its content at its edge, but the audit still reports an element that it hides there, measured on the pixels of
+    /// the sample in its place: on the CI runner (iOS 27) a section's heading of `icon-tile` failed contrast on the
+    /// sample's tile and words (the audit's own screenshot of the element shows them). A page with nothing under its
+    /// scroll view has none: its scroll view reaches the bottom of the screen.
+    struct ClippingScrollView {
+        /// Where the scroll view ends on screen.
+        let bottom: CGFloat
+        /// The elements inside the scroll view, by `key(_:_:_:)`.
+        let elements: Set<String>
+
+        /// The entry's first scroll view, read in one snapshot, when a text of the entry outside it stands below it;
+        /// `nil` for every other page.
+        @MainActor
+        init?(_ app: XCUIApplication) {
+            let entry = app.descendants(matching: .any)[CatalogAccessibilityID.entry]
+            guard let root = try? entry.snapshot(), let scroll = Self.firstScrollView(root) else { return nil }
+            let bottom = scroll.frame.maxY
+            var inside: Set<String> = []
+            Self.collect(scroll, into: &inside)
+            guard Self.hasText(root, below: bottom, outside: scroll) else { return nil }
+            self.bottom = bottom
+            self.elements = inside
+        }
+
+        /// Whether the element is one of the scroll view's.
+        @MainActor
+        func holds(_ element: XCUIElement) -> Bool {
+            elements.contains(Self.key(element.elementType, element.label, element.frame))
+        }
+
+        private static func key(_ type: XCUIElement.ElementType, _ label: String, _ frame: CGRect) -> String {
+            "\(type.rawValue)|\(label)|\(frame)"
+        }
+
+        private static func firstScrollView(_ snapshot: XCUIElementSnapshot) -> XCUIElementSnapshot? {
+            if snapshot.elementType == .scrollView { return snapshot }
+            for child in snapshot.children {
+                if let found = firstScrollView(child) { return found }
+            }
+            return nil
+        }
+
+        private static func collect(_ snapshot: XCUIElementSnapshot, into keys: inout Set<String>) {
+            keys.insert(key(snapshot.elementType, snapshot.label, snapshot.frame))
+            for child in snapshot.children { collect(child, into: &keys) }
+        }
+
+        private static func hasText(
+            _ snapshot: XCUIElementSnapshot, below bottom: CGFloat, outside scroll: XCUIElementSnapshot
+        ) -> Bool {
+            if (snapshot as AnyObject) === (scroll as AnyObject) { return false }
+            if snapshot.elementType == .staticText && snapshot.frame.minY >= bottom - 0.5 { return true }
+            return snapshot.children.contains { hasText($0, below: bottom, outside: scroll) }
+        }
     }
 
     /// The part of the screen the page shows itself on: below the status bar on iOS. Looked up once per run.
@@ -767,9 +856,14 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
     @MainActor
     private func scrollPosition(_ entry: XCUIElement) -> CGRect {
         // A pattern's entry that is a sheet's content (`choice-list-sheet`) holds the system's navigation bar, whose
-        // title is the entry's first text and stays put while the page scrolls: there the page's first text is its
-        // scroll view's. Every other entry has no bar and is read as before.
-        let page = entry.navigationBars.count > 0 ? entry.scrollViews.firstMatch : entry
+        // title is the entry's first text and stays put while the page scrolls. Words that stand under the scroll view,
+        // directly in the window, stay put too: the samples outside the scroll view of `icon` and `icon-tile`, the
+        // status line of `errors`. On the CI runner (iOS 27) `icon-tile`'s page moved at the drag, as the screen
+        // recording shows, while the entry's first text did not, and the audit took the page's end after one
+        // screenful. So where the entry holds a scroll view, the page's first text is its scroll view's; an entry with
+        // none (a list's) is read as before.
+        let scroll = entry.scrollViews.firstMatch
+        let page = scroll.exists ? scroll : entry
         return page.descendants(matching: .staticText).firstMatch.frame
     }
 
@@ -785,6 +879,19 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
     #endif
+
+    /// What a drag moves the page by: the entry, or its scroll view where the scroll view ends above the entry's
+    /// bottom, a sample standing under it (`icon`, `icon-tile`, `errors`). At the largest text sizes the sample under
+    /// `icon-tile`'s scroll view is a quarter of the screen, and a drag from the entry's lower part started on it and
+    /// moved nothing: the audit took the page's end after one screenful of eight. A pattern's entry that is a sheet's
+    /// content (`choice-list-sheet`) is dragged as before.
+    @MainActor
+    private func draggedPage(_ entry: XCUIElement) -> XCUIElement {
+        guard entry.navigationBars.count == 0 else { return entry }
+        let scroll = entry.scrollViews.firstMatch
+        guard scroll.exists, scroll.frame.maxY < entry.frame.maxY - 1 else { return entry }
+        return scroll
+    }
 
     /// Scrolls the page up by most of a screen, so that consecutive screenfuls overlap, without momentum.
     @MainActor

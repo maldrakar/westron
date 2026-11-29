@@ -142,8 +142,11 @@ private struct IconPage: View {
     private static let glyphs: [Westron.Icon] = [.tray, .sun, .pen, .check, .chevron, .flag]
 
     var body: some View {
+        // Each part takes the window's width, whatever its content's: a scroll view in a stack reports its content's
+        // width, which at the largest text sizes passes the screen's and would widen the page beyond it.
         VStack(spacing: 0) {
             samples
+                .frame(minWidth: 0, maxWidth: .infinity)
             outside
         }
         .background(.background.canvas)
@@ -163,7 +166,7 @@ private struct IconPage: View {
         .foregroundStyle(.text.primary)
         .padding(.horizontal, SampleMetrics.pagePadding)
         .padding(.vertical, .space100)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 
     private var samples: some View {

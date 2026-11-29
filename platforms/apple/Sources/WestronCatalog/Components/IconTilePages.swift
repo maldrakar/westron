@@ -215,8 +215,11 @@ private struct IconTilePage: View {
     private static let glyphs: [Westron.Icon] = [.tray, .sun, .folder, .briefcase, .book, .flag]
 
     var body: some View {
+        // Each part takes the window's width, whatever its content's: a scroll view in a stack reports its content's
+        // width, which at the largest text sizes could pass the screen's and widen the page beyond it.
         VStack(spacing: 0) {
             samples
+                .frame(minWidth: 0, maxWidth: .infinity)
             outside
         }
         .background(.background.canvas)
@@ -234,7 +237,7 @@ private struct IconTilePage: View {
         .textRole(.body.regular)
         .padding(.horizontal, SampleMetrics.pagePadding)
         .padding(.vertical, .space100)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 
     private var samples: some View {
