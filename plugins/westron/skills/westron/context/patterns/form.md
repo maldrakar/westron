@@ -199,16 +199,28 @@ Not for:
    `errors`'.
 10. **A field's error stands under the field, in the hint's place, from the check until the field changes.** The
     product checks a field when the person leaves it with something typed in it, and every field when the form is
-    submitted; never as the person types, since an address is not wrong while it is half typed. The HIG's Entering
-    data: "Dynamically validate field values. People can get frustrated when they have to go back and correct
-    mistakes after filling out a lengthy form. When you verify values as soon as people enter them — and provide
-    feedback as soon as you detect a problem — you give them the opportunity to correct errors right away."; its Text
-    fields: "when entering an email address, it’s best to validate when people switch to another field". A field left
-    empty is not refused until the submit: nothing has been entered to verify, and a person may pass a field to come
-    back to it (this pattern's choice; no guidance found decides it). Until 2026-11-29 this rule checked on the submit
+    submitted. The HIG's Entering data: "Dynamically validate field values. People can get frustrated when they have
+    to go back and correct mistakes after filling out a lengthy form. When you verify values as soon as people enter
+    them — and provide feedback as soon as you detect a problem — you give them the opportunity to correct errors right
+    away."; its Text fields: "The appropriate time to check the data depends on the context: when entering an email
+    address, it’s best to validate when people switch to another field; when creating a user name or password,
+    validation needs to happen before people switch to another field." So a field like an address, which is not wrong
+    while it is half typed, is checked as it is left; a field the HIG asks to check before it is left, a new user name
+    or a password, so as the person types (inferred), is not covered by this pattern ("Not covered"). The check is
+    one the product makes at once, with what it holds: `check` is synchronous and runs as each field is left. A check
+    that waits, on the network or a slow store (a name already taken), is not covered either. A field left empty is
+    not refused until the submit: nothing has been entered to verify, and a person may pass a field to come back to it
+    (this pattern's choice; no guidance found decides it). Until 2026-11-29 this rule checked on the submit
     alone; it was changed on that guidance. A field refused as it is left shows the product's sentence under it, the
     hint gone while it stands, and the sentence is announced; the caret goes where the person sent it, since moving it
-    back would hold them in a field they chose to leave. A submit refused shows each refused field's sentence, and
+    back would hold them in a field they chose to leave. A field is checked as the focus moves from it to another
+    field of the form, as the HIG's "switch to another field" says, and not as the focus goes to no field: that is the
+    form going away, on Cancel or a swipe, a click outside the fields, or on the Mac with the system's keyboard
+    navigation on a button that takes the focus, Create among them. So nothing is written or announced after the
+    person chose Cancel, and a click on Create says a refusal once, from the submit (not measured: where the focus
+    goes on Cancel, on a swipe and with keyboard navigation on, which was off on both Macs that ran the tests). Every
+    field the product's check can refuse draws its sentence, the optional Branch too, so that no refusal is announced
+    with nothing drawn. A submit refused shows each refused field's sentence, and
     the first field in error, in the form's order, takes the caret; the sentence is posted as an announcement, so
     that VoiceOver says it even where the caret already was. The product's check returns its sentences, and the form
     shows, announces and focuses from what it returns, not from what a binding reads back right after: a binding over
@@ -534,7 +546,10 @@ struct ServiceForm: View {
                 .submitLabel(.next)
                 .onSubmit { focused = .branch }
             }
-            FormField(label: "Branch (optional)", hint: "Without one, the repository’s default branch.") {
+            FormField(
+                label: "Branch (optional)", hint: "Without one, the repository’s default branch.",
+                error: errors[.branch]
+            ) {
                 TextField("Branch", text: $draft.branch, prompt: Text("main").foregroundStyle(.text.placeholder))
                     .textFieldStyle(.framed)
                     .accessibilityLabel("Branch (optional)")
@@ -548,14 +563,16 @@ struct ServiceForm: View {
         }
         .onChange(of: draft.name) { errors[.name] = nil }
         .onChange(of: draft.repository) { errors[.repository] = nil }
-        .onChange(of: focused) { left, _ in checkOnLeaving(left) }
+        .onChange(of: draft.branch) { errors[.branch] = nil }
+        .onChange(of: focused) { left, now in checkOnLeaving(left, for: now) }
         .onAppear { if focusesOnAppear { focused = .name } }
     }
 
-    /// A field the person leaves with something typed in it is checked as they leave it, and its sentence shown and
-    /// announced; the caret goes where they sent it. A field left empty waits for the submit.
-    private func checkOnLeaving(_ field: ServiceDraft.Field?) {
-        guard let field, !draft[field].isEmpty, let refusal = check()[field] else { return }
+    /// A field the person leaves for another field with something typed in it is checked as they leave it, and its
+    /// sentence shown and announced; the caret goes where they sent it. A field left empty waits for the submit, and so
+    /// does one left for no field: the form going away, Cancel, or a button that takes the focus, whose submit checks.
+    private func checkOnLeaving(_ field: ServiceDraft.Field?, for next: ServiceDraft.Field?) {
+        guard let field, next != nil, !draft[field].isEmpty, let refusal = check()[field] else { return }
         guard errors[field] != refusal else { return }  // already shown and said
         errors[field] = refusal
         AccessibilityNotification.Announcement(refusal).post()
@@ -613,7 +630,8 @@ struct TaskCardFields: View {
 
 Errors that are no field's, a save that failed and a confirmation (the pattern `errors`); what a screen shows while a
 save takes long (the pattern `loading`); a screen of settings in a system `Form` (the pattern `settings`); checking a
-field as it is typed; a field with a control in it, a clear mark or a button that shows a password (TextField's
+field as it is typed, which the HIG asks of a new user name or password (rule 10); a check that waits, on the network
+or a slow store (rule 10); a field with a control in it, a clear mark or a button that shows a password (TextField's
 contract has no slot for a control); a form of several steps or pages; dates, pickers and choices in a form; asking
 before a sheet with typed text is swiped away or cancelled (`.interactiveDismissDisabled(_:)`, the system's; rule 2); a
 form whose Cancel and primary action stand in the sheet's navigation bar, where the HIG places them on iOS (rule 7);
