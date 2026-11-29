@@ -209,8 +209,9 @@ again" loading. There the first look came 0.66 s after the press and the indicat
 
 The action's button stays one button named by its words, "Deploy", enabled, with the value "Loading" from the press
 (seen 0.33 s after it on iOS, 0.58 s on the Mac, the first look) until the work has ended, and the value empty at rest
-and after; a second press while it loads deploys nothing more, looked at once Refresh, pressed after it, has ended,
-when a second deploy would have ended too (with the refusals removed, the button's and `perform(_:showing:)`'s, the
+and after; a second press while it loads deploys nothing more, looked at once the test has ended the deploy and then
+Refresh, pressed after it: the page's "End the deploy" ends every deploy that waits, so a second deploy would have
+ended with the first and shown its version (with the refusals removed, the button's and `perform(_:showing:)`'s, the
 test fails there: "a second press while loading deployed again"). Its loading indicator is no element: the window holds
 one indicator, the first read's, while Deploy, Refresh and the read all wait. Deploy, with only its words, widens
 while it loads, its trailing edge where it was: from 90 to 108.3 pt on the iPhone, 90 to 108.5 on the iPad, 78 to
@@ -254,7 +255,10 @@ then runs the next version; the screen "Deployments", its content in a `FirstRea
 Deployments", the catalog's own control, shows that screen anew and starts its first read, which takes three seconds.
 Launched with `-WestronLoadingEnds empty` or `failed`, that read ends in the pattern `empty-state`'s view or the
 pattern `errors`' status line, the two patterns' own examples; `never` keeps every wait running, for a picture and an
-audit of the waits. That code is the catalog page's, not the pattern's.
+audit of the waits. For the tests that read a work while it runs, the page's deploy, refresh, read and retry last until
+a button of the page ends each (`-WestronLoadingWorkEndsOnRequest`), not their seconds: on GitHub's slow iOS runner
+the deploy had ended by its own timer before the test read the service's line (run 46276917762, 2026-11-29), so
+every look now reads a state that stays until the test moves on. That code is the catalog page's, not the pattern's.
 
 A screen reads in its own `.task`, and puts the content's place in a `FirstRead`: `FirstRead(isReading: isReading) {
 if let problem { StatusLine(sentence: problem, action: …) } else if items.isEmpty { EmptyState(…) } else { List(items)

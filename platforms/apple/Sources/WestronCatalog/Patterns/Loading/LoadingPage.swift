@@ -16,7 +16,11 @@ import WestronUI
 // the screen anew and starts its first read, for the UI test. Launched with `-WestronLoadingEnds <end>`, that read ends
 // in `content` (the default), `empty` (the pattern `empty-state`), `failed` (the pattern `errors`, whose retry
 // succeeds after three seconds) or `never`; `never` keeps Deploy and Refresh running too, for a picture and an audit of
-// every wait at once.
+// every wait at once. Launched with `-WestronLoadingWorkEndsOnRequest`, each timed work of the page, the deploy, the
+// refresh and the read with its retry, lasts until its button "End the deploy", "End the refresh" or "End the read",
+// drawn after "Reopen Deployments" with that flag alone, is pressed, rather than its seconds, so that a UI test reads
+// the work while it runs on a machine of any speed; a button ends every run of its work that waits, and is enabled
+// only while one does. That code is the page's, not the pattern's example (Loading.swift).
 //
 // No Rule parts the samples, as on the pattern `errors`' entry: drawn here, Rule would put this entry in the
 // pull-request audit of every change to Rule (`fan_out_limit` in tools/apple/audit-scope.sh). The samples are told
@@ -58,6 +62,8 @@ enum LoadingSample {
         }
         return LoadingEnd(rawValue: arguments[flag + 1]) ?? .content
     }()
+    /// Whether each work lasts until its end button is pressed, rather than its seconds.
+    static let workEndsOnRequest = ProcessInfo.processInfo.arguments.contains("-WestronLoadingWorkEndsOnRequest")
 
     /// Waits `duration`, or for good when the page is launched to end in `never`.
     static func wait(_ duration: Duration) async {
@@ -73,6 +79,30 @@ enum LoadingEnd: String {
     case never
 }
 
+/// The page's timed work, which `-WestronLoadingWorkEndsOnRequest` holds until its button ends it.
+enum LoadingWork: CaseIterable {
+    case deploy
+    case refresh
+    case read  // the first read, and the failed read's retry
+
+    /// How long it takes without the flag.
+    var duration: Duration {
+        switch self {
+        case .deploy, .refresh: LoadingSample.work
+        case .read: LoadingSample.read
+        }
+    }
+
+    /// The words of the button that ends it, with `-WestronLoadingWorkEndsOnRequest`.
+    var endTitle: String {
+        switch self {
+        case .deploy: "End the deploy"
+        case .refresh: "End the refresh"
+        case .read: "End the read"
+        }
+    }
+}
+
 /// The three samples, live.
 struct LoadingPage: View {
     @State private var deploys = 0
@@ -81,6 +111,8 @@ struct LoadingPage: View {
     @State private var readEnd = LoadingEnd.content
     @State private var builds = LoadingSample.builds
     @State private var isRefreshing = false
+    /// The runs of each work that wait for its end button, with `-WestronLoadingWorkEndsOnRequest`.
+    @State private var waiting: [LoadingWork: [CheckedContinuation<Void, Never>]] = [:]
     @Environment(\.dynamicTypeSize) private var textSize
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var sizeClass
@@ -130,6 +162,14 @@ struct LoadingPage: View {
                 // The catalog's own control: the deployments' screen shown anew.
                 Button(LoadingSample.reopen, action: reopen)
                     .buttonStyle(.tertiary, size: .s)
+                if LoadingSample.workEndsOnRequest {
+                    // Only with the flag, so that the screenshots and the audit see the samples alone.
+                    ForEach(LoadingWork.allCases, id: \.self) { work in
+                        Button(work.endTitle) { end(work) }
+                            .buttonStyle(.tertiary, size: .s)
+                            .disabled(waiting[work, default: []].isEmpty)
+                    }
+                }
             }
             .padding(.horizontal, pageMargin)
             .padding(.vertical, .space.betweenGroups)
@@ -161,16 +201,32 @@ struct LoadingPage: View {
         LoadingSample.versions[deploys % LoadingSample.versions.count]
     }
 
+    /// Waits as long as `work` takes, or with `-WestronLoadingWorkEndsOnRequest` until its end button is pressed.
+    private func wait(for work: LoadingWork) async {
+        if LoadingSample.workEndsOnRequest {
+            await withCheckedContinuation { waiting[work, default: []].append($0) }
+        } else {
+            await LoadingSample.wait(work.duration)
+        }
+    }
+
+    /// Ends every run of `work` that waits for its end button.
+    private func end(_ work: LoadingWork) {
+        let runs = waiting[work, default: []]
+        waiting[work] = nil
+        runs.forEach { $0.resume() }
+    }
+
     /// The deploy: after two seconds the service runs the next version, and the end is told.
     private func deploy() async -> String? {
-        await LoadingSample.wait(LoadingSample.work)
+        await wait(for: .deploy)
         deploys += 1
         return LoadingSample.deployed(version(deploys))
     }
 
     /// The refresh: after two seconds one new build comes, at the top, the first time; the builds stay meanwhile.
     private func refresh() async -> String? {
-        await LoadingSample.wait(LoadingSample.work)
+        await wait(for: .refresh)
         guard !builds.contains(LoadingSample.newBuild) else { return "No new build." }
         builds.insert(LoadingSample.newBuild, at: 0)
         return LoadingSample.refreshed
@@ -181,7 +237,7 @@ struct LoadingPage: View {
         guard !isReading else { return }
         isReading = true
         Task {
-            await LoadingSample.wait(LoadingSample.read)
+            await wait(for: .read)
             readEnd = LoadingSample.end
             isReading = false
         }
@@ -190,7 +246,7 @@ struct LoadingPage: View {
     /// The failed read's retry, the pattern `errors`' rule 6: it succeeds after three seconds, as long as the first read,
     /// so that the UI test can look for the indicator while it runs, past the pattern's delay.
     private func readAgain() async {
-        try? await Task.sleep(for: LoadingSample.read)
+        await wait(for: .read)
         readEnd = .content
     }
 
