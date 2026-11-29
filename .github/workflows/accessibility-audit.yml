@@ -2,7 +2,7 @@ name: Nightly — accessibility audit and behaviour tests
 
 # The nightly checks too slow for every pull request (the owner's decisions of 2026-11-20):
 #   - the full accessibility audit: every catalog entry in the five configurations of CatalogAccessibilityAuditTests,
-#     in ten legs, about 3.7–4.3 Mac runner-hours. A pull request audits only the entries of the components it changes
+#     in ten legs, about 4.5–5.0 Mac runner-hours (2026-11-26 to 11-29). A pull request audits only the entries of the components it changes
 #     (`accessibility-audit` in ci.yml); what that leaves out (tokens, the shared files of WestronUI, the catalog's
 #     host and shared pages, the scripts) this run covers;
 #   - the catalog's behaviour UI tests (`tools/apple/check.sh behavior`), on iOS and on macOS, which nothing else runs.
@@ -85,8 +85,8 @@ jobs:
       # 194–196 s on 2026-11-17). Phase 3 grows the catalog from 17 entries (ded3d5c) to 28 with Text field's four.
       # Per entry on CI, with a margin (tools/apple/check.sh, a11y_retry_estimate): testDefaultSettings 90 s,
       # testAccessibilityDynamicType 130 s, the other three 38 s; before the first entry the step spends 6.5–17.1 min,
-      # mean 10.4 (the build, the simulator, the runner), paid once per leg. So fewer, longer legs, under 45 min each
-      # with a retry budget of 40 (tools/apple/check.sh):
+      # mean 10.4 (the build, the simulator, the runner), paid once per leg. So fewer, longer legs, then under 45 min
+      # each with a retry budget of 40 (tools/apple/check.sh):
       #   testDefaultSettings           28 × 90 s = 42.0 min → 3 shards of at most 10 entries: 15.0 + 10.4 = 25.4 min
       #   testAccessibilityDynamicType  28 × 130 s = 60.7 min → 4 shards of at most 7 entries: 15.2 + 10.4 = 25.6 min
       #   each of the other three       28 × 38 s = 17.7 min → 1 leg of 28 entries:           17.7 + 10.4 = 28.1 min
@@ -94,8 +94,24 @@ jobs:
       # entries (90 s to start, then each): a contrast leg ends at 10.4 + 3 + 1.5 + 17.7 = 32.6 min, within the budget
       # of 40, which takes it after up to 17.8 min before the first entry (17.1 seen); testAccessibilityDynamicType
       # 30.1, testDefaultSettings 29.9. Without a retry the slowest leg ends by 17.1 + 17.7 = 34.8 min. With 17 legs
-      # of 35 min the same retry fitted only after up to 14.7 min. A leg past about 30 min as pages are added (a
-      # contrast leg at about 31 entries) gets another shard.
+      # of 35 min the same retry fitted only after up to 14.7 min.
+      #
+      # 2026-11-29 (#153): the catalog has grown to 43 entries, 14–15 in a shard of testDefaultSettings, 10–11 in one
+      # of testAccessibilityDynamicType and 43 in each contrast leg, and the legs outgrew 45 min. Of the 210 legs of
+      # the 21 runs from 2026-11-20 to 11-29, the 170 that passed without a retry took a median 25.3 min, 34.7 at the
+      # 90th percentile and 40.9 at most (testDarkAppearance, run 45162474955); the slowest with a retry 42.4
+      # (testAccessibilityDynamicType 1/4, run 46234038578). Four legs were cancelled at the timeout of 45 with no
+      # finding (runs 45397745713, 45432192739, 46218121041 and 46234038578: a shard of testAccessibilityDynamicType
+      # or of testDefaultSettings), and two failed because a retry no longer fitted the budget of 40
+      # (testAccessibilityDynamicType 1/4, runs 46136838303 and 46214528781: at 40 min, with 7–9 more to go). A leg
+      # spends 11–17 min before its first entry and its test 7–24 min; after a first run that failed for
+      # infrastructure the step has been silent another 6–11 min, in `stop_test_daemon` (tools/apple/check.sh), before
+      # it decides on a retry. So 70 min a leg and a retry budget of 60: the slowest passing leg at 58–61 % of the
+      # timeout, a retry still decided after that silence, and 10 min left for the same silence after a retry that
+      # failed, so that the logs upload. That covers most of the silences measured (476 s and 580 s), not all (650 s):
+      # a leg the timeout kills there is red either way and only loses its logs. More shards would buy less: each pays
+      # the minutes before its first entry again, and at most 5 Mac jobs run at once (decisions/0008), so the run would
+      # end no sooner.
       matrix:
         include:
           - {test: testDefaultSettings, shard: 1, shards: 3}
@@ -108,17 +124,19 @@ jobs:
           - {test: testIncreasedContrast}
           - {test: testDarkAppearance}
           - {test: testDarkIncreasedContrast}
-    # The retry's budget in tools/apple/check.sh is 40 of these 45 min: a leg the timeout kills uploads no logs.
-    timeout-minutes: 45
+    # The retry's budget, WESTRON_A11Y_RETRY_BUDGET below, is 60 of these 70 min: a leg the timeout kills uploads no
+    # logs.
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v7
       - name: Audit (iOS)
         # check.sh audits once more, in a second xcodebuild run, the entries a stalled simulator failed or kept from
         # being audited, and never a run with a finding (#74); each retry shows as a warning on the run. Only the
-        # entries left are retried, and only within a time budget of 40 of the job's 45 minutes; the whole shard only
+        # entries left are retried, and only within a time budget of 60 of the job's 70 minutes; the whole shard only
         # when the test runner failed to start.
         env:
           WESTRON_ENTRY_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shards) || '' }}
+          WESTRON_A11Y_RETRY_BUDGET: 60
         run: tools/apple/check.sh a11y ios ${{ matrix.test }}
       # A leg that retried keeps its logs, the first run's and the retry's, even when the retry passed: the flakiness
       # stays visible. Logs only, a few MB; the result bundles go up with a failure below. Whether there is a retry's
