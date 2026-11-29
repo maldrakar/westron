@@ -613,6 +613,17 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
   screenful instead (`a11y: deferred in …`), but only when the next drag brings it whole into view; if the page ends
   there after all, it counts. On the CI runner "Report not sent" on `color-in-use`, 18 pt of it on screen, failed
   contrast once in `testAccessibilityDynamicType` and passed on the rerun (#74).
+- A page whose scroll view ends above the bottom of the screen, with a sample of the entry under it in the window
+  (`icon` and `icon-tile`, whose samples outside the scroll view hold #188; the status line of `errors`), is read by
+  its scroll view: the page's first text, which tells whether a drag moved the page, is the scroll view's, and the
+  drags start inside it (`a11y: <entry> is dragged by its scroll view, which ends at <y>`). At accessibility5 the
+  sample under `icon-tile`'s scroll view is a quarter of the screen, and a drag from the entry's lower part moved
+  nothing. The scroll view clips its content at its edge, but the contrast audit still reports an element hidden
+  there, measured on the sample's pixels: on the CI runner (iOS 27) a heading of `icon-tile` failed contrast on the
+  sample's tile. An element wholly below the edge is not counted there (`a11y: suppressed in <entry>: … (below the
+  scroll view's edge, …)`) unless an element of its type, label and frame stands outside the scroll view, which is
+  the sample's own and counts; one the edge cuts is deferred as at the bottom of the screen. Each such issue first
+  logs what the lookup saw (`a11y: <entry>: below the scroll view's edge at <y>: …`).
 - The audit of a screenful sometimes gives up ("Audit failed to complete in time", -56) after 15 s, where it
   otherwise takes 0.2–3.5 s; the log has each audit's time (`a11y: <entry>, screen <n>: audit completed in 0.36 s`).
   Some scroll positions make the contrast audit give up every time (#127): measured on 2026-11-24 (iOS 26.3, iPhone
