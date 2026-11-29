@@ -15,12 +15,14 @@ import WestronUI
 // read already, as on a screen opened before. "Reopen Deployments", the catalog's own control at the page's end, shows
 // the screen anew and starts its first read, for the UI test. Launched with `-WestronLoadingEnds <end>`, that read ends
 // in `content` (the default), `empty` (the pattern `empty-state`), `failed` (the pattern `errors`, whose retry
-// succeeds after two seconds) or `never`; `never` keeps Deploy and Refresh running too, for a picture and an audit of
+// succeeds after three seconds) or `never`; `never` keeps Deploy and Refresh running too, for a picture and an audit of
 // every wait at once.
 //
 // No Rule parts the samples, as on the pattern `errors`' entry: drawn here, Rule would put this entry in the
 // pull-request audit of every change to Rule (`fan_out_limit` in tools/apple/audit-scope.sh). The samples are told
-// apart by their space and their headings.
+// apart by their space and their headings. The entry draws two other patterns' catalog code, `EmptyState` and
+// `StatusLine`, so a change to Patterns/EmptyState/ or Patterns/Errors/ audits this entry too (audit-scope.sh follows
+// a pattern's users, as it does a component page's).
 
 extension CatalogEntry {
     static let loading = CatalogEntry(id: "loading", title: "Pattern: loading", section: .patterns) {
@@ -185,9 +187,10 @@ struct LoadingPage: View {
         }
     }
 
-    /// The failed read's retry, the pattern `errors`' rule 6: it succeeds after two seconds.
+    /// The failed read's retry, the pattern `errors`' rule 6: it succeeds after three seconds, as long as the first read,
+    /// so that the UI test can look for the indicator while it runs, past the pattern's delay.
     private func readAgain() async {
-        try? await Task.sleep(for: LoadingSample.work)
+        try? await Task.sleep(for: LoadingSample.read)
         readEnd = .content
     }
 
