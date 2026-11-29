@@ -272,12 +272,13 @@ field is one text field named by the words of its label, or by a word for what i
 text of its own right after its field, "Enter an address that starts with https://.", 6 pt under the field's frame and
 before the next field's; its glyph adds no element (the entry has no image element), and the hint it stands in for is
 not there. A hint is a text after its field, "Without one, the repository’s default branch.". The actions are buttons
-named by their words, "Cancel" and "Add", "Cancel" and "Create", 36 pt high at `size: .m`, after the last field. No
-field holds the focus when the page appears; with the quick entry's `focusesOnAppear` true, its field does, and the
-keyboard rises, both as the page's first content and in a `.sheet` the page presents from a button (launched with
-`-WestronFormSheet`), where Return after a title adds it and closes the sheet. The sheet's control, launched with
-`-WestronFormSheetAsksNoFocus` as well, gives the sheet's quick entry `focusesOnAppear` false: then its field holds no
-focus within 3 s and no keyboard rises, so on iOS the sheet's focus is the form's own.
+named by their words, "Cancel" and "Add", "Cancel" and "Create", 36 pt high at `size: .m`, after the last field. On
+iOS no field holds the focus when the page appears with no form asking for it (on the Mac, below); with the quick
+entry's `focusesOnAppear` true, its field does, and the keyboard rises, both as the page's first content and in a
+`.sheet` the page presents from a button (launched with `-WestronFormSheet`), where Return after a title adds it and
+closes the sheet. The sheet's control, launched with `-WestronFormSheetAsksNoFocus` as well, gives the sheet's quick
+entry `focusesOnAppear` false: then its field holds no focus within 3 s and no keyboard rises, so on iOS the sheet's
+focus is the form's own.
 
 What the pattern promises, measured by the same test: Add with an empty title shows "A title cannot be empty." under
 the field and above the actions, the field takes the caret, and nothing is added; Add again, with the caret moved to
@@ -287,12 +288,16 @@ refused, and a change to the address takes the sentence away. Leaving the addres
 typed without https shows its sentence under it at once, while the caret stays in Name, where the tap sent it, and
 nothing is saved (`testLeavingAFieldChecksIt`, the iOS 26.3 simulator, iPhone 17, 2026-11-29; not run on macOS, whose
 screen was locked that day, so the Mac's check as a field is left is not measured). Then Return moves the caret from
-Name to Repository to
-Branch, and from Branch submits: the address, still without https, is refused, its sentence comes back, Repository
-takes the caret, Create does not load, and no save begins: the page records a save as it begins, the one moment
-Create starts to load, so a loading however brief would leave its line. With the address typed again with https,
-Return moves on to Branch and submits from it: Create, still enabled, has the value "Loading" while the product
-saves, and none after.
+Name to Repository, and from Repository to Branch, which leaves the address still without https and so brings its
+sentence back. Return in Branch submits, and the submit refuses the draft: Repository takes the caret from Branch,
+which only a refused submit moves it to, the sentence stands once, Create does not load, and no save begins: the page
+records every action in order, a save as it begins, the one moment Create starts to load, and as it ends, so a
+loading however brief would leave its line. With the address typed again with https, Return moves on to Branch and
+submits from it: the record holds that save's beginning alone, Create, still enabled, has the value "Loading" while
+the product saves, and none after the record holds the save's end. For the test the page's save lasts until a button
+of the page ends it (`-WestronFormSaveEndsOnRequest`), not two seconds: on GitHub's slow iOS runner a look at the
+record came more than two seconds after the save began and read its end (nightly run 46211013754, 2026-11-29), so
+every look now reads a state that stays until the test moves on.
 Cancel runs its form's action and nothing is added. Not measured: what VoiceOver says when the sentence is announced
 (`AccessibilityNotification.Announcement`), since a UI test hears nothing; whether VoiceOver's cursor follows the
 caret to the field in error; and Esc on Cancel, which needs a hardware keyboard.
