@@ -43,7 +43,7 @@ values, the ramps and the rules that solve them are in decisions/0012; the token
   surface and the sunken one in every theme, where its contrast is declared.
   Its usage note asks agents to avoid large areas and more than one
   filled control on a screen (chapter 00, principle 3; [HIG Branding](https://developer.apple.com/design/human-interface-guidelines/branding)).
-  `background.selected` and `accent-subtle` lay the accent lightly under a selected row or an empty state's tile.
+  `background.selected` and `accent-subtle` lay the accent lightly under a selected row.
   The selection is the item open on the screen, a row in the state `selected`, its content shown beside it, as in a
   sidebar. The current value of a list of options one picks from, a row in the state `chosen`, takes a check alone, in
   its text's color (chapter 07), never the accent (spec/components/list-row, decisions/0002).
