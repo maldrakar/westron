@@ -163,6 +163,61 @@ struct ProductAgentsTests {
         }
         #expect(try read(ProductAgents.file).contains("`/westron:adopt`"))
     }
+
+    @Test("the hook tells a finding by what the plugin and the lint write, so a rewording on either side fails here")
+    func hookFindings() throws {
+        let hook = try read(AgentContext.pluginDirectory + "/hooks/westron-lint.sh")
+        let pluginFound = try #require(assignment("plugin_found", in: hook))
+        let rawValue = try #require(assignment("raw_value", in: hook))
+        let noReason = try #require(assignment("no_reason", in: hook))
+        let violations = try #require(assignment("violations", in: hook))
+        let counted = try Regex(violations)
+        #expect(hook.contains(#"grep -qF -e "$plugin_found" -e "$raw_value" -e "$no_reason""#))
+        #expect(hook.contains(#"grep -qE "^$verb: .*$violations""#))
+
+        // The plugin's message for the lint's exit 1, rendered from its source.
+        let plugin = try read("platforms/apple/Plugins/WestronLintPlugin/WestronLintPlugin.swift")
+        let template = try #require(plugin.firstMatch(of: #/Diagnostics\.error\("(.*)"\)/#)?.output.1)
+        let meaning = try #require(plugin.firstMatch(of: #/case 1: "([^"]*)"/#)?.output.1)
+        let message = String(template)
+            .replacingOccurrences(of: #"\(status)"#, with: "1")
+            .replacingOccurrences(of: #"\(meaning)"#, with: String(meaning))
+        #expect(message.contains(pluginFound), "the plugin writes \(message)")
+
+        // The lint's report, as the executable writes it: its prefix is the verb.
+        #expect(try read("platforms/apple/Sources/westron-lint/main.swift").contains("prefix: LintCommand.verb"))
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("westron-hook-\(UUID().uuidString)").resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let sources = directory.appendingPathComponent("Sources")
+        try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
+        try #"{"rawValues": {"paths": ["Sources"]}}"#.write(
+            to: directory.appendingPathComponent(LintConfiguration.fileName), atomically: true, encoding: .utf8)
+        let file = sources.appendingPathComponent("View.swift")
+        try "let a = Text(\"x\").padding(12)\n// westron-lint: allow\nlet b = Text(\"y\")\n".write(
+            to: file, atomically: true, encoding: .utf8)
+        let found = LintCommand.run(arguments: [], directory: directory, prefix: LintCommand.verb)
+        #expect(found.exitCode == 1)
+        let findings = found.errors.dropLast()
+        #expect(findings.count == 2)
+        #expect(findings.contains { $0.contains(rawValue) } && findings.contains { $0.contains(noReason) })
+        let summary = try #require(found.errors.last)
+        #expect(summary.hasPrefix(LintCommand.verb + ": ") && summary.contains(counted))
+
+        try "let b = Text(\"y\")\n".write(to: file, atomically: true, encoding: .utf8)
+        let clean = LintCommand.run(arguments: [], directory: directory, prefix: LintCommand.verb)
+        #expect(clean.exitCode == 0 && clean.output.count == 1)
+        #expect(!clean.output[0].contains(counted))
+    }
+}
+
+/// The value of a `name='value'` line of a shell script.
+private func assignment(_ name: String, in script: String) -> String? {
+    let prefix = name + "='"
+    return script.split(separator: "\n").lazy
+        .filter { $0.hasPrefix(prefix) && $0.hasSuffix("'") }
+        .map { String($0.dropFirst(prefix.count).dropLast()) }
+        .first
 }
 
 extension Error {

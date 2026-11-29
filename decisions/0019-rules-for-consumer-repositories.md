@@ -239,10 +239,11 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
    revision's after the product moves its pin until something rebuilds it.
    A package that has a `westron-lint.json` but does not depend on westron directly is misconfigured (SwiftPM:
    "Unknown subcommand or plugin name 'westron-lint'"), and blocking every edit on it helps nobody: the hook says that
-   the check could not run and why in a note, exit 0, once per session and directory while the error stays the same;
-   so does a configuration the lint rejects (exit 2, such as a listed path that does not exist). Only raw values or a
-   marker without a reason, the lint's exit 1, return exit 2. Every note escapes control characters, so a file name
-   with a quote or a line break cannot break the hook's JSON.
+   the check could not run and why in a note, exit 0, once per session and directory while the error stays the same
+   (when its state directory, `$TMPDIR/westron-lint-hook-<uid>`, mode 700, is the user's own and not a symbolic link;
+   otherwise every time); so does a configuration the lint rejects (exit 2, such as a listed path that does not
+   exist). Only raw values or a marker without a reason, the lint's exit 1, return exit 2. Every note escapes control
+   characters, so a file name with a quote or a line break cannot break the hook's JSON.
 7. **The web, later.** The configuration and the marker are language-neutral by construction: the core picks a rule
    set by file extension and skips files whose extension has none, so phase 6 adds a set for `.css` (raw hex, `px` and
    `rem` outside `var(--westron-…)`) and its comment syntax. Whether a web product runs the same Swift executable or a

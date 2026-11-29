@@ -141,7 +141,17 @@ cd "$directory" || exit 0
 log="$(mktemp "${TMPDIR:-/tmp}/westron-lint.XXXXXX")" || exit 0
 trap 'rm -f "$log"' EXIT
 
-# The run, in a process group of its own (set -m), so that stopping it stops whatever `swift` started.
+# The run, in a process group of its own (set -m), so that stopping it stops whatever `swift` started. The group is
+# then out of the reach of a signal to the hook's own group, so when the hook is stopped (Claude Code's timeout, the
+# person's interrupt) it stops the group first, rather than leave `swift-package westron-lint` running.
+run=""
+stop() {
+  [ -n "$run" ] && { kill -TERM -- "-$run" 2> /dev/null || kill -TERM "$run" 2> /dev/null; }
+  exit "$1"
+}
+trap 'stop 129' HUP
+trap 'stop 130' INT
+trap 'stop 143' TERM
 set -m
 swift package "$verb" "$file" < /dev/null > "$log" 2>&1 &
 run=$!
@@ -194,9 +204,19 @@ output="$(sed 's/^Another instance of SwiftPM .*finished execution\.\.\.//' "$lo
   | grep -v '^[[:space:]]*$')"
 [ "$status" -eq 0 ] && exit 0
 
-# The plugin's line for raw values is "error: westron-lint: exit 1, …" (WestronLintPlugin.swift); any other failure
-# means the check did not run.
-if grep -q "$verb: exit 1," <<< "$output"; then
+# Raw values were found when either of two signals says so: the plugin's line for the lint's exit 1, "error:
+# westron-lint: exit 1, …" (WestronLintPlugin.swift), or the lint's own report, a finding "path:line:column: raw value
+# (…" or "…: exception without a reason …", or its last line "westron-lint: files checked: N, exceptions: E,
+# violations: V" with V over 0 (WestronLint: Lint.swift, RawValues+Swift.swift). The plugin's wording comes from the
+# revision the product pins and the hook from the newest plugin, so a rewording on one side still leaves the other.
+# ProductAgentsTests holds these four strings to what the plugin and the lint write. Any other failure means the check
+# did not run.
+plugin_found='westron-lint: exit 1,'
+raw_value=': raw value ('
+no_reason=': exception without a reason '
+violations=', violations: [1-9]'
+if grep -qF -e "$plugin_found" -e "$raw_value" -e "$no_reason" <<< "$output" \
+  || grep -qE "^$verb: .*$violations" <<< "$output"; then
   {
     echo "westron: the raw-values lint found problems in $relative ($config in $directory):"
     echo "$output"
@@ -206,18 +226,26 @@ fi
 
 # The check could not run. The note is given once per session, directory and error: until the error changes, an edit
 # of a listed file says nothing more, rather than the same note on every edit.
+# The state is a directory only the user can write, used only when it is the user's own and not a symbolic link (in a
+# shared /tmp another user could make that path first); otherwise there is no state, and the note is given every time.
+# Files older than a few days go whenever one is written.
 session="$(json_get session_id <<< "$input")"
+once=""
 if [ -n "$session" ]; then
-  state="${TMPDIR:-/tmp}/westron-lint-hook-$(id -u)"
-  mkdir -p "$state" 2> /dev/null
-  key="$(printf '%s\n%s\n%s\n' "$session" "$directory" "$output" | cksum | tr ' ' -)"
-  [ -e "$state/$key" ] && exit 0
-  : > "$state/$key" 2> /dev/null
+  state="${TMPDIR:-/tmp}"
+  state="${state%/}/westron-lint-hook-$(id -u)"
+  [ -e "$state" ] || [ -L "$state" ] || mkdir -m 700 "$state" 2> /dev/null
+  if [ -d "$state" ] && [ ! -L "$state" ] && [ -O "$state" ]; then
+    key="$(printf '%s\n%s\n%s\n' "$session" "$directory" "$output" | cksum | tr ' ' -)"
+    [ -e "$state/$key" ] && exit 0
+    find "$state" -type f -mtime +3 -exec rm -f {} + 2> /dev/null
+    : > "$state/$key" 2> /dev/null && once=" This note is given once per session."
+  fi
 fi
 if grep -q "Unknown subcommand or plugin name" <<< "$output"; then
   why="\`swift package $verb\` does not exist there, since that package does not depend on westron directly (SwiftPM: $(grep -m 1 'Unknown subcommand' <<< "$output")). A $config belongs at the root of the package that depends on westron (decisions/0019, point 2.2): add the dependency or move the file. Until then nothing is checked there."
 else
   why="$(tail -n 20 <<< "$output")"
 fi
-note "westron: the raw-values lint could not run ($config in $directory, exit $status), so it checked nothing; this note is given once per session. $why"
+note "westron: the raw-values lint could not run ($config in $directory, exit $status), so it checked nothing.$once $why"
 exit 0
