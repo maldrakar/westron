@@ -135,8 +135,8 @@ Not for:
 Measured on the catalog's entry `empty-state` by its UI test `EmptyStateTests` and the accessibility audit
 (2026-11-26 and 2026-11-27, the iOS 26.3 simulator; macOS: see below). The empty state is read in its order, title,
 message, action. The label is one text element named by the title, "Nothing here yet": its frame holds the tile and
-the title, and the tile adds no word; no image element stands beside it, so the decorative tile is hidden here, unlike
-beside a row's title (the first pattern's G5, #174). The title has the static text trait and no heading trait: the
+the title, and the tile adds no word; no image element stands beside it, so the decorative tile is hidden here, as it is
+beside a row's title since #174. The title has the static text trait and no heading trait: the
 screen's own title is its heading, and the system gives the empty state's title none, which the owner left so on
 2026-11-27. The message is a text of its own, "Add a task here, or drag one in.". The action is one button named by
 its words, "Deploy, button", 90 × 36 pt at `size: .m` (76 × 28 pt with no size, as the system's slot sets it), and a

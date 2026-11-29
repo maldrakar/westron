@@ -60,9 +60,13 @@ public struct Icon: View {
     }
 
     public var body: some View {
-        Image(icon)
-            .symbolRenderingMode(.monochrome)
-            .accessibilityLabel(label ?? Text(verbatim: ""))
-            .accessibilityHidden(label == nil)
+        let glyph = Image(icon).symbolRenderingMode(.monochrome)
+        if let label {
+            glyph.accessibilityLabel(label)
+        } else {
+            // `DecorativeGlyph`, not `.accessibilityHidden(true)` alone, which on iOS left the glyph an image element
+            // outside a scroll view, in a lazy stack, in a List cell and under a ListRow's button (#182, #188, #151).
+            glyph.modifier(DecorativeGlyph())
+        }
     }
 }
