@@ -256,18 +256,24 @@ Not for:
     and "New service" open with the caret in their first field, the keyboard up, since they open to be typed in: the
     form sets its focus in `.onAppear`. No guidance found says whether a form takes the caret as it opens; this is an
     open choice of this pattern, made for that reason. The pilot today: the same, its quick entry focuses its field in
-    `.onAppear`. In a sheet over a window already open, the
-    pattern's case (rule 2), the field holds the keyboard focus as the form appears, on iOS and on macOS. On iOS that
-    focus is the form's: with `focusesOnAppear` false no field in the sheet takes it. On macOS the field holds it with
-    `focusesOnAppear` false as well, since a Mac sheet gives its first text field the focus by itself, so there the
-    measurement does not show that the form's own `.onAppear` focus is what holds ("Accessibility"). As a window's
-    first content the focus holds on iOS and not on macOS. There, on the Mac, a focus set in `.onAppear` or in
-    `.task`, or given with `.defaultFocus(_:_:)`, was dropped, though the window was key and the app active when the
-    form appeared, and one set a turn of the main queue later, from `DispatchQueue.main.async` in `.onAppear`, held
-    (macOS 27.2.1, 2026-11-28, the catalog's entry with a diagnostic build; the cause was not established). A product
-    whose form is the first content of a Mac window, a window of its own for a new thing rather than a sheet, meets
-    that. So nothing measured on the Mac shows the form's own `.onAppear` focus holding. A stored task's card opens
-    with no caret, so that its whole is seen before the keyboard covers half of it; a task just added opens its
+    `.onAppear`. In a sheet over a window already open, the pattern's case (rule 2), the field holds the keyboard
+    focus as the form appears, on iOS and on both Macs that ran the tests, macOS 27.2.1 (the owner's, 2026-11-28) and
+    GitHub's runner, macOS 27.0.1 (2026-11-29). On iOS that focus is the form's: with `focusesOnAppear` false no field
+    in the sheet takes it. On both Macs the field holds it with `focusesOnAppear` false as well, since a Mac sheet gave
+    its first text field the focus by itself, so there the measurement does not show that the form's own `.onAppear`
+    focus is what holds ("Accessibility"). As a window's first content the focus holds on iOS, and on the Mac it
+    depended on the Mac. On macOS 27.2.1 no field held the focus when nothing asked, and a focus set in `.onAppear` or
+    in `.task`, or given with `.defaultFocus(_:_:)`, was dropped, though the window was key and the app active when
+    the form appeared; one set a turn of the main queue later, from `DispatchQueue.main.async` in `.onAppear`, held
+    (the catalog's entry with a diagnostic build). On macOS 27.0.1 the window's first text field, quick entry's, held
+    the focus as the page appeared with nothing asking for it, and so it held it with `focusesOnAppear` true too (run
+    46218121041), which again does not show the form's own focus holding. The cause of the difference was not
+    established: the two Macs differ in their macOS version, and the system's keyboard navigation was off on both (on
+    the owner's as ListRow's decisions/0001 records it, on the runner as ListRowBehaviorTests reports it); nothing
+    else was compared. So a product can rely on a sheet over an open window ending with its field focused on iOS and on
+    both Macs; a form that is the first content of a Mac window, a window of its own for a new thing rather than a
+    sheet, may open with its first field focused or with no field focused, depending on the Mac. A stored task's card
+    opens with no caret, so that its whole is seen before the keyboard covers half of it; a task just added opens its
     card with the caret in its empty title (the pilot today: the same, `focusesOnAppear: model.title.text.isEmpty`; not
     measured here, the catalog's card opens on a stored task).
 13. **Every text size.** The fields grow with their text (TextField's contract), the labels, hints and errors wrap,
@@ -276,9 +282,9 @@ Not for:
 ## Accessibility
 
 Measured on the catalog's entry `form` by its UI test `FormTests` and the accessibility audit (the iOS 26.3 simulator,
-iPhone 17: 2026-11-27, and the sheet with its control on 2026-11-28; macOS 27.2.1 on 2026-11-28: see below). Each form
-reads in its order: the title, a heading ("New task, heading"), then each field, the words under it, and the actions. A
-field is one text field named by the words of its label, or by a word for what it holds where it has none: "Title",
+iPhone 17: 2026-11-27, and the sheet with its control on 2026-11-28; macOS 27.2.1 on 2026-11-28; GitHub's runners,
+iOS and macOS 27.0.1, on 2026-11-29: see below). Each form reads in its order: the title, a heading ("New task,
+heading"), then each field, the words under it, and the actions. A field is one text field named by the words of its label, or by a word for what it holds where it has none: "Title",
 "Name", "Repository", "Branch (optional)", "Notes"; its value is its text, and an empty field's value is its prompt
 ("Buy milk", "main"). A drawn label is no element of its own, so its words are read once, on the field. An error is a
 text of its own right after its field, "Enter an address that starts with https://.", 6 pt under the field's frame and
@@ -298,8 +304,8 @@ another field, gives it back to the title, the sentence still one text; a keystr
 the empty field refuses it the same way, and Return after a title adds it. "New service" opens with its address
 refused, and a change to the address takes the sentence away. Leaving the address emptied refuses nothing; leaving it
 typed without https shows its sentence under it at once, while the caret stays in Name, where the tap sent it, and
-nothing is saved (`testLeavingAFieldChecksIt`, the iOS 26.3 simulator, iPhone 17, 2026-11-29; not run on macOS, whose
-screen was locked that day, so the Mac's check as a field is left is not measured). Then Return moves the caret from
+nothing is saved (`testLeavingAFieldChecksIt`, the iOS 26.3 simulator, iPhone 17, and GitHub's runners, iOS and
+macOS 27.0.1, 2026-11-29). Then Return moves the caret from
 Name to Repository, and from Repository to Branch, which leaves the address still without https and so brings its
 sentence back. Return in Branch submits, and the submit refuses the draft: Repository takes the caret from Branch,
 which only a refused submit moves it to, the sentence stands once, Create does not load, and no save begins: the page
@@ -324,23 +330,30 @@ actions in a `ViewThatFits`, the audit also reported "Dynamic Type font sizes ar
 buttons; with `AnyLayout` (rule 7) it does not, and the cause was not established. Run again on 2026-11-29 after rule
 10's change, on the iOS 26.3 simulator: the five tests pass, with the same one finding suppressed.
 
-On macOS (27.2.1, 2026-11-28, the catalog's window at 720 × 540 pt) `FormTests` passed six of its seven tests and
-skipped one, in each of three runs in a row: what assistive technology meets, as above; Add refused under the field,
-with the caret given back; Return in quick entry's empty field refusing it and Return after a title adding it; Return
-moving from Name to Repository to Branch and submitting from Branch, a refused draft not loading and no save begun,
-and Create loading while the product saves; Cancel; and quick entry in the sheet the page presents over its open
-window, the pilot's case, whose field holds the keyboard focus as the form appears and whose Return after a title adds
-it and closes the sheet. The eighth test, added after those runs, is the sheet's control: with
-`-WestronFormSheetAsksNoFocus` the sheet's form has `focusesOnAppear` false, and its field holds the focus all the
-same, since a Mac sheet gives its first text field the focus by itself (one run, and a run on the branch before the
-test with the sheet's form changed by hand to the same). So on the Mac the sheet's case shows that the pattern's case
-ends with the field focused, not that the form's own `.onAppear` focus is what holds (rule 12). The skipped test is
-quick entry as the window's first content, which does not take the focus there (rule 12): with `focusesOnAppear` true
-its field held no focus within 5 s in three runs before the skip, and its message gives this reason. The ninth,
-`testLeavingAFieldChecksIt` (rule 10), was added on 2026-11-29 and has not run on the Mac; the nightly workflow runs
-the behaviour tests there. Return in quick entry's empty field once refused nothing right after the launch (one run
-of two before this change), typed with no wait for the field's focus; the test now waits for the focus before it
-types.
+On macOS two Macs ran `FormTests`, and they differ in one measurement: where the focus is when the page appears.
+On the owner's Mac (macOS 27.2.1, 2026-11-28, the catalog's window at 720 × 540 pt) it passed six of its seven tests
+and skipped one, in each of three runs in a row: what assistive technology meets, as above, with no field holding the
+focus as the page appeared; Add refused under the field, with the caret given back; Return in quick entry's empty
+field refusing it and Return after a title adding it; Return moving from Name to Repository to Branch and submitting
+from Branch, a refused draft not loading and no save begun, and Create loading while the product saves; Cancel; and
+quick entry in the sheet the page presents over its open window, the pilot's case, whose field holds the keyboard
+focus as the form appears and whose Return after a title adds it and closes the sheet. The eighth test, added after
+those runs, is the sheet's control: with `-WestronFormSheetAsksNoFocus` the sheet's form has `focusesOnAppear` false,
+and its field holds the focus all the same, since a Mac sheet gives its first text field the focus by itself (one
+run, and a run on the branch before the test with the sheet's form changed by hand to the same). So on the Mac the
+sheet's case shows that the pattern's case ends with the field focused, not that the form's own `.onAppear` focus is
+what holds (rule 12). The skipped test was quick entry as the window's first content: with `focusesOnAppear` true its
+field held no focus within 5 s in three runs. Return in quick entry's empty field once refused nothing right after
+the launch (one run of two), typed with no wait for the field's focus; the test now waits for the focus before it
+types. On GitHub's runner (macOS 27.0.1, build 26A434, 2026-11-29) the window's first text field, quick entry's Title,
+held the keyboard focus as the page appeared with nothing asking for it (nightly run 46211013754, where the test
+asserted that no field did and failed; and run 46218121041, printed). There all nine tests passed in run 46218121041:
+the sheet and its control as on the owner's Mac; `testLeavingAFieldChecksIt` (rule 10), the check as a field is left;
+and quick entry as the window's first content, whose field held the focus within 5 s, as it does unasked there. So
+the tests assert on the Mac what held on both Macs: no field but the window's first holds the focus as the page
+appears, and the sheet's field holds it with and without the form asking. Whether the window's first field holds it
+unasked is printed (`form: measured:`), and quick entry's focus as the window's first content is asserted where it
+arrives and skipped, with the Mac's version, where it does not.
 Typing letters needs the Mac's keyboard layout to be one XCTest can type Latin letters with: with a Russian layout it
 timed out in every field. Esc on Cancel is not measured. The macOS audit reports three findings, none on the form's
 elements: "Contrast failed" on the catalog window's title, "Westron Catalog", and "Element has no description" on the
