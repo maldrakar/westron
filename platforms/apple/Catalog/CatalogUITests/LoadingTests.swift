@@ -2,6 +2,8 @@ import XCTest
 
 #if os(iOS)
     import UIKit
+#else
+    import AppKit
 #endif
 
 /// The pattern `spec/patterns/loading.md` on the catalog's `loading` entry (decisions/0018, stage 2): what assistive
@@ -243,7 +245,8 @@ final class LoadingTests: XCTestCase {
 
     /// The accessibility audit while every wait runs, which the catalog's audit, of the page as it appears, never sees.
     /// On macOS the audit reports on the catalog's window and its menu bar for every entry (the pattern `form`,
-    /// "Accessibility"): those findings are printed and left out; any other fails.
+    /// "Accessibility"): those findings are printed and left out; any other fails, but for one text of the page that
+    /// the audit misreads on the CI runner, measured by its pixels instead (`isMisreadText(_:)`).
     @MainActor
     func testTheWaitPassesTheAudit() throws {
         waitForEverything()
@@ -257,10 +260,72 @@ final class LoadingTests: XCTestCase {
                     + "\(element.map { self.line("element", $0) } ?? "no element")")
             #if os(macOS)
                 if let element, !entry.contains(element.frame) { return true }
+                if issue.auditType == .contrast, let element, self.isMisreadText(element) { return true }
             #endif
             return false
         }
     }
+
+    #if os(macOS)
+        /// "Contrast failed" on the action sample's "Running 4f2c1e", which the audit reports on the CI runner's
+        /// macOS 27.0.1, a virtual machine at one pixel per point (run 46211013754), and not on macOS 27.2.1 at two.
+        /// The text is text.primary on background.canvas, 14.35:1 by the tokens (`tools/westron tokens contrast`), and
+        /// 14.36:1 by the pixels of the element's own screenshot from that run: darkest (35, 39, 44), lightest
+        /// (247, 250, 255). The same role and colors pass the same audit on "#41 · main" and "#40 · main" a few lines
+        /// below; "Running 4f2c1e" is the page's one body text at a half-point frame (y 122.5), set on the baseline
+        /// of the Deploy button beside it. Why the audit fails it is not known. So only that text, and only a contrast
+        /// finding, is measured again here by its pixels on every run, and is left out only while they give at least
+        /// WCAG's 4.5:1 for text; the measure is printed either way.
+        @MainActor
+        private func isMisreadText(_ element: XCUIElement) -> Bool {
+            guard element.elementType == .staticText, element.value as? String == Sample.running else { return false }
+            guard let ratio = pixelContrast(element) else {
+                print("loading: audit: \"\(Sample.running)\" not measured: its screenshot gave no pixels")
+                return false
+            }
+            print(
+                "loading: audit: \"\(Sample.running)\" by its pixels \(String(format: "%.2f", ratio)):1, "
+                    + (ratio >= 4.5 ? "left out (the audit misreads it)" : "under 4.5:1, counted"))
+            return ratio >= 4.5
+        }
+
+        /// The WCAG contrast ratio of the darkest and the lightest pixel of an element's screenshot, in sRGB: for a
+        /// text in one color on a flat ground, its color against the ground's.
+        @MainActor
+        private func pixelContrast(_ element: XCUIElement) -> Double? {
+            guard let image = element.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                let space = CGColorSpace(name: CGColorSpace.sRGB)
+            else { return nil }
+            let width = image.width
+            let height = image.height
+            var pixels = [UInt8](repeating: 0, count: width * height * 4)
+            let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+                guard
+                    let context = CGContext(
+                        data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                        bytesPerRow: width * 4, space: space,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                else { return false }
+                context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+                return true
+            }
+            guard drawn, width > 0, height > 0 else { return nil }
+            func linear(_ channel: UInt8) -> Double {
+                let value = Double(channel) / 255
+                return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            var darkest = 1.0
+            var lightest = 0.0
+            for pixel in stride(from: 0, to: pixels.count, by: 4) {
+                let luminance =
+                    0.2126 * linear(pixels[pixel]) + 0.7152 * linear(pixels[pixel + 1]) + 0.0722
+                    * linear(pixels[pixel + 2])
+                darkest = min(darkest, luminance)
+                lightest = max(lightest, luminance)
+            }
+            return (lightest + 0.05) / (darkest + 0.05)
+        }
+    #endif
 
     /// A first read shows nothing for its first second: the content's place is empty, no indicator, no element; then
     /// the indicator shows, nothing else on the screen moving, and the content takes its place at the read's end.

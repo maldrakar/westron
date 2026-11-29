@@ -182,7 +182,8 @@ Not for:
 ## Accessibility
 
 Measured on the catalog's entry `loading` by its UI test `LoadingTests` and the accessibility audit on 2026-11-29: the
-iOS 26.3 simulator, iPhone 17 and iPad Pro 11-inch (M5), and macOS 27.2.1.
+iOS 26.3 simulator, iPhone 17 and iPad Pro 11-inch (M5), and macOS 27.2.1 at two pixels per point; and `LoadingTests`
+on the CI runner's macOS 27.0.1, a virtual machine at one pixel per point (the nightly workflow's run 46211013754).
 
 The first read's indicator is one element where the content will stand, read after the section's heading and before
 the next section, on both platforms (`LoadingTests` asserts the order in the hierarchy). On iOS it is an activity
@@ -199,9 +200,11 @@ on. Nothing moves when the indicator shows: the next section's heading, "Builds"
 and with the indicator, (20, 265, 47.7 × 22) on the iPhone. Once the read has ended no indicator is left, whether it
 came to the content, the empty state (one element named by its title, "No deployments yet") or the failure's line with
 its "Try again"; that retry brings no indicator back: 1.53 s after its press returned, past the delay, with the line
-standing and "Try again" loading, the window holds no indicator, and then the content takes the line's place. The
-next section's frame and the look during the retry were measured on iOS only: the Mac's screen was locked when the
-test ran again (its UI tests could not activate the catalog), so on the Mac they are not measured.
+standing and "Try again" loading, the window holds no indicator, and then the content takes the line's place. On this
+Mac the next section's frame and the look during the retry were not measured (its screen was locked when the test ran
+again); the CI runner's Mac measured both: "Builds" keeps its frame, 37 × 17 pt, before the delay and with the
+indicator, and 1.66 s after the retry's press returned the window holds no indicator, the line standing and "Try
+again" loading. There the first look came 0.66 s after the press and the indicator was first seen after 1.73 s.
 
 The action's button stays one button named by its words, "Deploy", enabled, with the value "Loading" from the press
 (seen 0.33 s after it on iOS, 0.58 s on the Mac, the first look) until the work has ended, and the value empty at rest
@@ -210,13 +213,13 @@ when a second deploy would have ended too (with the refusals removed, the button
 test fails there: "a second press while loading deployed again"). Its loading indicator is no element: the window holds
 one indicator, the first read's, while Deploy, Refresh and the read all wait. Deploy, with only its words, widens
 while it loads, its trailing edge where it was: from 90 to 108.3 pt on the iPhone, 90 to 108.5 on the iPad, 78 to
-93 on the Mac; Refresh from 95.7 to 114 and 82.5 to 97.5 (G4). Refresh runs while Deploy loads. A refresh keeps the
-builds where they stood, frame for frame, 1.2 s into it, and shows no indicator; at its end "#42 · main" stands above
-them. On iOS the system's pull to refresh runs the same refresh, the builds stay, and the refresh ends with no
-indicator left; the system's refresh control is no element of the hierarchy. That the pull loads the Refresh button
-too was measured once, with a refresh that never ends: the button said "Loading" beside the system's control. XCUITest
-returns from the pull only once the app is idle, after the refresh has ended (5.4 s for a refresh of two seconds, 63 s
-for one that never ends), so the test does not repeat that measure.
+93 on the Mac and on the runner; Refresh from 95.7 to 114 and 82.5 to 97.5, 83 to 98 on the runner (G4). Refresh runs
+while Deploy loads. A refresh keeps the builds where they stood, frame for frame, 1.2 s into it, and shows no
+indicator; at its end "#42 · main" stands above them. On iOS the system's pull to refresh runs the same refresh, the
+builds stay, and the refresh ends with no indicator left; the system's refresh control is no element of the hierarchy.
+That the pull loads the Refresh button too was measured once, with a refresh that never ends: the button said
+"Loading" beside the system's control. XCUITest returns from the pull only once the app is idle, after the refresh has
+ended (5.4 s for a refresh of two seconds, 63 s for one that never ends), so the test does not repeat that measure.
 
 The iOS audit of the entry passes its five tests (the default settings, the dark and both high-contrast themes, the
 accessibility text sizes) with no suppression; the page appears still, so the audit waits for nothing. Its waits are
@@ -226,7 +229,13 @@ of the entry reports the three findings it reports on every entry of this Mac, n
 failed" on the window's title, "Westron Catalog", and "Element has no description" on the window's group and on the
 menu bar; they are the catalog window's and the system's, and are not suppressed (the pattern `form`,
 "Accessibility"). `LoadingTests`' audit of the waits on the Mac reports the two of them on the window's group and the
-menu bar, and nothing inside the entry; it leaves out what stands outside the entry. Not measured: what VoiceOver says
+menu bar, and nothing inside the entry; it leaves out what stands outside the entry. On the CI runner's macOS 27.0.1 it
+reports nothing on the indicator or the loading buttons either, but "Contrast failed" on the action sample's text,
+"Running 4f2c1e": text.primary on background.canvas, 14.35:1 by the tokens and 14.36:1 by the pixels of the audit's
+own screenshot of it, while the same role and colors pass on "#41 · main" below it. It is the page's one body text at
+a half-point frame (set on the baseline of the Deploy button beside it), on a screen of one pixel per point; why the
+audit fails it is not known. The test measures that text's pixels on every run and leaves that one finding out while
+they give at least 4.5:1, printing the measure; any other finding fails. Not measured: what VoiceOver says
 of the announcements (a UI test hears nothing), of the indicator, and when the indicator gives way to the content; the
 system's indicator under Reduce Motion (rule 8); a form's Cancel during a save (rule 2); macOS's text sizes, which it
 does not have.
@@ -348,8 +357,9 @@ None is an issue yet: a gap becomes one only at the owner's word (decisions/0018
 - **G1**: westron names no color for the system's indicator outside a button. Button's contract colors its own
   (`progress.color`), and nothing holds the first read's indicator, drawn in the system's own gray, to a contrast pair
   on westron's canvas in its four themes. Meanwhile a product leaves it as the system draws it, and the audit is its
-  check. Issue: "A color for the system's progress indicator on westron's grounds, or the rule that it stays the
-  system's".
+  check; it reports nothing on the indicator on iOS 26.3, macOS 27.2.1 and the CI runner's macOS 27.0.1
+  ("Accessibility"), which is no measure of its colors. Issue: "A color for the system's progress indicator on
+  westron's grounds, or the rule that it stays the system's".
 - **G2**: westron has no placeholder look, the shape of the content drawn before it comes, which the HIG suggests
   ("consider showing placeholder text, graphics, or animations as content loads"). SwiftUI's
   `.redacted(reason: .placeholder)` draws one from the content's own views, in their colors, which no token or contrast
