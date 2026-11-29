@@ -53,8 +53,8 @@ value or an opacity laid on a token to make a new color. The design language: `.
 - `color.background.selected` → `.background.selected`: A selected row or item, tinted with the accent. Use for:
   selected row, selected item. Avoid: Color alone: a selected row also shows a mark that is not a color, in every theme,
   such as a check or ListRow's border.focus bar at its leading edge.
-- `color.background.accent-subtle` → `.background.accentSubtle`: A quiet accent ground: the tile behind an empty state's
-  icon, a highlighted tip.
+- `color.background.accent-subtle` → `.background.accentSubtle`: A quiet accent ground: a row a dragged item would be
+  dropped onto, a highlighted tip.
 - `color.background.accent` → `.background.accent`: The fill of the one primary action on a screen, a checked box, a
   switch that is on. Use for: primary button, checked box, switch on. Avoid: Large areas, and more than one filled
   control on a screen. Status: use status.info.fill, even though info is the accent's blue today.

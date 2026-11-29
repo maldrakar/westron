@@ -97,7 +97,7 @@
       },
       "accent-subtle": {
         "$value": "{color.blue.3}",
-        "$description": "A quiet accent ground: the tile behind an empty state's icon, a highlighted tip."
+        "$description": "A quiet accent ground: a row a dragged item would be dropped onto, a highlighted tip."
       },
       "accent": {
         "$value": "{color.blue.9}",

@@ -132,7 +132,7 @@ extension Westron.Color {
             lightHighContrast: Westron.RGB(hex: 0xDDEAFF),
             darkHighContrast: Westron.RGB(hex: 0x202E45))
 
-        /// A quiet accent ground: the tile behind an empty state's icon, a highlighted tip.
+        /// A quiet accent ground: a row a dragged item would be dropped onto, a highlighted tip.
         public static let accentSubtle = Westron.Color(
             name: "color.background.accent-subtle",
             light: Westron.RGB(hex: 0xE8F0FF),

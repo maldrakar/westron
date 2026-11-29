@@ -85,9 +85,7 @@ Not for:
    no label: the title names the state and the screen's header names the thing, so a label would only repeat them
    (IconTile's contract). Never the accent, and never a symbol of the system's spelled out: the glyph is a name of the
    registry. IconTile's contract gives a tile a list's color or the neutral ground and nothing else; design-language/02
-   says that "`background.selected` and `accent-subtle` lay the accent lightly under a selected row or an empty
-   state's tile", a ground no component draws today. The contract decides here; the owner saw this difference and kept
-   the rule on 2026-11-29.
+   laid `accent-subtle` under an empty state's tile too until 2026-11-29, when the owner removed that clause.
 3. **The words are the product's, and say two things** (design-language/01, "An empty screen names its state and
    says what will fill it"). The title names the state in a few words, in sentence case, with no period: "Nothing
    here yet", "Trash is empty", "No deployments yet". The message says what fills the screen, in one or two
