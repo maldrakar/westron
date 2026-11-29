@@ -128,8 +128,8 @@ fail or stall each other, as a macOS UI test captures whatever window is on top 
 alone, the simulator (by its UDID) or, on macOS, the Mac's screen, after their build and until they exit (`package-ios`
 until its tests end, so that `all` goes on without it; `tools/apple/lock.sh`). A run that finds it held prints once whom
 it waits for (pid, command and folder, since when) and waits, at most `WESTRON_LOCK_TIMEOUT` seconds (default 5400, 90
-minutes: above the longest CI limit on work that takes the lock, 55, the pull request audit's and the nightly behaviour
-legs' (the iOS render's step has 45), with room for a longer local audit), then fails saying who still holds it. With
+minutes: above the longest CI limit on work that takes the lock, 58, the nightly behaviour legs' (the pull request
+audit's has 55, the iOS render's step 45), with room for a longer local audit), then fails saying who still holds it. With
 nobody else running it waits for nothing. A lock whose process died is taken over at once: one killed with SIGKILL, or
 stopped by Ctrl-C while bash 3.2 waited for a foreground command, which ends it without its EXIT trap. A script under
 one that holds the lock goes on. The macOS render of the snapshot matrix draws in a window that is never ordered in, so
