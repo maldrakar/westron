@@ -523,16 +523,17 @@ WESTRON_ENTRY_SHARD=2/3 tools/apple/check.sh a11y          # every third entry, 
 
 CI runs the full audit once a night on `main`, and by hand on any branch (`gh workflow run accessibility-audit.yml
 --ref <branch>`), in its own workflow, `.github/workflows/accessibility-audit.yml`: ten legs side by side
-(`fail-fast: false`, 45 minutes each) for the 28 entries of phase 3, `testDefaultSettings` in three shards
-(`WESTRON_ENTRY_SHARD`), `testAccessibilityDynamicType` in four, and each of the three contrast tests in one leg, about
-25–28 minutes each, its build included (the arithmetic is in the workflow). Each leg pays about 10 minutes of build and
-setup before its first entry, and at most 5 Mac jobs run at once, so fewer, longer legs finish the run sooner. The
-runner is about 3 times slower than a local Mac: with the Button entries (PR #66, 2026-11-17) it took over 36.6
-minutes for `testAccessibilityDynamicType`, past the timeout, 32.4 minutes for `testDefaultSettings`, and 16–19
-minutes for each of the others, against 627 s, 476 s and 194–196 s locally. The cost is ten parallel jobs, about 4.3
-runner-hours per run, so a scheduled run skips them when `main`'s head is the commit the last successful scheduled
-run already audited. A leg that passes about 30 minutes as pages are added (a contrast leg at about 31 entries) gets
-another shard, so that a retry still fits its 45.
+(`fail-fast: false`, 70 minutes each, with a retry budget of 60) for the catalog's 43 entries, `testDefaultSettings`
+in three shards (`WESTRON_ENTRY_SHARD`), `testAccessibilityDynamicType` in four, and each of the three contrast tests
+in one leg, a median 25 minutes each and at most about 41 without a retry, its build included (2026-11-20 to 11-29,
+#153; the arithmetic is in the workflow). Each leg pays 11–17 minutes of build and setup before its first entry, and
+at most 5 Mac jobs run at once, so fewer, longer legs finish the run sooner. The runner is about 3 times slower than a
+local Mac: with the Button entries (PR #66, 2026-11-17) it took over 36.6 minutes for `testAccessibilityDynamicType`,
+past the timeout then, 32.4 minutes for `testDefaultSettings`, and 16–19 minutes for each of the others, against
+627 s, 476 s and 194–196 s locally. The cost is ten parallel jobs, about 4.5–5 runner-hours per run, so a scheduled
+run skips them when `main`'s head is the commit the last successful scheduled run already audited. A leg whose passing
+runs reach about 42 minutes, 60 % of its 70, as pages are added gets another shard or more time, so that a retry
+still fits.
 
 A pull request audits only the entries of the components it changes, in `.github/workflows/ci.yml`: the job
 `audit-scope` passes the merge commit's changed paths to `tools/apple/audit-scope.sh`, which prints the entry ids, and
