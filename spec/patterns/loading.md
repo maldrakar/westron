@@ -189,7 +189,8 @@ Not for:
 
 Measured on the catalog's entry `loading` by its UI test `LoadingTests` and the accessibility audit on 2026-11-29: the
 iOS 26.3 simulator, iPhone 17 and iPad Pro 11-inch (M5), and macOS 27.2.1 at two pixels per point; and `LoadingTests`
-on the CI runner's macOS 27.0.1, a virtual machine at one pixel per point (the nightly workflow's run 46211013754).
+on the CI runner's macOS 27.0.1, a virtual machine at one pixel per point (the nightly workflow's runs 46211013754 and
+46214528781).
 
 The first read's indicator is one element where the content will stand, read after the section's heading and before
 the next section, on both platforms (`LoadingTests` asserts the order in the hierarchy). On iOS it is an activity
@@ -241,7 +242,8 @@ reports nothing on the indicator or the loading buttons either, but "Contrast fa
 own screenshot of it, while the same role and colors pass on "#41 · main" below it. It is the page's one body text at
 a half-point frame (set on the baseline of the Deploy button beside it), on a screen of one pixel per point; why the
 audit fails it is not known. The test measures that text's pixels on every run and leaves that one finding out while
-they give at least 4.5:1, printing the measure; any other finding fails. Not measured: what VoiceOver says
+they give at least 4.5:1, printing the measure; any other finding fails. The second run reported the same finding on
+the same frame, and the test measured 14.36:1 and passed. Not measured: what VoiceOver says
 of the announcements (a UI test hears nothing), of the indicator, and when the indicator gives way to the content; the
 system's indicator under Reduce Motion (rule 8); a form's Cancel during a save (rule 2); macOS's text sizes, which it
 does not have.
