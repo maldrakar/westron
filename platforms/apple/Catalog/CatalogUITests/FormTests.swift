@@ -6,9 +6,9 @@ import XCTest
 
 /// The pattern `spec/patterns/form.md` on the catalog's `form` entry (decisions/0018, stage 2): what assistive
 /// technology meets in its forms, measured, and what the pattern promises of them: a refused submit shows the field's
-/// error under it and gives the field the caret, a keystroke takes the error away, Return moves to the next field and
-/// submits from the last, the primary action loads while the product saves, and a form opened to make something new
-/// focuses its field.
+/// error under it and gives the field the caret, a field left with something typed is checked as it is left, a
+/// keystroke takes the error away, Return moves to the next field and submits from the last, the primary action loads
+/// while the product saves, and a form opened to make something new focuses its field.
 final class FormTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -17,6 +17,7 @@ final class FormTests: XCTestCase {
         static let titles = ["New task", "New service"]
         static let emptyTitle = "A title cannot be empty."
         static let notHTTPS = "Enter an address that starts with https://."
+        static let emptyName = "A name cannot be empty."
         static let repositoryHint = "Deployments build from this address."
         static let branchHint = "Without one, the repository’s default branch."
         static let labels = ["Name", "Repository", "Branch (optional)"]
@@ -120,7 +121,8 @@ final class FormTests: XCTestCase {
     private func line(_ name: String, _ element: XCUIElement) -> String {
         var text =
             "form: \(name): type \(element.elementType.rawValue), label \"\(element.label)\", "
-            + "value \(String(describing: element.value)), placeholder \(String(describing: element.placeholderValue)), "
+            + "value \(String(describing: element.value)), "
+            + "placeholder \(String(describing: element.placeholderValue)), "
             + "enabled \(element.isEnabled), frame \(element.frame)"
         #if os(iOS)
             if let traits = traits(element) {
@@ -258,7 +260,8 @@ final class FormTests: XCTestCase {
         let repository = fields("Repository")[0]
         let branch = fields("Branch (optional)")[0]
         let create = app.buttons["Create"]
-        // The sample opens with the address refused; a change to it, still without https, takes the error away.
+        // The sample opens with the address refused; a change to it, still without https, takes the error away, and
+        // leaving the field brings it back (testLeavingAFieldChecksIt).
         let error = texts(Sample.notHTTPS).firstMatch
         XCTAssertTrue(error.exists, "the sample opened without its error")
         press(repository)
@@ -294,6 +297,44 @@ final class FormTests: XCTestCase {
         XCTAssertEqual(app.buttons["Create"].value as? String ?? "", "", "Create still loads after the save")
     }
 
+    /// A field left with something typed in it is checked as it is left: its sentence shows under it, and the caret
+    /// stays where the person sent it; a field left empty is not refused until the submit, and nothing is saved.
+    @MainActor
+    func testLeavingAFieldChecksIt() {
+        launch()
+        let name = fields("Name")[0]
+        let repository = fields("Repository")[0]
+        let error = texts(Sample.notHTTPS).firstMatch
+        XCTAssertTrue(error.exists, "the sample opened without its error")
+        // At the field's end, past its text, so that the caret stands after the address and the deletes take it all.
+        let end = repository.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+        #if os(macOS)
+            end.click()
+        #else
+            end.tap()
+        #endif
+        XCTAssertTrue(takesFocus(repository), "a tap did not focus Repository")
+        // Emptied, the field loses its error, and left empty it is not refused.
+        repository.typeText("/")
+        XCTAssertTrue(error.waitForNonExistence(timeout: 5), "a change did not take the error away")
+        let typed = (repository.value as? String) ?? ""
+        repository.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
+        press(name)
+        XCTAssertTrue(takesFocus(name), "a tap did not focus Name")
+        XCTAssertFalse(error.waitForExistence(timeout: 2), "an empty field was refused as it was left")
+        // An address without https, left, is refused at once; the caret stays in the field the person went to.
+        press(repository)
+        XCTAssertTrue(takesFocus(repository), "a tap did not focus the empty Repository")
+        repository.typeText("http://git.example.com/billing")
+        press(name)
+        XCTAssertTrue(takesFocus(name), "a tap did not focus Name")
+        XCTAssertTrue(error.waitForExistence(timeout: 5), "leaving an address without https did not refuse it")
+        XCTAssertGreaterThan(error.frame.minY, repository.frame.maxY, "the error is not under its field")
+        XCTAssertTrue(hasFocus(name), "a refusal as the field was left took the caret back")
+        XCTAssertEqual(texts(Sample.emptyName).count, 0, "Name, which holds a name, was refused")
+        XCTAssertNil(lastAction(timeout: 1), "leaving a field saved or cancelled something")
+    }
+
     /// Cancel runs its form's action, and nothing is added.
     @MainActor
     func testCancel() {
@@ -310,10 +351,10 @@ final class FormTests: XCTestCase {
             throw XCTSkip(
                 "macOS 27.2.1, 2026-11-28: a focus set in onAppear of the window's first content is dropped, though the"
                     + " window is key and the app active when the form appears; set one main-queue turn later it holds"
-                    + " (spec/patterns/form.md, rule 12). Nothing on the Mac measures that the form's own onAppear focus"
-                    + " holds: testQuickEntryInASheetFocusesItsField shows that quick entry in a sheet over an open"
-                    + " window ends with its field focused, and testASheetFocusesItsFieldUnasked that the sheet gives"
-                    + " that focus by itself.")
+                    + " (spec/patterns/form.md, rule 12). Nothing on the Mac measures that the form's own onAppear"
+                    + " focus holds: testQuickEntryInASheetFocusesItsField shows that quick entry in a sheet over an"
+                    + " open window ends with its field focused, and testASheetFocusesItsFieldUnasked that the sheet"
+                    + " gives that focus by itself.")
         #else
             launch(["-WestronFormFocusOnAppear"])
             XCTAssertTrue(takesFocus(quickEntryTitle), "quick entry did not focus its field on appear")

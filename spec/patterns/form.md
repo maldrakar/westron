@@ -18,6 +18,41 @@ gaps: [G1, G2]
 Approved by the coordinating agent on 2026-11-27 under the owner's delegation of that day (decisions/0018). The third
 pattern of #35 (decisions/0018, point 6).
 
+Argued again on 2026-11-29, after it merged, on the owner's word of that day: todo-app is the pilot, not a reference.
+Each rule stands on westron's design language, Apple's guidance, a component's contract or a measurement on the
+catalog's entry `form`; the pilot is the evidence of what a product needs and the source of the sample words. Where
+neither guidance nor a measurement decides, the rule says that its answer is an open choice; where the guidance goes
+the other way and the rule stays, the rule says whose choice that is. Apple's guidance quoted here was read on
+2026-11-29, through the data the pages render (`/tutorials/data/design/human-interface-guidelines/<page>.json` and
+`/tutorials/data/documentation/swiftui/<path>.json` on the same site): the HIG's
+[Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets),
+[Modality](https://developer.apple.com/design/human-interface-guidelines/modality),
+[Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars),
+[Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields),
+[Entering data](https://developer.apple.com/design/human-interface-guidelines/entering-data),
+[Writing](https://developer.apple.com/design/human-interface-guidelines/writing),
+[Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons),
+[Virtual keyboards](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards) and
+[Keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards), and SwiftUI's documentation of
+[`cancellationAction`](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/cancellationaction) and
+[`confirmationAction`](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/confirmationaction).
+
+Where the pattern differs from the pilot today:
+
+- Quick entry's field is framed, named "Title" for assistive technology, and its prompt is an example, "Buy milk"
+  (rules 3 to 5). The pilot's is the system's field, `TextField("Title", …)`, whose title is its prompt and, outside a
+  `Form`, no name (todo-app, `QuickEntryView.swift`; TextField's decisions/0001, I2).
+- The form has a title, "New task", its first line and a heading (Parts). The pilot's quick entry has none.
+- A refused field shows its sentence with danger's glyph and words, and the sentence is announced (rule 10). The
+  pilot's "A title cannot be empty." is plain text in the field's ink, with no glyph and no announcement.
+- Cancel and the primary action are westron's secondary and primary Buttons at size `m`, and Esc is Cancel (Parts,
+  rule 11). The pilot's are the system's plain buttons, and its Cancel takes no Esc.
+- A refused name typed in a row stands under the row's field (rule 10). The pilot's lists screen shows it at the bottom
+  of the screen.
+
+The pilot has no form of several fields, so rule 10's check as a field is left differs from nothing it does. Where the
+actions stand, Return in the field and the focus on appear are the pilot's own today (rules 7, 11 and 12).
+
 ## When to use
 
 A person types one or more values and the product keeps them. There are two kinds, and a screen uses one of them:
@@ -48,13 +83,13 @@ Not for:
 | Part | Built from | Why |
 |---|---|---|
 | The container | The product's `ScrollView` and a `VStack(alignment: .leading)`, padded `space.page.narrow` in the compact horizontal size class and `space.page.wide` otherwise and on the Mac; in a system `.sheet` for a form that is submitted | Not a SwiftUI `Form` or `List` (rule 1). The scroll view keeps the focused field above the keyboard and every field reachable at the largest text sizes |
-| The form's title | `Text` in `heading.medium`, `text.primary`, with the header trait, the form's first line | Names what the form makes ("New task"), so a field needs no label of its own where the form has one field (rule 4). `heading.medium` is the role of a card's or a section's title (design-language/03) |
+| The form's title | `Text` in `heading.medium`, `text.primary`, with the header trait, the form's first line | Names what the form makes ("New task"), so a field needs no label of its own where the form has one field (rule 4); the HIG's Modality: "When you provide a title that names the modal view’s task — or additional text that describes the task or provides guidance — you can help people keep their place in your app." `heading.medium` is the role of a card's or a section's title (design-language/03) |
 | A field that stands on its own | `TextField(…).textFieldStyle(.framed)`, its prompt `Text(…).foregroundStyle(.text.placeholder)`, named with `.accessibilityLabel(_:)` | TextField's contract: framed is the field that stands on its own, the name typed in a row too (decisions/0014). The system field's title is no accessible name on iOS and outside a `Form` on macOS (TextField's decisions/0001, I2), so the product names it. The prompt's color is the product's to set (I1) |
 | A field set into what it belongs to | `TextField(…).textFieldStyle(.inline)` in the text role and color of the text it stands in: a card's title in `heading.small` and `text.primary`, its notes in `subheadline.regular` and `text.secondary`, `axis: .vertical` | TextField's contract: inline is a card's title and notes; the roles are design-language/03's for a block's title and for notes |
 | A field's label | `Text` above the field in `footnote.medium` and `text.secondary`, `space.75` above it, hidden from assistive technology; the field carries the same words as its name | `footnote.medium` is the role of a small label (design-language/03); the words are read once, as the field's name, where VoiceOver stops on the field (rule 4) |
 | A field's hint | `Text` under the field in `footnote.regular` and `text.secondary`, `space.75` below it | `footnote.regular` is the role of a hint (design-language/03), as in `choice-list-sheet`; it stays while the person types, which a prompt does not |
 | A field's error | An `HStack(alignment: .firstTextBaseline, spacing: .space50)` under the field, in the hint's place: `Icon(.xmarkCircleFill)` in `status.danger.icon`, decorative, and the product's sentence in `footnote.regular` and `status.danger.text` | danger is a failure's status, and a status shows its glyph and its words (design-language/02, 07: `xmarkCircleFill` is danger's); the words carry the error, so color is not its only signal (design-language/08). The field itself draws no state of error: TextField has none (G1) |
-| The actions | Cancel, a `Button` with `.buttonStyle(.secondary, size: .m)` and `.keyboardShortcut(.cancelAction)`, then the primary, `.buttonStyle(.primary, size: .m)` with `.loading(_:)`, in the form, at its end and its trailing edge, not in the sheet's bar; on one line, and one under the other, in the same order and each the form's width, at the accessibility text sizes (`AnyLayout`) | primary is "the one main action on a screen" (Button's contract); secondary sits beside it without a second accent. Rules 7 to 9 |
+| The actions | Cancel, a `Button` with `.buttonStyle(.secondary, size: .m)` and `.keyboardShortcut(.cancelAction)`, then the primary, `.buttonStyle(.primary, size: .m)` with `.loading(_:)`, in the form, at its end and its trailing edge, not in the sheet's bar; on one line, and one under the other, in the same order and each the form's width, at the accessibility text sizes (`AnyLayout`) | primary is "the one main action on a screen" (Button's contract); secondary sits beside it without a second accent. Rules 7 to 9; on iOS the place is the owner's choice against the HIG's, rule 7 |
 | The space | `space.75` inside a field's group (label, field, message); `space.within-group` between fields; the actions `space.between-groups` below the last field (`space.within-group` and as much padding) | A field and its words read as one group, the fields as items of one, and the actions as the next group (design-language/06: twice the gap inside a group). A focused field's ring, drawn outside it at `stroke.thick`, fits in each gap |
 
 ## Rules
@@ -68,33 +103,48 @@ Not for:
    are for layout the product builds, and a system `Form` keeps its own insets (design-language/06), so a screen that
    is a system `Form` keeps the system's fields and look: that is the pattern `settings`, not this one.
 2. **The sheet and its keyboard stay the system's.** A form that is submitted stands in a system `.sheet`
-   (decisions/0014, "What stays the system's"); its swipe down is the same as Cancel. westron draws nothing over the
-   sheet: no surface, shadow, glass or style of its own. Unlike `choice-list-sheet`, the form puts no
+   (decisions/0014, "What stays the system's"); its swipe down is the same as Cancel. The HIG's Sheets: "Support
+   swiping to dismiss a sheet", and "If people have unsaved changes in the sheet when they begin swiping to dismiss
+   it, use an action sheet to let them confirm their action"; its Modality asks the same of a button: "Regardless of
+   whether people use a dismiss gesture or a button, if closing the view could result in the loss of user-generated
+   content, be sure to explain the situation and give people ways to resolve it." This pattern asks nothing yet, on a
+   swipe or on Cancel: whether a draft of a few words is content worth a question is an open choice of this pattern,
+   and the question itself is not covered ("Not covered"). The pilot today: no question either. westron draws nothing
+   over the sheet: no surface, shadow, glass or style of its own. Unlike `choice-list-sheet`, the form puts no
    `NavigationStack` in the sheet: its title is its own first line, not `.navigationTitle`, and Cancel stands with the
    primary action at the form's end, not in the system's bar at `.cancellationAction` (rule 7 says why). The
    keyboard, its Return key and its text input stay the system's: a field says what it holds with the system's
    `.submitLabel(_:)`, `.keyboardType(_:)`, `.textContentType(_:)`, `.textInputAutocapitalization(_:)` and
-   `.autocorrectionDisabled()` (an address takes the URL keyboard, no capitals and no correction). On the Mac the sheet
-   needs a least size of its own, as `choice-list-sheet`'s rule 7 and its G4 (#172) say, since a scroll view asks for
-   no height.
+   `.autocorrectionDisabled()` (an address takes the URL keyboard, no capitals and no correction; the HIG's Text
+   fields: "show the appropriate keyboard type"). On the Mac the sheet needs a least size of its own, as
+   `choice-list-sheet`'s rule 7 and its G4 (#172) say, since a scroll view asks for no height (the HIG's Sheets, on
+   macOS: "Present a sheet in a reasonable default size").
 3. **Framed or inline.** A form's fields, and a name typed in a row, are framed: each stands on its own, filled. A
    thing's own text typed where it is shown, a card's title and notes, is inline, in the role and color of that text
-   (TextField's contract). The pilot's row being renamed is replaced, for that time, by the product's framed field at
-   size `s` where the row's title stood (ListRow's contract: a row's title holds no control; the pilot's row field is
-   about `s`, TextField's decisions/0001). One form never mixes the two.
+   (TextField's contract). A row being renamed is replaced, for that time, by the product's framed field where the
+   row's title stood (ListRow's contract: a row's title holds no control). Its size, `s`, is an open choice of this
+   pattern, which no guidance found decides: it is the size of the pilot's row field today (about `s`, TextField's
+   decisions/0001). One form never mixes the two.
 4. **Every field has a name; the label above it is drawn where the form has more than one field.** A field of a form
    with two fields or more has its label above it, in words that name what it holds, in sentence case with no colon:
-   "Name", "Repository". A prompt is not a label, since it goes as the person types (TextField's contract). The one
+   "Name", "Repository". A prompt is not a label, since it goes as the person types (TextField's contract; the HIG's
+   Text fields: "Because placeholder text disappears when people start typing, it can also be useful to include a
+   separate label describing the field to remind people of its purpose", and its Writing: "label all fields
+   clearly"). The one
    field of a form whose title names it, "New task", has no drawn label: the title names it, and its prompt is an
    example, "Buy milk" (rule 5). An inline field is named by its place, the card's title at its top and its notes
    under it, and its prompt stands in for its text while it is empty ("New task", "Notes", the pilot's words). Every
    field, drawn label or not, is named with `.accessibilityLabel(_:)`: in the drawn label's words, or, where there is
    none, in a word for what it holds, "Title", "Notes"; a drawn label is hidden from assistive technology, so that its
    words are read once, as the field's name, where the field is. Labels stand above their fields at every text size,
-   never beside them, so nothing moves to another line at the largest sizes.
+   never beside them, so nothing moves to another line at the largest sizes (the HIG's Text fields: "Stack multiple
+   text fields vertically when possible").
 5. **The prompt is an example, in `text.placeholder`.** A framed field's prompt shows what to type, an example of its
    form ("Buy milk", "https://git.example.com/billing") or its default ("main"), and never an instruction a person
-   still needs once they type: that is the hint. An inline field's prompt stands in for its text (rule 4). Every
+   still needs once they type: that is the hint. The HIG allows either an example or a description ("You can give an
+   example in hint text, like “name@example.com,” or describe the information, such as “Your name.”", its Writing);
+   the example is this pattern's choice, since the label above the field already describes it. An inline field's
+   prompt stands in for its text (rule 4). Every
    prompt is written `Text("…").foregroundStyle(.text.placeholder)`: the system's own placeholder gray measures 1.72:1
    on the canvas on iOS, `text.placeholder` 5.27:1 (TextField's decisions/0001, I1); macOS ignores the color and draws
    the system's (TextField's contract).
@@ -105,23 +155,29 @@ Not for:
 7. **Cancel and the primary action end the form, in the form, not in the sheet's bar.** Cancel, secondary, then the
    primary, at the form's trailing edge under its last field: read and reached by Tab after the fields, as the focus
    order follows the reading order (design-language/08), and the same in a sheet, a popover or a page. The primary's
-   label is a verb for what the form does, "Add", "Create" (design-language/01). This is where the pilot's quick entry
-   has them: `HStack { Spacer(); Button("Cancel"); Button("Add") }` in the sheet's content, under the field (todo-app,
-   `Apps/Apple/Sources/TodoAppleUI/QuickEntryView.swift`).
+   label is a verb for what the form does, "Add", "Create" (design-language/01). The pilot today: the same, its quick
+   entry's `HStack { Spacer(); Button("Cancel"); Button("Add") }` under the field (todo-app, `QuickEntryView.swift`).
 
-   It differs from `choice-list-sheet`, which sets its title in `.navigationTitle` and Cancel in the system's bar at
-   `.cancellationAction`, and from the iOS convention: Apple's own sheets that make something new, such as a new event
-   in Calendar, put Cancel and the confirming action in the navigation bar, at `.cancellationAction` and
-   `.confirmationAction`. A choice sheet has no primary action, one tap on a row commits, and Cancel is its one control
-   besides the rows, which the bar holds well. A form has a primary action that comes after its fields and loads while
-   the product saves (rule 9). A bar's items are the system's buttons: bars and toolbars stay the system's and westron
-   does not restyle them (decisions/0015, design-language/09), so a primary action there would not be westron's Button
-   and would have no `.loading(_:)`. On iOS the bar also stands before the content, so VoiceOver would reach the
-   action before the fields it acts on (not measured). On macOS the system is held to place `.cancellationAction` and
-   `.confirmationAction` at the sheet's bottom-trailing edge, where this pattern puts them anyway (not measured). The
-   cost is plain: a product with both sheets, the pilot with Move to… and quick entry, has Cancel in two places, in
-   the bar's leading corner of one sheet and at the end of the other's form. No case is argued here for a form that
-   takes the bar instead ("Not covered").
+   The place is the owner's choice: asked on 2026-11-28 whether a form's actions stand at its end or in the sheet's
+   bar, he answered "as it is now". On iOS it goes against Apple's guidance, and that is this rule's open tension,
+   kept for the owner. The HIG's Sheets: "In iOS and iPadOS, for sheets with a single view, the Cancel button belongs
+   on the leading edge of the top toolbar. When present, the Done button belongs on the trailing edge." Its Modality:
+   "in iOS, iPadOS, and watchOS apps, people typically expect to find a button in the top toolbar or swipe down; in
+   macOS and tvOS apps, people expect to find a button in the main content view." Its Toolbars, of a bar's primary
+   action: "Use the .prominent style for key actions such as Done or Submit. This separates and tints the action so
+   there’s a clear focal point. Only specify one primary action, and put it on the trailing side of the toolbar." On
+   the Mac the guidance and this pattern agree: SwiftUI places a `.cancellationAction` "on the trailing edge of the
+   sheet but places them before any confirmationAction items", and a `.confirmationAction` "on the trailing edge in
+   the trailing-most position of the sheet", where this pattern puts them anyway (not measured in a sheet).
+
+   What the form's end gives: the primary action is westron's Button, with its variant and `.loading(_:)` (rule 9),
+   while a bar's items are the system's buttons, which westron does not restyle (decisions/0015, design-language/09);
+   and the actions come after the fields they act on in the reading and focus order (design-language/08), where on
+   iOS the bar stands before the content (not measured with VoiceOver). What it costs on iOS: Cancel is not where the
+   HIG and the system's own sheets put it, and a product with both kinds of sheet, the pilot with Move to… and quick
+   entry, has Cancel in two places, in the bar's leading corner of one sheet (`choice-list-sheet`, which has no
+   primary action and so follows the HIG) and at the end of the other's form. A form whose actions take the bar is
+   not covered ("Not covered").
 
    The actions stand on one line, and at the accessibility text sizes one under the other, in the same order, each the
    form's width: there two labels may not fit a phone's width side by side, and Button's contract leaves the room to
@@ -133,39 +189,67 @@ Not for:
 8. **The primary action is never disabled for what the fields hold.** A press, or Return in the last field, with a
    value the product refuses shows the error under that field (rule 10) and keeps what was typed. A disabled button
    cannot say why it is disabled, which design-language/01 asks of a disabled option, is drawn at `opacity.disabled`
-   below the text contrast, and would leave Return doing nothing. The pilot's quick entry does the same: Add stays
-   enabled and an empty title is refused with its sentence (todo-app, `QuickEntry.add()`).
+   below the text contrast, and would leave Return doing nothing; the sentence under the field says what is needed,
+   as the HIG's Writing asks of an error: "Show errors right next to the field, and instruct people how to enter the
+   information correctly". This is westron's choice, made on its design language against the HIG's Entering data,
+   which asks the opposite: "When data entry is necessary, make sure people understand that they must provide the
+   required data before they can proceed. For example, if you include a Next or Continue button after a set of text
+   fields, make the button available only after people enter the data you require." It stays open for the owner. The
+   pilot today: the same, Add enabled and an empty title refused with its sentence (todo-app, `QuickEntry.add()`).
 9. **While the product saves, the primary action loads.** `.loading(isSaving)` on the primary button for a save that
    waits: it keeps its label, takes no press and announces "Loading" (Button's contract), and the form ignores Return
    until the save ends. A draft the product refuses never loads: the form asks for the product's check first and saves
    only a draft the check took. A save that does not wait, the pilot's quick entry, sets nothing. What the screen says
    about a save that takes long, and what Cancel does during one, are the pattern `loading`'s; a save that fails is
    `errors`'.
-10. **A field's error stands under the field, in the hint's place, from the submit until the field changes.** The
-    product checks the fields when the form is submitted, not as the person types, since an address is not wrong
-    while it is half typed. A field it refuses shows the product's sentence under it, the hint gone while it stands,
-    and the first field in error, in the form's order, takes the caret; the sentence is posted as an announcement, so
+10. **A field's error stands under the field, in the hint's place, from the check until the field changes.** The
+    product checks a field when the person leaves it with something typed in it, and every field when the form is
+    submitted; never as the person types, since an address is not wrong while it is half typed. The HIG's Entering
+    data: "Dynamically validate field values. People can get frustrated when they have to go back and correct
+    mistakes after filling out a lengthy form. When you verify values as soon as people enter them — and provide
+    feedback as soon as you detect a problem — you give them the opportunity to correct errors right away."; its Text
+    fields: "when entering an email address, it’s best to validate when people switch to another field". A field left
+    empty is not refused until the submit: nothing has been entered to verify, and a person may pass a field to come
+    back to it (this pattern's choice; no guidance found decides it). Until 2026-11-29 this rule checked on the submit
+    alone; it was changed on that guidance. A field refused as it is left shows the product's sentence under it, the
+    hint gone while it stands, and the sentence is announced; the caret goes where the person sent it, since moving it
+    back would hold them in a field they chose to leave. A submit refused shows each refused field's sentence, and
+    the first field in error, in the form's order, takes the caret; the sentence is posted as an announcement, so
     that VoiceOver says it even where the caret already was. The product's check returns its sentences, and the form
     shows, announces and focuses from what it returns, not from what a binding reads back right after: a binding over
     a model the view holds as a value (the pilot's `private let model`, changed through a synchronous `send`) reads
     the value of the last update until the next one, and the first refusal would then announce nothing and move no
-    caret. The person's next change to that field takes the sentence
-    away (the pilot's rule: "a keystroke clears it"). The sentence says what the field needs, in the product's words,
-    with a period: "A title cannot be empty.", "Enter an address that starts with https://."; no "Error:", no
-    "invalid", no exclamation mark (design-language/01). The same holds for a field in place: a list's refused name
-    stands under the row's field, where the pilot's lists screen today shows it at the bottom of the screen, which is
-    read last and far from the field.
+    caret. The person's next change to that field takes the sentence away, since the value it refused is gone (the
+    pilot's rule too: "a keystroke clears it"). The sentence says what the field needs, in the product's words, with a
+    period: "A title cannot be empty.", "Enter an address that starts with https://."; no "Error:", no "invalid", no
+    exclamation mark (design-language/01; the HIG's Writing: "Avoid robotic error messages with no helpful
+    information, like “Invalid name.”"). The same holds for a field in place: a list's refused name stands under the
+    row's field, as the HIG's Writing asks of an error, "display it as close to the problem as possible". The pilot
+    today: its lists screen shows that sentence at the bottom of the screen, which is read last and far from the
+    field; its quick entry, a form of one field, checks on the submit alone, which there is the same, since a field
+    left empty is not checked as it is left.
 11. **Return moves on, and submits from the last field.** In a form that is submitted, Return in a field moves the
     caret to the next field (`.submitLabel(.next)`), and in the last field submits (`.submitLabel(.done)`), so a person
-    fills the form without leaving the keyboard; Esc, where there is one, is Cancel
-    (`.keyboardShortcut(.cancelAction)`). The primary button takes no `.keyboardShortcut(.defaultAction)`: Return is
-    the field's, and a default action could take it from every field and submit from the first (inferred: without one,
-    Return moves from field to field on the Mac as on iOS, "Accessibility"; with one, not measured). In place, Return
-    keeps what was typed and ends the editing (the pilot's card's title and a row's name); a card's notes,
-    `axis: .vertical`, take Return as the system's field of several lines does (not measured here).
+    fills the form without leaving the keyboard (the HIG's Virtual keyboards: "Consider customizing the Return key type
+    if it helps clarify the text-entry experience", with `submitLabel(_:)`). Esc, where there is one, is Cancel
+    (`.keyboardShortcut(.cancelAction)`; the HIG's Keyboards lists Esc as "Cancel the current action or process"). The
+    primary button takes no `.keyboardShortcut(.defaultAction)`: Return is the field's, and a default action could take
+    it from every field and submit from the first (inferred: without one, Return moves from field to field on the Mac
+    as on iOS, "Accessibility"; with one, not measured). The HIG's Buttons asks for the primary role on the likely
+    button: "When a primary button responds to the Return key, it makes it easy for people to quickly confirm their
+    choice. In addition, when the button is in a temporary view — like a sheet, an editable view, or an alert —
+    assigning it the primary role means that the view can automatically close when people press Return." This
+    pattern gives that Return from the last field, which submits and, where the product takes the draft, closes the
+    sheet; it gives no default button, so that Return in an earlier field moves on. That is this pattern's choice,
+    which no measurement here decides, and it stays open. The pilot today: Return in quick entry's one field adds,
+    and its Cancel takes no Esc. In place, Return keeps what was typed and ends the editing (a card's title and a row's
+    name); a card's notes, `axis: .vertical`, take Return as the system's field of several lines does (not measured
+    here).
 12. **A form opened to make something new focuses its first field; one opened on what exists does not.** Quick entry
     and "New service" open with the caret in their first field, the keyboard up, since they open to be typed in: the
-    form sets its focus in `.onAppear`, as the pilot's quick entry does. In a sheet over a window already open, the
+    form sets its focus in `.onAppear`. No guidance found says whether a form takes the caret as it opens; this is an
+    open choice of this pattern, made for that reason. The pilot today: the same, its quick entry focuses its field in
+    `.onAppear`. In a sheet over a window already open, the
     pattern's case (rule 2), the field holds the keyboard focus as the form appears, on iOS and on macOS. On iOS that
     focus is the form's: with `focusesOnAppear` false no field in the sheet takes it. On macOS the field holds it with
     `focusesOnAppear` false as well, since a Mac sheet gives its first text field the focus by itself, so there the
@@ -177,8 +261,8 @@ Not for:
     whose form is the first content of a Mac window, a window of its own for a new thing rather than a sheet, meets
     that. So nothing measured on the Mac shows the form's own `.onAppear` focus holding. A stored task's card opens
     with no caret, so that its whole is seen before the keyboard covers half of it; a task just added opens its
-    card with the caret in its empty title (the pilot's `focusesOnAppear: model.title.text.isEmpty`; not measured
-    here, the catalog's card opens on a stored task).
+    card with the caret in its empty title (the pilot today: the same, `focusesOnAppear: model.title.text.isEmpty`; not
+    measured here, the catalog's card opens on a stored task).
 13. **Every text size.** The fields grow with their text (TextField's contract), the labels, hints and errors wrap,
     and the form scrolls. Nothing in the form is set beside a field, so nothing reflows but the actions (rule 7).
 
@@ -204,7 +288,11 @@ What the pattern promises, measured by the same test: Add with an empty title sh
 the field and above the actions, the field takes the caret, and nothing is added; Add again, with the caret moved to
 another field, gives it back to the title, the sentence still one text; a keystroke takes the sentence away. Return in
 the empty field refuses it the same way, and Return after a title adds it. "New service" opens with its address
-refused, and a change to the address takes the sentence away. Then Return moves the caret from Name to Repository to
+refused, and a change to the address takes the sentence away. Leaving the address emptied refuses nothing; leaving it
+typed without https shows its sentence under it at once, while the caret stays in Name, where the tap sent it, and
+nothing is saved (`testLeavingAFieldChecksIt`, the iOS 26.3 simulator, iPhone 17, 2026-11-29; not run on macOS, whose
+screen was locked that day, so the Mac's check as a field is left is not measured). Then Return moves the caret from
+Name to Repository to
 Branch, and from Branch submits: the address, still without https, is refused, its sentence comes back, Repository
 takes the caret, Create does not load, and no save begins: the page records a save as it begins, the one moment
 Create starts to load, so a loading however brief would leave its line. With the address typed again with https,
@@ -221,7 +309,8 @@ default size the sample's address takes about 60% of the field's width and shows
 short, "http://git.exam…", and a field of one line scrolls a longer text sideways while it is edited (TextField's
 contract, `lines`); a product whose values are often longer than a phone's field meets the same finding. With the
 actions in a `ViewThatFits`, the audit also reported "Dynamic Type font sizes are partially unsupported" on all four
-buttons; with `AnyLayout` (rule 7) it does not, and the cause was not established.
+buttons; with `AnyLayout` (rule 7) it does not, and the cause was not established. Run again on 2026-11-29 after rule
+10's change, on the iOS 26.3 simulator: the five tests pass, with the same one finding suppressed.
 
 On macOS (27.2.1, 2026-11-28, the catalog's window at 720 × 540 pt) `FormTests` passed six of its seven tests and
 skipped one, in each of three runs in a row: what assistive technology meets, as above; Add refused under the field,
@@ -233,10 +322,13 @@ it and closes the sheet. The eighth test, added after those runs, is the sheet's
 `-WestronFormSheetAsksNoFocus` the sheet's form has `focusesOnAppear` false, and its field holds the focus all the
 same, since a Mac sheet gives its first text field the focus by itself (one run, and a run on the branch before the
 test with the sheet's form changed by hand to the same). So on the Mac the sheet's case shows that the pattern's case
-ends with the field focused, not that the form's own `.onAppear` focus is what holds (rule 12). The skipped test is quick entry as the window's first content, which does not take the focus there
-(rule 12): with `focusesOnAppear` true its field held no focus within 5 s in three runs before the skip, and its message
-gives this reason. Return in quick entry's empty field once refused nothing right after the launch (one run of two
-before this change), typed with no wait for the field's focus; the test now waits for the focus before it types.
+ends with the field focused, not that the form's own `.onAppear` focus is what holds (rule 12). The skipped test is
+quick entry as the window's first content, which does not take the focus there (rule 12): with `focusesOnAppear` true
+its field held no focus within 5 s in three runs before the skip, and its message gives this reason. The ninth,
+`testLeavingAFieldChecksIt` (rule 10), was added on 2026-11-29 and has not run on the Mac; the nightly workflow runs
+the behaviour tests there. Return in quick entry's empty field once refused nothing right after the launch (one run
+of two before this change), typed with no wait for the field's focus; the test now waits for the focus before it
+types.
 Typing letters needs the Mac's keyboard layout to be one XCTest can type Latin letters with: with a Russian layout it
 timed out in every field. Esc on Cancel is not measured. The macOS audit reports three findings, none on the form's
 elements: "Contrast failed" on the catalog window's title, "Westron Catalog", and "Element has no description" on the
@@ -262,8 +354,8 @@ returns its sentence; with `space.page.wide` in the regular size class and on th
 least size (rule 2). The pilot's view sends its gestures through a `send` that returns nothing (`QuickEntryView`'s
 `send: (QuickEntry.UserAction) -> Void`), so its `add` would check first and send after, returning the module's
 sentence for a title that trims to nothing, "A title cannot be empty.", or nil and then sending `.addButtonTapped`.
-"New service" splits the product's part in two, `check`, which returns the sentences by field,
-and `save`, which runs only for a draft `check` took (rules 9 and 10).
+"New service" splits the product's part in two, `check`, which returns the sentences by field and runs as a field
+with something typed is left and on a submit, and `save`, which runs only for a draft `check` took (rules 9 and 10).
 
 ```swift
 import SwiftUI
@@ -394,13 +486,22 @@ struct ServiceDraft {
     var name = ""
     var repository = ""
     var branch = ""  // optional: the repository's default branch when empty
+
+    subscript(field: Field) -> String {  // what the person typed in the field
+        switch field {
+        case .name: name
+        case .repository: repository
+        case .branch: branch
+        }
+    }
 }
 
 struct ServiceForm: View {
     @Binding var draft: ServiceDraft
     @Binding var errors: [ServiceDraft.Field: String]  // shown under the fields: what `check` last refused, by field
     var focusesOnAppear = true
-    let check: () -> [ServiceDraft.Field: String]  // the product's sentences refusing fields; none where it takes them
+    // The product's sentences refusing fields, none where it takes them: for a field as it is left, and on a submit.
+    let check: () -> [ServiceDraft.Field: String]
     let save: () async -> Void  // keeps the draft `check` took and closes the sheet
     let cancel: () -> Void
     @State private var isSaving = false
@@ -447,7 +548,17 @@ struct ServiceForm: View {
         }
         .onChange(of: draft.name) { errors[.name] = nil }
         .onChange(of: draft.repository) { errors[.repository] = nil }
+        .onChange(of: focused) { left, _ in checkOnLeaving(left) }
         .onAppear { if focusesOnAppear { focused = .name } }
+    }
+
+    /// A field the person leaves with something typed in it is checked as they leave it, and its sentence shown and
+    /// announced; the caret goes where they sent it. A field left empty waits for the submit.
+    private func checkOnLeaving(_ field: ServiceDraft.Field?) {
+        guard let field, !draft[field].isEmpty, let refusal = check()[field] else { return }
+        guard errors[field] != refusal else { return }  // already shown and said
+        errors[field] = refusal
+        AccessibilityNotification.Announcement(refusal).post()
     }
 
     private func submit() {
@@ -504,10 +615,10 @@ Errors that are no field's, a save that failed and a confirmation (the pattern `
 save takes long (the pattern `loading`); a screen of settings in a system `Form` (the pattern `settings`); checking a
 field as it is typed; a field with a control in it, a clear mark or a button that shows a password (TextField's
 contract has no slot for a control); a form of several steps or pages; dates, pickers and choices in a form; asking
-before a sheet with typed text is swiped away (`.interactiveDismissDisabled(_:)`, the system's); a form whose Cancel and
-primary action stand in the sheet's navigation bar, as on iOS Apple's own sheets that make something new have them
-(rule 7: no case for it is argued here); the macOS sheet's own
-size (`choice-list-sheet`'s G4); watchOS (#34), where a field opens the system's text input; the web, with phase 6.
+before a sheet with typed text is swiped away or cancelled (`.interactiveDismissDisabled(_:)`, the system's; rule 2); a
+form whose Cancel and primary action stand in the sheet's navigation bar, where the HIG places them on iOS (rule 7);
+the macOS sheet's own size (`choice-list-sheet`'s G4); watchOS (#34), where a field opens the system's text input; the
+web, with phase 6.
 
 ## Gaps
 

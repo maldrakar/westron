@@ -9,8 +9,9 @@ import WestronUI
 // The first is the pilot's quick entry (todo-app, `QuickEntryView`), live: Add or Return with an empty title shows the
 // module's sentence, "A title cannot be empty.", and a title it takes is cleared, where a product would close the
 // sheet. The second is a technical product's form of several labelled fields, opened as it stands after a Create the
-// product refused: the repository's error in its hint's place. It is live too: Return moves through its fields, and a
-// draft the page takes is saved for two seconds with the button loading, the save recorded as it begins. The third is
+// product refused: the repository's error in its hint's place. It is live too: Return moves through its fields, a
+// field left with something typed is checked as it is left, and a draft the page takes is saved for two seconds with
+// the button loading, the save recorded as it begins. The third is
 // the pilot's task card's title and notes, inline, without the card's ground, the pilot's raised Surface: drawn here,
 // Surface would put this entry in the pull-request audit of every change to Surface, which already selects 5 entries,
 // the limit (`fan_out_limit` in tools/apple/audit-scope.sh), and would go past it.
@@ -21,10 +22,11 @@ import WestronUI
 // quick entry does, as the pattern's forms do in a product. Launched with `-WestronFormSheet`, the page starts with a
 // button that presents quick entry in a system `.sheet` over the page, as the pilot presents it over its window, the
 // pattern's case: there its field holds the focus as the form appears, on iOS and on macOS, though on macOS one set in
-// `onAppear` of a window's first content is dropped (spec/patterns/form.md, rule 12). With `-WestronFormSheetAsksNoFocus`
-// as well, the sheet's form has `focusesOnAppear` false, the control: on macOS the sheet gives its first field the focus
-// by itself all the same, so there the sheet's case does not show that the form's own focus is what holds. The button
-// is drawn only with `-WestronFormSheet`, so that the screenshots and the audit see the pattern alone.
+// `onAppear` of a window's first content is dropped (spec/patterns/form.md, rule 12). With
+// `-WestronFormSheetAsksNoFocus` as well, the sheet's form has `focusesOnAppear` false, the control: on macOS the sheet
+// gives its first field the focus by itself all the same, so there the sheet's case does not show that the form's own
+// focus is what holds. The button is drawn only with `-WestronFormSheet`, so that the screenshots and the audit see
+// the pattern alone.
 
 extension CatalogEntry {
     static let form = CatalogEntry(id: "form", title: "Pattern: a form", section: .patterns) {
