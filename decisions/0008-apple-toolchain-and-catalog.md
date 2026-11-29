@@ -166,6 +166,13 @@ Date: 2026-11-14. Status: accepted.
   added: each shard pays the 11–17 minutes before its first entry again, and at most 5 Mac jobs run at once, so the
   run would end no sooner and cost more runner time; a passing leg keeps its duration, so the higher limit costs
   nothing in a normal run. Pending the owner's confirmation in PR #206.
+  2026-11-30 (#153): a pull request's audit legs hold at most 3 entries, not 5, with the same 55 minutes and retry
+  budget of 50. On PR #203 a leg of 5 (icon, list-row, disclosure, empty-state, loading) was cancelled at the
+  55 minutes four times in a row (run 46295075832), past the workflow's estimate of 334 s an entry, while the same
+  five entries passed locally in 908 s of tests: the runner's slowness, not a finding. Smaller legs rather than a
+  higher limit, since a leg the timeout kills uploads no logs and a smaller one finishes and reports; the
+  arithmetic is in `.github/workflows/ci.yml`, the legs are computed by `tools/apple/audit-scope.sh --legs`. Decided
+  by the coordinating agent under the owner's delegation of 2026-11-28.
 
 ## Consequences
 
