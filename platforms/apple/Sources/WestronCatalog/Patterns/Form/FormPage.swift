@@ -69,7 +69,8 @@ struct FormPage: View {
     @State private var cardTitle = FormSample.card.title
     @State private var notes = FormSample.card.notes
     @State private var actions: [String] = []  // every action since the launch, in order
-    @State private var saveEnd: CheckedContinuation<Void, Never>?  // a save that waits, with `-WestronFormSaveEndsOnRequest`
+    /// A save that waits for "End the save", with `-WestronFormSaveEndsOnRequest`.
+    @State private var saveEnd: CheckedContinuation<Void, Never>?
     @State private var isAdding = false  // quick entry's sheet, with `-WestronFormSheet`
     @State private var sheetTitle = ""
     @State private var sheetProblem: String?
