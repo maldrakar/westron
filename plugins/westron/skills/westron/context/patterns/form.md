@@ -153,17 +153,17 @@ Not for:
    label is a verb for what the form does, "Add", "Create" (design-language/01). The pilot today: the same, its quick
    entry's `HStack { Spacer(); Button("Cancel"); Button("Add") }` under the field (todo-app, `QuickEntryView.swift`).
 
-   The place is the owner's choice: asked on 2026-11-28 whether a form's actions stand at its end or in the sheet's
-   bar, he answered "as it is now". On iOS it goes against Apple's guidance, and that is this rule's open tension,
-   kept for the owner. The HIG's Sheets: "In iOS and iPadOS, for sheets with a single view, the Cancel button belongs
-   on the leading edge of the top toolbar. When present, the Done button belongs on the trailing edge." Its Modality:
-   "in iOS, iPadOS, and watchOS apps, people typically expect to find a button in the top toolbar or swipe down; in
-   macOS and tvOS apps, people expect to find a button in the main content view." Its Toolbars, of a bar's primary
-   action: "Use the .prominent style for key actions such as Done or Submit. This separates and tints the action so
-   there’s a clear focal point. Only specify one primary action, and put it on the trailing side of the toolbar." On
-   the Mac the guidance and this pattern agree: SwiftUI places a `.cancellationAction` "on the trailing edge of the
-   sheet but places them before any confirmationAction items", and a `.confirmationAction` "on the trailing edge in
-   the trailing-most position of the sheet", where this pattern puts them anyway (not measured in a sheet).
+   The place is the owner's choice: asked on 2026-11-28 whether a form's actions stand at its end or in the sheet's bar,
+   he answered "as it is now". On iOS it goes against Apple's guidance; the owner saw this difference and kept the rule
+   on 2026-11-29. The HIG's Sheets: "In iOS and iPadOS, for sheets with a single view, the Cancel button belongs on the
+   leading edge of the top toolbar. When present, the Done button belongs on the trailing edge." Its Modality: "in iOS,
+   iPadOS, and watchOS apps, people typically expect to find a button in the top toolbar or swipe down; in macOS and
+   tvOS apps, people expect to find a button in the main content view." Its Toolbars, of a bar's primary action: "Use
+   the .prominent style for key actions such as Done or Submit. This separates and tints the action so there’s a clear
+   focal point. Only specify one primary action, and put it on the trailing side of the toolbar." On the Mac the
+   guidance and this pattern agree: SwiftUI places a `.cancellationAction` "on the trailing edge of the sheet but places
+   them before any confirmationAction items", and a `.confirmationAction` "on the trailing edge in the trailing-most
+   position of the sheet", where this pattern puts them anyway (not measured in a sheet).
 
    What the form's end gives: the primary action is westron's Button, with its variant and `.loading(_:)` (rule 9),
    while a bar's items are the system's buttons, which westron does not restyle (decisions/0015, design-language/09);
@@ -181,16 +181,17 @@ Not for:
    identity as the text size changes: with `ViewThatFits`, which holds each layout's own copy of the buttons, the
    audit reported "Dynamic Type font sizes are partially unsupported" on all four buttons of the catalog's entry, and
    with `AnyLayout` it does not (iOS 26.3, 2026-11-27; the cause was not established).
-8. **The primary action is never disabled for what the fields hold.** A press, or Return in the last field, with a
-   value the product refuses shows the error under that field (rule 10) and keeps what was typed. A disabled button
-   cannot say why it is disabled, which design-language/01 asks of a disabled option, is drawn at `opacity.disabled`
-   below the text contrast, and would leave Return doing nothing; the sentence under the field says what is needed,
-   as the HIG's Writing asks of an error: "Show errors right next to the field, and instruct people how to enter the
-   information correctly". This is westron's choice, made on its design language against the HIG's Entering data,
-   which asks the opposite: "When data entry is necessary, make sure people understand that they must provide the
-   required data before they can proceed. For example, if you include a Next or Continue button after a set of text
-   fields, make the button available only after people enter the data you require." It stays open for the owner. The
-   pilot today: the same, Add enabled and an empty title refused with its sentence (todo-app, `QuickEntry.add()`).
+8. **The primary action is never disabled for what the fields hold.** A press, or Return in the last field, with a value
+   the product refuses shows the error under that field (rule 10) and keeps what was typed. A disabled button cannot say
+   why it is disabled, which design-language/01 asks of a disabled option, is drawn at `opacity.disabled` below the text
+   contrast, and would leave Return doing nothing; the sentence under the field says what is needed, as the HIG's
+   Writing asks of an error: "Show errors right next to the field, and instruct people how to enter the information
+   correctly". This is westron's choice, made on its design language against the HIG's Entering data, which asks the
+   opposite: "When data entry is necessary, make sure people understand that they must provide the required data before
+   they can proceed. For example, if you include a Next or Continue button after a set of text fields, make the button
+   available only after people enter the data you require." The owner saw this difference and kept the rule on
+   2026-11-29. The pilot today: the same, Add enabled and an empty title refused with its sentence (todo-app,
+   `QuickEntry.add()`).
 9. **While the product saves, the primary action loads.** `.loading(isSaving)` on the primary button for a save that
    waits: it keeps its label, takes no press and announces "Loading" (Button's contract), and the form ignores Return
    until the save ends. A draft the product refuses never loads: the form asks for the product's check first and saves
@@ -656,21 +657,19 @@ web, with phase 6.
 
 ## Gaps
 
-None is an issue yet: a gap becomes one only at the owner's word (decisions/0018, "Consequences").
+Each is an issue against westron, opened at the owner's word on 2026-11-29; none is designed here.
 
-- **G1**: TextField has no state of error. Its contract left it for a consumer ("There is no error state, hint or
-  message in this version: no pilot screen shows one"), and the pilot shows one: quick entry's and the lists screen's
-  "A title cannot be empty." So a field in error looks as it did, and nothing ties the sentence to the field for
-  assistive technology: VoiceOver on the field does not say it. Meanwhile the product puts the sentence under the
-  field as text of its own, read after the field, announces it when it appears and gives the field the caret (rule
-  10), with tokens and components only. The sentence is not also the field's `.accessibilityHint(_:)`: VoiceOver
-  would read it twice, on the field and as the text under it, unless that text were hidden from it, and hidden it
-  would be left to a hint, which a person can turn off in VoiceOver's settings; a text under the field is read in its
-  order by every reader (not measured). Issue, if the owner opens one: "TextField: a field in error, its sentence
-  joined to the field and announced".
-- **G2**: a field's drawn label is not its accessible name. On Apple the system field's title names nothing outside a
-  `Form` (TextField's decisions/0001, I2), and westron has no label of a field's own, so a product writes the label's
-  words twice, once drawn and hidden, once in `.accessibilityLabel(_:)`, and a hint is a text beside the field rather
-  than the field's own description; it is not the field's `.accessibilityHint(_:)` either, for G1's reasons. Issue,
-  if the owner opens one: "TextField: a label and a hint that are the field's
-  own".
+- **G1** (#198): TextField has no state of error. Its contract left it for a consumer ("There is no error state, hint or
+  message in this version: no pilot screen shows one"), and the pilot shows one: quick entry's and the lists screen's "A
+  title cannot be empty." So a field in error looks as it did, and nothing ties the sentence to the field for assistive
+  technology: VoiceOver on the field does not say it. Meanwhile the product puts the sentence under the field as text of
+  its own, read after the field, announces it when it appears and gives the field the caret (rule 10), with tokens and
+  components only. The sentence is not also the field's `.accessibilityHint(_:)`: VoiceOver would read it twice, on the
+  field and as the text under it, unless that text were hidden from it, and hidden it would be left to a hint, which a
+  person can turn off in VoiceOver's settings; a text under the field is read in its order by every reader (not
+  measured). Issue: "TextField: a field in error, its sentence joined to the field and announced".
+- **G2** (#199): a field's drawn label is not its accessible name. On Apple the system field's title names nothing
+  outside a `Form` (TextField's decisions/0001, I2), and westron has no label of a field's own, so a product writes the
+  label's words twice, once drawn and hidden, once in `.accessibilityLabel(_:)`, and a hint is a text beside the field
+  rather than the field's own description; it is not the field's `.accessibilityHint(_:)` either, for G1's reasons.
+  Issue: "TextField: a label and a hint that are the field's own".
