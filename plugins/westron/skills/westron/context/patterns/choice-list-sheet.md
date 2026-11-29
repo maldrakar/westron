@@ -12,30 +12,64 @@ the chapters are in `../design-language/`, the cards in `../components/`. -->
 
 Approved by the owner on 2026-11-25, with decisions/0018 (#35, stage 1).
 
+Argued again on 2026-11-29, after it merged, on the owner's word of that day: todo-app is the pilot, not a reference.
+Each rule stands on westron's design language, Apple's guidance, a component's contract or a measurement on the
+catalog's entry `choice-list-sheet`, or on the owner's own decision, which the rule names; the pilot is the evidence of
+what a product needs and the source of the sample words. Where neither decides, the rule says that its answer is an
+open choice. Apple's guidance quoted here was read on 2026-11-29, through the data the pages render
+(`/tutorials/data/design/human-interface-guidelines/<page>.json` and `/tutorials/data/documentation/swiftui/<path>.json`
+on the same site): the HIG's [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets),
+[Modality](https://developer.apple.com/design/human-interface-guidelines/modality),
+[Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables),
+[Menus](https://developer.apple.com/design/human-interface-guidelines/menus),
+[Pickers](https://developer.apple.com/design/human-interface-guidelines/pickers) and
+[Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), and SwiftUI's documentation of
+[`cancellationAction`](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/cancellationaction).
+
+Where the pattern differs from the pilot today (todo-app, `MovePickerSheet.swift`):
+
+- The hint is the first item of the scrolling content and scrolls away (Parts). The pilot pins it under the bar, on a
+  ground of its own, with `safeAreaInset(edge: .top)`.
+- The sheet keeps the system's ground (Parts, the container). The pilot sets its paper on the sheet,
+  `.presentationBackground(Color(.paper))`.
+- Only the current row has anything at its end (rule 3). The pilot keeps the check's room on every row, so that the
+  rows end in one column (its owner's word on todo-app's #163).
+
+The title in the bar beside Cancel, Cancel at `.cancellationAction`, the check on the current row, the unavailable
+places dimmed, "Top level" first and the Mac's least size are the pilot's own today.
+
 ## When to use
 
-A person picks one destination or value out of a list or a tree, more than a menu holds, and one tap takes it: the
-pilot's "Move to…" sheet (todo-app's lists screen), a list's parent, a task's list. Not a SwiftUI `Picker`, which
-stays where the system draws its own control, a menu or a wheel (the skill's rule 4).
+A person picks one destination or value out of a list or a tree, and one tap takes it: the pilot's "Move to…" sheet
+(todo-app's lists screen), a list's parent, a task's list. The sheet is for the tree's shape more than for its
+length: its levels, the tiles a person knows from the screen, and the places the item cannot go, shown where they
+stand (rule 4). Length alone does not call for it: the HIG's Pickers, of "a very large set of items", says "consider
+using a list or table", while its Menus allows a long menu of what people add themselves ("People expect such a menu
+to accommodate all the items they add to it, so a long menu is fine, and scrolling is acceptable"). Where a flat list
+would do, a menu may (Not covered); where the line between them falls is an open choice of this pattern. Not a
+SwiftUI `Picker`, which stays where the system draws its own control, a menu or a wheel (the skill's rule 4).
 
 ## Parts
 
 | Part | Built from | Why |
 |---|---|---|
-| The container | `.sheet`, a `NavigationStack`, `.navigationTitle`, the title inline on iOS, Cancel a system `Button` with `role: .cancel` at `.cancellationAction` | The system's (decisions/0014, 0015; chapter 09): no westron surface, shadow, glass or button style on the sheet or its bar |
+| The container | `.sheet`, a `NavigationStack`, `.navigationTitle`, the title inline on iOS, Cancel a system `Button` with `role: .cancel` at `.cancellationAction` | The system's (decisions/0014, 0015; chapter 09): no westron surface, ground, shadow, glass or button style on the sheet or its bar. The title names the task (the HIG's Modality: "When you provide a title that names the modal view’s task … you can help people keep their place in your app"). Cancel where the HIG puts it on iOS: "for sheets with a single view, the Cancel button belongs on the leading edge of the top toolbar" (its Sheets), which `.cancellationAction` gives ("In iOS, iPadOS, tvOS, and watchOS, the system places cancellationAction items on the leading edge of the navigation bar"; on macOS "on the trailing edge of the sheet"). The title inline rather than large is an open choice of this pattern: no guidance found decides it for a sheet of one view |
 | The rows' container | `ScrollView` and `LazyVStack(alignment: .leading, spacing: 0)`, padded `space.page.narrow` in the compact horizontal size class and `space.page.wide` otherwise and on the Mac | The rows as ListRow draws them and the page margin the product's (design-language/06); a row pads its own content and is at least `size.target.minimum` high. Not a `List`: iOS sets its rows 8 pt apart (ListRow's decisions/0001) and the margin would go into its insets; the cost is that the Mac moves between rows with Tab when keyboard navigation is on, not with the arrow keys |
-| The hint | `Text` in `footnote.regular` and `text.secondary`, the first item of the scrolling content, centred, `space.within-group` above the rows | `footnote.regular` is the role for a hint. It scrolls away, so it needs no ground over the system's sheet; pinned above the rows it would need one, which westron does not draw |
+| The hint | `Text` in `footnote.regular` and `text.secondary`, the first item of the scrolling content, centred, `space.within-group` above the rows | The HIG's Modality counts "additional text that describes the task or provides guidance" among what keeps a person's place. `footnote.regular` is the role for a hint (design-language/03). It scrolls away, so it needs no ground over the system's sheet; pinned above the rows it would need one, which westron does not draw on a system sheet (design-language/00, principle 1). Centred is an open choice of this pattern |
 | A choice | A pressable `ListRow` at the item's `level`, `guides: false`; `IconTile(icon).category(category)` at the start; the name the title, in the row's own role | ListRow's `guides` names this case: the indent shows where a choice stands, and nothing folds here |
 | The option that stands apart | The same row, first, at level 0: a neutral `IconTile` (`.category(nil)`) with the product's glyph (the pilot: `divider`) and words ("Top level") | A list without a color gets the neutral tile (IconTile's decisions/0001). Its tile and its place set it apart: no Rule under it, and the tree keeps its own levels rather than becoming its children, every row a level further in |
-| The current choice | `Icon(.check)`, decorative, in its row's trailing slot, in `text.primary`, and `.chosen(true)` on the row, not `.selected`; no other row has anything at its end | The check alone marks it, the platform's mark for a current value; `.chosen` announces the row as selected and draws nothing (ListRow's decisions/0002, #176). An icon takes its text's color (design-language/07) |
+| The current choice | `Icon(.check)`, decorative, in its row's trailing slot, in `text.primary`, and `.chosen(true)` on the row, not `.selected`; no other row has anything at its end | The check alone marks it, the owner's decision (rule 2), and the platform's mark for a current value (the HIG's Lists and tables: "a table that lists options often highlights a row only briefly before adding an image — such as a checkmark — indicating that the item is selected"); `.chosen` announces the row as selected and draws nothing (ListRow's decisions/0002, #176). An icon takes its text's color (design-language/07) |
 | A section that can be chosen | A pressable `ListRow` whose title is the section's labelled `Rule(name)` | The tree's look, the row's press, height and states |
 | A section that is only a heading | A static `ListRow`, no action, whose title is `Rule(name)` | Lines up with the rows' content at every text size; a bare `Rule(name)` between the rows would start at the page margin unless the product repeated the row's padding, which ListRow scales |
 | A choice that cannot be taken | `.disabled(true)` on its row | The row dims whole at `opacity.disabled`, its tile with it, and takes no press |
 
 ## Rules
 
-1. One tap takes a choice and the product closes the sheet; Cancel closes it with nothing changed. The current choice
-   stays enabled: taking it again changes nothing.
+1. One tap takes a choice and the product closes the sheet; Cancel closes it with nothing changed (the HIG's Sheets:
+   "The Cancel (or Close) button dismisses a sheet without saving any changes"). The current choice stays enabled:
+   taking it again changes nothing. The sheet has no Done: one choice is the whole task, and a Done would add a second
+   step to it. That is an open choice of this pattern; the HIG's Sheets keeps Done for a sheet that dismisses "after
+   completing a task or explicitly saving changes", and asks only that a Done never stand without a Cancel or a Back.
 2. The current choice is marked by the check alone, decorative, with no label, and its row is `.chosen(_:)`, which
    announces it as selected and draws nothing (ListRow's decisions/0002, #176); its row is not `.selected`. The
    selected highlight, bar and strong title would be a second and a third mark of what the check already says, and
@@ -43,18 +77,36 @@ stays where the system draws its own control, a menu or a wheel (the skill's rul
    with a decorative check and changed it on seeing it drawn in the catalog's example (2026-11-25); until #176 the
    check carried the label "Current", which brought the selected trait from the system's `checkmark` symbol, and the
    owner approved `.chosen` on 2026-11-27. A label on the check would say the trait again in words, so it has none.
+   The HIG's Lists and tables names a checkmark as the mark of the selected option in a list of options (Parts), and
+   its Menus: "Consider using a checkmark to show that an attribute is currently in effect". The tension, kept for the
+   owner, is with westron's own design language: "The accent marks the primary action and the current selection"
+   (design-language/00, principle 3), and "One saturated blue marks the primary action and the selection"
+   (design-language/02). The check here is `text.primary`, not the accent, by the rule that an icon takes its text's
+   color (design-language/07). The owner's decision stands; whether a current choice in a sheet is "the current
+   selection" those chapters mean is his to say.
 3. Only the current row has a check. With nothing else in the slot, the check stands at the row's end on whichever row
    has it; a hidden check on every other row would keep the titles to one column, but at the accessibility sizes,
-   where a trailing slot moves under the title, every row would grow by a hidden line.
+   where a trailing slot moves under the title, every row would grow by a hidden line. The pilot today: it keeps that
+   room on every row.
 4. A place the item cannot go, such as the item itself and what is inside it, is disabled, not left out, so that the
-   sheet keeps the shape of the tree a person knows from the screen.
+   sheet keeps the shape of the tree a person knows from the screen; the HIG's Menus does the same for a command:
+   "Show people when a menu item is unavailable. An unavailable menu item often appears dimmed and doesn’t respond to
+   interactions." The row does not say why it is dimmed, though design-language/01 asks that "A disabled option says
+   how to enable it": nothing enables a move of a list into itself. Whether the sheet says why, in its hint or on the
+   row, is an open choice of this pattern.
 5. The check is a glyph, not a Checkbox: one choice of many is no row's on or off (Checkbox's decisions/0001, P12).
-6. The words are the product's: a title that names what moves ("Move “Core” to…", design-language/01), a section's
-   label in capitals written by the product (Rule's contract), and drawn words for an unnamed section ("Untitled area"),
-   since a choice needs a name and a line alone would be a button with none (G3).
+6. The words are the product's: a title that names what moves ("Move “Core” to…", design-language/01; the HIG's
+   Modality, Parts), a section's label in capitals written by the product (Rule's contract), and drawn words for an
+   unnamed section ("Untitled area"), since a choice needs a name and a line alone would be a button with none (G3).
+   The HIG's Toolbars asks to "keep the title under 15 characters long so you leave enough room for other controls";
+   a title that names a list reaches it already ("Move “Core” to…" is 15 characters) and runs past it with a longer
+   name ("Move “Groceries” to…", 20). The name stays, since it is what lets the person check which item moves; how an
+   inline title that long draws beside Cancel is not measured.
 7. On the Mac the product gives the sheet a least size of its own, under `#if os(macOS)` and marked for the
-   raw-values lint, until a token exists (G4). `.presentationSizing(.form)` is not used: macOS 14 lacks it, and
-   whether it gives a scroll view a height is not measured.
+   raw-values lint, until a token exists (G4): the HIG's Sheets, on macOS, "Present a sheet in a reasonable default
+   size", and a sheet there is as large as what it holds. The numbers in the example, 320 by 400 pt, are the pilot's
+   today, and they are an open choice of this pattern until G4's token. `.presentationSizing(.form)` is not used:
+   macOS 14 lacks it, and whether it gives a scroll view a height is not measured.
 8. A product with views of its own named `Icon` or `Rule` writes `WestronUI.Icon` and `WestronUI.Rule`.
 
 ## Accessibility

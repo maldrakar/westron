@@ -9,22 +9,29 @@ import WestronUI
 // The first is the pilot's quick entry (todo-app, `QuickEntryView`), live: Add or Return with an empty title shows the
 // module's sentence, "A title cannot be empty.", and a title it takes is cleared, where a product would close the
 // sheet. The second is a technical product's form of several labelled fields, opened as it stands after a Create the
-// product refused: the repository's error in its hint's place. It is live too: Return moves through its fields, and a
-// draft the page takes is saved for two seconds with the button loading, the save recorded as it begins. The third is
-// the pilot's task card's title and notes, inline, without the card's ground, the pilot's raised Surface: drawn here,
-// Surface would put this entry in the pull-request audit of every change to Surface, which already selects 5 entries,
-// the limit (`fan_out_limit` in tools/apple/audit-scope.sh), and would go past it.
+// product refused: the repository's error in its hint's place. It is live too: Return moves through its fields, a
+// field left with something typed is checked as it is left, and a draft the page takes is saved for two seconds with
+// the button loading, the save recorded as it begins and as it ends. The third is the pilot's task card's title and
+// notes, inline, without the card's ground, the pilot's raised Surface: drawn here, Surface would put this entry in the
+// pull-request audit of every change to Surface, which already selects 5 entries, the limit (`fan_out_limit` in
+// tools/apple/audit-scope.sh), and would go past it.
 //
 // Every action is recorded under the samples, where a product would close the sheet, so that a UI test sees it
-// (FormTests); the line shows only after the first. Neither form takes the keyboard focus when the page appears, so
-// that the screenshots and the audit see the page without the keyboard: launched with `-WestronFormFocusOnAppear`, the
-// quick entry does, as the pattern's forms do in a product. Launched with `-WestronFormSheet`, the page starts with a
-// button that presents quick entry in a system `.sheet` over the page, as the pilot presents it over its window, the
-// pattern's case: there its field holds the focus as the form appears, on iOS and on macOS, though on macOS one set in
-// `onAppear` of a window's first content is dropped (spec/patterns/form.md, rule 12). With `-WestronFormSheetAsksNoFocus`
-// as well, the sheet's form has `focusesOnAppear` false, the control: on macOS the sheet gives its first field the focus
-// by itself all the same, so there the sheet's case does not show that the form's own focus is what holds. The button
-// is drawn only with `-WestronFormSheet`, so that the screenshots and the audit see the pattern alone.
+// (FormTests): the line holds every action since the launch, in order, so that a test reads at any later time what
+// happened and what did not; it shows only after the first. Launched with `-WestronFormSaveEndsOnRequest`, a save
+// lasts until the button "End the save", drawn first on the page with that flag alone, is pressed, rather than two
+// seconds, so that a test reads the loading while it lasts on a machine of any speed.
+//
+// Neither form asks for the keyboard focus when the page appears, so that the screenshots and the audit see the page
+// without the keyboard; on iOS no field holds it then, and on the Mac the window's first text field may hold it all
+// the same (spec/patterns/form.md, rule 12). Launched with `-WestronFormFocusOnAppear`, the quick entry asks for it,
+// as the pattern's forms do in a product. Launched with `-WestronFormSheet`, the page starts with a button that
+// presents quick entry in a system `.sheet` over the page, as the pilot presents it over its window, the pattern's
+// case: there its field holds the focus as the form appears, on iOS and on macOS, while as the window's first content
+// on the Mac it depends on the Mac (rule 12). With `-WestronFormSheetAsksNoFocus` as well, the sheet's form has
+// `focusesOnAppear` false, the control: on macOS the sheet gives its first field the focus by itself all the same, so
+// there the sheet's case does not show that the form's own focus is what holds. The button is drawn only with
+// `-WestronFormSheet`, so that the screenshots and the audit see the pattern alone.
 
 extension CatalogEntry {
     static let form = CatalogEntry(id: "form", title: "Pattern: a form", section: .patterns) {
@@ -49,6 +56,8 @@ enum FormSample {
     static let opensASheet = ProcessInfo.processInfo.arguments.contains("-WestronFormSheet")
     /// Whether the sheet's quick entry asks for no focus when it appears: the control of the sheet's focus.
     static let sheetAsksNoFocus = ProcessInfo.processInfo.arguments.contains("-WestronFormSheetAsksNoFocus")
+    /// Whether a save lasts until "End the save" is pressed, rather than two seconds.
+    static let saveEndsOnRequest = ProcessInfo.processInfo.arguments.contains("-WestronFormSaveEndsOnRequest")
 }
 
 /// The three samples, live; what their actions did is recorded under them.
@@ -59,7 +68,9 @@ struct FormPage: View {
     @State private var serviceErrors = FormSample.serviceErrors
     @State private var cardTitle = FormSample.card.title
     @State private var notes = FormSample.card.notes
-    @State private var last: String?
+    @State private var actions: [String] = []  // every action since the launch, in order
+    /// A save that waits for "End the save", with `-WestronFormSaveEndsOnRequest`.
+    @State private var saveEnd: CheckedContinuation<Void, Never>?
     @State private var isAdding = false  // quick entry's sheet, with `-WestronFormSheet`
     @State private var sheetTitle = ""
     @State private var sheetProblem: String?
@@ -74,6 +85,14 @@ struct FormPage: View {
                     // First, so that it is in view without a scroll.
                     Button(FormPageID.openSheet) { isAdding = true }
                 }
+                if FormSample.saveEndsOnRequest {
+                    // First, so that it is in view above the keyboard; enabled only while a save waits.
+                    Button(FormPageID.endSave) {
+                        saveEnd?.resume()
+                        saveEnd = nil
+                    }
+                    .disabled(saveEnd == nil)
+                }
                 TaskEntryForm(
                     title: $title, problem: $problem, focusesOnAppear: FormSample.focusesOnAppear, add: add,
                     cancel: { cancel("quick entry") })
@@ -83,12 +102,12 @@ struct FormPage: View {
                     cancel: { cancel("the service") })
                 Rule()
                 TaskCardFields(title: $cardTitle, notes: $notes)
-                if let last {
+                if !actions.isEmpty {
                     // Only after an action, so that the screenshots show the pattern alone.
-                    Text(verbatim: last)
+                    Text(verbatim: actions.joined(separator: FormPageID.separator))
                         .textRole(.footnote.regular)
                         .foregroundStyle(.text.secondary)
-                        .accessibilityIdentifier(FormPageID.last)
+                        .accessibilityIdentifier(FormPageID.actions)
                 }
             }
             .padding(.horizontal, pageMargin)
@@ -132,7 +151,7 @@ struct FormPage: View {
     private func take(_ draft: Binding<String>) -> String? {
         let trimmed = draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return FormSample.emptyTitle }
-        last = "Added “\(trimmed)”"
+        actions.append("Added “\(trimmed)”")
         draft.wrappedValue = ""
         return nil
     }
@@ -145,17 +164,21 @@ struct FormPage: View {
         return errors
     }
 
-    /// A save that takes two seconds. Its start is recorded at once and stays until the next action: the form loads
-    /// Create only for the save it starts, so a UI test that reads no start knows that Create never loaded, however
-    /// briefly.
+    /// A save that takes two seconds, or with `-WestronFormSaveEndsOnRequest` until "End the save" is pressed. Its
+    /// start and its end are recorded as they happen and stay: the form loads Create only for the save it starts, so a
+    /// UI test that reads no start knows that Create never loaded, however briefly.
     private func save() async {
-        last = "Saving “\(service.name)”"
-        try? await Task.sleep(for: .seconds(2))
-        last = "Created “\(service.name)”"
+        actions.append("Saving “\(service.name)”")
+        if FormSample.saveEndsOnRequest {
+            await withCheckedContinuation { saveEnd = $0 }
+        } else {
+            try? await Task.sleep(for: .seconds(2))
+        }
+        actions.append("Created “\(service.name)”")
     }
 
     private func cancel(_ form: String) {
-        last = "Cancelled \(form)"
+        actions.append("Cancelled \(form)")
     }
 
     private var pageMargin: CGFloat {
@@ -169,7 +192,11 @@ struct FormPage: View {
 
 /// Identifiers of the page's parts, which the catalog's UI tests read.
 enum FormPageID {
-    static let last = "westron.catalog.form.last"
+    /// The line that records every action, in order, its actions joined by `separator`.
+    static let actions = "westron.catalog.form.actions"
+    static let separator = "; "
+    /// The words of the button that ends a save that waits, with `-WestronFormSaveEndsOnRequest`.
+    static let endSave = "End the save"
     /// The container of quick entry's sheet, with `-WestronFormSheet`.
     static let sheet = "westron.catalog.form.sheet"
     /// The words of the button that presents it.

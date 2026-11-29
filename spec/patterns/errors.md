@@ -107,12 +107,20 @@ Not for:
    title “Cancel” for a button that cancels an alert’s action"), with `role: .cancel`. The alert has these two buttons
    and no third.
 
-   The act takes `role: .destructive`: danger is the status of "an action [that] destroys data" (design-language/02).
-   The HIG keeps that style for "a destructive action people didn’t deliberately choose", and leaves it off a deliberate
-   Empty Trash so that Return confirms it. This question is put for the case the HIG gives it, an act a person may have
-   started by accident, and for that case it advises: "If you want to encourage people to read an alert and not just
-   automatically press Return to dismiss it, avoid making any button the default button." With the destructive role
-   the Mac's alert has no default button, and Return presses nothing (measured, rule 4). The pilot today: the same.
+   The act takes `role: .destructive`. That is westron's own choice, made against the HIG's example that is closest to
+   this question, and it stays open. Danger is the status of "an action [that] destroys data" (design-language/02).
+   The HIG keeps the destructive style for "a destructive action people didn’t deliberately choose", and its example
+   of the other case is Empty Trash: "when people deliberately choose a destructive action — such as Empty Trash — the
+   resulting alert doesn’t apply the destructive style to the Empty Trash button because the button performs the
+   person’s original intent", since "the convenience of pressing Return to confirm the deliberately chosen Empty Trash
+   action outweighs the benefit of reaffirming that the button is destructive". A person who chooses Delete on a list
+   has chosen it as deliberately as Empty Trash, so read by that example the act would take no destructive style and
+   Return would confirm it. westron puts the style on it all the same: the question is asked because the act cannot
+   be undone (rule 2), which the HIG gives as the reason to ask at all, "in case they initiated the action
+   accidentally", and for a person who may not have meant it the HIG advises: "If you want to encourage people to
+   read an alert and not just automatically press Return to dismiss it, avoid making any button the default button."
+   With the destructive role the Mac's alert has no default button, and Return presses nothing (measured, rule 4).
+   The cost is the Return that the HIG's example keeps. The pilot today: the same.
 
    It is the alert on the iPhone, the iPad and the Mac, and not `.confirmationDialog`. The HIG asks for an alert here
    (rule 2), and: "If there’s a destructive action, include a Cancel button to give people a clear, safe way to avoid
@@ -235,6 +243,18 @@ system's language ("закрыть всплывающее меню" on the measu
 popover takes the question away and changes nothing. With `titleVisibility` left to the system the title is no element
 at all and the sheet has no name. On the Mac the dialog is the alert's sheet: the title shown either way, Cancel at the
 leading side, a click outside answered by nothing, Esc its Cancel.
+
+The retry on danger's ground, measured from the tokens on 2026-11-29. A secondary Button keeps its own fill,
+`background.muted`, opaque, and its label, `text.primary`, stands on that fill, a declared pair: 12.92, 11.19, 14.41
+and 12.98:1 at rest in light, dark, light-hc and dark-hc (`tools/westron tokens contrast --all`), and at least 8.41:1
+on the fill under the pointer and pressed. No pair is declared for the fill against the band it stands on,
+`status.danger.background`; computed from the tokens' colors with WCAG 2's formula, it stands 1.04:1 off the band in
+light and 1.08:1 in dark at rest, 1.17 and 1.23 under the pointer, 1.33 and 1.44 pressed, the same in the
+high-contrast themes, where the button also draws its outline in `border.strong`: 4.94:1 on the band in light-hc and
+5.44:1 in dark-hc, above the 3:1 of WCAG 1.4.11. So no declared target fails, and no gap is recorded. In the standard
+themes the fill is under 3:1 on the band as it is on the canvas (1.11:1 in light) and on the sunken ground (1.04:1),
+the deliberate deviation of design-language/08, limited to the standard themes, where the button is found by its
+words; on the band it is as faint as on the sunken ground, which that deviation's numbers cover but do not name.
 
 The iOS audit passes its five tests (the default settings, the dark and both high-contrast themes, the accessibility
 text sizes) with no suppression. Before the sentence took the height its words need (rule 10), it reported "Text

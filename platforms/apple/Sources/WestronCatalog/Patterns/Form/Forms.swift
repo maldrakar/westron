@@ -129,13 +129,22 @@ struct ServiceDraft {
     var name = ""
     var repository = ""
     var branch = ""  // optional: the repository's default branch when empty
+
+    subscript(field: Field) -> String {  // what the person typed in the field
+        switch field {
+        case .name: name
+        case .repository: repository
+        case .branch: branch
+        }
+    }
 }
 
 struct ServiceForm: View {
     @Binding var draft: ServiceDraft
     @Binding var errors: [ServiceDraft.Field: String]  // shown under the fields: what `check` last refused, by field
     var focusesOnAppear = true
-    let check: () -> [ServiceDraft.Field: String]  // the product's sentences refusing fields; none where it takes them
+    // The product's sentences refusing fields, none where it takes them: for a field as it is left, and on a submit.
+    let check: () -> [ServiceDraft.Field: String]
     let save: () async -> Void  // keeps the draft `check` took and closes the sheet
     let cancel: () -> Void
     @State private var isSaving = false
@@ -168,7 +177,10 @@ struct ServiceForm: View {
                 .submitLabel(.next)
                 .onSubmit { focused = .branch }
             }
-            FormField(label: "Branch (optional)", hint: "Without one, the repository’s default branch.") {
+            FormField(
+                label: "Branch (optional)", hint: "Without one, the repository’s default branch.",
+                error: errors[.branch]
+            ) {
                 TextField("Branch", text: $draft.branch, prompt: Text("main").foregroundStyle(.text.placeholder))
                     .textFieldStyle(.framed)
                     .accessibilityLabel("Branch (optional)")
@@ -182,7 +194,19 @@ struct ServiceForm: View {
         }
         .onChange(of: draft.name) { errors[.name] = nil }
         .onChange(of: draft.repository) { errors[.repository] = nil }
+        .onChange(of: draft.branch) { errors[.branch] = nil }
+        .onChange(of: focused) { left, now in checkOnLeaving(left, for: now) }
         .onAppear { if focusesOnAppear { focused = .name } }
+    }
+
+    /// A field the person leaves for another field with something typed in it is checked as they leave it, and its
+    /// sentence shown and announced; the caret goes where they sent it. A field left empty waits for the submit, and so
+    /// does one left for no field: the form going away, Cancel, or a button that takes the focus, whose submit checks.
+    private func checkOnLeaving(_ field: ServiceDraft.Field?, for next: ServiceDraft.Field?) {
+        guard let field, next != nil, !draft[field].isEmpty, let refusal = check()[field] else { return }
+        guard errors[field] != refusal else { return }  // already shown and said
+        errors[field] = refusal
+        AccessibilityNotification.Announcement(refusal).post()
     }
 
     private func submit() {
