@@ -44,22 +44,25 @@ row that cannot be chosen dims the tile with the rest of the row.
 IconTile(.tray) draws a decorative tile, hidden from assistive technology; IconTile(.folder, label: list.title) is one
 element announced as an image labeled with the list's name, with a localized twin, IconTile(.sun, label: "Today"), as
 Icon takes its label. An empty label that is not localized, a list's title not given yet, is no label: the tile is
-decorative and hidden. The list's color reaches it through the environment, from the shared .category(_:) modifier
-Checkbox reads (spec/conventions.md, "Context a style reads"): set once around a list's rows or a screen,
-.category(Westron.Category(rawValue: list.color)), the closest one winning; nil, the default, is the neutral tile,
-IconTile's own default under the conventions' "nil being the contract's default", where a checked check draws the
-accent. IconTile adds no modifier and no initializer argument for the color. The glyph is the registry's SF Symbol,
-resizable and fitted into its square, drawn monochrome in the glyph color, whatever foregroundStyle the context sets; a
-resizable symbol keeps the weight of the font in the environment. The side follows the line height of the font in the
-environment, measured on a hidden line of text as Checkbox measures its circle, so the tile follows .textRole(_:) and
-Dynamic Type; scale is SwiftUI's own Image.Scale, which the product sets with .imageScale(_:) on the tile or its
-container, and the tile takes the step from the ratio of one reference symbol's height at that scale to its height at
-medium, the same symbol for every tile so that tiles of different glyphs in a column keep one side, measured on two
-hidden symbols, so IconTile takes no scale argument and no enum is generated. The tile's text baseline is that of the
-hidden line centered in it, so in a row aligned on the first text baseline its center sits on the middle of the title's
-first line. Inside ContentUnavailableView, the empty screen's system view (decisions/0014), the tile stands in the
-label's icon and takes the font the system gives that icon. The shape is a continuous rounded rectangle. The name is no
-SwiftUI type; SwiftUI has no tile, so westron builds its own view, as it does Icon (decisions/0003, point 2).
+decorative and hidden. On iOS a decorative tile is no element of XCUITest's hierarchy wherever it stands, but its place
+counts in the frame of an element a product builds around it and its words with .accessibilityElement(children:
+.combine), which takes the whole combined view's frame: a tile beside a name is one element of 58 × 31 pt, where the
+name alone is 16 × 20 pt (iOS 26.3, #182; not measured on macOS). The list's color reaches it through the environment,
+from the shared .category(_:) modifier Checkbox reads (spec/conventions.md, "Context a style reads"): set once around a
+list's rows or a screen, .category(Westron.Category(rawValue: list.color)), the closest one winning; nil, the default,
+is the neutral tile, IconTile's own default under the conventions' "nil being the contract's default", where a checked
+check draws the accent. IconTile adds no modifier and no initializer argument for the color. The glyph is the registry's
+SF Symbol, resizable and fitted into its square, drawn monochrome in the glyph color, whatever foregroundStyle the
+context sets; a resizable symbol keeps the weight of the font in the environment. The side follows the line height of
+the font in the environment, measured on a hidden line of text as Checkbox measures its circle, so the tile follows
+.textRole(_:) and Dynamic Type; scale is SwiftUI's own Image.Scale, which the product sets with .imageScale(_:) on the
+tile or its container, and the tile takes the step from the ratio of one reference symbol's height at that scale to its
+height at medium, the same symbol for every tile so that tiles of different glyphs in a column keep one side, measured
+on two hidden symbols, so IconTile takes no scale argument and no enum is generated. The tile's text baseline is that of
+the hidden line centered in it, so in a row aligned on the first text baseline its center sits on the middle of the
+title's first line. Inside ContentUnavailableView, the empty screen's system view (decisions/0014), the tile stands in
+the label's icon and takes the font the system gives that icon. The shape is a continuous rounded rectangle. The name is
+no SwiftUI type; SwiftUI has no tile, so westron builds its own view, as it does Icon (decisions/0003, point 2).
 
 ### watchOS
 

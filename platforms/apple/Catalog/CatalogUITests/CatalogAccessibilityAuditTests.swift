@@ -1056,6 +1056,13 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             Suppression(.entry("chip"), type: .contrast, reason: "an inactive control", enabled: false) {
                 ["disabled", "disabled, on"].contains($0 ?? "")
             },
+            // The hit area of the two decorative Icons given `.accessibilityLabel(_:)`, "Sunny" and "Bright": a use the
+            // contract turns down (a label goes in `label:`), drawn so that `IconAccessibilityTests` measures what it
+            // gives, an element of type other of the glyph's size, 18 × 18 pt (iOS 26.3). Nothing presses it. Only
+            // those two elements of type other match.
+            Suppression(.entry("icon"), type: .hitRegion, reason: "a measured misuse", elementType: .other) {
+                ["Sunny", "Bright"].contains($0 ?? "")
+            },
             // Contrast on the disabled ListRow samples, drawn whole at opacity.disabled by the contract, their slots
             // with them: WCAG exempts an inactive control (design-language chapter 08). Only an element that is not
             // enabled matches: the row's button and the texts under it, its title and its count; the same words in the

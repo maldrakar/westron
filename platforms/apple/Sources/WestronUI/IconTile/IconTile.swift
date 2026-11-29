@@ -21,7 +21,9 @@ import SwiftUI
 ///
 /// Without a label it is decorative and hidden from assistive technology: beside its list's title it would only repeat
 /// it. A tile that stands without its list's name takes the name as its label, `IconTile(.folder, label: list.title)`,
-/// and is announced as an image with it.
+/// and is announced as an image with it. On iOS a decorative tile is no element, but its place counts in the frame of
+/// an element a product combines around it and its words with `.accessibilityElement(children: .combine)`, which
+/// takes the whole combined view's frame.
 public struct IconTile: View {
     let icon: Westron.Icon
     /// The spoken label; nil for a decorative tile.

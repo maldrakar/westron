@@ -391,6 +391,24 @@ private struct ListRowPage: View {
                 .foregroundStyle(.text.secondary)
                 .accessibilityIdentifier(ListRowCatalogID.summary)
             }
+            // Last, so that launched with `-WestronScrollAnchor 1` its rows are laid out. A lazy stack hands its rows to
+            // the system one by one, where a decorative tile in the leading slot stood as an image with no label beside
+            // the row's button on iOS before #182 (#174); ListRowBehaviorTests holds it. The tiles take darker list
+            // colors: the contrast audit reports a row whose neutral tile is a large part of its frame at accessibility5.
+            section("Decorative tiles at the start, in a lazy stack") {
+                LazyVStack(spacing: 0) {
+                    ListRow(action: {}) {
+                        Text(verbatim: "Groceries")
+                    } leading: {
+                        IconTile(.bag).category(.green)
+                    }
+                    ListRow(action: {}) {
+                        Text(verbatim: "Holidays")
+                    } leading: {
+                        IconTile(.sun).category(.blue)
+                    }
+                }
+            }
         }
     }
 

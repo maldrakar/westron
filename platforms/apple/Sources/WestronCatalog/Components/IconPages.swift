@@ -137,11 +137,36 @@ extension ComponentMatrix.Supplement {
     }
 }
 
-/// The scales, the roles, the color roles, and decorative against labeled.
+/// The scales, the roles, the color roles, decorative against labeled, and decorative icons outside the scroll view.
 private struct IconPage: View {
     private static let glyphs: [Westron.Icon] = [.tray, .sun, .pen, .check, .chevron, .flag]
 
     var body: some View {
+        VStack(spacing: 0) {
+            samples
+            outside
+        }
+        .background(.background.canvas)
+    }
+
+    /// Decorative icons under the scroll view, directly in the window, where the system lists the elements one by one:
+    /// there `.accessibilityHidden(true)` alone left the glyph an image element on iOS before #182 (#188), which
+    /// `IconAccessibilityTests` holds, with a decorative icon given `.accessibilityLabel(_:)`.
+    private var outside: some View {
+        HStack(spacing: .space150) {
+            Icon(.tray)
+            Icon(.sun)
+                .accessibilityLabel(IconPageID.modifierLabelOutside)
+            TokenDetail(IconPageID.outside)
+        }
+        .textRole(.body.regular)
+        .foregroundStyle(.text.primary)
+        .padding(.horizontal, SampleMetrics.pagePadding)
+        .padding(.vertical, .space100)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var samples: some View {
         TokenPage(
             title: "Icon",
             summary: "Icon(.tray) draws the SF Symbol in the font and the color of its context, hidden from assistive "
@@ -175,6 +200,13 @@ private struct IconPage: View {
                     HStack(spacing: .space150) {
                         Icon(.sun)
                         TokenDetail("Icon(.sun): hidden")
+                    }
+                    .textRole(.body.regular)
+                    .foregroundStyle(.text.primary)
+                    HStack(spacing: .space150) {
+                        Icon(.sun)
+                            .accessibilityLabel(IconPageID.modifierLabel)
+                        TokenDetail("Icon(.sun).accessibilityLabel(_:): no image")
                     }
                     .textRole(.body.regular)
                     .foregroundStyle(.text.primary)
@@ -247,4 +279,9 @@ enum IconPageID {
     static let labeled = "westron.catalog.icon.labeled"
     static let label = "westron.catalog.icon.label"
     static let menu = "westron.catalog.icon.menu"
+    /// The label `.accessibilityLabel(_:)` gives a decorative icon, in the scroll view and under it.
+    static let modifierLabel = "Sunny"
+    static let modifierLabelOutside = "Bright"
+    /// The words beside the icons under the scroll view.
+    static let outside = "outside the scroll view: Icon(.tray), hidden"
 }

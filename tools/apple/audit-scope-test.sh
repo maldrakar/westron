@@ -109,7 +109,7 @@ expect "$catalog/Patterns/Errors/Errors.swift" errors,loading
 expect "$catalog/Patterns/Loading/Loading.swift" loading
 expect spec/patterns/loading.md loading
 expect spec/patterns/no-such-pattern.md ""
-expect "$ui/IconTile/IconTile.swift" icon-tile,choice-list-sheet,empty-state,loading
+expect "$ui/IconTile/IconTile.swift" icon-tile,list-row,choice-list-sheet,empty-state,loading
 # Shared paths and paths outside any component.
 expect "$catalog/Catalog.swift" ""
 expect "$catalog/Generated/ComponentMatrix+All.swift" ""
@@ -131,7 +131,7 @@ Disclosure impl: 1
 Disclosure page: 0
 Icon impl: 0 (base component
 Icon page: 0 (base component
-IconTile impl: 3
+IconTile impl: 4
 IconTile page: 0
 ListRow impl: 0 (base component
 ListRow page: 0 (base component

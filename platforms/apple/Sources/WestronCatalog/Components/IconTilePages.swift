@@ -209,11 +209,35 @@ extension ComponentMatrix.Supplement {
     }
 }
 
-/// The scales, the roles, the list colors, decorative against labeled, and an empty screen.
+/// The scales, the roles, the list colors, decorative against labeled, an empty screen, and a decorative tile outside
+/// the scroll view.
 private struct IconTilePage: View {
     private static let glyphs: [Westron.Icon] = [.tray, .sun, .folder, .briefcase, .book, .flag]
 
     var body: some View {
+        VStack(spacing: 0) {
+            samples
+            outside
+        }
+        .background(.background.canvas)
+    }
+
+    /// A decorative tile under the scroll view, directly in the window, where the system lists the elements one by
+    /// one: there the tile's accessibility before #182 left an image element with no label on iOS (#174), which
+    /// `IconTileAccessibilityTests` holds.
+    private var outside: some View {
+        HStack(spacing: .space150) {
+            IconTile(.folder)
+                .category(.green)
+            TokenDetail(IconTilePageID.outside)
+        }
+        .textRole(.body.regular)
+        .padding(.horizontal, SampleMetrics.pagePadding)
+        .padding(.vertical, .space100)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var samples: some View {
         TokenPage(
             title: "IconTile",
             summary: "IconTile(.tray) draws a list's tile in the list color .category(_:) gives it, neutral with none, "
@@ -283,4 +307,6 @@ private struct IconTilePage: View {
 /// Identifiers of the tile page's samples, which the catalog's UI tests read.
 enum IconTilePageID {
     static let labeled = "westron.catalog.icon-tile.labeled"
+    /// The words beside the tile under the scroll view.
+    static let outside = "outside the scroll view: IconTile(.folder), hidden"
 }

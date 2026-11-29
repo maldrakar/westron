@@ -29,8 +29,8 @@ private struct IconsPage: View {
     }
 
     /// The glyph on a tile, its name under it. The name is the cell's one element, as the glyph is decorative and no
-    /// element: combined around the cell, the element took the whole cell's frame, the tile's included, once the glyph
-    /// was represented by nothing (#182), and the audit measured the contrast of its text over the tile's border.
+    /// element: combined around the cell, the element takes the whole cell's frame, the tile's included, with the glyph
+    /// or without it (iOS 26.3, #182), and the audit measured the contrast of its text over the tile's border.
     private func cell(_ icon: Westron.Icon) -> some View {
         VStack(spacing: .space50) {
             RoundedRectangle(cornerRadius: .radius100)

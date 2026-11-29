@@ -24,9 +24,9 @@ final class ListRowBehaviorTests: XCTestCase {
     private var app: XCUIApplication!
 
     @MainActor
-    private func launch(_ entry: String = "list-row", summary: String = ID.summary) {
+    private func launch(_ entry: String = "list-row", summary: String = ID.summary, arguments: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-WestronEntry", entry]
+        app.launchArguments = ["-WestronEntry", entry] + arguments
         app.launch()
         XCTAssertTrue(app.staticTexts[summary].waitForExistence(timeout: 30), "the entry did not render")
     }
@@ -188,8 +188,10 @@ final class ListRowBehaviorTests: XCTestCase {
         XCTAssertTrue(inbox.isSelected, "the selected row is not announced as selected")
         XCTAssertTrue(inbox.isEnabled)
         XCTAssertEqual(inbox.descendants(matching: .image).count, 0, "the row's icon is an element of its own")
-        // Nor beside the button: a decorative tile in a lazy stack stood as an image next to its row's button, not under
-        // it (#174), so every image across the row's height is counted, under the button or not.
+        // Nor beside the button: every image across the row's height is counted, under the button or not. This row
+        // stands in a plain stack in the scroll view, where `.accessibilityHidden(true)` alone already dropped the icon
+        // (#182); the lazy stack's rows, where a tile stood beside its row's button (#174), are held by
+        // `testDecorativeSlotContentIsNoElement`.
         XCTAssertEqual(
             app.images.allElementsBoundByIndex.filter { (inbox.frame.minY...inbox.frame.maxY).contains($0.frame.midY) }
                 .map { "\($0.identifier) \($0.label) \($0.frame)" }, [], "the row's icon is an element beside the row")
@@ -336,22 +338,37 @@ final class ListRowBehaviorTests: XCTestCase {
         element.children.flatMap { [$0] + descendants(of: $0) }
     }
 
+    /// The titles of the `list-row` entry's last section, rows with a decorative IconTile in a `LazyVStack`.
+    private static let lazyRows = ["Groceries", "Holidays"]
+
     /// Decorative content of a slot is no element (the contract's accessibility: an IconTile or an Icon without a
     /// label is hidden), under the row's button or beside it, as `ButtonBehaviorTests.testIconIsNoElement` holds a
     /// Button's icon: the Icons at the start and the decorative check at a chosen row's end, the IconTiles at the start,
-    /// in the `list-row` entry's scroll view; and the Icons at the start of rows in a system List's cells,
-    /// `list-row-in-list`. No image with no name stands anywhere in either entry, and no element under a row's button
-    /// is an image or is announced as selected. Measured on iOS 26.3 before #182: the check an image under the chosen
-    /// row's button, selected; in a List's cell each Icon an image beside its row's button (#151); a decorative IconTile
-    /// in a lazy stack an image beside the button (#174, the pattern `choice-list-sheet`). The named Icon, "Flagged",
-    /// stays its image. Every image and every row's tree is printed.
+    /// in the `list-row` entry's scroll view, among them the rows of its last section, a `LazyVStack`, laid out by
+    /// launching it scrolled to its end; and the Icons at the start of rows in a system List's cells,
+    /// `list-row-in-list`. No image with no name stands anywhere in either entry, none across the lazy rows' height,
+    /// and no element under a row's button is an image or is announced as selected. Measured on iOS 26.3 before #182:
+    /// the check an image under the chosen row's button, selected; in a List's cell each Icon an image beside its row's
+    /// button (#151); a decorative IconTile in a lazy stack an image beside the button (#174, the pattern
+    /// `choice-list-sheet`). The named Icon, "Flagged", stays its image. Every image and every row's tree is printed.
     @MainActor
     func testDecorativeSlotContentIsNoElement() throws {
-        let samples: [(entry: String, summary: String, least: Int)] = [
-            ("list-row", ID.summary, 20), ("list-row-in-list", ID.listSummary, 8),
+        let samples: [(entry: String, summary: String, least: Int, end: Bool)] = [
+            ("list-row", ID.summary, 20, true), ("list-row", ID.summary, 20, false),
+            ("list-row-in-list", ID.listSummary, 8, false),
         ]
-        for (entry, summary, least) in samples {
-            launch(entry, summary: summary)
+        for (entry, summary, least, end) in samples {
+            launch(entry, summary: summary, arguments: end ? ["-WestronScrollAnchor", "1"] : [])
+            if end {
+                for title in Self.lazyRows {
+                    XCTAssertTrue(row(title).waitForExistence(timeout: 5), "no lazy row \(title)")
+                    let frame = row(title).frame
+                    XCTAssertEqual(
+                        app.images.allElementsBoundByIndex.filter { (frame.minY...frame.maxY).contains($0.frame.midY) }
+                            .map { "\($0.identifier) \($0.label) \($0.frame)" }, [],
+                        "\(title): an image beside the lazy stack's row, its decorative tile")
+                }
+            }
             let all = Self.descendants(of: try app.snapshot())
             let images = all.filter { $0.elementType == .image }
             let rows = all.filter { $0.elementType == .button }

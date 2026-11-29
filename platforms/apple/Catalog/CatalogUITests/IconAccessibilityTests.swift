@@ -11,6 +11,9 @@ final class IconAccessibilityTests: XCTestCase {
         static let labeled = "westron.catalog.icon.labeled"
         static let label = "westron.catalog.icon.label"
         static let menu = "westron.catalog.icon.menu"
+        static let modifierLabel = "Sunny"
+        static let modifierLabelOutside = "Bright"
+        static let outside = "outside the scroll view: Icon(.tray), hidden"
     }
 
     @MainActor
@@ -29,6 +32,32 @@ final class IconAccessibilityTests: XCTestCase {
         let labeled = entry.descendants(matching: .image)[ID.labeled]
         XCTAssertTrue(labeled.exists, "Icon(.sun, label: \"Today\") is not an image")
         XCTAssertEqual(labeled.label, "Today")
+
+        // Under the scroll view, directly in the window, where SwiftUI hands the elements to the system one by one: no
+        // image beside the words there, where before #182 `.accessibilityHidden(true)` alone left the decorative icon
+        // an image named after its symbol on iOS 26.3 (#188).
+        let outside = entry.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", ID.outside, ID.outside)
+        ).firstMatch
+        XCTAssertTrue(outside.exists, "the words under the scroll view are not text")
+        let line = outside.frame
+        XCTAssertEqual(
+            app.images.allElementsBoundByIndex.filter { (line.minY...line.maxY).contains($0.frame.midY) }
+                .map { "\($0.identifier) \($0.label) \($0.frame)" }, [],
+            "a decorative icon under the scroll view is an image")
+        // `.accessibilityLabel(_:)` on a decorative icon, in the scroll view and under it: on iOS one element of type
+        // other with that label, and no image (measured on iOS 26.3; before #182 it was no element in the scroll view
+        // and an image under it).
+        for name in [ID.modifierLabel, ID.modifierLabelOutside] {
+            let named = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name))
+                .allElementsBoundByIndex
+            print("icon: .accessibilityLabel(\"\(name)\"): \(named.map { "\($0.elementType.rawValue) \($0.frame)" })")
+            #if os(iOS)
+                XCTAssertEqual(
+                    named.map(\.elementType), [.other], "Icon(.sun).accessibilityLabel(\"\(name)\") is not one other")
+            #endif
+            XCTAssertFalse(named.contains { $0.elementType == .image }, "Icon(.sun).accessibilityLabel(\"\(name)\")")
+        }
 
         // Label("Rename", icon: .pen) is the system's: its title is there, and whether its symbol's image is an element
         // of its own is the system's choice (the contract's platforms.apple), so it is not held here.

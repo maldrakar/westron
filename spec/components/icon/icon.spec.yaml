@@ -53,7 +53,13 @@ platforms:
     description: >-
       Icon(.tray) draws the glyph's SF Symbol and is hidden from assistive technology; Icon(.sun, label: "Today") is
       announced as an image labeled "Today", and Icon(.folder, label: list.title) takes a label that is not localized,
-      as Label(_:icon:) takes its title. Icon is a view of westron's own, not an initializer of SwiftUI's Image: an
+      as Label(_:icon:) takes its title. On iOS a decorative Icon is no element of XCUITest's hierarchy wherever it
+      stands, but its place counts in the frame of an element a product builds around it and its words with
+      .accessibilityElement(children: .combine), which takes the whole combined view's frame: a tile with its glyph
+      and its name under it is one element of 88 × 58 pt, where the name alone is 30 × 14 pt; and
+      .accessibilityLabel(_:) on a decorative Icon gives an element of type other with that label, not an image, so a
+      label goes in label: (iOS 26.3, #182; neither measured on macOS). Icon is a view of westron's own, not an
+      initializer of SwiftUI's Image: an
       Image of an SF Symbol always carries the system's spoken name of the symbol ("Increase Brightness" for the sun),
       and SwiftUI has no initializer of an Image of a symbol and no modifier returning an Image that hides it or
       names it (decisions/0001, "The Apple view"). Image(_: Westron.Icon) stays an adapter, not this component, for

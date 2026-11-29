@@ -21,8 +21,11 @@ import SwiftUI
 ///
 /// Without a label it is decorative and hidden from assistive technology: beside its own words it would only repeat
 /// them, and the system's name for a symbol says what it draws ("Increase Brightness" for the sun), not what it means
-/// here. A standalone icon that means something takes a label, and is announced as an image with it; a modifier such
-/// as `.accessibilityLabel(_:)` on a decorative icon does not unhide it, so the label goes in `label:`. An icon-only
+/// here. A standalone icon that means something takes a label, and is announced as an image with it; on iOS
+/// `.accessibilityLabel(_:)` on a decorative icon gives an element of type other with that label, not an image
+/// (iOS 26.3; not measured on macOS), so the label goes in `label:`. On iOS a decorative icon is no element, but its
+/// place counts in the frame of an element a product combines around it and its words with
+/// `.accessibilityElement(children: .combine)`, which takes the whole combined view's frame. An icon-only
 /// control is labeled by the control, not by its icon, so a control whose only content is an icon gives it its name:
 ///
 ///     Button { add() } label: { Label("Add task", icon: .plus) }.buttonStyle(.primary, iconOnly: true)
