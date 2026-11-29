@@ -59,9 +59,10 @@ familiar components" and to keep their "sizing, placement, and behavior" familia
 
 ## 3. Color and motion carry meaning, never decoration
 
-The accent marks the primary action and the current selection. A status color warns or reports, and a list color
-identifies a thing a person named. Motion shows what changed and where it went. Neither color nor motion is ever the
-only signal.
+The accent marks the primary action and the selection, the item open on the screen. A current value in a list of
+options is marked by a check alone, in its text's color. A status color warns or reports, and a list color identifies
+a thing a person named. Motion shows what changed and where it went. Neither color nor motion is ever the only
+signal.
 
 **Why.** A color used everywhere stops meaning anything, and in a technical product people read color as state. So
 westron has one accent, cobalt, which also means "info", and a screen holds four hues at most. A status always shows
@@ -72,7 +73,7 @@ turn motion off must lose nothing (chapter 08).
 
 **In practice.**
 - Designer: on one screen, the accent fills one action, the primary one. A checked box or a switch that is on takes
-  the accent too, because it marks a selection. A color that means a state comes with a glyph, a shape or a word.
+  the accent too, the fill of a control that is on. A color that means a state comes with a glyph, a shape or a word.
   Every motion answers "what changed, and where did it go?".
 - Agent: take colors by role from the semantic tokens, and read `dev.westron.usage` before using the accent. Take
   motion from the motion tokens, and honor Reduce Motion in every animation.
