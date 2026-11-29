@@ -289,8 +289,9 @@ Not for:
 Measured on the catalog's entry `form` by its UI test `FormTests` and the accessibility audit (the iOS 26.3 simulator,
 iPhone 17: 2026-11-27, and the sheet with its control on 2026-11-28; macOS 27.2.1 on 2026-11-28; GitHub's runners,
 iOS and macOS 27.0.1, on 2026-11-29: see below). Each form reads in its order: the title, a heading ("New task,
-heading"), then each field, the words under it, and the actions. A field is one text field named by the words of its label, or by a word for what it holds where it has none: "Title",
-"Name", "Repository", "Branch (optional)", "Notes"; its value is its text, and an empty field's value is its prompt
+heading"), then each field, the words under it, and the actions. A field is one text field named by the words of its
+label, or by a word for what it holds where it has none: "Title", "Name", "Repository", "Branch (optional)", "Notes";
+its value is its text, and an empty field's value is its prompt
 ("Buy milk", "main"). A drawn label is no element of its own, so its words are read once, on the field. An error is a
 text of its own right after its field, "Enter an address that starts with https://.", 6 pt under the field's frame and
 before the next field's; its glyph adds no element (the entry has no image element), and the hint it stands in for is
@@ -357,8 +358,10 @@ the sheet and its control as on the owner's Mac; `testLeavingAFieldChecksIt` (ru
 and quick entry as the window's first content, whose field held the focus within 5 s, as it does unasked there. So
 the tests assert on the Mac what held on both Macs: no field but the window's first holds the focus as the page
 appears, and the sheet's field holds it with and without the form asking. Whether the window's first field holds it
-unasked is printed (`form: measured:`), and quick entry's focus as the window's first content is asserted where it
-arrives and skipped, with the Mac's version, where it does not.
+unasked is printed (`form: measured:`). Quick entry's focus as the window's first content is measured on the Mac, not
+asserted: the test passes when the field holds the focus within 5 s and skips, with the Mac's version, when it does
+not, so there it cannot fail; and where the window's first field holds the focus unasked, as on the runner, its pass
+does not tell the form's `.onAppear` focus from the window's.
 Typing letters needs the Mac's keyboard layout to be one XCTest can type Latin letters with: with a Russian layout it
 timed out in every field. Esc on Cancel is not measured. The macOS audit reports three findings, none on the form's
 elements: "Contrast failed" on the catalog window's title, "Westron Catalog", and "Element has no description" on the

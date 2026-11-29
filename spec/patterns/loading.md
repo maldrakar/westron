@@ -360,27 +360,27 @@ where the HIG asks to "avoid showing a loading indicator" as much as possible; t
 
 ## Gaps
 
-None is an issue yet: a gap becomes one only at the owner's word (decisions/0018, "Consequences").
+Each is an issue against westron, opened under the owner's delegation on 2026-11-29; none is designed here.
 
-- **G1**: westron names no color for the system's indicator outside a button. Button's contract colors its own
+- **G1** (#192): westron names no color for the system's indicator outside a button. Button's contract colors its own
   (`progress.color`), and nothing holds the first read's indicator, drawn in the system's own gray, to a contrast pair
   on westron's canvas in its four themes. Meanwhile a product leaves it as the system draws it, and the audit is its
   check; it reports nothing on the indicator on iOS 26.3, macOS 27.2.1 and the CI runner's macOS 27.0.1
   ("Accessibility"), which is no measure of its colors. Issue: "A color for the system's progress indicator on
   westron's grounds, or the rule that it stays the system's".
-- **G2**: westron has no placeholder look, the shape of the content drawn before it comes, which the HIG suggests
+- **G2** (#193): westron has no placeholder look, the shape of the content drawn before it comes, which the HIG suggests
   ("consider showing placeholder text, graphics, or animations as content loads"). SwiftUI's
   `.redacted(reason: .placeholder)` draws one from the content's own views, in their colors, which no token or contrast
   pair holds; it is not measured. Meanwhile a first read shows the indicator. Issue: "A placeholder for content being
   read: whether westron draws one, and in which tokens".
-- **G3**: no token holds the second before a sign of waiting; the pattern writes it as a number (`ReadingIndicator`),
-  so each product repeats it, and may pick another. It is a sibling of design-language/05's open question 2, a token
-  for a reading pause. Issue: "A token for the wait before a sign of waiting".
-- **G4**: the icon registry has no glyph for a refresh, so a Refresh button has only its word, and widens by its
+- **G3** (#194): no token holds the second before a sign of waiting; the pattern writes it as a number
+  (`ReadingIndicator`), so each product repeats it, and may pick another. It is a sibling of design-language/05's open
+  question 2, a token for a reading pause. Issue: "A token for the wait before a sign of waiting".
+- **G4** (#195): the icon registry has no glyph for a refresh, so a Refresh button has only its word, and widens by its
   indicator while it loads (Button's contract, P13); with an icon it would keep its width. Measured in the entry
   (`LoadingTests`). Meanwhile the button stands at the end of its line, where its growth moves nothing a person reads
   (rule 2). Issue: "Icons: a glyph for refresh".
-- **G5**: the system's indicator has no name in the accessibility hierarchy: on iOS an activity indicator with no
+- **G5** (#196): the system's indicator has no name in the accessibility hierarchy: on iOS an activity indicator with no
   label and the value "1", holding another of the same frame, on macOS one with no label and the value "0"
   (measured, "Accessibility"). The audit reports nothing on it, and what VoiceOver says of it has not been listened to.
   Meanwhile a product leaves it as the system makes it, and the screen's title names what is read. Issue: "Listen to
