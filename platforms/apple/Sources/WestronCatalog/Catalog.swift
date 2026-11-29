@@ -48,6 +48,7 @@ public enum Catalog {
         .emptyState,
         .form,
         .errors,
+        .loading,
         .colorBackgrounds,
         .colorForegrounds,
         .colorCategories,
