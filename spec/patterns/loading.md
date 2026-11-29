@@ -3,6 +3,8 @@ id: loading
 title: Loading
 status: approved
 summary: How a screen shows that something is in progress, and when it shows nothing; the button that started work loads with .loading(_:) from the press, a first read shows the system's ProgressView in the content's place only after a second, and a refresh keeps what is shown where it stands.
+# Planned consumers, for rule 5 alone: the pilot's sync, designed and not built (todo-app,
+# docs/specs/core-storage-and-search.md); no screen of the pilot waits today.
 consumers: [todo-app/lists-screen, todo-app/list-screen]
 components: [button]
 tokens: []
@@ -32,12 +34,14 @@ gives the limits measured by Miller (1968) and Card et al. (1991).
 The pilot has no loading state today, and so nothing in this pattern differs from what it does: its store is local and
 synchronous, and every read and write has ended when the view's `send` returns (todo-app,
 `docs/specs/feature-module-architecture.md`: "`send` is synchronous and runs on the store's thread: when it returns,
-`model` is already the new one"). It needs no indicator, no loading button and no delay. What the pilot needs of the
-pattern is rule 5: its sync, designed for and not built (`docs/specs/core-storage-and-search.md`: "Every change is
-recorded as an operation that a future sync transport ships to other devices and merges without asking the user";
-`feature-module-architecture.md`: "later a sync result"), will change the lists screen and a list's screen from outside,
-and those screens then show no sign of the sync while it runs. Those two screens are the pattern's consumers for that
-rule alone; its other rules have no consumer in the pilot today, and their example is a technical product's.
+`model` is already the new one"). It needs no indicator, no loading button and no delay. The pilot's consumers of this
+pattern are planned, not built: its sync is designed and not built (`docs/specs/core-storage-and-search.md`: "The
+sync transport itself (own server, CloudKit, WatchConnectivity), journal compaction and tombstone purging. Designed
+for, not built."; "Every change is recorded as an operation that a future sync transport ships to other devices and
+merges without asking the user"). Once it is built, it will change the lists screen and a list's screen from outside,
+which is rule 5's case; those two screens are the front matter's consumers by that design document, for rule 5 alone.
+No screen of the pilot shows a wait today, the pattern's other rules have no consumer in the pilot, and their example
+is a technical product's.
 
 ## When to use
 
@@ -76,10 +80,11 @@ Not for:
 1. **A wait a person would not notice shows nothing.** The HIG: "The best content-loading experience finishes before
    people become aware of it." Nielsen gives the limit: "1.0 second is about the limit for the user's flow of thought
    to stay uninterrupted", and "Normally, no special feedback is necessary during delays of more than 0.1 but less
-   than 1.0 second". The HIG gives progress indicators to "situations where loading takes more than a moment or two".
-   So nothing of a wait is drawn in the content's place before it has run for a second (rule 3), and a refresh the
-   product starts on its own draws nothing at all (rule 5). The one sign a wait shows at once is the button's loading,
-   since the press needs its answer (rule 2).
+   than 1.0 second"; past it, "For delays of more than 1 second, indicate to the user that the computer is working on
+   the problem, for example by changing the shape of the cursor". The HIG gives progress indicators to "situations
+   where loading takes more than a moment or two". So nothing of a wait is drawn in the content's place before it has
+   run for a second (rule 3), and a refresh the product starts on its own draws nothing in the content (rule 5). The
+   one sign a wait shows at once is the button's loading, since the press needs its answer (rule 2).
 2. **The button that started work loads, from the press until the work has ended.** `.loading(isRunning)` on that
    button, set as the press starts the work and cleared when it has ended, whatever it ended in. It loads at once,
    with no delay: loading is the state in which the button takes no second press (Button's contract, "presses are not
@@ -99,7 +104,9 @@ Not for:
 3. **A first read shows the system's indicator in the content's place, after a second.** The screen keeps its title, its
    bars and its controls; where the content will stand, nothing for the first second, then `ProgressView()`, centred in
    that place, until the read ends. The indicator takes its room from the start, drawn clear and hidden from assistive
-   technology, so that nothing on the screen moves when it shows (measured). One second is rule 1's limit; it is this
+   technology, so that nothing on the screen moves when it shows: this holds by construction, since `.opacity` and
+   `.accessibilityHidden` change no layout, and it is measured (the next section's heading stands where it stood before
+   the delay, "Accessibility"). One second is rule 1's limit; it is this
    pattern's number, which no token holds (G3), and the choice of it is open. It weighs two pieces of guidance: the HIG
    asks to "show something as soon as possible", since people who wait with nothing on screen "can interpret the lack of
    content as a problem with your app or game", which is why the title and the bars stand from the start; and a sign
@@ -116,20 +123,31 @@ Not for:
    `.refreshable` gives it. Both run the same refresh and load the same button, so a pull loads the button too (measured
    once, "Accessibility"), and a refresh runs once at a time. At its end the new content takes its place in the list as
    it comes: the new build at the top.
-5. **A refresh the product starts on its own shows nothing.** A sync, a timer, a change that arrives from another
-   device: the content changes in place when the answer comes, and no indicator shows while it runs. The HIG asks
-   for such refreshes ("Perform automatic content updates … Don’t make people responsible for initiating every
-   update"), and an indicator on every one would be something that moves on its own, which westron's motion does not
-   allow ("Nothing loops and nothing moves on its own", design-language/05). The HIG's spinner "to communicate the
-   status of a background operation" on the Mac is for an operation a person waits on; a product whose person waits
-   on a sync, a first sync on a new device, shows that wait as a first read (rule 3). A refresh that failed is the
-   pattern `errors`' line under the content (its rule 5). This is the pilot's need, for its sync to come.
+5. **A refresh the product starts on its own leaves the content alone.** A sync, a timer, a change that arrives from
+   another device: it never takes the content's place, never covers or blocks it, and never loads a button the person
+   did not press; in the content itself it shows nothing, and the content changes in place when the answer comes. The
+   HIG asks for such refreshes: "Perform automatic content updates. Although people appreciate being able to do an
+   immediate content refresh, they also expect automatic refreshes to occur periodically. Don’t make people
+   responsible for initiating every update. Keep data fresh by updating it regularly" (Progress indicators, "Refresh
+   content controls"). A refresh keeps what is shown (rule 4), and one the person did not ask for has less reason
+   still to take it from them; a button that loads says that the person's own action is being taken (rule 2), and
+   takes no press meanwhile (Button's contract, "presses are not accepted"), which is false of work they did not
+   start. Whether a product also shows the system's small indicator in a place it has for status, outside the
+   content, is an open choice of this pattern until a product has such a refresh. The HIG's Mac note leans towards
+   one: "Prefer an activity indicator (spinner) to communicate the status of a background operation or when space is
+   constrained. Spinners are small and unobtrusive, so they’re useful for asynchronous background tasks, like
+   retrieving messages from a server. Spinners are also good for communicating progress within a small area, such as
+   within a text field or next to a specific control, such as a button." But no westron screen has a place for status
+   yet, the pilot's sync is not built, and none of it is measured: not such an indicator, not a refresh the product
+   starts on its own (the catalog's entry has none), and not what VoiceOver says when the content changes under it. A
+   refresh that failed is the pattern `errors`' line under the content (its rule 5). The pilot's sync, once built, is
+   this rule's consumer (the front matter).
 6. **Every wait ends in what it came to, in the indicator's place.** The content takes the indicator's place, with no
    transition of westron's. A read that answered nothing is an empty state, and never before the read has ended (the
    pattern `empty-state`, "Not for": "“Nothing here yet” before the read ends would be a false sentence"). A read that
    failed is the failure's status line in the content's place, with its retry, and no empty state (the pattern
    `errors`, rules 5 and 6); its retry loads its own button and does not bring the first read's indicator back
-   (measured), since the line, and what it says, stays until the retry has ended. An action's end shows its result
+   (measured while the retry runs, past the delay), since the line, and what it says, stays until the retry has ended. An action's end shows its result
    where the result belongs, the service now running the version deployed, and the button stops loading.
 7. **A wait's end is announced where a person would not see it.** WCAG's status messages include information "on the
    success or results of an action" and "on the waiting state of an application", to be presented by assistive
@@ -138,19 +156,30 @@ Not for:
    on the screen, so the product posts it as one announcement in its own words, "Deployed 9b3d07.", "1 new build."
    (`perform(_:showing:)`, `AccessibilityNotification.Announcement`). A work whose end tells itself returns nil: a
    failure's status line announces itself (the pattern `errors`, rule 7). A first read announces neither its wait nor
-   its end: the screen has just opened, a change of context that VoiceOver reads from its start, and the indicator and
-   then the content stand where that reading goes. That is this pattern's choice, which no guidance found decides,
-   and it stays open, with what VoiceOver says when the indicator it stands on goes (not listened to).
+   its end, and that is an open choice of this pattern. What speaks for it: the content that arrives is itself what a
+   person reads, not a status message, as WCAG's own example has it ("the list of results obtained from a search are
+   not considered a status update", 4.1.3's Understanding document), and the indicator is an element where the
+   reading goes, not a message. What speaks against it: the same document says that when a sign of waiting is
+   removed, "non-sighted users would be unaware of this change, unless the end of the waiting state results in a
+   change of context", and a pane that changed what it shows, or the catalog's "Reopen", is no change of context. What
+   VoiceOver says when the indicator it stands on gives way to the content has not been listened to (G5).
 8. **The indicator moves only while a person waits.** It is the one thing of a wait that moves on its own, and it is
    the system's: westron's motion covers "what westron draws", and leaves the system its own (design-language/05).
-   WCAG 2.2.2 allows it: "An animation that occurs as part of a preload phase or similar situation can be considered
-   essential if interaction cannot occur during that phase for all users and if not indicating progress could confuse
-   users or cause them to think that content was frozen or broken" (its note 4), which is a first read's case; and the
-   HIG asks to "keep progress indicators moving so people know something is continuing to happen". Rules 1 and 5 keep
-   it from every other wait. westron adds no motion of its own to a wait: the indicator shows, and the content comes,
-   without a transition, so Reduce Motion has nothing of westron's to reduce. What the system's indicator does under
-   Reduce Motion is the system's, and is not measured: the catalog has no switch for the setting, and a test changes
-   no setting of the system.
+   WCAG 2.2.2 asks for a way to pause, stop or hide moving information that "(1) starts automatically, (2) lasts more
+   than five seconds, and (3) is presented in parallel with other content". A first read's indicator is in parallel
+   with other content, since the screen's title and controls stay usable (rule 3), so the criterion's note 4 on a
+   preload phase, whose condition is that "interaction cannot occur during that phase for all users", is not its case.
+   What does apply: it does not start automatically in the criterion's sense, which "broadly refers to
+   animations/updates that are not the direct result of a user's intentional activation, for example, selecting a
+   link or button", since it follows the person's opening the screen or choosing what a pane shows; and it stops
+   itself when the wait ends, which is the point of it. It shows only after a second (rule 1) and goes when the read
+   ends (rule 6), so it lasts more than five seconds only when the read does, and it keeps moving while it lasts, as
+   the HIG asks ("Keep progress indicators moving so people know something is continuing to happen"). A first read
+   that starts with no action of the person's and runs past five seconds would need a way to stop or hide it, which
+   this pattern does not give: it goes with the long wait ("Not covered"). Rules 1 and 5 keep the indicator from every
+   other wait. westron adds no motion of its own to a wait: the indicator shows, and the content comes, without a
+   transition, so Reduce Motion has nothing of westron's to reduce. What the system's indicator does under Reduce
+   Motion is not measured: the catalog has no switch for the setting, and a test changes no setting of the system.
 9. **Every text size.** The indicator does not grow with Dynamic Type, and the place keeps it centred; the action's
    button grows as Button's contract says, and the catalog's lines put it under its words at the accessibility text
    sizes, in one `AnyLayout`, as the pattern `errors` puts its retry.
@@ -221,6 +250,12 @@ sentence that says how it ended, or nil where a failure's line tells it; and a p
 `.refreshable { await perform(refresh, showing: $isRefreshing) }`. A refresh the product starts on its own calls
 `refresh()` and nothing else. The words `work` returns are `String`s, the product's own localized sentences; a
 `WorkButton`'s title is a key.
+
+`isRunning` is the view's own `@State` here, which holds only while the work ends before its screen goes. A `@State`
+starts anew when the screen comes back, so a deploy still running would leave a button that no longer loads and takes
+a second press. Work that outlives its screen keeps its "running" in the product's model, which outlives the view, and
+the view reads it from there: `isRunning` bound to the model's flag, and the model's own call refusing a second start,
+as `perform(_:showing:)` does for the view.
 
 ```swift
 import SwiftUI
