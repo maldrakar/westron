@@ -114,7 +114,9 @@ Not for:
    fields: "show the appropriate keyboard type"). On the Mac the sheet takes the system's size, with no frame of the
    product's, as `choice-list-sheet`'s rule 7 says (the HIG's Sheets, on macOS: "Present a sheet in a reasonable
    default size"): from macOS 15 the width of a form and the height of what it holds, 549 × 184 pt for quick entry on
-   macOS 27.2.1 (2026-11-29), its scroll view as tall as the form.
+   macOS 27.2.1 (2026-11-29), its scroll view as tall as the form. On macOS 14, not measured, the sheet may be too
+   narrow or, for a long form, too tall, and a product that supports it sizes the sheet there itself, as that rule
+   says.
 3. **Framed or inline.** A form's fields, and a name typed in a row, are framed: each stands on its own, filled. A
    thing's own text typed where it is shown, a card's title and notes, is inline, in the role and color of that text
    (TextField's contract). A row being renamed is replaced, for that time, by the product's framed field where the
@@ -653,8 +655,8 @@ or a slow store (rule 10); a field with a control in it, a clear mark or a butto
 contract has no slot for a control); a form of several steps or pages; dates, pickers and choices in a form; asking
 before a sheet with typed text is swiped away or cancelled (`.interactiveDismissDisabled(_:)`, the system's; rule 2); a
 form whose Cancel and primary action stand in the sheet's navigation bar, where the HIG places them on iOS (rule 7);
-a sheet's size on macOS 14, not measured (`choice-list-sheet`'s rule 7); watchOS (#34), where a field opens the system's text input; the
-web, with phase 6.
+a sheet's size on macOS 14, not measured, where a product sizes the sheet itself (`choice-list-sheet`'s rule 7);
+watchOS (#34), where a field opens the system's text input; the web, with phase 6.
 
 ## Gaps
 

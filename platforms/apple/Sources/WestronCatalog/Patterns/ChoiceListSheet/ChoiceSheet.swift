@@ -36,7 +36,7 @@ struct ChoiceSheet: View {
                         .padding(.bottom, .space.withinGroup)
                     ForEach(choices) { row($0) }
                 }
-                .padding(.horizontal, pageMargin)
+                .padding(pageMargin)
             }
             .navigationTitle(title)
             #if os(iOS)

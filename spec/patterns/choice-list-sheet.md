@@ -41,6 +41,7 @@ Where the pattern differs from the pilot today (todo-app, `MovePickerSheet.swift
   rows end in one column (its owner's word on todo-app's #163).
 - On the Mac the sheet takes the system's size, with no frame of the product's (rule 7). The pilot gives it a least
   size of its own, `.frame(minWidth: 320, minHeight: 400)`.
+- The scroll content takes the page margin on every side (rule 9). The pilot's has no margin at its top or its end.
 
 The title in the bar beside Cancel, Cancel at `.cancellationAction`, the check on the current row, the unavailable
 places dimmed and "Top level" first are the pilot's own today.
@@ -61,7 +62,7 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
 | Part | Built from | Why |
 |---|---|---|
 | The container | `.sheet`, a `NavigationStack`, `.navigationTitle`, the title inline on iOS, Cancel a system `Button` with `role: .cancel` at `.cancellationAction` | The system's (decisions/0014, 0015; chapter 09): no westron surface, ground, shadow, glass or button style on the sheet or its bar. The title names the task (the HIG's Modality: "When you provide a title that names the modal view’s task … you can help people keep their place in your app"). Cancel where the HIG puts it on iOS: "for sheets with a single view, the Cancel button belongs on the leading edge of the top toolbar" (its Sheets), which `.cancellationAction` gives ("In iOS, iPadOS, tvOS, and watchOS, the system places cancellationAction items on the leading edge of the navigation bar"; on macOS "on the trailing edge of the sheet"). The title inline rather than large is an open choice of this pattern: no guidance found decides it for a sheet of one view |
-| The rows' container | `ScrollView` and `LazyVStack(alignment: .leading, spacing: 0)`, padded `space.page.narrow` in the compact horizontal size class and `space.page.wide` otherwise and on the Mac | The rows as ListRow draws them and the page margin the product's (design-language/06); a row pads its own content and is at least `size.target.minimum` high. Not a `List`: iOS sets its rows 8 pt apart (ListRow's decisions/0001) and the margin would go into its insets; the cost is that the Mac moves between rows with Tab when keyboard navigation is on, not with the arrow keys |
+| The rows' container | `ScrollView` and `LazyVStack(alignment: .leading, spacing: 0)`, padded on every side `space.page.narrow` in the compact horizontal size class and `space.page.wide` otherwise and on the Mac (rule 9) | The rows as ListRow draws them and the page margin the product's (design-language/06); a row pads its own content and is at least `size.target.minimum` high. Not a `List`: iOS sets its rows 8 pt apart (ListRow's decisions/0001) and the margin would go into its insets; the cost is that the Mac moves between rows with Tab when keyboard navigation is on, not with the arrow keys |
 | The hint | `Text` in `footnote.regular` and `text.secondary`, the first item of the scrolling content, centred, `space.within-group` above the rows | The HIG's Modality counts "additional text that describes the task or provides guidance" among what keeps a person's place. `footnote.regular` is the role for a hint (design-language/03). It scrolls away, so it needs no ground over the system's sheet; pinned above the rows it would need one, which westron does not draw on a system sheet (design-language/00, principle 1). Centred is an open choice of this pattern |
 | A choice | A pressable `ListRow` at the item's `level`, `guides: false`; `IconTile(icon).category(category)` at the start; the name the title, in the row's own role | ListRow's `guides` names this case: the indent shows where a choice stands, and nothing folds here |
 | The option that stands apart | The same row, first, at level 0: a neutral `IconTile` (`.category(nil)`) with the product's glyph (the pilot: `divider`) and words ("Top level") | A list without a color gets the neutral tile (IconTile's decisions/0001). Its tile and its place set it apart: no Rule under it, and the tree keeps its own levels rather than becoming its children, every row a level further in |
@@ -113,22 +114,42 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    sheets, so it’s important to use a size that’s appropriate for the content you display." From macOS 15 the system
    gives that size by default: "On macOS, `.automatic` resolves to `.form.fitted(horizontal: false, vertical: true)`"
    (SwiftUI's `PresentationSizing.automatic`), the width of a form and the height of what the sheet holds, a scroll
-   view's rows included. Measured on the catalog's entry with no frame (macOS 27.2.1, 2026-11-29): the sheet is 549 ×
-   418 pt and holds every row of the sample and Cancel (`ChoiceListSheetTests`); with 40 rows, in a probe build of the
+   view's rows included. Measured on the catalog's entry with no frame (macOS 27.2.1, 2026-11-29), in the catalog's
+   app bundle: an executable built by `swift build` with no bundle ignored `.presentationSizing(_:)` and sized every
+   sheet by its content's ideal size, 320 pt wide, so a product measures its own sheets in its app. The sheet is 549 ×
+   482 pt, its scroll view 369.5 pt tall above the bar with Cancel, and the scroll view shows every row of the sample
+   whole, with no scroll (`ChoiceListSheetTests`). The rest was measured before rule 9 gave the content its margin at
+   the top and the end, which made the sheet 64 pt taller, from 549 × 418 pt: with 40 rows, in a probe build of the
    entry, it stopped at 724 pt in a window 796 pt tall, the rows scrolled and Cancel stayed in reach; the pattern
-   `form`'s quick entry, in the same probe, took 549 × 184 pt, as tall as its form. A size of the product's only
-   adds room: the least size of 320 × 400 pt the first version of this pattern wrote made this sheet 549 × 465 pt,
-   its width still the system's, and quick entry's 240 made its sheet taller than its form. The system's other
+   `form`'s quick entry, in the same probe, took 549 × 184 pt, as tall as its form. The person cannot resize it: a
+   drag on its bottom edge, its right edge or its bottom-right corner left it 549 × 418 pt, while the same drag on the
+   window's corner resized the window (a probe UI test). So the note on `fitted`'s page, "On macOS, presentations with `.fitted` sizing are user-resizable
+   by default. Because of this, is best practice to define a presentation frame with any of the `frame` modifiers,
+   either specifying a fixed frame or minimum/maximum bounds", does not reach the default sizing, which is fitted only
+   vertically, as measured here. A size of the product's only adds room: the least size of 320 × 400 pt the first
+   version of this pattern wrote made this sheet 549 × 465 pt, its width still the system's, and quick entry's 240
+   made its sheet taller than its form. The system's other
    sizings fit less well, in the same probe: `.form` is 549 × 400 pt whatever the sheet holds, 216 pt of it empty
    under quick entry's actions; `.page` is 704 × 724 pt; `.fitted`, "dictated by the ideal size of the content", is
    320 pt wide, 216 pt for quick entry, and left the sample's last row below the sheet's edge. So westron has no
    token for a sheet's size: it is a screen-level measure (design-language/06), and on the Mac the system's. This
-   answers the first version's gap G4 (#172), which asked for a token for a least size; none is needed. macOS 14,
-   the least version the pilot runs on, has no presentation sizing and was not measured, as no Mac here runs it:
-   there a sheet presumably takes its content's ideal size, as `.fitted` does from macOS 15, and may then be as
-   narrow as `.fitted` measured. A product that supports macOS 14 checks its sheets there; a width it then sets is
-   its own screen-level measure.
+   answers the first version's gap G4 (#172), which asked for a token for a least size; none is needed from macOS
+   15. macOS 14, westron's least version and the pilot's, has no presentation sizing and was not measured, as no Mac
+   here runs it. There a sheet presumably takes its content's ideal size, as `.fitted` does from macOS 15, and then
+   both its sides may fail as `.fitted`'s did: 320 pt wide, 216 for quick entry; the sample's last row below the
+   sheet's edge; and with 40 rows a sheet 957 pt tall, past its window, its Cancel near the screen's edge. So a product
+   that supports macOS 14 gives its sheet there, and only there, a least size and, for a list that can grow, a
+   greatest one: in the `else` branch of `if #available(macOS 15, *)`, or under `if #unavailable(macOS 15)`, marked
+   `// westron-lint: allow <reason>`, as a screen-level measure of its own (design-language/06), and checks the sheet
+   on macOS 14. westron gives no numbers for it, since none was measured; the pattern's example has no such branch.
 8. A product with views of its own named `Icon` or `Rule` writes `WestronUI.Icon` and `WestronUI.Rule`.
+9. The scroll content takes the page margin on every side, at its top and its end as well as at its sides: the
+   owner's decision of 2026-11-29, which changes iOS as well as the Mac. design-language/06: "A `ScrollView`, a stack
+   or a grid that the product lays out takes westron's page margin." With the margin at the sides alone, the hint
+   stood against the separator under the bar, and on the Mac, where the sheet is as tall as what it holds (rule 7),
+   the last row stood on the bottom bar's separator. Every side rather than the end alone, since the pattern `form`
+   pads its sheet's form on every side, and the catalog's screenshot on macOS 27.2.1 shows the same room above the
+   hint and below the last row (2026-11-29).
 
 ## Accessibility
 
@@ -163,7 +184,7 @@ own sheet on iOS 27 may meet it too.
 The catalog's entry `choice-list-sheet` runs this code (decisions/0018, stage 2):
 `platforms/apple/Sources/WestronCatalog/Patterns/ChoiceListSheet/ChoiceSheet.swift` is this block, character for
 character, and `PatternExampleTests` fails when the two differ. On iOS the entry shows the sheet's content alone, on
-macOS a real sheet over a page, where it measured 549 × 418 pt, the system's size (rule 7; macOS 27.2.1). The iOS entry
+macOS a real sheet over a page, where it measured 549 × 482 pt, the system's size (rule 7; macOS 27.2.1). The iOS entry
 draws no sheet's ground, so the contrast its audit and screenshots see there is against the page's ground, not a
 sheet's.
 
@@ -203,7 +224,7 @@ struct ChoiceSheet: View {
                         .padding(.bottom, .space.withinGroup)
                     ForEach(choices) { row($0) }
                 }
-                .padding(.horizontal, pageMargin)
+                .padding(pageMargin)
             }
             .navigationTitle(title)
             #if os(iOS)
@@ -258,7 +279,7 @@ struct ChoiceSheet: View {
 
 Several choices at once, or choices confirmed with Done; search in the sheet (`.searchable`, the system's); a list
 short enough for a `Menu`; making a new destination from the sheet; a popover instead of a sheet; the sheet's size on
-macOS 14, not measured (rule 7); watchOS (#34); the web, with phase 6.
+macOS 14, not measured, where a product sizes the sheet itself (rule 7); watchOS (#34); the web, with phase 6.
 
 ## Gaps
 
