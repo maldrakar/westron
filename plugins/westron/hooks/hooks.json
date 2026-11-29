@@ -1,0 +1,17 @@
+{
+  "description": "After an edit of a Swift file that the product's westron-lint.json lists, the raw-values lint of the westron revision it pins (decisions/0019, point 2.6); nothing in a product without one.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/westron-lint.sh\"",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -25,6 +25,13 @@ let package = Package(
         // in platforms/apple/Catalog; the product exists because an Xcode project sees a package only through
         // its products.
         .library(name: "WestronCatalog", targets: ["WestronCatalog"]),
+        // The raw-values lint's core, for westron's own tools (tools/ depends on it by path, for `tools/westron lint
+        // raw-values` and the lint's tests), not for a product's code: a product runs the lint through the plugin.
+        .library(name: "WestronLint", targets: ["WestronLint"]),
+        // `swift package westron-lint` in a package that depends on westron directly: the raw-values lint of the
+        // revision it pins, over the paths its westron-lint.json lists (decisions/0019). SwiftPM builds its executable
+        // only when the command runs; the plugin's one source file it compiles on every build of a dependent package.
+        .plugin(name: "WestronLintPlugin", targets: ["WestronLintPlugin"]),
     ],
     targets: [
         // Generated/ is written by `tools/westron generate` from tokens/westron.resolver.json.
@@ -51,6 +58,28 @@ let package = Package(
             name: "WestronCatalog",
             dependencies: ["WestronUI"],
             path: "platforms/apple/Sources/WestronCatalog"
+        ),
+        // The raw-values lint: its rules, picked by file extension, the file walk and westron-lint.json. Foundation
+        // only, so it builds wherever Swift does; its tests are in tools/, which run on Linux too.
+        .target(
+            name: "WestronLint",
+            path: "platforms/apple/Sources/WestronLint"
+        ),
+        .executableTarget(
+            name: "westron-lint",
+            dependencies: ["WestronLint"],
+            path: "platforms/apple/Sources/westron-lint"
+        ),
+        .plugin(
+            name: "WestronLintPlugin",
+            capability: .command(
+                intent: .custom(
+                    verb: "westron-lint",
+                    description: "No raw values in UI code: checks the paths westron-lint.json lists"
+                )
+            ),
+            dependencies: ["westron-lint"],
+            path: "platforms/apple/Plugins/WestronLintPlugin"
         ),
         .testTarget(
             name: "WestronUITests",

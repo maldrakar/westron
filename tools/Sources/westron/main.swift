@@ -1,11 +1,12 @@
 import Foundation
+import WestronLint
 import WestronTools
 
 // The westron generators and checks. Run it through `tools/westron`, which picks the toolchain and builds it.
 // Paths are relative to the repository root.
 
 let usage = """
-    usage: tools/westron lint raw-values [FILE.swift | DIRECTORY …]
+    usage: tools/westron lint raw-values [FILE | DIRECTORY …]   (what westron-lint.json lists; exit 2: its error)
            tools/westron lint api-parity            (an exception: // westron-api-parity: allow <reason>)
            tools/westron generate [--check]
            tools/westron tokens check [RESOLVER.json]
@@ -19,46 +20,16 @@ func printError(_ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
 }
 
-struct NoSuchPath: Error, CustomStringConvertible {
-    let path: String
-    var description: String { "no such file or directory: \(path)" }
-}
-
-/// The .swift files at a path: the file itself, or every one inside a directory, in a stable order.
-func swiftFiles(at path: String) throws -> [String] {
-    var isDirectory: ObjCBool = false
-    guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else {
-        throw NoSuchPath(path: path)
-    }
-    guard isDirectory.boolValue else { return path.hasSuffix(".swift") ? [path] : [] }
-    let directory = path.hasSuffix("/") ? path : path + "/"
-    return try FileManager.default.contentsOfDirectory(atPath: path).sorted().flatMap {
-        try swiftFiles(at: directory + $0)
-    }
-}
-
-func displayPath(_ path: String) -> String {
-    let prefix = FileManager.default.currentDirectoryPath + "/"
-    return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path
-}
-
-func lintRawValues(_ paths: [String]) throws -> Int32 {
-    let files = try (paths.isEmpty ? RawValues.defaultRoots : paths).flatMap(swiftFiles(at:))
-    var count = 0
-    for file in files {
-        for v in RawValues.find(in: try String(contentsOfFile: file, encoding: .utf8)) {
-            count += 1
-            printError(
-                "\(displayPath(file)):\(v.line):\(v.column): raw value (\(v.kind)) `\(v.text)`: "
-                    + "use a token; for a deliberate exception: // \(RawValues.allowMarker) <reason>")
-        }
-    }
-    if count > 0 {
-        printError("raw-values: violations: \(count)")
-        return 1
-    }
-    print("raw-values: files checked: \(files.count), no violations")
-    return 0
+/// The raw-values lint, as `swift package westron-lint` runs it (decisions/0019): westron-lint.json at the repository
+/// root lists what it checks; files and directories given are checked where that list covers them. Exit 2 for a
+/// usage or configuration error.
+func lintRawValues(_ paths: [String]) -> Int32 {
+    let outcome = LintCommand.run(
+        arguments: paths, directory: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+        prefix: "raw-values")
+    for line in outcome.output { print(line) }
+    for line in outcome.errors { printError(line) }
+    return outcome.exitCode
 }
 
 /// The API parity lint (#21): the public API of WestronUI and WestronContract against the contracts and
@@ -232,7 +203,7 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 do {
     switch (arguments.first, arguments.dropFirst().first) {
     case ("lint", "raw-values"):
-        exit(try lintRawValues(Array(arguments.dropFirst(2))))
+        exit(lintRawValues(Array(arguments.dropFirst(2))))
     case ("lint", "api-parity") where arguments.count == 2:
         exit(try lintAPIParity())
     case ("generate", nil):
