@@ -83,8 +83,8 @@ Not for:
    (IconTile's contract). Never the accent, and never a symbol of the system's spelled out: the glyph is a name of the
    registry. IconTile's contract gives a tile a list's color or the neutral ground and nothing else; design-language/02
    says that "`background.selected` and `accent-subtle` lay the accent lightly under a selected row or an empty
-   state's tile", a ground no component draws today. The contract decides here, and the sentence in the chapter is
-   an open question for the owner.
+   state's tile", a ground no component draws today. The contract decides here; the owner saw this difference and kept
+   the rule on 2026-11-29.
 3. **The words are the product's, and say two things** (design-language/01, "An empty screen names its state and
    says what will fill it"). The title names the state in a few words, in sentence case, with no period: "Nothing
    here yet", "Trash is empty", "No deployments yet". The message says what fills the screen, in one or two
@@ -221,12 +221,12 @@ phase 6.
 
 ## Gaps
 
-None is an issue yet: a gap becomes one only at the owner's word (decisions/0018, "Consequences").
+Each is an issue against westron, opened at the owner's word on 2026-11-29; none is designed here.
 
-- **G1**: IconTile has no size of its own, only the relative scale against the text role around it, and in
+- **G1** (#200): IconTile has no size of its own, only the relative scale against the text role around it, and in
   `ContentUnavailableView`'s icon slot it takes the font the system gives that icon: 39 pt at `medium` and 52 pt at
   `large` at the default text size on the iOS 26.3 simulator, measured on the entry's screenshots. No option or token
   sets an empty screen's tile at a size of its own, and no guidance found says what that size is; the pilot's canvas
   draws its tile at 64 pt (todo-app, `TaskList.Metrics`, "the tile 64 across"), which shows the need, not the answer.
   Meanwhile a product writes `.imageScale(.large)` on the tile, as the owner decided on 2026-11-27, which keeps the
-  tile larger than the title below it. Issue, if the owner opens one: "IconTile: the size of an empty screen's tile".
+  tile larger than the title below it. Issue: "IconTile: the size of an empty screen's tile".

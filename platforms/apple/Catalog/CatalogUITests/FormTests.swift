@@ -387,8 +387,10 @@ final class FormTests: XCTestCase {
     }
 
     /// A form opened to make something new focuses its field when it appears, and the keyboard rises (iOS): here the
-    /// form is the window's first content. On the Mac that depends on the Mac (spec/patterns/form.md, rule 12): the
-    /// test asserts where the focus arrives and skips, saying so, where it is observed not to.
+    /// form is the window's first content. On the Mac that depends on the Mac (spec/patterns/form.md, rule 12), so
+    /// there the test measures and cannot fail: it passes where the focus arrives and skips, saying so, where it does
+    /// not. Where the window's first field holds the focus unasked (testWhatAssistiveTechnologyMeets's printed
+    /// measurement), as on macOS 27.0.1, its pass does not tell the form's own focus from the window's.
     @MainActor
     func testQuickEntryFocusesItsFieldOnAppear() throws {
         launch(["-WestronFormFocusOnAppear"])
@@ -402,7 +404,8 @@ final class FormTests: XCTestCase {
                     "\(Self.system): asked in onAppear, quick entry's field, the window's first content, held no"
                         + " keyboard focus within 5 s on this Mac, as on macOS 27.2.1 on 2026-11-28, where a focus set"
                         + " one main-queue turn later held (spec/patterns/form.md, rule 12). Whether the window gives"
-                        + " its first field the focus unasked is testWhatAssistiveTechnologyMeets's printed measurement."
+                        + " its first field the focus unasked is testWhatAssistiveTechnologyMeets's printed"
+                        + " measurement."
                 )
             }
         #else

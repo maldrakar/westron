@@ -6,7 +6,8 @@
 # westron-lint.json, a file outside the project, a file the list does not cover, a file that is not Swift.
 #
 # When the lint cannot give an answer it says so in a note (hookSpecificOutput.additionalContext) and exits 0, since
-# blocking the edit would help nobody: with no `swift` on PATH; when another SwiftPM process (the product's own build
+# blocking the edit would help nobody: with no `swift` on PATH; when no file can be made for the run's output
+# (mktemp fails), which it also says in one line on stderr; when another SwiftPM process (the product's own build
 # or test) holds the package's .build for more than 3 s, it stops waiting; when the run takes longer than 100 s (the
 # hook's timeout in hooks.json is 120 s); when the package is misconfigured, a westron-lint.json where
 # `swift package westron-lint` does not exist (no direct dependency on westron) or that the lint rejects, it says so
@@ -138,7 +139,15 @@ if ! command -v swift > /dev/null 2>&1; then
 fi
 
 cd "$directory" || exit 0
-log="$(mktemp "${TMPDIR:-/tmp}/westron-lint.XXXXXX")" || exit 0
+# The run's output goes to a file of its own. When none can be made the lint does not run, and the hook says why: on
+# stderr, and in a note for the agent, with exit 0 as for every other run that gives no answer.
+if ! log="$(mktemp "${TMPDIR:-/tmp}/westron-lint.XXXXXX" 2>&1)" || [ ! -f "$log" ]; then
+  why="$(printf '%s' "$log" | tr '\n' ' ')"
+  why="mktemp could not make a file in ${TMPDIR:-/tmp} for its output${why:+ ($why)}"
+  echo "westron: the raw-values lint did not run on $relative: $why." >&2
+  note "westron: the raw-values lint did not check $relative: $why. Run \`swift package $verb\` in $directory before you finish."
+  exit 0
+fi
 trap 'rm -f "$log"' EXIT
 
 # The run, in a process group of its own (set -m), so that stopping it stops whatever `swift` started. The group is
@@ -198,9 +207,11 @@ case "$stopped" in
     ;;
 esac
 
-# SwiftPM's progress and the line that it waited go; its warnings and errors, and the lint's findings, stay.
+# SwiftPM's progress, "[3/12] Compiling …" or "[3 / 12] …", and the line that it waited go; its warnings and errors,
+# and the lint's findings, stay.
 output="$(sed 's/^Another instance of SwiftPM .*finished execution\.\.\.//' "$log" \
-  | grep -vE '^(\[[0-9]+/[0-9]+\] |Building for |Build complete!|Build of product .* complete!|Planning build|Compiling plugin|Fetching |Fetched |Creating working copy|Working copy of |Computing version|Computed |Updating |Updated )' \
+  | grep -vE '^[[:space:]]*\[[[:space:]]*[0-9]+[[:space:]]*/[[:space:]]*[0-9]+[[:space:]]*\]' \
+  | grep -vE '^(Building for |Build complete!|Build of product .* complete!|Planning build|Compiling plugin|Fetching |Fetched |Creating working copy|Working copy of |Computing version|Computed |Updating |Updated )' \
   | grep -v '^[[:space:]]*$')"
 [ "$status" -eq 0 ] && exit 0
 

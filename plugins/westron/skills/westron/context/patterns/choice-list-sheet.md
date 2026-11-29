@@ -82,12 +82,11 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    check carried the label "Current", which brought the selected trait from the system's `checkmark` symbol, and the
    owner approved `.chosen` on 2026-11-27. A label on the check would say the trait again in words, so it has none.
    The HIG's Lists and tables names a checkmark as the mark of the selected option in a list of options (Parts), and
-   its Menus: "Consider using a checkmark to show that an attribute is currently in effect". The tension, kept for the
-   owner, is with westron's own design language: "The accent marks the primary action and the current selection"
-   (design-language/00, principle 3), and "One saturated blue marks the primary action and the selection"
-   (design-language/02). The check here is `text.primary`, not the accent, by the rule that an icon takes its text's
-   color (design-language/07). The owner's decision stands; whether a current choice in a sheet is "the current
-   selection" those chapters mean is his to say.
+   its Menus: "Consider using a checkmark to show that an attribute is currently in effect". westron's design language
+   says the same, as the owner decided on 2026-11-29: the selection the accent marks is the item open on the screen,
+   the state `selected`, and "A current value in a list of options is marked by a check alone, in its text's color"
+   (design-language/00, principle 3; design-language/02). The check here is `text.primary`, not the accent, by the
+   rule that an icon takes its text's color (design-language/07).
 3. Only the current row has a check. With nothing else in the slot, the check stands at the row's end on whichever row
    has it; a hidden check on every other row would keep the titles to one column, but at the accessibility sizes,
    where a trailing slot moves under the title, every row would grow by a hidden line. The pilot today: it keeps that
