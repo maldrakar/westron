@@ -155,6 +155,17 @@ Date: 2026-11-14. Status: accepted.
   `IconAccessibilityTests`), which nothing ran, to the nightly workflow: `tools/apple/check.sh behavior`, one leg on
   iOS and one on macOS, under the same skip rule; the release now needs that run green on its commit, behaviour tests
   included.
+  2026-11-29 (#153, PR #206): the nightly's ten audit legs now time out at 70 minutes, with a retry budget of 60
+  (`WESTRON_A11Y_RETRY_BUDGET`; the default in `tools/apple/check.sh` stays 40, a pull request's audit keeps 50 of its
+  55). The catalog grew to 43 entries, against the 28 the legs above were sized for: 14–15 in a shard of
+  `testDefaultSettings`, 10–11 in one of `testAccessibilityDynamicType`, all 43 in each contrast leg. Of the 210 legs
+  of the 21 runs from 2026-11-20 to 11-29, the slowest passing ones reached 91 % of the 45 minutes without a retry
+  (40.9 minutes) and 94 % with one (42.4); four legs were cancelled at the timeout with no finding, and two failed
+  because the retry no longer fitted the budget of 40. At 70 minutes the slowest passing leg is at 58–61 % of the
+  limit, and both refused retries would fit (40 + 9 = 49 minutes, within 60). The limit was raised rather than shards
+  added: each shard pays the 11–17 minutes before its first entry again, and at most 5 Mac jobs run at once, so the
+  run would end no sooner and cost more runner time; a passing leg keeps its duration, so the higher limit costs
+  nothing in a normal run. Pending the owner's confirmation in PR #206.
 
 ## Consequences
 

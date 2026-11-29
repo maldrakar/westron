@@ -53,6 +53,28 @@ final class ButtonBehaviorTests: XCTestCase {
         Int(text(ID.count).split(separator: " ").last ?? "") ?? -1
     }
 
+    /// Reads `read` until `done` holds of what it returns, every 0.1 s for at most `timeout` seconds, and returns the
+    /// last read. For a state an action changes: the change reaches the accessibility hierarchy after XCUITest's tap
+    /// or click returns, later on a slow runner, and a single read at once may see the state before it (the nightly
+    /// run 46234038578 read Publish still loading after the toggle's tap, #153). A wait for what is asserted, not a
+    /// pause: it ends as soon as the state holds, and a state that never comes still fails the assertion after it.
+    @MainActor
+    private func eventually<T>(_ read: () -> T, timeout: TimeInterval = 5, until done: (T) -> Bool) -> T {
+        let deadline = Date().addingTimeInterval(timeout)
+        var value = read()
+        while !done(value), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            value = read()
+        }
+        return value
+    }
+
+    /// The count of accepted presses once it reads `expected`, or what it reads after 5 s (`eventually`).
+    @MainActor
+    private func accepted(reaching expected: Int) -> Int {
+        eventually({ accepted }, until: { $0 == expected })
+    }
+
     @MainActor
     private func button(_ id: String) -> XCUIElement {
         let button = app.buttons[id]
@@ -78,7 +100,8 @@ final class ButtonBehaviorTests: XCTestCase {
         #endif
     }
 
-    /// Takes Publish, "Publish now" and Export out of loading.
+    /// Takes Publish, "Publish now" and Export out of loading, and waits until each of them reads so, within 10 s
+    /// (`eventually`).
     @MainActor
     private func stopLoading() {
         let toggle = app.descendants(matching: .any)[ID.loadingToggle].firstMatch
@@ -88,14 +111,17 @@ final class ButtonBehaviorTests: XCTestCase {
         #else
             if toggle.switches.firstMatch.exists { toggle.switches.firstMatch.tap() } else { toggle.tap() }
         #endif
-        XCTAssertEqual(button(ID.loading).value as? String ?? "", "", "the button is still loading")
+        for id in [ID.loading, ID.loadingWithoutIcon, ID.export] {
+            let value = eventually({ button(id).value as? String ?? "" }, timeout: 10, until: \.isEmpty)
+            XCTAssertEqual(value, "", "\(id) is still loading")
+        }
     }
 
     @MainActor
     func testRestingButtonAcceptsAPress() {
         XCTAssertEqual(accepted, 0)
         press(button(ID.rest))
-        XCTAssertEqual(accepted, 1)
+        XCTAssertEqual(accepted(reaching: 1), 1)
     }
 
     /// Size m is drawn 36 pt tall on iOS (#85), below size.target.minimum, 44: a tap 4 pt below what is drawn, at the
@@ -111,7 +137,8 @@ final class ButtonBehaviorTests: XCTestCase {
             XCTAssertEqual(rest.frame.height, 36, accuracy: 0.5)
             press(rest.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: 4)))
             XCTAssertEqual(
-                accepted, 1, "a tap 4 pt below the drawn size m button, at the target's edge, did not reach it")
+                accepted(reaching: 1), 1,
+                "a tap 4 pt below the drawn size m button, at the target's edge, did not reach it")
         #endif
     }
 
@@ -132,20 +159,23 @@ final class ButtonBehaviorTests: XCTestCase {
         XCTAssertEqual(button(ID.rest).value as? String ?? "", "")
         // The control: the same input reaches a button at rest.
         press(button(ID.rest))
-        XCTAssertEqual(accepted, 1)
+        XCTAssertEqual(accepted(reaching: 1), 1)
     }
 
     /// A label without an icon gets the indicator before it while loading, and the button widens by the indicator and
-    /// the gap (P13); a label with an icon keeps its width, the indicator in the icon's place.
+    /// the gap (P13); a label with an icon keeps its width, the indicator in the icon's place. The widths at rest are
+    /// read once the frames show what is asserted, within 5 s (`eventually`), not in one read right after the toggle.
     @MainActor
     func testLoadingWithoutAnIconWidensTheButton() {
         let withoutIcon = button(ID.loadingWithoutIcon).frame.width
         let withIcon = button(ID.loading).frame.width
         stopLoading()
-        let restWithoutIcon = button(ID.loadingWithoutIcon).frame.width
         // The indicator alone is wider than this, at any text size.
+        let restWithoutIcon = eventually(
+            { button(ID.loadingWithoutIcon).frame.width }, until: { withoutIcon - $0 > 10 })
         XCTAssertGreaterThan(withoutIcon - restWithoutIcon, 10, "Publish now did not widen while loading")
-        XCTAssertEqual(button(ID.loading).frame.width, withIcon, accuracy: 0.5, "Publish changed its width")
+        let restWithIcon = eventually({ button(ID.loading).frame.width }, until: { abs($0 - withIcon) <= 0.5 })
+        XCTAssertEqual(restWithIcon, withIcon, accuracy: 0.5, "Publish changed its width")
     }
 
     /// VoiceOver, Switch Control and Voice Control press a button through the accessibility API: AXPress on macOS,
@@ -157,14 +187,16 @@ final class ButtonBehaviorTests: XCTestCase {
         let trigger = button(ID.accessibilityPress)
         press(trigger)
         XCTAssertEqual(
-            trigger.value as? String, "pressed, pressed",
+            eventually({ trigger.value as? String }, until: { $0 == "pressed, pressed" }), "pressed, pressed",
             "the catalog did not find both buttons' accessibility elements")
         press(trigger)
         XCTAssertEqual(accepted, 0, "an accessibility press triggered a loading button")
         // The control: out of loading, the same press reaches both.
         stopLoading()
         press(trigger)
-        XCTAssertEqual(accepted, 2, "an accessibility press did not reach the buttons at rest: \(trigger.value ?? "")")
+        XCTAssertEqual(
+            accepted(reaching: 2), 2, "an accessibility press did not reach the buttons at rest: \(trigger.value ?? "")"
+        )
     }
 
     /// Return triggers the window's default action, which the live "Publish" button is
@@ -186,9 +218,9 @@ final class ButtonBehaviorTests: XCTestCase {
             // The control: out of loading, both keys trigger their buttons.
             stopLoading()
             app.typeKey(.return, modifierFlags: [])
-            XCTAssertEqual(accepted, 1, "Return did not trigger the default button at rest")
+            XCTAssertEqual(accepted(reaching: 1), 1, "Return did not trigger the default button at rest")
             app.typeKey("e", modifierFlags: .command)
-            XCTAssertEqual(accepted, 2, "⌘E did not trigger Export at rest")
+            XCTAssertEqual(accepted(reaching: 2), 2, "⌘E did not trigger Export at rest")
         #else
             throw XCTSkip("the iOS simulator's typeKey reaches no keyboard shortcut")
         #endif
@@ -204,7 +236,7 @@ final class ButtonBehaviorTests: XCTestCase {
         XCTAssertFalse(iconOnly.isSelected, "the icon-only button reads as selected")
         XCTAssertEqual(iconOnly.value as? String ?? "", "")
         press(iconOnly)
-        XCTAssertEqual(accepted, 1)
+        XCTAssertEqual(accepted(reaching: 1), 1)
     }
 
     /// A size s button is drawn smaller than the recommended target, size.target.minimum: 28 pt tall on iOS (target
@@ -237,7 +269,8 @@ final class ButtonBehaviorTests: XCTestCase {
             // The element's frame is the drawn button's, which the clicks are measured from.
             XCTAssertEqual(small.frame.height, 24, accuracy: 0.5)
             pressBelow(-1.5)
-            XCTAssertEqual(accepted, 1, "a click 1.5 pt inside the drawn button's bottom edge did not reach it")
+            XCTAssertEqual(
+                accepted(reaching: 1), 1, "a click 1.5 pt inside the drawn button's bottom edge did not reach it")
             // Past the double-click interval, so the next click is not taken as the second of a pair.
             Thread.sleep(forTimeInterval: NSEvent.doubleClickInterval)
             pressBelow(1.5)
@@ -264,7 +297,8 @@ final class ButtonBehaviorTests: XCTestCase {
             let crowding = try near(app.snapshot())
             XCTAssertEqual(crowding, [], "a control within 16 pt of the tap 8 pt below \"Add\" shares its tolerance")
             pressBelow(8)
-            XCTAssertEqual(accepted, 1, "a tap 8 pt below the drawn button, at the target's edge, did not reach it")
+            XCTAssertEqual(
+                accepted(reaching: 1), 1, "a tap 8 pt below the drawn button, at the target's edge, did not reach it")
         #endif
     }
 
@@ -406,6 +440,12 @@ final class ButtonBehaviorTests: XCTestCase {
         Int(text(FloatingID.count).split(separator: " ").last ?? "") ?? -1
     }
 
+    /// The count of accepted presses on `button-floating` once it reads `expected`, or what it reads after 5 s.
+    @MainActor
+    private func acceptedFloating(reaching expected: Int) -> Int {
+        eventually({ acceptedFloating }, until: { $0 == expected })
+    }
+
     /// A floating button is a button with its name, on glass (secondary) and on its fill (primary): icon-only, it
     /// reads as its title and nothing else, and a press reaches it.
     @MainActor
@@ -420,7 +460,8 @@ final class ButtonBehaviorTests: XCTestCase {
             XCTAssertTrue(floating.isEnabled, "\(name) is not enabled")
             XCTAssertEqual(floating.value as? String ?? "", "")
             press(floating)
-            XCTAssertEqual(acceptedFloating, count, "a press on the floating \(name) did not reach it")
+            XCTAssertEqual(
+                acceptedFloating(reaching: count), count, "a press on the floating \(name) did not reach it")
         }
     }
 
@@ -502,7 +543,8 @@ final class ButtonBehaviorTests: XCTestCase {
         #if os(macOS)
             XCTAssertEqual(back.frame.height, 32, accuracy: 0.5)
             pressBelow(-1.5)
-            XCTAssertEqual(acceptedFloating, 1, "a click 1.5 pt inside the floating button's bottom edge missed it")
+            XCTAssertEqual(
+                acceptedFloating(reaching: 1), 1, "a click 1.5 pt inside the floating button's bottom edge missed it")
             Thread.sleep(forTimeInterval: NSEvent.doubleClickInterval)
             pressBelow(1.5)
             XCTAssertEqual(acceptedFloating, 1, "a click 1.5 pt below the floating button reached it")
@@ -510,7 +552,9 @@ final class ButtonBehaviorTests: XCTestCase {
             XCTAssertEqual(back.frame.height, 36, accuracy: 0.5)
             XCTAssertEqual(back.frame.width, 36, accuracy: 0.5)
             pressBelow(4)
-            XCTAssertEqual(acceptedFloating, 1, "a tap 4 pt below the floating button, at the target's edge, missed it")
+            XCTAssertEqual(
+                acceptedFloating(reaching: 1), 1,
+                "a tap 4 pt below the floating button, at the target's edge, missed it")
         #endif
     }
 
@@ -544,7 +588,9 @@ final class ButtonBehaviorTests: XCTestCase {
                 let before = counts()
                 let edge = side == "beside" ? CGVector(dx: 1, dy: 0.5) : CGVector(dx: 0.5, dy: 1)
                 press(floating.coordinate(withNormalizedOffset: edge).withOffset(offset))
-                let after = counts()
+                // Until the press shows in either count, within 2 s: read at once, a press that had not arrived yet
+                // would count as "nothing".
+                let after = eventually(counts, timeout: 2, until: { $0 != before })
                 let outcome =
                     after.floating > before.floating ? "button" : after.rows > before.rows ? "row" : "nothing"
                 outcomes["\(size) \(side)"] = outcome
@@ -678,24 +724,31 @@ final class ButtonBehaviorTests: XCTestCase {
         let gap = second.frame.minX - first.frame.maxX
         XCTAssertEqual(gap, 8, accuracy: 0.5)
 
-        func tap(_ element: XCUIElement, edge: CGFloat, offset: CGFloat) -> String {
+        // Presses `offset` from `element`'s `edge`; returns the readout once it reads `expected`, or after 5 s.
+        func tap(_ element: XCUIElement, edge: CGFloat, offset: CGFloat, expecting expected: String) -> String {
             #if os(macOS)
                 Thread.sleep(forTimeInterval: NSEvent.doubleClickInterval)
             #endif
             press(
                 element.coordinate(withNormalizedOffset: CGVector(dx: edge, dy: 0.5)).withOffset(
                     CGVector(dx: offset, dy: 0)))
-            return text(ID.neighbors)
+            return eventually({ text(ID.neighbors) }, until: { $0 == expected })
         }
         // Inside each drawn frame, 1 pt from the edge that faces the other.
-        XCTAssertEqual(tap(first, edge: 1, offset: -1), "first 1, second 0")
-        XCTAssertEqual(tap(second, edge: 0, offset: 1), "first 1, second 1")
+        XCTAssertEqual(tap(first, edge: 1, offset: -1, expecting: "first 1, second 0"), "first 1, second 0")
+        XCTAssertEqual(tap(second, edge: 0, offset: 1, expecting: "first 1, second 1"), "first 1, second 1")
         #if os(macOS)
-            XCTAssertEqual(tap(first, edge: 1, offset: 3), "first 1, second 1", "a click in the gap reached a button")
+            XCTAssertEqual(
+                tap(first, edge: 1, offset: 3, expecting: "first 1, second 1"), "first 1, second 1",
+                "a click in the gap reached a button")
         #else
             // In the gap: 3 pt from the first (5 from the second), then 5 pt from the first (3 from the second).
-            XCTAssertEqual(tap(first, edge: 1, offset: 3), "first 2, second 1", "a tap closer to the first missed it")
-            XCTAssertEqual(tap(first, edge: 1, offset: 5), "first 2, second 2", "a tap closer to the second missed it")
+            XCTAssertEqual(
+                tap(first, edge: 1, offset: 3, expecting: "first 2, second 1"), "first 2, second 1",
+                "a tap closer to the first missed it")
+            XCTAssertEqual(
+                tap(first, edge: 1, offset: 5, expecting: "first 2, second 2"), "first 2, second 2",
+                "a tap closer to the second missed it")
         #endif
     }
 }
