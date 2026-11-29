@@ -141,8 +141,9 @@ Not for:
    pattern `empty-state`, "Not for": "“Nothing here yet” before the read ends would be a false sentence"). A read that
    failed is the failure's status line in the content's place, with its retry, and no empty state (the pattern
    `errors`, rules 5 and 6); its retry loads its own button and does not bring the first read's indicator back
-   (measured while the retry runs, past the delay), since the line, and what it says, stays until the retry has ended. An action's end shows its result
-   where the result belongs, the service now running the version deployed, and the button stops loading.
+   (measured while the retry runs, past the delay), since the line, and what it says, stays until the retry has
+   ended. An action's end shows its result where the result belongs, the service now running the version deployed,
+   and the button stops loading.
 7. **A wait's end is announced where a person would not see it.** WCAG's status messages include information "on the
    success or results of an action" and "on the waiting state of an application", to be presented by assistive
    technology "without receiving focus" (4.1.3, written for markup). The button's own state is its value, "Loading",
