@@ -130,10 +130,11 @@ fail or stall each other, as a macOS UI test captures whatever window is on top 
 alone, the simulator (by its UDID) or, on macOS, the Mac's screen, after their build and until they exit (`package-ios`
 until its tests end, so that `all` goes on without it; `tools/apple/lock.sh`). A run that finds it held prints once whom
 it waits for (pid, command and folder, since when) and waits, at most `WESTRON_LOCK_TIMEOUT` seconds (default 5400, 90
-minutes: above the longest CI limit on work that takes the lock, 58, the nightly behaviour legs' (the pull request
-audit's has 55, the iOS render's step 45), with room for a longer local audit), then fails saying who still holds it. With
-nobody else running it waits for nothing. A lock whose process died is taken over at once: one killed with SIGKILL, or
-stopped by Ctrl-C while bash 3.2 waited for a foreground command, which ends it without its EXIT trap. A script under
+minutes: above the longest CI limit on work that takes the lock, 70, the nightly audit legs' (the nightly behaviour
+legs have 58, the pull request audit 55, the iOS render's step 45), with room for a longer local audit), then fails
+saying who still holds it. With nobody else running it waits for nothing. A lock whose process died is taken over at
+once: one killed with SIGKILL, or stopped by Ctrl-C while bash 3.2 waited for a foreground command, which ends it
+without its EXIT trap. A script under
 one that holds the lock goes on. The macOS render of the snapshot matrix draws in a window that is never ordered in, so
 it takes no lock. The lock serializes these scripts only: a person using the screen still spoils a macOS capture. The
 locks are symbolic links in the user's temporary folder, `$(getconf DARWIN_USER_TEMP_DIR)westron-locks/`, shared by
@@ -697,18 +698,17 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     every test passed (the runner died, or the result bundle was not written, after the last test), with
     `a11y: xcodebuild exited with status <n> although every test passed` in its output. A retry that fails again
     fails the leg.
-  - A retry must fit a time budget, 40 minutes from the start of `check.sh a11y`, its build included
-    (`WESTRON_A11Y_RETRY_BUDGET`): a nightly leg times out at 45, and a leg the timeout kills uploads no logs (a
-    pull request's audit sets 50 of its 55). A retry
-    is estimated at 90 s plus, for each entry to retry, the mean time of the entries the first run finished
-    without a failure and without an audit the test retried on the spot (-56), from XCTest's `t = <s>s` activity
-    times in the log; a stalled entry's time is never used. When there are none, as with a stall in the first
-    entry, each entry counts at a time measured on CI with a margin: 90 s for `testDefaultSettings`, 130 s for
-    `testAccessibilityDynamicType`, 38 s for the other three. A whole test is retried only in the first half of
-    the budget. Past it, the leg fails with a line that says so. On CI the step spends 6.5–17.1 minutes, median
-    10.0 and mean 10.4, before its first entry, so a stall in the first entry of the slowest leg, a contrast test's
-    28 entries, is retried after a build of usual length (about 32.6 minutes in all) and after one of up to about
-    17.8 minutes (`tools/apple/check.sh` has the numbers).
+  - A retry must fit a time budget, by default 40 minutes from the start of `check.sh a11y`, its build included
+    (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 60 of its 70, a
+    pull request's audit 50 of its 55. A retry is estimated at 90 s plus, for each entry to retry, the mean time of the
+    entries the first run finished without a failure and without an audit the test retried on the spot (-56), from
+    XCTest's `t = <s>s` activity times in the log; a stalled entry's time is never used. When there are none, as with a
+    stall in the first entry, each entry counts at a time measured on CI with a margin: 90 s for `testDefaultSettings`,
+    130 s for `testAccessibilityDynamicType`, 38 s for the other three. A whole test is retried only in the first half
+    of the budget. Past it, the leg fails with a line that says so. On CI the step spends 6.5–17.1 minutes, median 10.0
+    and mean 10.4, before its first entry, so with the nightly's legs of phase 3 (45 minutes, a budget of 40) a stall in
+    the first entry of the slowest leg, a contrast test's 28 entries, was retried after a build of usual length (about
+    32.6 minutes in all) and after one of up to about 17.8 minutes (`tools/apple/check.sh` has the numbers).
   - What the retry can hide: a catalog page that hangs the app only sometimes, since a hung app also times out UI
     queries.
   - `WESTRON_A11Y_FAIL_ONCE=<id>` is a test hook that fails that entry for infrastructure in the first run only, to

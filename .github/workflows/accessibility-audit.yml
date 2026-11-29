@@ -85,8 +85,8 @@ jobs:
       # 194–196 s on 2026-11-17). Phase 3 grows the catalog from 17 entries (ded3d5c) to 28 with Text field's four.
       # Per entry on CI, with a margin (tools/apple/check.sh, a11y_retry_estimate): testDefaultSettings 90 s,
       # testAccessibilityDynamicType 130 s, the other three 38 s; before the first entry the step spends 6.5–17.1 min,
-      # mean 10.4 (the build, the simulator, the runner), paid once per leg. So fewer, longer legs, under 45 min each
-      # with a retry budget of 40 (tools/apple/check.sh):
+      # mean 10.4 (the build, the simulator, the runner), paid once per leg. So fewer, longer legs, then under 45 min
+      # each with a retry budget of 40 (tools/apple/check.sh):
       #   testDefaultSettings           28 × 90 s = 42.0 min → 3 shards of at most 10 entries: 15.0 + 10.4 = 25.4 min
       #   testAccessibilityDynamicType  28 × 130 s = 60.7 min → 4 shards of at most 7 entries: 15.2 + 10.4 = 25.6 min
       #   each of the other three       28 × 38 s = 17.7 min → 1 leg of 28 entries:           17.7 + 10.4 = 28.1 min
@@ -108,8 +108,10 @@ jobs:
       # infrastructure the step has been silent another 6–11 min, in `stop_test_daemon` (tools/apple/check.sh), before
       # it decides on a retry. So 70 min a leg and a retry budget of 60: the slowest passing leg at 58–61 % of the
       # timeout, a retry still decided after that silence, and 10 min left for the same silence after a retry that
-      # failed, so that the logs upload. More shards would buy less: each pays the minutes before its first entry
-      # again, and at most 5 Mac jobs run at once (decisions/0008), so the run would end no sooner.
+      # failed, so that the logs upload. That covers most of the silences measured (476 s and 580 s), not all (650 s):
+      # a leg the timeout kills there is red either way and only loses its logs. More shards would buy less: each pays
+      # the minutes before its first entry again, and at most 5 Mac jobs run at once (decisions/0008), so the run would
+      # end no sooner.
       matrix:
         include:
           - {test: testDefaultSettings, shard: 1, shards: 3}
