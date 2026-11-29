@@ -188,6 +188,11 @@ final class ListRowBehaviorTests: XCTestCase {
         XCTAssertTrue(inbox.isSelected, "the selected row is not announced as selected")
         XCTAssertTrue(inbox.isEnabled)
         XCTAssertEqual(inbox.descendants(matching: .image).count, 0, "the row's icon is an element of its own")
+        // Nor beside the button: a decorative tile in a lazy stack stood as an image next to its row's button, not under
+        // it (#174), so every image across the row's height is counted, under the button or not.
+        XCTAssertEqual(
+            app.images.allElementsBoundByIndex.filter { (inbox.frame.minY...inbox.frame.maxY).contains($0.frame.midY) }
+                .map { "\($0.identifier) \($0.label) \($0.frame)" }, [], "the row's icon is an element beside the row")
         let today = row("Today")
         print(line("today", today))
         XCTAssertEqual(today.label, "Today")
@@ -317,6 +322,65 @@ final class ListRowBehaviorTests: XCTestCase {
         XCTAssertLessThan(
             packed.frame.minX, chosenWorkshop.frame.minX, "the check does not stand before the row's words")
         XCTAssertFalse(row("Library").isSelected, "the row no longer chosen is still announced as selected")
+    }
+
+    /// One line of what a snapshot of the hierarchy holds for an element: its type, label, identifier, selected and
+    /// frame.
+    private static func line(_ element: XCUIElementSnapshot) -> String {
+        "type \(element.elementType.rawValue), label \"\(element.label)\", id \"\(element.identifier)\", "
+            + "selected \(element.isSelected), frame \(element.frame)"
+    }
+
+    /// Every element under `element` in the snapshot, depth first.
+    private static func descendants(of element: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        element.children.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    /// Decorative content of a slot is no element (the contract's accessibility: an IconTile or an Icon without a
+    /// label is hidden), under the row's button or beside it, as `ButtonBehaviorTests.testIconIsNoElement` holds a
+    /// Button's icon: the Icons at the start and the decorative check at a chosen row's end, the IconTiles at the start,
+    /// in the `list-row` entry's scroll view; and the Icons at the start of rows in a system List's cells,
+    /// `list-row-in-list`. No image with no name stands anywhere in either entry, and no element under a row's button
+    /// is an image or is announced as selected. Measured on iOS 26.3 before #182: the check an image under the chosen
+    /// row's button, selected; in a List's cell each Icon an image beside its row's button (#151); a decorative IconTile
+    /// in a lazy stack an image beside the button (#174, the pattern `choice-list-sheet`). The named Icon, "Flagged",
+    /// stays its image. Every image and every row's tree is printed.
+    @MainActor
+    func testDecorativeSlotContentIsNoElement() throws {
+        let samples: [(entry: String, summary: String, least: Int)] = [
+            ("list-row", ID.summary, 20), ("list-row-in-list", ID.listSummary, 8),
+        ]
+        for (entry, summary, least) in samples {
+            launch(entry, summary: summary)
+            let all = Self.descendants(of: try app.snapshot())
+            let images = all.filter { $0.elementType == .image }
+            let rows = all.filter { $0.elementType == .button }
+            print("MEASURE decorative slot: \(entry): \(rows.count) buttons, \(images.count) images")
+            for image in images {
+                print("MEASURE decorative slot: \(entry): image: " + Self.line(image))
+            }
+            XCTAssertGreaterThanOrEqual(rows.count, least, "\(entry) holds fewer rows than its samples")
+            XCTAssertEqual(
+                images.filter { $0.label.isEmpty }.map(Self.line), [],
+                "\(entry): an image with no name, a decorative glyph")
+            if entry == "list-row" {
+                XCTAssertEqual(images.filter { $0.label == "Flagged" }.count, 1, "the named Icon is not one image")
+            }
+            for row in rows {
+                let under = Self.descendants(of: row)
+                print(
+                    (["MEASURE decorative slot: \(entry): button: " + Self.line(row)]
+                        + under.map { "MEASURE decorative slot: \(entry):   under it: " + Self.line($0) })
+                        .joined(separator: "\n"))
+                XCTAssertEqual(
+                    under.filter { $0.elementType == .image }.map(Self.line), [],
+                    "\(entry): \(row.label): an image under the row's button")
+                XCTAssertEqual(
+                    under.filter(\.isSelected).map(Self.line), [],
+                    "\(entry): \(row.label): an element under the row's button is announced as selected")
+            }
+            app.terminate()
+        }
     }
 
     /// The rows of the state `chosen` in the page's sections "Pressable, in each state" and "Static, in each state":

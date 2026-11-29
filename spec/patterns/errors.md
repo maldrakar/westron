@@ -8,7 +8,7 @@ components: [icon, text, button]
 tokens: [typography.body.regular, color.status.danger.icon, color.status.danger.text, color.status.danger.background,
   color.status.danger.border, space.100, space.within-group, space.card, radius.card, stroke.thin]
 icons: [xmarkCircleFill]
-gaps: [G1, G2]
+gaps: [G1]
 ---
 
 # Errors beyond a field
@@ -208,10 +208,10 @@ simulator, iPhone 17 (2026-11-28 and 2026-11-29) and iPad Pro 11-inch (M5) (2026
 
 On iOS each line's sentence is one static text, "The deployments could not be loaded.", read after the section's
 heading, "Deployments, heading"; the retry is one button after it, "Try again", 36 pt high at `size: .m`, and while it
-runs its value is "Loading". The command is one button named by what it does and to what, "Delete “Groceries”". The
-glyph of the line inside the scroll view adds no element; the glyph of the line under the content, outside the scroll
-view, is an unnamed image element, though Icon hides a decorative glyph (G2, #188; with an action in that line, a
-probe, the same; on the iPad the same). The alert is an alert named by its title, "Delete “Groceries”?", in the
+runs its value is "Loading". The command is one button named by what it does and to what, "Delete “Groceries”". Neither
+glyph adds an element, in the line inside the scroll view or in the line under the content, outside it (2026-11-29,
+the iPhone 17); until #188 the second was an unnamed image element, on the iPad too, though Icon hides a decorative
+glyph. The alert is an alert named by its title, "Delete “Groceries”?", in the
 screen's centre, with its title and message as texts and two buttons, "Cancel" and "Delete", Cancel at the leading
 side. On macOS the sentences are texts whose value is the words; the alert is a sheet in the window's centre, named by
 the system's word for an alert, with the same title, message and two buttons in the same order, the act drawn in the
@@ -232,7 +232,7 @@ presses nothing: the alert stays up for 3 s and the list stays, and Esc then tak
 runs; the page's first try fails again, and the line stays and the retry ends; the second succeeds, and the
 deployments take the line's place. The line under the content goes with the person's next action on the page, and the
 list's text stands where it stood. Not measured: what VoiceOver says of the announcement, since a UI test hears
-nothing; whether VoiceOver stops on G2's image; Esc and Return in an iOS alert with a keyboard (rule 4); whether the
+nothing; Esc and Return in an iOS alert with a keyboard (rule 4); whether the
 alert shows an empty title while it goes away, as its title is read from the binding, which turns nil then; a form's
 line (rule 8) and an alert for a failure (rule 9).
 
@@ -402,10 +402,3 @@ Each is an issue against westron, opened on 2026-11-28; none is designed here.
   composes the line as this pattern does, from Icon, Text, Button and the danger tokens, and posts its announcement
   itself, so each product repeats the layout at the accessibility sizes and the announcement, and may forget either.
   Issue: "A status line: a failure's sentence with its glyph and an action, announced".
-- **G2** (#188): a decorative `Icon` beside its words outside a scroll view is an unnamed image element on iOS, against
-  Icon's contract, which hides a decorative glyph: the line under the content shows one, the same line inside the
-  scroll view none (measured on the iOS 26.3 simulator, the iPhone 17 on 2026-11-28 and the iPad Pro 11-inch (M5) on
-  2026-11-29; `ErrorsTests` pins it). The audit reports nothing on it, and whether VoiceOver stops on it has not been
-  listened to. It looks like the first pattern's G5 (#174), a decorative tile in a row. Meanwhile a product does
-  nothing more: the glyph is hidden as the contract says, and the sentence carries the failure. Issue: "Icon: a
-  decorative glyph outside a scroll view is an unnamed image element on iOS".

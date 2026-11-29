@@ -1,9 +1,21 @@
-// Hand-written. A decorative glyph kept from assistive technology, which Chip and Button share (#131).
+// Hand-written. A decorative glyph kept from assistive technology, which Chip and Button share (#131), and Icon with no
+// label, a decorative IconTile and Disclosure's chevron and leaf cell (#182).
 
 import SwiftUI
 
 /// Hides a decorative glyph, such as a control's icon, its check or its progress indicator, from assistive technology:
 /// on iOS and watchOS hidden, then represented by nothing; on macOS hidden alone.
+///
+/// Not only inside a button: on iOS 26.3 a view under `.accessibilityHidden(true)` alone is still an element of
+/// XCUITest's hierarchy wherever SwiftUI hands its elements to the system one by one, and is dropped only inside a
+/// plain stack in a `ScrollView` (measured with an image beside a text, #182). It stayed an image, with its symbol's
+/// name if it had no label of its own, directly in the window outside a scroll view, in a `LazyVStack` in a scroll
+/// view, in a `List` cell, and inside an element that combines its children, a ListRow's words; represented by nothing,
+/// then hidden, it was an element of type other there instead; hidden, then represented by nothing (this one), it was
+/// no element in any of them. Its place still counts in the frame of an element that combines it with words: a tile
+/// holding a decorative Icon in an overlay, combined with its name under it, gave an element of the whole cell, tile
+/// and name, 88 × 58 pt (the catalog's icons page, whose cell is now the name alone), and the accessibility audit
+/// measured the name's contrast over the tile.
 ///
 /// Inside a button's label on iOS, `.accessibilityHidden(true)` alone left the glyph an element of its own under the
 /// button: an image named after its symbol, the check with the trait selected, a progress indicator an activity

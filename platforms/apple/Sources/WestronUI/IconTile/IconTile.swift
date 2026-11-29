@@ -74,15 +74,29 @@ public struct IconTile: View {
                 .scaledToFit()
                 .foregroundStyle(colors.glyph)
         }
-        // The tile is one element, an image with its label. On iOS the symbol inside stays an image of its own, named
-        // after the symbol, under `.accessibilityElement(children: .ignore)` or `.accessibilityHidden(true)` on it
-        // (IconTileAccessibilityTests), so the tile replaces what its parts expose.
-        .accessibilityRepresentation {
-            Color.clear
-                .accessibilityLabel(label ?? Text(verbatim: ""))
-                .accessibilityAddTraits(.isImage)
+        .modifier(IconTileAccessibility(label: label))
+    }
+}
+
+/// What a tile is to assistive technology: with a label, one element, an image with it; without one, none.
+private struct IconTileAccessibility: ViewModifier {
+    let label: Text?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let label {
+            // On iOS the symbol inside stays an image of its own, named after the symbol, under
+            // `.accessibilityElement(children: .ignore)` or `.accessibilityHidden(true)` on it
+            // (IconTileAccessibilityTests), so the tile replaces what its parts expose.
+            content.accessibilityRepresentation {
+                Color.clear
+                    .accessibilityLabel(label)
+                    .accessibilityAddTraits(.isImage)
+            }
+        } else {
+            // `DecorativeGlyph`: that representation, then hidden, left an image element with no label on iOS outside
+            // a scroll view, in a lazy stack, in a List cell and in a ListRow's leading slot (#174).
+            content.modifier(DecorativeGlyph())
         }
-        .accessibilityHidden(label == nil)
     }
 }
 

@@ -213,24 +213,13 @@ final class ErrorsTests: XCTestCase {
         for words in [Sample.notLoaded, Sample.notSaved, Sample.list] {
             XCTAssertEqual(named(words).count, 1, "not one element \"\(words)\"")
         }
-        // No glyph is named. In the line inside the scroll view the glyph adds no element; in the line under it, outside
-        // the scroll view, the decorative Icon is an unnamed image element on iOS (the pattern's G2, measured on
-        // 2026-11-28): pinned, so that this fails when it goes, or when another comes.
+        // No glyph is an element, in the line inside the scroll view or in the line under it, outside the scroll view,
+        // where before #188 was fixed the decorative Icon was an unnamed image element on iOS 26.3 (the window lists
+        // the line's elements one by one there, and `.accessibilityHidden(true)` alone did not drop it).
         let images = app.images.allElementsBoundByIndex
-        XCTAssertTrue(images.allSatisfy { $0.label.isEmpty }, "a glyph is named")
-        #if os(iOS)
-            XCTAssertEqual(
-                images.count, 1, "not one unnamed image, the glyph of the line under the content: G2 changed")
-            if let image = images.first {
-                let under = line(Sample.notSaved).frame
-                XCTAssertTrue(
-                    image.frame.midY >= under.minY - 4 && image.frame.midY <= under.maxY,
-                    "the unnamed image is not the glyph of the line under the content")
-            }
-        #else
-            print("errors: images on macOS: \(images.count)")
-            XCTAssertEqual(images.count, 0, "a glyph adds an image element on macOS")
-        #endif
+        print("errors: images: \(images.count)")
+        XCTAssertEqual(
+            images.map { "\($0.identifier) \($0.label) \($0.frame)" }, [], "a glyph adds an image element")
         // The retry is one button named by its words, after its sentence; the command names what it does, and to what.
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", Sample.retry)).count, 1)
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", Sample.command)).count, 1)
