@@ -36,7 +36,7 @@ struct ChoiceSheet: View {
                         .padding(.bottom, .space.withinGroup)
                     ForEach(choices) { row($0) }
                 }
-                .padding(.horizontal, pageMargin)
+                .padding(pageMargin)
             }
             .navigationTitle(title)
             #if os(iOS)
@@ -46,10 +46,6 @@ struct ChoiceSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel, action: cancel) }
             }
         }
-        #if os(macOS)
-            // westron-lint: allow the Mac sheet's least size, no token yet (spec/patterns/choice-list-sheet, G4, #172)
-            .frame(minWidth: 320, minHeight: 400)
-        #endif
     }
 
     @ViewBuilder private func row(_ choice: Choice) -> some View {

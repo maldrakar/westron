@@ -2,6 +2,8 @@
 
 Date: 2026-11-28. Status: accepted on 2026-11-29 (#38) by the coordinating agent, to whom the owner delegated phase
 5's decisions on 2026-11-28, with the recommended answer to each of the eight questions (below, "Questions answered").
+Note of 2026-11-29: gap G4, which section 2 names twice, is answered with no token (below, "Note of
+2026-11-29").
 
 ## Context
 
@@ -363,6 +365,16 @@ The coordinating agent took the recommended answer to each, on 2026-11-29.
 7. **The configuration.** `westron-lint.json` at the root of the package that depends on westron.
 8. **When the pilot adopts it.** With the next screen todo-app moves to westron, in todo-app's own pull request
    (piece 4), not from here.
+
+## Note of 2026-11-29: G4 is answered with no token
+
+Section 2 names the pattern `choice-list-sheet` among those that write the raw-values marker, for the Mac sheet's least
+size (gap G4, #172), and counts the pilot's sheet sizes as "westron's gap G4 already". #172 answered G4 on 2026-11-29
+with no token: on macOS 15 and later the sheet takes the system's size, measured on the catalog's entry, so the pattern
+writes no frame and no marker, and neither does the pattern `form` (`spec/patterns/choice-list-sheet.md`, rule 7). On
+macOS 14, which was not measured, a product that supports it sizes its sheet there itself, as a screen-level measure of
+its own, and writes the marker with its reason. The marker's form, the rule that every exception carries a reason, and
+the pilot's sheet sizes as marked exceptions stand as written above.
 
 ## Appendix: measurements
 
