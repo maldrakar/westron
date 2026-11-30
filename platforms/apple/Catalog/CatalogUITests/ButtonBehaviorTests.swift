@@ -430,6 +430,10 @@ final class ButtonBehaviorTests: XCTestCase {
         static let atRestTertiary = "button.floating.at-rest.tertiary"
         static let atRestTertiaryIconOnly = "button.floating.at-rest.tertiary-icon-only"
         static let atRestSecondaryIconOnly = "button.floating.at-rest.secondary-icon-only"
+        static let atRestTertiaryLarge = "button.floating.at-rest.tertiary-l"
+        static let atRestTertiaryIconOnlyLarge = "button.floating.at-rest.tertiary-icon-only-l"
+        static let inCardTertiary = "button.floating.in-card.tertiary"
+        static let inCardTertiaryIconOnly = "button.floating.in-card.tertiary-icon-only"
         static let atRestCount = "button.floating.at-rest.count"
         static let hover = "button.floating.live.hover"
     }
@@ -612,14 +616,19 @@ final class ButtonBehaviorTests: XCTestCase {
         }
     }
 
-    /// Buttons of size s that do not float, over a pressable list on `button-floating`: a tertiary with a label and a
-    /// tertiary icon-only, painted only at their glyphs, and a filled secondary icon-only. A press inside each one's
-    /// drawn capsule reaches the button, not the row under it: at its center, 1 pt below its top, 1 pt and half a point
-    /// above its bottom, 2 pt in from either end and 1.5 pt inside its round end on the diagonal. The button's
-    /// interaction shape, its frame, holds it (`ButtonSurface` in WestronUI, #152): without it, on iOS 17.5 a tertiary
-    /// took a press only on its label, an icon-only one none at all, and the row took the rest. Each outcome is
-    /// printed, `MEASURE at rest over a list: …`. On macOS the hit area is the drawn capsule, which
-    /// ButtonHitAreaTests holds with clicks, so this test does not run there.
+    /// Buttons that do not float, over a pressable list and in a tappable card on `button-floating`: over the list, at
+    /// size s a tertiary with a label and a tertiary icon-only, painted only at their glyphs, and a filled secondary
+    /// icon-only, and at size l a tertiary with a label and one icon-only; in a card with `.contentShape(Rectangle())`
+    /// and `.onTapGesture`, a tertiary of size m with a label and one of size s icon-only, as the review of #215
+    /// probed. A press inside each one's drawn capsule reaches the button, not the row or the card under it: at its
+    /// center, 1 pt below its top, 1 pt and half a point above its bottom, 2 pt in from either end and 1.5 pt inside its
+    /// round end on the diagonal. The button's interaction shape, its frame, holds it (`ButtonSurface` in WestronUI,
+    /// #152): without it, on iOS 17.5 a tertiary took a press only on its label, an icon-only one none at all, and the
+    /// row took the rest; on iOS 26.3, on main before #152, presses were lost only at size l and in the card, which a
+    /// test of size s alone would not catch. CI's simulator is iOS 27.0, so the test holds its value before iOS 26 only
+    /// when someone runs it on an iOS 17 or 18 simulator. Each outcome is printed, `MEASURE at rest over a list: …`. On
+    /// macOS the hit area is the drawn capsule, which ButtonHitAreaTests holds with clicks, so this test does not run
+    /// there.
     @MainActor
     func testPressesInsideButtonsOverAPressableList() throws {
         #if os(macOS)
@@ -629,17 +638,22 @@ final class ButtonBehaviorTests: XCTestCase {
             XCTAssertTrue(
                 app.staticTexts[FloatingID.atRestCount].waitForExistence(timeout: 10),
                 "no buttons over the second list")
-            func read() -> (rows: Int, buttons: Int, last: String) {
+            func read() -> (rows: Int, cards: Int, buttons: Int, last: String) {
                 let parts = text(FloatingID.atRestCount).components(separatedBy: ", ")
-                guard parts.count == 3 else { return (-1, -1, "") }
+                guard parts.count == 4 else { return (-1, -1, -1, "") }
                 func number(_ part: String) -> Int { Int(part.split(separator: " ").last ?? "") ?? -1 }
-                return (number(parts[0]), number(parts[1]), String(parts[2].dropFirst("last: ".count)))
+                return (
+                    number(parts[0]), number(parts[1]), number(parts[2]), String(parts[3].dropFirst("last: ".count))
+                )
             }
             var misses: [String] = []
             for id in [
                 FloatingID.atRestTertiary, FloatingID.atRestTertiaryIconOnly, FloatingID.atRestSecondaryIconOnly,
+                FloatingID.atRestTertiaryLarge, FloatingID.atRestTertiaryIconOnlyLarge, FloatingID.inCardTertiary,
+                FloatingID.inCardTertiaryIconOnly,
             ] {
                 let element = button(id)
+                reveal(element)
                 let frame = element.frame
                 let radius = frame.height / 2
                 let roundEnd = radius - (radius - 1.5) / 2.squareRoot()
@@ -654,18 +668,34 @@ final class ButtonBehaviorTests: XCTestCase {
                 for (name, x, y) in points {
                     let before = read()
                     press(element.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)))
-                    // Until the press shows in either count, within 2 s, as `testFloatingButtonOverAPressableList`.
+                    // Until the press shows in any count, within 2 s, as `testFloatingButtonOverAPressableList`.
                     let after = eventually(read, timeout: 2, until: { $0 != before })
                     let outcome =
                         after.buttons > before.buttons
                         ? (after.last == id ? "button" : "another button, \(after.last)")
-                        : after.rows > before.rows ? "row" : "nothing"
+                        : after.rows > before.rows ? "row" : after.cards > before.cards ? "card" : "nothing"
                     print("MEASURE at rest over a list: \(id), \(name) (\(x), \(y)): \(outcome), frame \(frame)")
                     if outcome != "button" { misses.append("\(id), \(name): \(outcome)") }
                 }
             }
-            XCTAssertEqual(misses, [], "a press inside a drawn button over the list missed it")
+            XCTAssertEqual(misses, [], "a press inside a drawn button over the list or in the card missed it")
         #endif
+    }
+
+    /// Scrolls the page until the whole of `element` stands inside the window, away from the status bar and the home
+    /// indicator, as ListRowBehaviorTests does: a press at a coordinate does not scroll, and the card stands below the
+    /// list. A slow drag of a fifth of the window, not a swipe, so that the page does not fly past the element.
+    @MainActor
+    private func reveal(_ element: XCUIElement) {
+        let window = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 60)
+        for _ in 0..<12 where !(element.isHittable && window.contains(element.frame)) {
+            let up = element.frame.minY >= window.minY
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: up ? 0.6 : 0.4))
+            from.press(
+                forDuration: 0.1,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: up ? 0.4 : 0.6)))
+        }
+        XCTAssertTrue(window.contains(element.frame), "\(element) never came wholly on screen")
     }
 
     // MARK: - The icon is no element (#131)
@@ -778,8 +808,9 @@ final class ButtonBehaviorTests: XCTestCase {
     /// tap in the gap never reaches the farther one (the system's touch tolerance decides; westron adds no hit area
     /// that would hand the gap to the later sibling). On an iPhone from iOS 26 a tap in the gap reaches the closer one.
     /// Before iOS 26, with the button's frame as its interaction shape, a tap up to 2.5 pt from either reaches it and
-    /// one 3 to 5.5 pt from the first reaches neither (measured by hand on iOS 17.5 and 18.4, #152; CI runs neither):
-    /// the test holds 2 pt, the middle 3, 4 and 5 pt, and 6 pt. On macOS a click in the gap reaches neither. Skipped on
+    /// one 3 to 5.5 pt from the first reaches neither (measured by hand on iOS 17.5 and 18.4, #152; CI's simulator is
+    /// iOS 27.0): the test holds 2 pt and 6 pt, each to the closer one, and prints the middle, 3, 4 and 5 pt, which is
+    /// the system's to change. On macOS a click in the gap reaches neither. Skipped on
     /// an iPad, where on iPadOS 17.5 two of SwiftUI's own plain buttons left the middle of the gap to neither too, and
     /// no iPad runs it.
     ///
@@ -832,16 +863,38 @@ final class ButtonBehaviorTests: XCTestCase {
                 XCTAssertEqual(
                     tap(first, edge: 1, offset: 6, expecting: "first 2, second 2"), "first 2, second 2",
                     "a tap 2 pt from the second missed it")
-                // The middle of the gap reaches neither. The readout already says what is expected, so the tap
-                // returns at once; a press that arrives late shows in the count the next tap expects.
-                for offset: CGFloat in [3, 4, 5] {
-                    XCTAssertEqual(
-                        tap(first, edge: 1, offset: offset, expecting: "first 2, second 2"), "first 2, second 2",
-                        "a tap \(offset) pt from the first reached a button")
+                // The middle of the gap is the system's to change: measured by hand on iOS 17.5 and 18.4 it reached
+                // neither (#152). Each outcome is printed, `MEASURE close neighbors: …`, not asserted, as
+                // `testFloatingButtonOverAPressableList` prints the presses past a floating button.
+                func counts(_ readout: String) -> (first: Int, second: Int) {
+                    let numbers = readout.split(whereSeparator: { !$0.isNumber })
+                    return (Int(numbers.first ?? "") ?? -1, Int(numbers.last ?? "") ?? -1)
                 }
+                var now = counts(text(ID.neighbors))
+                for offset: CGFloat in [3, 4, 5] {
+                    let before = now
+                    press(
+                        first.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(
+                            CGVector(dx: offset, dy: 0)))
+                    // Until the press shows in either count, within 2 s, as `testFloatingButtonOverAPressableList`.
+                    now = eventually({ counts(text(ID.neighbors)) }, timeout: 2, until: { $0 != before })
+                    let outcome =
+                        now.first > before.first ? "first" : now.second > before.second ? "second" : "neither"
+                    print(
+                        "MEASURE close neighbors: a tap \(offset) pt from the first reached \(outcome), "
+                            + "first \(now.first), second \(now.second)")
+                    // Never the farther one: westron grows no hit area that would hand the gap to it.
+                    if offset != 4 {
+                        XCTAssertNotEqual(
+                            outcome, offset < 4 ? "second" : "first",
+                            "a tap \(offset) pt from the first reached the farther one")
+                    }
+                }
+                // A press that arrived late shows in the count this tap expects.
+                let expected = "first \(now.first + 1), second \(now.second)"
                 XCTAssertEqual(
-                    tap(first, edge: 1, offset: 2, expecting: "first 3, second 2"), "first 3, second 2",
-                    "a tap in the middle of the gap reached a button, or one 2 pt from the first missed it")
+                    tap(first, edge: 1, offset: 2, expecting: expected), expected,
+                    "a tap in the middle of the gap reached a button late, or one 2 pt from the first missed it")
             }
         #endif
     }

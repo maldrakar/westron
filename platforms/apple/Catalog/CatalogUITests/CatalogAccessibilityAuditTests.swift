@@ -1183,7 +1183,8 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             // Contrast on the list rows under the floating buttons of "Over a pressable list": the buttons stand in
             // the rows' frames (size l, 50 pt, reaches into the rows above and below), and the audit samples their
             // glass with the row's title. The rows are ListRow's own, audited without anything over them in
-            // list-row. Only those three titles match.
+            // list-row. Only those three titles match: the second list, under buttons that do not float, has titles of
+            // its own (Inbox, Archive, Notes, Photos, Music), audited as usual.
             Suppression(
                 .entry("button-floating"), type: .contrast, reason: "a row under floating buttons", enabled: true
             ) { ["Groceries", "Work", "Home"].contains($0 ?? "") },

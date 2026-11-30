@@ -14,7 +14,7 @@ import WestronUI
 // `button-states-destructive` (the enabled rows) and `button-states-destructive-disabled` (the disabled rows),
 // `button-behavior` (live buttons that count accepted presses, close neighbors and focus), and floating buttons over
 // a busy ground, on glass and as before OS 26, in four entries at the end of this file: `button-floating` (live, over a
-// pressable list, buttons that do not float over one, a group), `button-floating-sizes` (every size, over the stripes and the inverse band),
+// pressable list, buttons that do not float over one and in a tappable card, a group), `button-floating-sizes` (every size, over the stripes and the inverse band),
 // `button-floating-states` (each state on glass) and `button-floating-before-26` (each state before OS 26, and
 // loading). The variants, sizes and states come from the generated enums, so the pages follow the contract.
 
@@ -58,8 +58,8 @@ extension CatalogEntry {
     /// Floating buttons over content (#121) are four entries: at accessibility5 the accessibility audit could not
     /// finish one page that held them all ("Audit failed to complete in time" on four of its screens, its text-only
     /// first screen among them), and finishes each part. Together they hold every sample that page held. This one: the
-    /// live buttons, the buttons over a pressable list, buttons of size s that do not float over a second one, and a
-    /// group in the system's `GlassEffectContainer`, which the behavior tests press.
+    /// live buttons, the buttons over a pressable list, buttons that do not float over a second one and in a tappable
+    /// card, and a group in the system's `GlassEffectContainer`, which the behavior tests press.
     static let buttonFloating = CatalogEntry(
         id: "button-floating", title: "Button: floating, over content", section: .components
     ) {
@@ -748,13 +748,20 @@ enum ButtonFloatingID {
     static let overListRow = "button.floating.over-list.row"
     /// "Rows: 1, floating: 2", the presses each took.
     static let overListCount = "button.floating.over-list.count"
-    /// Buttons of size s that do not float, over a second pressable list: a tertiary with a label, a tertiary
-    /// icon-only and a secondary icon-only.
+    /// Buttons that do not float, over a second pressable list: at size s a tertiary with a label, a tertiary
+    /// icon-only and a secondary icon-only; at size l a tertiary with a label and one icon-only.
     static let atRestTertiary = "button.floating.at-rest.tertiary"
     static let atRestTertiaryIconOnly = "button.floating.at-rest.tertiary-icon-only"
     static let atRestSecondaryIconOnly = "button.floating.at-rest.secondary-icon-only"
-    /// "Rows: 1, buttons: 2, last: button.floating.at-rest.tertiary", the presses the rows and those buttons took and
-    /// the button that took the last one.
+    static let atRestTertiaryLarge = "button.floating.at-rest.tertiary-l"
+    static let atRestTertiaryIconOnlyLarge = "button.floating.at-rest.tertiary-icon-only-l"
+    /// A row of the second list, by its title in lowercase.
+    static func atRestRow(_ name: String) -> String { "button.floating.at-rest.row.\(name)" }
+    /// In a card with a tap gesture: a tertiary of size m with a label and one of size s icon-only.
+    static let inCardTertiary = "button.floating.in-card.tertiary"
+    static let inCardTertiaryIconOnly = "button.floating.in-card.tertiary-icon-only"
+    /// "Rows: 1, cards: 0, buttons: 2, last: button.floating.at-rest.tertiary", the presses the rows, the card and
+    /// those buttons took and the button that took the last one.
     static let atRestCount = "button.floating.at-rest.count"
 }
 
@@ -899,6 +906,7 @@ private struct ButtonFloatingPage: View {
     @State private var floatingPresses = 0
     @State private var atRestPresses = 0
     @State private var atRestLast = "none"
+    @State private var cardPresses = 0
     @State private var hovered: Set<String> = []
     @FocusState private var isFocused: Bool
 
@@ -992,7 +1000,7 @@ private struct ButtonFloatingPage: View {
             }
         }
         section("Over a pressable list: sizes s, m and l") { overList }
-        section("Over a pressable list, not floating: tertiary and a filled icon-only, size s") { atRestOverList }
+        section("Not floating, over a pressable list and in a tappable card") { atRestOverList }
         #if os(macOS)
             section("Focus: the system's ring over glass") {
                 // A button takes keyboard focus on a Mac only with the system's keyboard navigation on; the
@@ -1053,38 +1061,79 @@ private struct ButtonFloatingPage: View {
         }
     }
 
-    /// Two rows of a list a product presses and, over them, buttons of size s that do not float: a tertiary with a
-    /// label and a tertiary icon-only, whose frames are painted only where their glyphs are, and a filled secondary
-    /// icon-only. ButtonBehaviorTests presses each inside its frame off its glyphs, and every press reaches the button
-    /// (#152). Not a floating sample: it is here because this page has the pressable list.
+    /// Two lists a product presses and, over them, buttons that do not float: over two rows, at size s, a tertiary
+    /// with a label, a tertiary icon-only, whose frames are painted only where their glyphs are, and a filled
+    /// secondary icon-only; over three rows, at size l, a tertiary with a label and one icon-only. Then a card a person taps, with a tertiary of
+    /// size m with a label and one of size s icon-only, as the review of #215 measured. ButtonBehaviorTests presses
+    /// each inside its drawn capsule, and every press reaches the button (#152). Not a floating sample: it is here
+    /// because this page has the pressable list. The rows have titles of their own, not the floating list's, so that
+    /// the accessibility audit's suppression for the rows under glass does not reach them.
     private var atRestOverList: some View {
-        VStack(alignment: .leading, spacing: .space100) {
-            Text(verbatim: "Rows: \(rowPresses), buttons: \(atRestPresses), last: \(atRestLast)")
-                .textRole(.footnote.regular)
-                .foregroundStyle(.text.secondary)
-                .accessibilityIdentifier(ButtonFloatingID.atRestCount)
+        VStack(alignment: .leading, spacing: .space200) {
+            Text(
+                verbatim:
+                    "Rows: \(rowPresses), cards: \(cardPresses), buttons: \(atRestPresses), last: \(atRestLast)"
+            )
+            .textRole(.footnote.regular)
+            .foregroundStyle(.text.secondary)
+            .accessibilityIdentifier(ButtonFloatingID.atRestCount)
             VStack(spacing: 0) {
-                row("Groceries")
-                row("Work")
+                row("Inbox").accessibilityIdentifier(ButtonFloatingID.atRestRow("inbox"))
+                row("Archive").accessibilityIdentifier(ButtonFloatingID.atRestRow("archive"))
             }
             .overlay(alignment: .trailing) {
-                HStack(spacing: .space800) {
-                    atRest("Edit", icon: .pen, variant: .tertiary, iconOnly: false, id: ButtonFloatingID.atRestTertiary)
+                HStack(spacing: .space400) {
                     atRest(
-                        "Back", icon: .chevronLeft, variant: .tertiary, iconOnly: true,
+                        "Edit", icon: .pen, variant: .tertiary, size: .s, iconOnly: false,
+                        id: ButtonFloatingID.atRestTertiary)
+                    atRest(
+                        "Back", icon: .chevronLeft, variant: .tertiary, size: .s, iconOnly: true,
                         id: ButtonFloatingID.atRestTertiaryIconOnly)
                     atRest(
-                        "More", icon: .ellipsis, variant: .secondary, iconOnly: true,
+                        "More", icon: .ellipsis, variant: .secondary, size: .s, iconOnly: true,
                         id: ButtonFloatingID.atRestSecondaryIconOnly)
                 }
                 .padding(.trailing, .space400)
             }
+            VStack(spacing: 0) {
+                row("Notes").accessibilityIdentifier(ButtonFloatingID.atRestRow("notes"))
+                row("Photos").accessibilityIdentifier(ButtonFloatingID.atRestRow("photos"))
+                row("Music").accessibilityIdentifier(ButtonFloatingID.atRestRow("music"))
+            }
+            .overlay(alignment: .trailing) {
+                HStack(spacing: .space400) {
+                    atRest(
+                        "Edit", icon: .pen, variant: .tertiary, size: .l, iconOnly: false,
+                        id: ButtonFloatingID.atRestTertiaryLarge)
+                    atRest(
+                        "Back", icon: .chevronLeft, variant: .tertiary, size: .l, iconOnly: true,
+                        id: ButtonFloatingID.atRestTertiaryIconOnlyLarge)
+                }
+                .padding(.trailing, .space400)
+            }
+            HStack(spacing: .space200) {
+                Text(verbatim: "Card")
+                    .textRole(.body.regular)
+                    .foregroundStyle(.text.primary)
+                Spacer(minLength: 0)
+                atRest(
+                    "Edit", icon: .pen, variant: .tertiary, size: .m, iconOnly: false,
+                    id: ButtonFloatingID.inCardTertiary)
+                atRest(
+                    "More", icon: .ellipsis, variant: .tertiary, size: .s, iconOnly: true,
+                    id: ButtonFloatingID.inCardTertiaryIconOnly)
+            }
+            .padding(.space200)
+            .surface(.raised)
+            .contentShape(Rectangle())
+            .onTapGesture { cardPresses += 1 }
         }
     }
 
-    /// A button of size s over the second list that says it took the press.
+    /// A button that does not float, over the second list or in the card, that says it took the press.
     private func atRest(
-        _ title: LocalizedStringKey, icon: Westron.Icon, variant: ButtonVariant, iconOnly: Bool, id: String
+        _ title: LocalizedStringKey, icon: Westron.Icon, variant: ButtonVariant, size: ButtonSize, iconOnly: Bool,
+        id: String
     ) -> some View {
         Button {
             atRestPresses += 1
@@ -1092,7 +1141,7 @@ private struct ButtonFloatingPage: View {
         } label: {
             Label(title, icon: icon)
         }
-        .buttonStyle(variant, size: .s, iconOnly: iconOnly)
+        .buttonStyle(variant, size: size, iconOnly: iconOnly)
         .accessibilityIdentifier(id)
     }
 

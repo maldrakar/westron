@@ -247,27 +247,34 @@ private struct ButtonSurface<Label: View>: View {
         // (#23) and, on macOS, ButtonHitAreaTests:
         // - iOS: the system's touch tolerance reached about 16 pt past a 32 pt button (#23), and 16 to 19 pt past
         //   one of size s or m on iOS 26.3 and 27.0 alike (#102), beyond the 44 pt of size.target.minimum; the
-        //   catalog's test taps 8 pt past a 28 pt one, the target's edge, with no other control near. It gives a tap
-        //   between two buttons to the closer one, so a control closer than about 16 pt takes part of the button's
-        //   tolerance (the contract's `platforms.apple.ios`, the owner's decision of 2026-11-21). A content shape grown to the target gave every tap in the
-        //   overlap to the later sibling, even one closer to the first, so westron adds none. The interaction shape
-        //   is the button's frame, which is what is drawn and the corners beside its round ends (#152). Over content
-        //   a person presses, a list's rows or a card with a tap gesture, the system gives a touch near the button's
-        //   edge to whichever region covers more of it, so the drawn button takes its taps only with an explicit
-        //   region: without one, on iOS 17.5 a tertiary over a list took a tap only on its label (an icon-only one
-        //   none at all), the rest went to the row, and a filled button lost the points 1.5 pt inside its round ends
-        //   and 1 pt inside the top and bottom of icon-only s and m. With the drawn capsule as the shape, over the
-        //   list every press went to the row on 17.5 and the bottom half point of size l did on 26.3. On 26.3 a button
-        //   on glass, which paints only its glyphs, needs the region for every press over the list. With the frame,
-        //   every one of those presses reaches the button on 17.5 and 26.3 (a probe of 7 points inside each of 10
-        //   buttons per variant, in the review of #215; ButtonBehaviorTests holds some of them). Until #152 the hover
-        //   handler gave the button the same region on an iPhone, by accident. What the region costs before iOS 26:
-        //   between two close buttons the middle of the gap reaches neither (two secondary icon-only s 8 pt apart: a
-        //   tap 3 to 5.5 pt from the first, on 17.5 and 18.4), where SwiftUI's plain buttons, which have no region,
-        //   give it to the closer one. A capsule painted under the content, or one with the frame inset by 3 pt, split
-        //   that gap as plain buttons do but lost presses inside the drawn button over the list, and the whole drawn
-        //   button taking its presses comes first (the owner's decision of 2026-11-20, "no hit area may shrink";
-        //   decided under delegation for #152). From iOS 26 the gap splits at its middle with the region too.
+        //   catalog's test taps 8 pt past a 28 pt one, the target's edge, with no other control near. From iOS 26 it
+        //   gives a tap between two buttons to the closer one, so a control closer than about 16 pt takes part of the
+        //   button's tolerance (the contract's `platforms.apple.ios`, the owner's decision of 2026-11-21); before
+        //   iOS 26 see below. A content shape grown to the target gave every tap in the overlap to the later sibling,
+        //   even one closer to the first, so westron adds none. The interaction shape is the button's frame, which is
+        //   what is drawn and the corners beside its round ends (#152). A press 1 pt in from those corners reaches the
+        //   button alone and in a card with a tap gesture, and over a list's rows it does not (nothing on 17.5, the
+        //   row on 26.3; the review of #215). Over content a person presses, a list's rows or a card with a tap
+        //   gesture, the system gives a touch near the button's edge to whichever region covers more of it, so the
+        //   drawn button takes its taps only with an explicit region: without one, on iOS 17.5 a tertiary over a list
+        //   took a tap only on its label (an icon-only one none at all), the rest went to the row, and a filled button
+        //   lost the points 1.5 pt inside its round ends and 1 pt inside the top and bottom of icon-only s and m. With
+        //   the drawn capsule as the shape, over the list every press went to the row on 17.5 and the bottom half
+        //   point of size l did on 26.3. On 26.3 a button on glass, which paints only its glyphs, needs the region for
+        //   every press over the list. With the frame, 7 points inside the drawn capsule reach the button on 17.5 and
+        //   26.3 (the review of #215), for a primary, a secondary and a tertiary: over a list at s, m and l, with a
+        //   label and icon-only; in a tappable card at m with a label and s icon-only only; alone at s with a label
+        //   and icon-only. Over the list the implementer measured 18.4 too (#152). ButtonBehaviorTests'
+        //   testPressesInsideButtonsOverAPressableList holds them over a list for tertiaries of s and l, each with a
+        //   label and icon-only, and a secondary icon-only s, and in a tappable card for a tertiary m with a label and
+        //   one s icon-only; CI runs it on iOS 27.0 only. Until #152 the hover handler gave the button the same region
+        //   on an iPhone, by accident. What the region costs before iOS 26: between two close buttons the middle of
+        //   the gap reaches neither (two secondary icon-only s 8 pt apart: a tap 3 to 5.5 pt from the first, on 17.5
+        //   and 18.4, measured by hand), where SwiftUI's plain buttons, which have no region, give it to the closer
+        //   one. A capsule painted under the content, or one with the frame inset by 3 pt, split that gap as plain
+        //   buttons do but lost presses inside the drawn button over the list, and the whole drawn button taking its
+        //   presses comes first (the owner's decision of 2026-11-20, "no hit area may shrink"; decided under
+        //   delegation for #152). From iOS 26 the gap splits at its middle with the region too.
         // - watchOS: the only size, m, is drawn at the target.
         // - macOS: the hit area is the drawn button, as the contract's `platforms.apple.macos` records (the owner's
         //   decision of 2026-11-18, #75), so size s takes clicks in its 24 pt, below the recommended 28. Without a
