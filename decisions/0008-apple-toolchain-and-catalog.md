@@ -173,6 +173,19 @@ Date: 2026-11-14. Status: accepted.
   higher limit, since a leg the timeout kills uploads no logs and a smaller one finishes and reports; the
   arithmetic is in `.github/workflows/ci.yml`, the legs are computed by `tools/apple/audit-scope.sh --legs`. Decided
   by the coordinating agent under the owner's delegation of 2026-11-28.
+  2026-11-30 (#153): legs of 3 were still cancelled at the 55 minutes with no logs (PR #209). The one log that
+  survived (run 46328355674) showed the cause: in a single xcodebuild run of all five tests, one test failed for
+  infrastructure and left the simulator wedged, every later test failed in its first entry ("Failed to get background
+  assertion … Timed out while acquiring background assertion."), and the retry ran on the same simulator until the
+  timeout. A cancelled job skips its upload steps, so its logs were lost. Now `tools/apple/check.sh a11y` runs each test
+  in an xcodebuild run of its own (about 40 s more a run on CI, derived from one retry's start of 38 s and a daemon
+  stop of 4–10 s, not measured as a whole), stops a run whose log is silent for 5 minutes and
+  counts it as an infrastructure failure, shuts the simulator down and boots it again after a run that failed, before
+  the next run or a retry, and stops itself at `WESTRON_A11Y_DEADLINE`, which a pull request's
+  legs set to 51 of their 55 minutes, so that a failed leg uploads its logs. The timeout and the retry budget stay; the
+  nightly legs, one test each, keep their shape and gain the restart before a retry. The in-script change was chosen
+  over the nightly's shape, one test a leg, which would take five Mac jobs where one runs now, each paying the 11–17
+  minutes before its first entry again. Decided by the coordinating agent under the owner's delegation of 2026-11-28.
 
 ## Consequences
 
