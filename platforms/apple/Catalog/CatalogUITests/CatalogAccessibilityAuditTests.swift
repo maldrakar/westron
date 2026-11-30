@@ -1188,6 +1188,20 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             Suppression(
                 .entry("button-floating"), type: .contrast, reason: "a row under floating buttons", enabled: true
             ) { ["Groceries", "Work", "Home"].contains($0 ?? "") },
+            // "Contrast failed" on the row "Inbox" (`button.floating.at-rest.row.inbox`, a button 370 × 44 pt at
+            // 16, 647.7 on the first screen) of the list under buttons that do not float (#152): the size s buttons
+            // stand across the line between Inbox and Archive at the row's trailing end, and the row-wide frame holds
+            // the filled secondary icon-only's background.muted. The row's words stand at its leading end, clear of
+            // every button (screenshots in light and dark, iOS 26.3, 2026-11-30). Reported by testDefaultSettings,
+            // testIncreasedContrast, testDarkAppearance and testDarkIncreasedContrast on iPhone 17, iOS 26.3,
+            // 2026-11-30; with that button made a tertiary, which paints no fill, testDefaultSettings passed, so the
+            // audit samples the fill, not the words. Archive, Notes, Photos, Music and the card raise nothing. Only an
+            // enabled button labelled exactly "Inbox", only "Contrast failed".
+            Suppression(
+                .entry("button-floating"), type: .contrast,
+                reason: "a row whose frame holds a filled button beside its words", description: "Contrast failed",
+                enabled: true, elementType: .button
+            ) { $0 == "Inbox" },
             // Contrast on the disabled Checkbox sample, drawn whole at opacity.disabled by the contract: WCAG exempts
             // an inactive control (design-language chapter 08). Only an element that is not enabled matches.
             Suppression(.entry("checkbox"), type: .contrast, reason: "an inactive control", enabled: false) {
