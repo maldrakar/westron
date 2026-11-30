@@ -779,9 +779,11 @@ struct ComponentCard {
                 + (required ? "; every instance gives one." : "; an instance without it has none.")
         }
         guard required else { return nil }
+        // Over drawn words a label of the caller's replaces them all; where the content draws no words the contract's
+        // platform entry says how the instance is named and what that costs (list-row's decisions/0003).
         return "**The accessible name comes from the component's content**: no initializer takes a label, and the "
-            + "caller adds no `.accessibilityLabel` of its own, which would replace that name. Which parts are read, "
-            + "and in what order, is in the details file."
+            + "caller adds no `.accessibilityLabel` of its own over drawn words, which it would replace, every one. "
+            + "Content that draws no words, and which parts are read and in what order: the details file."
     }
 
     /// A condition of a constraint: `` `floating: true` ``, `` `variant: .secondary` ``, `` `variant` `.a` or `.b` ``.
