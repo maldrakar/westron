@@ -10,7 +10,9 @@ import XCTest
 /// technology meets while a screen waits and after, measured, and what the pattern promises: a first read shows nothing
 /// for its first second, then the system's indicator in the content's place, and comes to the content, an empty state
 /// or a failure's line; the button that started work loads from the press, stays enabled, takes no second press and
-/// leaves the rest of the screen usable; a refresh keeps what is shown where it stands.
+/// leaves the rest of the screen usable; a refresh keeps what is shown where it stands. A test that reads a work while it
+/// runs launches the page with `-WestronLoadingWorkEndsOnRequest`: each work lasts until the test presses its end button,
+/// rather than its seconds, so every look reads a state that stays until the test moves on, on a machine of any speed.
 final class LoadingTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -30,6 +32,11 @@ final class LoadingTests: XCTestCase {
         static let retry = "Try again"
         /// The pattern's delay before the indicator shows (`ReadingIndicator.delay`).
         static let delay: TimeInterval = 1
+        /// The flag that holds each work until its end button is pressed, and those buttons' words, `LoadingWork`.
+        static let endsOnRequest = "-WestronLoadingWorkEndsOnRequest"
+        static let endDeploy = "End the deploy"
+        static let endRefresh = "End the refresh"
+        static let endRead = "End the read"
     }
 
     @MainActor
@@ -333,10 +340,12 @@ final class LoadingTests: XCTestCase {
     /// The clock starts before the press, so a look it times within the delay was certainly taken before the delay
     /// ended in the app. Almost all of the first look's time is the synthesized press (0.3–0.6 s locally, and the CI
     /// runner is 2.4–3 times slower): a look that comes too late says nothing of the delay, so it is reported as not
-    /// measured, and not asserted on.
+    /// measured, and not asserted on. The read lasts until the test ends it (`-WestronLoadingWorkEndsOnRequest`), so the
+    /// indicator, once it shows, stays for the looks that follow.
     @MainActor
     func testNothingShowsBeforeTheDelay() {
-        launch()
+        launch([Sample.endsOnRequest])
+        let endRead = app.buttons[Sample.endRead]
         let start = Date()
         press(app.buttons[Sample.reopen])
         // One snapshot of the window: the indicator, the content and the order, at one moment.
@@ -378,17 +387,25 @@ final class LoadingTests: XCTestCase {
             XCTAssertNotNil(next, "no heading \"Builds\" before the delay")
             XCTAssertEqual(shown, next, "the next section moved when the indicator showed")
         }
+        XCTAssertTrue(indicators.count > 0, "the read ended before its end was asked")
+        XCTAssertFalse(texts(Sample.deployments[0]).firstMatch.exists, "the content came before the read ended")
+        XCTAssertTrue(endRead.isEnabled, "the read does not wait for its end")
+        press(endRead)
         XCTAssertTrue(becomes(5) { texts(Sample.deployments[0]).firstMatch.exists }, "the read did not end")
         XCTAssertEqual(indicators.count, 0, "the indicator stays beside the content")
     }
 
     /// The button that started work loads at once, stays enabled, takes no second press, and the rest of the screen
-    /// stays usable meanwhile: Refresh runs while Deploy loads. At its end the result is shown.
+    /// stays usable meanwhile: Refresh runs while Deploy loads. At its end the result is shown. Each lasts until the test
+    /// ends it (`-WestronLoadingWorkEndsOnRequest`), so "still loading" is read while it certainly runs.
     @MainActor
     func testTheActionLoadsAndTheRestStaysUsable() {
-        launch()
+        launch([Sample.endsOnRequest])
         let deploy = app.buttons[Sample.deploy]
         let refresh = app.buttons[Sample.refresh]
+        let endDeploy = app.buttons[Sample.endDeploy]
+        let endRefresh = app.buttons[Sample.endRefresh]
+        XCTAssertFalse(endDeploy.isEnabled, "a deploy waits before a press")
         let start = Date()
         press(deploy)
         XCTAssertTrue(becomes(1) { isLoading(deploy) }, "Deploy does not load at once")
@@ -401,22 +418,29 @@ final class LoadingTests: XCTestCase {
         // The rest of the screen stays usable.
         press(refresh)
         XCTAssertTrue(becomes(1) { isLoading(refresh) }, "Refresh did not run while Deploy loads")
+        XCTAssertTrue(isLoading(deploy), "Deploy ended before its end was asked")
         XCTAssertTrue(texts(Sample.running).firstMatch.exists, "the service's line changed before the deploy ended")
+        XCTAssertTrue(endDeploy.isEnabled, "the deploy does not wait for its end")
+        press(endDeploy)
         XCTAssertTrue(becomes(5) { !isLoading(deploy) }, "Deploy did not end")
         XCTAssertTrue(becomes(2) { texts(Sample.deployed).firstMatch.exists }, "the deploy's result is not shown")
+        XCTAssertTrue(isLoading(refresh), "Refresh ended with the deploy")
+        XCTAssertFalse(texts(Sample.newBuild).firstMatch.exists, "the refresh's build came before it ended")
+        press(endRefresh)
         XCTAssertTrue(becomes(5) { texts(Sample.newBuild).firstMatch.exists }, "Refresh did not end")
         XCTAssertFalse(isLoading(refresh), "Refresh still loads after its end")
-        // Refresh was pressed after the second press and takes as long as a deploy, so a second deploy, had that press
-        // started one, has ended by now and shows its version.
+        // "End the deploy" ends every deploy that waits, so a second deploy, had the second press started one, ended
+        // with the first, before the refresh did, and shows its version by now; none waits after it either.
+        XCTAssertFalse(endDeploy.isEnabled, "a deploy still waits after the deploy ended")
         XCTAssertFalse(texts(Sample.deployedTwice).firstMatch.exists, "a second press while loading deployed again")
         XCTAssertTrue(texts(Sample.deployed).firstMatch.exists, "the deploy's result did not stay")
     }
 
     /// A refresh keeps what is shown, where it stands, with no indicator in the content's place; at its end the new
-    /// build comes at the top.
+    /// build comes at the top. The refresh lasts until the test ends it (`-WestronLoadingWorkEndsOnRequest`).
     @MainActor
     func testARefreshKeepsWhatIsShown() {
-        launch()
+        launch([Sample.endsOnRequest])
         let refresh = app.buttons[Sample.refresh]
         let before = Sample.builds.map { texts($0).firstMatch.frame }
         press(refresh)
@@ -427,6 +451,8 @@ final class LoadingTests: XCTestCase {
         print("loading: the builds before \(before), during the refresh \(during)")
         XCTAssertEqual(during, before, "the builds moved while they were refreshed")
         XCTAssertEqual(indicators.count, 0, "an indicator in the content's place during a refresh")
+        XCTAssertFalse(texts(Sample.newBuild).firstMatch.exists, "the new build came before the refresh ended")
+        press(app.buttons[Sample.endRefresh])
         XCTAssertTrue(becomes(5) { texts(Sample.newBuild).firstMatch.exists }, "the refresh did not end")
         XCTAssertLessThan(
             texts(Sample.newBuild).firstMatch.frame.minY, texts(Sample.builds[0]).firstMatch.frame.minY,
@@ -468,13 +494,17 @@ final class LoadingTests: XCTestCase {
     #endif
 
     /// What a first read comes to: the content, an empty state (the pattern `empty-state`) or the failure's line with
-    /// its retry (the pattern `errors`), each in the indicator's place, and no indicator after.
+    /// its retry (the pattern `errors`), each in the indicator's place, and no indicator after. The read and the retry
+    /// last until the test ends them (`-WestronLoadingWorkEndsOnRequest`).
     @MainActor
     func testWhatTheReadComesTo() {
         for end in ["content", "empty", "failed"] {
-            launch(["-WestronLoadingEnds", end])
+            launch(["-WestronLoadingEnds", end, Sample.endsOnRequest])
+            let endRead = app.buttons[Sample.endRead]
             press(app.buttons[Sample.reopen])
             XCTAssertTrue(becomes(4) { indicators.count > 0 }, "\(end): the indicator did not show")
+            XCTAssertTrue(endRead.isEnabled, "\(end): the read does not wait for its end")
+            press(endRead)
             XCTAssertTrue(becomes(5) { indicators.count == 0 }, "\(end): the read did not end")
             record(end)
             let order = inOrder()
@@ -494,7 +524,8 @@ final class LoadingTests: XCTestCase {
                 XCTAssertFalse(texts(Sample.deployments[0]).firstMatch.exists, "failed: content beside the line")
                 // The retry is the pattern `errors`' rule 6: it loads, and the content takes the line's place. It
                 // brings no indicator back: looked for while it runs, once the pattern's delay has passed, counted
-                // from when the press returned, which is after the app took it, and the line still standing.
+                // from when the press returned, which is after the app took it, and the line still standing; the
+                // retry waits for "End the read", so it still runs at the look.
                 let retry = app.buttons[Sample.retry]
                 press(retry)
                 let pressed = Date()
@@ -505,11 +536,10 @@ final class LoadingTests: XCTestCase {
                 print(
                     "loading: failed: \(String(format: "%.2f", lookAt)) s after the retry's press returned: "
                         + "\(during) indicators, the line standing and the retry loading: \(stillRunning)")
-                if stillRunning {
-                    XCTAssertEqual(during, 0, "failed: the retry showed the first read's indicator while it ran")
-                } else {
-                    print("loading: NOT MEASURED: the retry had ended at the look, \(String(format: "%.2f", lookAt)) s")
-                }
+                XCTAssertTrue(stillRunning, "failed: the retry ended before its end was asked")
+                XCTAssertEqual(during, 0, "failed: the retry showed the first read's indicator while it ran")
+                XCTAssertTrue(endRead.isEnabled, "failed: the retry does not wait for its end")
+                press(endRead)
                 XCTAssertTrue(becomes(5) { texts(Sample.deployments[0]).firstMatch.exists }, "failed: the retry")
                 XCTAssertEqual(indicators.count, 0, "failed: the retry's end left the first read's indicator")
             }

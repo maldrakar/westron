@@ -24,6 +24,7 @@
 #     of either fails here and asks for a look at the cut and the limit;
 #   - the registry: every entry it holds is read from it, and every entry the catalog declares is in what the script
 #     reads, so that a change of its shape fails here, not silently in CI; a registry read as empty fails the script;
+#   - the legs (`--legs`): none to 3 entries give one leg with no shard, 4 give two, 10 give four;
 #   - in copies of the sources, each with one use added, with no change to the script: a use through a type, a
 #     top-level `let`, an extension's property (`\.forcedChipStates`), a function (`.onChipHover { … }`), an
 #     initializer added to a system type (`Toggle(isOn:accessibilityLabel:)`) is followed; with Button's cut lifted,
@@ -194,6 +195,27 @@ elif grep -q "no entry read from the registry" <<< "$output"; then
 else
   fail "a registry in an unknown shape failed the script with: $output"
 fi
+
+# The legs (`--legs`, ci.yml's matrix): at most 3 entries a leg; up to 3, one leg with no shard.
+expect_legs() {
+  local entries="$1" expected="$2" got
+  if ! got="$(printf '%s\n' "$entries" | "$script" --legs 2> /dev/null)"; then
+    fail "--legs of \"$entries\": the script failed"
+  elif [ "$got" = "$expected" ]; then
+    ok "--legs of ${entries:-no entries} → $expected"
+  else
+    fail "--legs of \"$entries\" → $got, expected $expected"
+  fi
+}
+one_leg='[{"shard":"","name":"","slug":""}]'
+expect_legs "" "$one_leg"
+expect_legs icon "$one_leg"
+expect_legs icon,list-row,disclosure "$one_leg"
+expect_legs icon,list-row,disclosure,empty-state \
+  '[{"shard":"1/2","name":" (1/2)","slug":"-shard1of2"},{"shard":"2/2","name":" (2/2)","slug":"-shard2of2"}]'
+expect_legs icon,icon-tile,list-row,list-row-in-list,disclosure,choice-list-sheet,empty-state,errors,loading,icons \
+  '[{"shard":"1/4","name":" (1/4)","slug":"-shard1of4"},{"shard":"2/4","name":" (2/4)","slug":"-shard2of4"},'\
+'{"shard":"3/4","name":" (3/4)","slug":"-shard3of4"},{"shard":"4/4","name":" (4/4)","slug":"-shard4of4"}]'
 
 # Copies of the sources, each with one use added; the script follows it with no change of its own.
 copy="$work/copy"

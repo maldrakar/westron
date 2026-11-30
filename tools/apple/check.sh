@@ -106,15 +106,33 @@ a11y_tests=(testDefaultSettings testAccessibilityDynamicType testIncreasedContra
 # with no xcodebuild left (2026-11-17, iPhone 17 Pro, iOS 26.3). It is launchd's on-demand service in the simulator,
 # so it is killed through launchctl and starts again when the next test connects; the simulator stays booted. A
 # daemon that another xcodebuild on the same simulator still uses is left alone.
+#
+# The kill is cleanup, so it has a time limit, WESTRON_STOP_DAEMON_LIMIT seconds (default 60): after a run that failed
+# for infrastructure, `simctl spawn` has been seen to hang for 476–650 s on CI before it returned (#153), while after
+# a run that passed it returns in 2–30 s. At the limit it is killed, one line says so, and the script goes on as if
+# the kill had failed. It runs in the background and is polled every second, rather than timed by a background sleep
+# that would outlive it and hold the script's output open.
 stop_test_daemon() {
-  local udid="${1:-}"
+  local udid="${1:-}" limit="${WESTRON_STOP_DAEMON_LIMIT:-60}" spawn waited=0
   [ -n "$udid" ] || return 0
   if pgrep -f "xcodebuild.*-destination id=$udid" > /dev/null; then
     echo "check.sh: another xcodebuild uses the simulator $udid; its testmanagerd is left running" >&2
     return 0
   fi
   echo "== stopping the test daemon of the simulator $udid"
-  xcrun simctl spawn "$udid" launchctl kill SIGKILL system/com.apple.testmanagerd > /dev/null 2>&1 || true
+  xcrun simctl spawn "$udid" launchctl kill SIGKILL system/com.apple.testmanagerd > /dev/null 2>&1 &
+  spawn=$!
+  while kill -0 "$spawn" 2> /dev/null; do
+    if [ "$waited" -ge "$limit" ]; then
+      pkill -KILL -P "$spawn" 2> /dev/null || true
+      kill -KILL "$spawn" 2> /dev/null || true
+      echo "check.sh: stopping the test daemon of the simulator $udid took over $limit s; cut, the run goes on" >&2
+      break
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$spawn" 2> /dev/null || true
 }
 
 # Sets `destination` and `udid` for the catalog's UI tests on <platform>: on iOS the simulator $WESTRON_SIM_DEVICE
@@ -271,7 +289,8 @@ a11y_plan() {
 # 28.4.) These were the legs of the nightly full audit (.github/workflows/accessibility-audit.yml) until 2026-11-29; as
 # the catalog grew to 43 entries they outgrew 45 minutes, and its legs now time out at 70 and set a budget of 60 (#153;
 # the workflow has the measured times). A pull request's audit of the entries it changes, all five tests in one leg of
-# at most 5 entries, times out at 55 minutes and sets a budget of 50 (.github/workflows/ci.yml has its arithmetic).
+# at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes and sets a budget of 50
+# (.github/workflows/ci.yml has its arithmetic).
 a11y_retry_budget=$((${WESTRON_A11Y_RETRY_BUDGET:-40} * 60))
 
 # How long, in seconds, a retry of <count> entries of <test> would take, judged from the first run in <log>: 90 s to

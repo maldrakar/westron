@@ -72,7 +72,8 @@
 #     go on through a base component's units: a change to something it draws does not select every entry that draws
 #     the base component (nor the base component's own entries), and every count below is taken with that stop;
 #   - the limit, a tripwire, not a switch: a change that would select more than 5 entries (fan_out_limit, one leg of
-#     the audit in ci.yml) beyond its component's own, for a component not declared base, fails the script, naming the
+#     the audit in ci.yml when it was set; since 2026-11-30 a leg holds 3, leg_size, and the limit stays 5: 5 entries
+#     run in two legs) beyond its component's own, for a component not declared base, fails the script, naming the
 #     component, its count and the choices: declare it base (its changes then audit its own entries only), move a
 #     page's shared code out of the page, or raise the limit and accept larger audits. A declared base component whose
 #     change would select no more than the limit fails it too: the declaration is stale and would skip entries that
@@ -98,6 +99,13 @@
 #   tools/apple/audit-scope.sh --uses       prints, for each component, what a change to its implementation and to its
 #                                           page selects beyond its own entries, and through which units; then the
 #                                           same for each pattern's catalog directory
+#   tools/apple/audit-scope.sh --legs       reads the line of entry ids the script printed and prints the audit's legs
+#                                           as JSON, ci.yml's matrix: at most 3 entries a leg (leg_size), one leg with
+#                                           empty fields for up to 3, else one per 3 entries or part of 3, each with its
+#                                           shard (`WESTRON_ENTRY_SHARD`, "<i>/<n>"), a name and an artifact slug.
+#                                           Legs of 3, not 5, since 2026-11-30 (#153): a leg of 5 entries outran the
+#                                           job's 55 minutes four times in a row on PR #203, and a leg the timeout
+#                                           kills uploads no logs (ci.yml has the arithmetic)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -108,7 +116,8 @@ ui=platforms/apple/Sources/WestronUI
 contract=platforms/apple/Sources/WestronContract
 catalog=platforms/apple/Sources/WestronCatalog
 registry="$catalog/Catalog.swift"
-# The limit (see "Use" above): at most this many entries beyond a component's own, one leg of the audit.
+# The limit (see "Use" above): at most this many entries beyond a component's own; one leg of the audit when it was
+# set, two since legs hold 3 (leg_size).
 fan_out_limit=5
 # The base components (see "Use" above), "<Name>: <reason>" per line.
 base_components="
@@ -122,6 +131,24 @@ ListRow: the row of every list, drawn on 7 other entries on 2026-11-24 (the four
 "
 
 note() { echo "audit-scope: $*" >&2; }
+
+# The legs of the audit (see "--legs" above): at most this many entries a leg.
+leg_size=3
+if [ "${1:-}" = --legs ]; then
+  IFS= read -r line || true
+  count="$(tr ',' '\n' <<< "$line" | sed '/^$/d' | wc -l | tr -d ' ')"
+  shards=$(((count + leg_size - 1) / leg_size))
+  if [ "$shards" -le 1 ]; then
+    echo '[{"shard":"","name":"","slug":""}]'
+    exit
+  fi
+  legs=""
+  for ((i = 1; i <= shards; i++)); do
+    legs+="${legs:+,}{\"shard\":\"$i/$shards\",\"name\":\" ($i/$shards)\",\"slug\":\"-shard${i}of$shards\"}"
+  done
+  echo "[$legs]"
+  exit
+fi
 
 # The registry's entry names, in its order, one per line (see the rules above).
 registry_names() {
@@ -488,12 +515,12 @@ for my $c (@components) {
       @extra = ();
     } elsif ($fan > $limit && $kind eq 'impl') {
       push @errors, "audit-scope: a change to $c would select $fan entries beyond its own, more than the limit of"
-        . " $limit (fan_out_limit, one leg of the audit): $ids. Decide, in tools/apple/audit-scope.sh: declare $c a"
+        . " $limit (fan_out_limit): $ids. Decide, in tools/apple/audit-scope.sh: declare $c a"
         . " base component (base_components, with its reason), so that its changes audit its own entries only and the"
         . " others wait for the nightly run; or raise fan_out_limit and accept larger audits on its pull requests";
     } elsif ($fan > $limit) {
       push @errors, "audit-scope: a change to the page ${c}Pages.swift would select $fan entries beyond its own,"
-        . " which use its code, more than the limit of $limit (fan_out_limit, one leg of the audit): $ids. Decide:"
+        . " which use its code, more than the limit of $limit (fan_out_limit): $ids. Decide:"
         . " move the code they share out of the page into a shared file of the catalog (Foundations/), whose changes"
         . " wait for the nightly run; declare $c a base component (base_components in tools/apple/audit-scope.sh);"
         . " or raise fan_out_limit and accept larger audits";
@@ -514,7 +541,7 @@ for my $p (sort keys %patterns) {
   my $fan = @extra;
   my $ids = join ',', map { $id->($_) } @extra;
   push @errors, "audit-scope: a change to the pattern directory $catalog/Patterns/$p would select $fan entries beyond"
-    . " its own, which use its code, more than the limit of $limit (fan_out_limit, one leg of the audit): $ids."
+    . " its own, which use its code, more than the limit of $limit (fan_out_limit): $ids."
     . " Decide: move the code they share out of the pattern's directory into a shared file of the catalog"
     . " (Foundations/), whose changes wait for the nightly run; or raise fan_out_limit and accept larger audits"
     if $fan > $limit;

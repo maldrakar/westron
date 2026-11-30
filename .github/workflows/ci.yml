@@ -20,8 +20,8 @@ jobs:
   # comments:
   #   a pull request: apple (about 25 min) and snapshots (about 30), and when it changes a component, an audit of that
   #     component's entries (10.4 min and 5.6 min an entry: Button's five about 38 min, Rule's one about 16): 2–3 Mac
-  #     jobs, up to about 1.5 runner-hours (one more job for each further 5 entries when it changes several
-  #     components), as long as its slowest job when the runners are free;
+  #     jobs, up to about 1.5 runner-hours (one more job for each further 3 entries, since 2026-11-30, when it
+  #     changes several components), as long as its slowest job when the runners are free;
   #   a push to main: apple and snapshots, about 55 runner-minutes.
   tools:
     name: Tools (Swift on Linux)
@@ -92,15 +92,8 @@ jobs:
           # Without rename detection, a file moved out of a component is listed under its old path too.
           git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           entries="$(tools/apple/audit-scope.sh < "$RUNNER_TEMP/changed.txt")"
-          # At most 5 entries a leg (see accessibility-audit below); more are split into shards of the same size.
-          count="$(tr ',' '\n' <<< "$entries" | sed '/^$/d' | wc -l | tr -d ' ')"
-          shards=$(((count + 4) / 5))
-          [ "$shards" -gt 0 ] || shards=1
-          if [ "$shards" -gt 1 ]; then
-            legs="$(jq -nc --argjson n "$shards" '[range(1; $n + 1) | {shard: "\(.)/\($n)", name: " (\(.)/\($n))", slug: "-shard\(.)of\($n)"}]')"
-          else
-            legs='[{"shard": "", "name": "", "slug": ""}]'
-          fi
+          # At most 3 entries a leg (see accessibility-audit below); more are split into shards of up to 3.
+          legs="$(tools/apple/audit-scope.sh --legs <<< "$entries")"
           echo "entries=$entries" | tee -a "$GITHUB_OUTPUT"
           echo "legs=$legs" | tee -a "$GITHUB_OUTPUT"
           [ -n "$entries" ] || echo "Nothing to audit on this pull request."
@@ -108,19 +101,27 @@ jobs:
   accessibility-audit:
     name: Accessibility audit — changed components${{ matrix.name }}
     # The five configurations of CatalogAccessibilityAuditTests (`tools/apple/check.sh a11y ios`, one xcodebuild run)
-    # for the entries audit-scope found, in one job, in shards only when they are more than 5. Skipped when there are
-    # none, and on a push to main. When this `if:` is false, GitHub reports one skipped check under the unexpanded
-    # matrix name, so this job must never be a required check: a pull request that skips it would wait for it forever.
+    # for the entries audit-scope found, in one job, in shards of at most 3 entries when they are more than 3
+    # (`tools/apple/audit-scope.sh --legs`). Skipped when there are none, and on a push to main. When this `if:` is
+    # false, GitHub reports one skipped check under the unexpanded matrix name, so this job must never be a required
+    # check: a pull request that skips it would wait for it forever.
     #
-    # Timeout. Per entry on CI, with a margin (tools/apple/check.sh, a11y_retry_estimate): testDefaultSettings 90 s,
-    # testAccessibilityDynamicType 130 s, each of the other three 38 s, 334 s in all; before the first entry the step
-    # spends 6.5–17.1 min, mean 10.4 (the build, the simulator, the runner; accessibility-audit.yml). The largest
-    # component, Button, has 5 entries, the most a leg takes: 5 × 334 s = 27.8 min of tests, so a leg ends by
-    # 17.1 + 27.8 = 44.9 min without a retry. The worst usual retry, a stall (3 min) in the first entry of a test after
-    # the mean 10.4 min, stops that test method and retries all its entries (90 s to start, then each): 10.4 + 27.8 +
-    # 3 + 1.5 = 42.7 min, within a retry budget of 50 (WESTRON_A11Y_RETRY_BUDGET), which takes it after up to 17.7 min
-    # before the first entry (17.1 seen). The job's timeout is 55, 5 min above the budget (the nightly legs keep 10, for
-    # the silence after a failed run; accessibility-audit.yml): a leg the timeout kills uploads no logs. A known limit:
+    # Timeout. Before the first entry the step spends 6.5–17.1 min, mean 10.4 (the build, the simulator, the runner;
+    # accessibility-audit.yml). Per entry on CI, an estimate (tools/apple/check.sh, a11y_retry_estimate):
+    # testDefaultSettings 90 s, testAccessibilityDynamicType 130 s, each of the other three 38 s, 334 s in all. Until
+    # 2026-11-30 a leg held up to 5 entries, by that estimate 5 × 334 s = 27.8 min of tests and 17.1 + 27.8 = 44.9 min
+    # without a retry; but on PR #203 a leg of 5 (icon, list-row, disclosure, empty-state, loading) was cancelled at
+    # the 55-minute limit four times in a row (run 46295075832; the latest leg's step ran from 21:27:16 to 22:22:29
+    # UTC): that leg outran the estimate, by how much is not known, since a killed leg uploads no logs. The same five
+    # entries took 908 s of tests on a local Mac (2026-11-30, all five tests, no failure); with the runner about 3
+    # times slower (platforms/apple/README.md), about 45 min, past the limit with the time before the first entry.
+    # A leg now holds at most 3 entries (#153): 3/5 of that, about 27.2 min of tests, so a leg ends by 17.1 + 27.2 =
+    # 44.3 min without a retry (by the per-entry estimate, 17.1 + 3 × 334 s = 33.8). The worst usual retry, a stall
+    # (3 min) in the first entry of a test after the mean 10.4 min, stops that test method and retries all its entries
+    # (90 s to start, then each): 10.4 + 27.2 + 3 + 1.5 = 42.1 min, within a retry budget of 50
+    # (WESTRON_A11Y_RETRY_BUDGET). Smaller legs rather than a higher limit: a leg that finishes reports, with its logs,
+    # where one the timeout kills uploads none. The job's timeout is 55, 5 min above the budget (the nightly legs keep
+    # 10, for the silence after a failed run; accessibility-audit.yml). A known limit:
     # when the test runner fails to start (7 min in, as seen on CI), all five tests are retried whole, one at a time,
     # each estimated at half the budget (25 min), so the first two are retried and the third is refused (about 28 + 25 >
     # 50): the leg fails with its logs, where a nightly leg, with one test, retries the same failure in full.
