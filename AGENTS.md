@@ -82,7 +82,7 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh  # the catalog ent
 
 tools/check.sh                    # build and test tools/, then the checks below (CI runs it on Linux)
 tools/check.sh spec api-parity    # some of its steps: tools raw-values generate tokens contrast icons spec patterns
-                                  # api-parity locks audit-scope
+                                  # api-parity locks audit-scope pages
 tools/westron lint raw-values     # no raw values in what westron-lint.json lists (WestronUI); files given: those the
                                   # list covers; prints the files checked and the exceptions; exit 2: a usage or
                                   # configuration error
