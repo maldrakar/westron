@@ -1,9 +1,25 @@
-// Hand-written. A decorative glyph kept from assistive technology, which Chip and Button share (#131).
+// Hand-written. A decorative glyph kept from assistive technology, which Chip and Button share (#131), and Icon with no
+// label, a decorative IconTile and Disclosure's chevron and leaf cell (#182).
 
 import SwiftUI
 
 /// Hides a decorative glyph, such as a control's icon, its check or its progress indicator, from assistive technology:
 /// on iOS and watchOS hidden, then represented by nothing; on macOS hidden alone.
+///
+/// Not only inside a button: on iOS 26.3 a view under `.accessibilityHidden(true)` alone is still an element of
+/// XCUITest's hierarchy wherever SwiftUI hands its elements to the system one by one, and is dropped only inside a
+/// plain stack in a `ScrollView` (measured with an image beside a text, #182). It stayed an image, with its symbol's
+/// name if it had no label of its own, directly in the window outside a scroll view, in a `LazyVStack` in a scroll
+/// view, in a `List` cell, and inside an element that combines its children, a ListRow's words; represented by nothing,
+/// then hidden, it was an element of type other there instead; hidden, then represented by nothing (this one), it was
+/// no element in any of them. Its place still counts in the frame of an element that combines it with words, which
+/// takes the whole combined view's frame: a tile holding a decorative Icon in an overlay, combined with its name under
+/// it, was one element of 88 × 58 pt, tile and name, as it was with the glyph hidden alone or with no glyph, where the
+/// name alone is 30 × 14 pt (the catalog's icons page, whose cell is now the name alone, since the accessibility audit
+/// measured the name's contrast over the tile); with the glyph hidden alone the name was listed a second time, as a
+/// text of its own. `.accessibilityLabel(_:)` after this modifier gives an element of type other with that label,
+/// in a plain stack in a scroll view and outside one; after `.accessibilityHidden(true)` alone it gave no element in
+/// the first and an image in the second (`IconAccessibilityTests`).
 ///
 /// Inside a button's label on iOS, `.accessibilityHidden(true)` alone left the glyph an element of its own under the
 /// button: an image named after its symbol, the check with the trait selected, a progress indicator an activity
@@ -12,8 +28,8 @@ import SwiftUI
 /// - hidden, then an empty representation (this one): nothing under the button, neither the glyph nor the label's
 ///   words, as under a button whose label is only text;
 /// - an empty representation alone: the same;
-/// - an empty representation, then hidden (Chip's before #131, and Disclosure's chevron): an element of type other with
-///   no label, value or trait in the glyph's place, and the words as a text;
+/// - an empty representation, then hidden (Chip's before #131, Disclosure's chevron before #182): an element of type
+///   other with no label, value or trait in the glyph's place, and the words as a text;
 /// - `.accessibilityElement(children: .ignore)` and hidden: that empty element and the image both;
 /// - hidden, with `.accessibilityRemoveTraits([.isImage, .isSelected])`: an element of type other named after the
 ///   symbol;

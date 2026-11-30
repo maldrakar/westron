@@ -206,6 +206,66 @@ final class DisclosureBehaviorTests: XCTestCase {
         #endif
     }
 
+    /// Every element under `element` in the snapshot, depth first.
+    private static func descendants(of element: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        element.children.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    /// One line of what a snapshot of the hierarchy holds for an element.
+    private static func line(_ element: XCUIElementSnapshot) -> String {
+        "type \(element.elementType.rawValue), label \"\(element.label)\", id \"\(element.identifier)\", "
+            + "value \"\(element.value.map { "\($0)" } ?? "")\", frame \(element.frame)"
+    }
+
+    /// The chevron, the hidden copy of the cell the header measures and a leaf's empty cell are no elements, and
+    /// neither is a decorative Icon in a branch row's leading slot, in the entry's stacks and in its system List
+    /// (#151), as `ButtonBehaviorTests.testIconIsNoElement` holds a Button's icon: no image with no name, nothing but
+    /// its words under a cell's button on iOS, and no element of type other with no name, no value and nothing under
+    /// it in a cell's place, as large as the cell or empty. Measured on iOS 26.3 before #182: in the List, each row's
+    /// Icon an image beside its button, an element of type other as large as the cell beside each branch's cell, from
+    /// the hidden copy, and an empty one at each leaf, from its hidden cell. On macOS the cells are disclosure
+    /// triangles, as is each label (`testAssistiveTechnologyMeetsTheDisclosure`), and the same holds under them. Every
+    /// image, every cell and every such element is printed.
+    @MainActor
+    func testDecorativePartsAreNoElements() throws {
+        launch()
+        let all = Self.descendants(of: try app.snapshot())
+        let images = all.filter { $0.elementType == .image }
+        #if os(macOS)
+            let cells = all.filter { $0.elementType == .disclosureTriangle }
+        #else
+            let cells = all.filter {
+                $0.elementType == .button && ["Expanded", "Collapsed"].contains("\($0.value ?? "")")
+            }
+        #endif
+        let empty = all.filter {
+            $0.elementType == .other && $0.label.isEmpty && $0.identifier.isEmpty && $0.children.isEmpty
+                && "\($0.value ?? "")".isEmpty
+                && ($0.frame.isEmpty || ($0.frame.width == target && $0.frame.height == target))
+        }
+        for image in images { print("MEASURE disclosure parts: image: " + Self.line(image)) }
+        for cell in cells {
+            print("MEASURE disclosure parts: cell: " + Self.line(cell))
+            for under in Self.descendants(of: cell) {
+                print("MEASURE disclosure parts:   under it: " + Self.line(under))
+            }
+        }
+        for element in empty { print("MEASURE disclosure parts: empty: " + Self.line(element)) }
+        XCTAssertEqual(images.filter { $0.label.isEmpty }.map(Self.line), [], "a decorative glyph is an image element")
+        // The entry's cells: the states' samples, the tree, the List and the live samples; on macOS their labels too.
+        XCTAssertGreaterThanOrEqual(cells.count, 15, "the entry holds fewer cells than its samples")
+        // Under a cell whose label is two texts, XCUITest lists those texts, the words that name the cell (on macOS a
+        // text's words are its value); nothing else stands under a cell.
+        for cell in cells {
+            XCTAssertEqual(
+                Self.descendants(of: cell).filter {
+                    $0.elementType != .staticText || ($0.label.isEmpty && "\($0.value ?? "")".isEmpty)
+                }
+                .map(Self.line), [], "\(cell.label): an element under the cell other than its words")
+        }
+        XCTAssertEqual(empty.map(Self.line), [], "an element with no name in a cell's place")
+    }
+
     /// A disabled group's cell is announced as unavailable and takes no press: the catalog's disabled sample, collapsed
     /// and expanded.
     @MainActor

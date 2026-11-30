@@ -55,23 +55,15 @@ final class ChoiceListSheetTests: XCTestCase {
         return rows.firstMatch
     }
 
-    /// Whether the row is announced as selected: it is the current one, `.chosen(_:)` (the pattern's rule 2). On iOS,
-    /// where the hierarchy lists the decorative check's image under the row's button, the check moves with it.
+    /// Whether the row is announced as selected: it is the current one, `.chosen(_:)` (the pattern's rule 2). The
+    /// decorative check is no element under it, current or not (Icon's contract; #182).
     @MainActor
     private func isCurrent(_ title: String) -> Bool {
         let row = choice(title)
         let current = row.isSelected
         #if os(iOS)
-            let checks = row.descendants(matching: .image).matching(identifier: Sample.checkSymbol)
-            // A pin of a known leftover, the decorative check's image, which Icon's contract hides: no image under a
-            // current row means Icon now hides it, not that the check is missing.
             XCTAssertEqual(
-                checks.count, current ? 1 : 0,
-                current && checks.count == 0
-                    ? "\(title): pinned leftover gone: the decorative check's image is no longer listed under the "
-                        + "current row, so Icon now hides it as its contract says: update the pattern's Accessibility "
-                        + "section and this pin"
-                    : "\(title): the check's image does not follow the selected state")
+                row.descendants(matching: .image).count, 0, "\(title): an image under the row's button, the check's")
         #endif
         return current
     }
@@ -182,24 +174,13 @@ final class ChoiceListSheetTests: XCTestCase {
                 XCTAssertEqual(has(row, .selected), title == Sample.current, "\(title): the selected trait")
                 XCTAssertEqual(has(row, .notEnabled), title == Sample.unavailable, "\(title): the dimmed trait")
             }
-            // The check, decorative: the hierarchy still lists its image, the SF Symbol `checkmark`, with no label,
-            // under the current row's button and inside its frame; it adds no word to the row's name (above). The
-            // state measured today, pinned so that it is seen when it changes, as G5's is below: Icon's contract hides
-            // a decorative Icon, so the image is a leftover, and none listed means Icon now hides it.
+            // The check, decorative, is no element: no image of the SF Symbol `checkmark` anywhere, where before #182 the
+            // hierarchy listed one under the current row's button, with no label and the selected trait (iOS 26.3).
             let marks = app.images.matching(identifier: Sample.checkSymbol)
             for (index, mark) in marks.allElementsBoundByIndex.enumerated() {
                 print(line("check #\(index)", mark))
             }
-            XCTAssertEqual(
-                marks.count, 1,
-                marks.count == 0
-                    ? "pinned leftover gone: the decorative check's image is no longer listed, so Icon now hides it as "
-                        + "its contract says: update the pattern's Accessibility section and this pin"
-                    : "not one image of the check")
-            XCTAssertEqual(marks.firstMatch.label, "", "the check has a name")
-            XCTAssertTrue(
-                choice(Sample.current).frame.contains(marks.firstMatch.frame), "the check is not inside the current row"
-            )
+            XCTAssertEqual(marks.count, 0, "the decorative check is an image element")
             XCTAssertTrue(isCurrent(Sample.current), "the current row is not announced as selected")
             // A section that is a choice: the Rule's heading trait joins the row's one element, a button and a heading
             // at once (G3, #171).
@@ -212,18 +193,16 @@ final class ChoiceListSheetTests: XCTestCase {
             let title = app.navigationBars.staticTexts[Sample.title]
             XCTAssertTrue(title.exists, "the title is not in the bar")
             XCTAssertTrue(has(title, .header), "the bar's title is no heading")
-            // The state measured today, pinned so that it is seen when it changes: beside each row with a tile, an
-            // image element with no label in the row's leading half, the decorative IconTile, which its contract
-            // hides (G5, #174). The current row's check, also an image with no label, stands in the row's trailing
-            // half, which the leading half leaves out.
-            let unnamedImages = app.images.allElementsBoundByIndex.filter { $0.label.isEmpty }.map(\.frame)
+            // The decorative tiles are no elements either: no image stands beside a row, across its height, where
+            // before #174 was fixed each row with a tile had an image with no label beside its button on iOS 26.3 (the
+            // lazy stack lists the tile's element next to the row's, not under it). The sheet holds no image at all.
+            let images = app.images.allElementsBoundByIndex.map(\.frame)
             for title in Sample.choices {
                 let row = choice(title).frame
-                XCTAssertTrue(
-                    unnamedImages.contains { (row.minY...row.maxY).contains($0.midY) && $0.midX < row.midX },
-                    "\(title): no unnamed image beside the row: issue #174 is fixed: update the pattern's "
-                        + "Accessibility section and remove this pin")
+                XCTAssertFalse(
+                    images.contains { (row.minY...row.maxY).contains($0.midY) }, "\(title): an image beside the row")
             }
+            XCTAssertEqual(app.images.count, 0, "an image element stands in the sheet")
         #endif
     }
 

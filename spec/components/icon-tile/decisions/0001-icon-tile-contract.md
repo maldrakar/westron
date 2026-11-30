@@ -173,3 +173,13 @@ Agreed on 2026-11-25 by the coordinating agent, pending the owner's review in th
 the component's short card, where a product's call is and no product writes a token path. They now say in words what the
 component draws with a list's color and without one; the contract's description keeps the token-level account, which the
 details file of the agent context carries. Nothing drawn changes.
+
+## Note of 2026-11-29: a decorative tile, and the token left as it was (#182, #204)
+
+Two statements above are overtaken; the body stays as written. "The tile is one accessibility element through
+`.accessibilityRepresentation`" (in "The implementation on Apple") now holds for a labelled tile only. A decorative tile
+goes through the shared `DecorativeGlyph` instead, hidden and then represented by nothing on iOS and watchOS, hidden
+alone on macOS: the representation, then hidden, left an image element with no label on iOS 26.3 outside a scroll view,
+in a lazy stack, in a List cell and in a ListRow's leading slot (#174, #182, PR #203). And the description of
+`color.background.accent-subtle`, "left as it is" in "Consequences", no longer names the tile: #204 changed it on the
+owner's decision of 2026-11-29, which also took the accent's fill from under an empty state's tile in design-language/02.

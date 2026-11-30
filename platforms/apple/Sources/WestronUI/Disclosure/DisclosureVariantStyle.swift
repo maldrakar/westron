@@ -293,10 +293,7 @@
                 .transaction { transaction in
                     if !turns { transaction.animation = nil }
                 }
-                .accessibilityRepresentation {
-                    EmptyView()
-                }
-                .accessibilityHidden(true)
+                .modifier(DecorativeGlyph())
         }
     }
 
@@ -458,7 +455,9 @@
             .disabled(true)
             .hidden()
             .allowsHitTesting(false)
-            .accessibilityHidden(true)
+            // `DecorativeGlyph`: hidden alone, over the cell's own representation, it left an element of type other
+            // with no label in the cell's frame on iOS, outside a scroll view, in a lazy stack and in a List (#151).
+            .modifier(DecorativeGlyph())
             .transformPreference(DisclosureCellsDrawn.self) { $0 = 0 }
             .transformPreference(DisclosureCellsEnabled.self) { $0 = 0 }
         }

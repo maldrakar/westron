@@ -8,6 +8,7 @@ final class IconTileAccessibilityTests: XCTestCase {
     private enum ID {
         static let entry = "westron.catalog.entry"
         static let labeled = "westron.catalog.icon-tile.labeled"
+        static let outside = "outside the scroll view: IconTile(.folder), hidden"
     }
 
     @MainActor
@@ -34,5 +35,17 @@ final class IconTileAccessibilityTests: XCTestCase {
         XCTAssertFalse(entry.staticTexts["X"].exists, "a tile's hidden line is an element")
         // The empty screen reads its own words, not the tile's.
         XCTAssertTrue(entry.staticTexts["No tasks"].exists, "the empty screen's title is not text")
+        // Under the scroll view, directly in the window, where SwiftUI hands the elements to the system one by one: no
+        // image beside the words there, where before #182 the decorative tile was an image with no label on iOS 26.3
+        // (#174). The count above holds it too; this names the place.
+        let outside = entry.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", ID.outside, ID.outside)
+        ).firstMatch
+        XCTAssertTrue(outside.exists, "the words under the scroll view are not text")
+        let line = outside.frame
+        XCTAssertEqual(
+            app.images.allElementsBoundByIndex.filter { (line.minY...line.maxY).contains($0.frame.midY) }
+                .map { "\($0.identifier) \($0.label) \($0.frame)" }, [],
+            "a decorative tile under the scroll view is an image")
     }
 }

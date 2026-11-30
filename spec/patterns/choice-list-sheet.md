@@ -8,7 +8,7 @@ components: [list-row, icon-tile, icon, rule, text]
 tokens: [space.page.narrow, space.page.wide, space.within-group, typography.footnote.regular, color.text.secondary,
   color.text.primary]
 icons: [check]
-gaps: [G3, G5]
+gaps: [G3]
 ---
 
 # A list of choices in a sheet
@@ -123,13 +123,13 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    entry, it stopped at 724 pt in a window 796 pt tall, the rows scrolled and Cancel stayed in reach; the pattern
    `form`'s quick entry, in the same probe, took 549 × 184 pt, as tall as its form. The person cannot resize it: a
    drag on its bottom edge, its right edge or its bottom-right corner left it 549 × 418 pt, while the same drag on the
-   window's corner resized the window (a probe UI test). So the note on `fitted`'s page, "On macOS, presentations with `.fitted` sizing are user-resizable
-   by default. Because of this, is best practice to define a presentation frame with any of the `frame` modifiers,
-   either specifying a fixed frame or minimum/maximum bounds", does not reach the default sizing, which is fitted only
-   vertically, as measured here. A size of the product's only adds room: the least size of 320 × 400 pt the first
-   version of this pattern wrote made this sheet 549 × 465 pt, its width still the system's, and quick entry's 240
-   made its sheet taller than its form. The system's other
-   sizings fit less well, in the same probe: `.form` is 549 × 400 pt whatever the sheet holds, 216 pt of it empty
+   window's corner resized the window (a probe UI test). So the note on `fitted`'s page, "On macOS, presentations with
+   `.fitted` sizing are user-resizable by default. Because of this, is best practice to define a presentation frame
+   with any of the `frame` modifiers, either specifying a fixed frame or minimum/maximum bounds", does not reach the
+   default sizing, which is fitted only vertically, as measured here. A size of the product's only adds room: the least
+   size of 320 × 400 pt the first version of this pattern wrote made this sheet 549 × 465 pt, its width still the
+   system's, and quick entry's 240 made its sheet taller than its form. The system's other sizings fit less well, in
+   the same probe: `.form` is 549 × 400 pt whatever the sheet holds, 216 pt of it empty
    under quick entry's actions; `.page` is 704 × 724 pt; `.fitted`, "dictated by the ideal size of the content", is
    320 pt wide, 216 pt for quick entry, and left the sample's last row below the sheet's edge. So westron has no
    token for a sheet's size: it is a screen-level measure (design-language/06), and on the Mac the system's. This
@@ -161,10 +161,10 @@ adds no word. The current one is the button whose label is "Project" alone and w
 row's element the selected trait, and no other row has it; the check adds no word (iOS 26.3, 2026-11-27: the label
 "Project", the traits button, selected and static text, the frame the words' column). On macOS nothing of `.chosen` was
 measured in this code: the pattern's test was run there on 2026-11-27 and the catalog opened no window; the prototype
-of ListRow's decisions/0002 measured a chosen row a button, selected, on macOS 26.7.1. On iOS the hierarchy still lists
-the decorative check under the row's button, inside its frame, as an image with no label, the identifier `checkmark`
-and the selected trait, the system's for that symbol; the audit reports nothing on it, and whether VoiceOver stops on
-it was not listened to. How VoiceOver speaks the trait was not listened to. When a press takes another row, the check
+of ListRow's decisions/0002 measured a chosen row a button, selected, on macOS 26.7.1. The decorative check is no
+element: on iOS no image of it stands in the hierarchy, under the row's button or anywhere (2026-11-29); until #182 it
+was an image with no label under the row's button, with the selected trait, the system's for the symbol `checkmark`.
+How VoiceOver speaks the trait was not listened to. When a press takes another row, the check
 and the selected state move to it. An unavailable one is a button that is not enabled, "Core, dimmed, button". A nested
 row's level is ListRow's custom content, "Level, 2", which the hierarchy a UI test reads does not hold; ListRow's unit
 tests hold it. A section that can be chosen is one button named by its label as written, "WORK", and on iOS it carries
@@ -172,9 +172,9 @@ the heading trait as well as the button's: the Rule's heading trait joins the ro
 as a button and a heading at once (G3, #171). One that is only a heading is text with the heading trait, "PERSONAL,
 heading", and no button. How VoiceOver speaks the capitals was not listened to: the name is the label as the product
 writes it. At the accessibility text sizes the check moves under the title (ListRow's contract; the entry's screenshot
-at accessibility3); no row sets one line there. On iOS the hierarchy also lists each decorative tile as an image with
-no name beside its row, against IconTile's contract, which the audit's description check does not report (G5, #174);
-whether VoiceOver stops on it was not listened to. The accessibility audit fails Cancel's contrast on the CI
+at accessibility3); no row sets one line there. The decorative tiles are no elements either: on iOS the sheet holds no
+image element at all (2026-11-29); until #174 each tile was an image with no name beside its row's button, which the
+audit's description check did not report. The accessibility audit fails Cancel's contrast on the CI
 runner's iOS 27.0 simulator, in every theme and text size, and not on iOS 26.3, where its pixels are black on white
 glass; the button and its ground are the system's, so the catalog suppresses the finding, and a product's audit of its
 own sheet on iOS 27 may meet it too.
@@ -289,7 +289,3 @@ Each is an issue against westron, opened at the owner's word on 2026-11-25; none
   traits, announced as a heading and a button at once (measured on iOS 26.3, 2026-11-25, "Accessibility" above); and a
   row whose title draws no words, an unnamed section's line, has no accessible name, since no initializer takes
   a label. Issue: "ListRow and Rule: the name and traits of a section that is a choice".
-- **G5** (#174): a decorative IconTile in a ListRow's leading slot is an unnamed image element beside the row on iOS,
-  against IconTile's contract; whether VoiceOver stops on it has not been listened to (measured on iOS 26.3,
-  2026-11-25, "Accessibility" above; `ChoiceListSheetTests` pins it). Issue: "ListRow and IconTile: a decorative tile
-  in a row's leading slot is an unnamed image element on iOS".

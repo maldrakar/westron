@@ -21,7 +21,9 @@ import SwiftUI
 ///
 /// Without a label it is decorative and hidden from assistive technology: beside its list's title it would only repeat
 /// it. A tile that stands without its list's name takes the name as its label, `IconTile(.folder, label: list.title)`,
-/// and is announced as an image with it.
+/// and is announced as an image with it. On iOS a decorative tile is no element, but its place counts in the frame of
+/// an element a product combines around it and its words with `.accessibilityElement(children: .combine)`, which
+/// takes the whole combined view's frame.
 public struct IconTile: View {
     let icon: Westron.Icon
     /// The spoken label; nil for a decorative tile.
@@ -74,15 +76,29 @@ public struct IconTile: View {
                 .scaledToFit()
                 .foregroundStyle(colors.glyph)
         }
-        // The tile is one element, an image with its label. On iOS the symbol inside stays an image of its own, named
-        // after the symbol, under `.accessibilityElement(children: .ignore)` or `.accessibilityHidden(true)` on it
-        // (IconTileAccessibilityTests), so the tile replaces what its parts expose.
-        .accessibilityRepresentation {
-            Color.clear
-                .accessibilityLabel(label ?? Text(verbatim: ""))
-                .accessibilityAddTraits(.isImage)
+        .modifier(IconTileAccessibility(label: label))
+    }
+}
+
+/// What a tile is to assistive technology: with a label, one element, an image with it; without one, none.
+private struct IconTileAccessibility: ViewModifier {
+    let label: Text?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let label {
+            // On iOS the symbol inside stays an image of its own, named after the symbol, under
+            // `.accessibilityElement(children: .ignore)` or `.accessibilityHidden(true)` on it
+            // (IconTileAccessibilityTests), so the tile replaces what its parts expose.
+            content.accessibilityRepresentation {
+                Color.clear
+                    .accessibilityLabel(label)
+                    .accessibilityAddTraits(.isImage)
+            }
+        } else {
+            // `DecorativeGlyph`: that representation, then hidden, left an image element with no label on iOS outside
+            // a scroll view, in a lazy stack, in a List cell and in a ListRow's leading slot (#174).
+            content.modifier(DecorativeGlyph())
         }
-        .accessibilityHidden(label == nil)
     }
 }
 

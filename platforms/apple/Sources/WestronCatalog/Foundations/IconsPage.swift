@@ -28,7 +28,9 @@ private struct IconsPage: View {
         }
     }
 
-    /// The glyph on a tile, its name under it.
+    /// The glyph on a tile, its name under it. The name is the cell's one element, as the glyph is decorative and no
+    /// element: combined around the cell, the element takes the whole cell's frame, the tile's included, with the glyph
+    /// or without it (iOS 26.3, #182), and the audit measured the contrast of its text over the tile's border.
     private func cell(_ icon: Westron.Icon) -> some View {
         VStack(spacing: .space50) {
             RoundedRectangle(cornerRadius: .radius100)
@@ -48,7 +50,6 @@ private struct IconsPage: View {
                 .font(Font(.caption.medium).monospaced())
                 .foregroundStyle(.text.primary)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private enum Size {
