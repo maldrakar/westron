@@ -126,10 +126,21 @@ final class ListRowBehaviorTests: XCTestCase {
         #endif
     }
 
-    /// Holds a press on the element long enough for a system Button under it to report its press.
+    /// Holds a press on the element long enough for a system Button under it to report its press: on macOS a mouse
+    /// button held down for that long and let go where it went down, the element's middle.
+    ///
+    /// On macOS not `press(forDuration:)`. On the CI runner (macOS 27.0.1, run 46449724106, #163), it delivered
+    /// nothing: it took 5.1–5.4 s whatever its duration (0.1, 0.6 or 1.5 s), the pointer did not move, and neither the
+    /// check, the row nor the chevron's cell saw a press. `click(forDuration:thenDragTo:)` to the same element, in the
+    /// same run, held for 0.6 s: it toggled the check with no press of the row, ran the row with one, and folded the
+    /// cell, in 1.0–1.3 s. (On a Mac with macOS 27.2.1, `press(forDuration:)` held too, 2026-11-24.)
     @MainActor
     private func hold(_ element: XCUIElement) {
-        element.press(forDuration: 0.6)
+        #if os(macOS)
+            element.click(forDuration: 0.6, thenDragTo: element)
+        #else
+            element.press(forDuration: 0.6)
+        #endif
     }
 
     @MainActor
@@ -472,110 +483,6 @@ final class ListRowBehaviorTests: XCTestCase {
         XCTAssertEqual(state(), "selected: projects; actions: 1; done: no; cell: 1")
     }
 
-    #if os(macOS)
-        /// MEASURE (#163, throwaway): where the pointer is, in the screen's top-left coordinates XCUITest's frames use.
-        @MainActor
-        private func pointer() -> String {
-            let location = NSEvent.mouseLocation
-            let height = NSScreen.screens.first?.frame.height ?? 0
-            return String(format: "(%.1f, %.1f)", location.x, height - location.y)
-        }
-
-        /// MEASURE (#163, throwaway): one gesture on an element, with the readout, the count of presses, the pointer
-        /// and the time it took around it.
-        @MainActor
-        private func sample(_ name: String, _ element: XCUIElement, _ gesture: () -> Void) {
-            Thread.sleep(forTimeInterval: NSEvent.doubleClickInterval + 0.2)
-            let before = text(ID.summary)
-            print(
-                "MEASURE hold: \(name): before: frame \(element.frame), hittable \(element.isHittable), "
-                    + "pointer \(pointer()), readout \"\(before)\"")
-            let start = Date()
-            gesture()
-            let took = Date().timeIntervalSince(start)
-            let pointerAfter = pointer()
-            var after = text(ID.summary)
-            for _ in 0..<10 where after == before {
-                Thread.sleep(forTimeInterval: 0.1)
-                after = text(ID.summary)
-            }
-            print(
-                "MEASURE hold: \(name): took \(String(format: "%.2f", took)) s, pointer after \(pointerAfter), "
-                    + "readout \"\(after)\", changed \(after != before)")
-        }
-
-        /// MEASURE (#163, throwaway): posts a mouse down and up at a point through Quartz, held for `duration`.
-        @MainActor
-        private func quartzHold(_ point: CGPoint, duration: TimeInterval, clickState: Int64) {
-            let down = CGEvent(
-                mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left)
-            down?.setIntegerValueField(.mouseEventClickState, value: clickState)
-            down?.post(tap: .cghidEventTap)
-            Thread.sleep(forTimeInterval: duration)
-            let up = CGEvent(
-                mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: point, mouseButton: .left)
-            up?.setIntegerValueField(.mouseEventClickState, value: clickState)
-            up?.post(tap: .cghidEventTap)
-            Thread.sleep(forTimeInterval: 0.3)
-        }
-
-        /// MEASURE (#163, throwaway): which held press reaches the check, the chevron's cell and the row on this Mac.
-        @MainActor
-        func testMeasureHeldPress() {
-            print("MEASURE hold: system \(ProcessInfo.processInfo.operatingSystemVersionString)")
-            print("MEASURE hold: post event access \(CGPreflightPostEventAccess())")
-            print("MEASURE hold: double click interval \(NSEvent.doubleClickInterval)")
-            launch()
-            let done = check(ID.check)
-            reveal(done)
-            for index in 0..<4 {
-                print("MEASURE hold: settle \(index): frame \(done.frame), hittable \(done.isHittable)")
-                Thread.sleep(forTimeInterval: 0.25)
-            }
-            let middle = { (element: XCUIElement) in
-                element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            }
-            let center = { (element: XCUIElement) in CGPoint(x: element.frame.midX, y: element.frame.midY) }
-            sample("check press 0.6", done) { done.press(forDuration: 0.6) }
-            sample("check press 0.1", done) { done.press(forDuration: 0.1) }
-            sample("check press 1.5", done) { done.press(forDuration: 1.5) }
-            sample("check coordinate press 0.6", done) { middle(done).press(forDuration: 0.6) }
-            sample("check hover then press 0.6", done) {
-                done.hover()
-                done.press(forDuration: 0.6)
-            }
-            sample("check click", done) { done.click() }
-            sample("check click 0.6 drag to itself", done) { done.click(forDuration: 0.6, thenDragTo: done) }
-            sample("check coordinate click 0.6 drag to itself", done) {
-                middle(done).click(forDuration: 0.6, thenDragTo: middle(done))
-            }
-            sample("check coordinate click 0.1 drag hold 0.5", done) {
-                middle(done).click(
-                    forDuration: 0.1, thenDragTo: middle(done), withVelocity: .default, thenHoldForDuration: 0.5)
-            }
-            sample("check quartz 0.6 click state 1", done) { quartzHold(center(done), duration: 0.6, clickState: 1) }
-            sample("check quartz 0.6 click state 0", done) { quartzHold(center(done), duration: 0.6, clickState: 0) }
-            sample("check press 0.6 again", done) { done.press(forDuration: 0.6) }
-            let today = row("Today")
-            reveal(today)
-            sample("row press 0.6", today) { today.press(forDuration: 0.6) }
-            sample("row click", today) { today.click() }
-            sample("row click 0.6 drag to itself", today) { today.click(forDuration: 0.6, thenDragTo: today) }
-            sample("row coordinate click 0.6 drag to itself", today) {
-                middle(today).click(forDuration: 0.6, thenDragTo: middle(today))
-            }
-            sample("row quartz 0.6 click state 1", today) { quartzHold(center(today), duration: 0.6, clickState: 1) }
-            reveal(branch().cell)
-            let cell = branch().cell
-            sample("cell press 0.6", cell) { cell.press(forDuration: 0.6) }
-            sample("cell click", cell) { cell.click() }
-            sample("cell click 0.6 drag to itself", cell) { cell.click(forDuration: 0.6, thenDragTo: cell) }
-            sample("cell coordinate click 0.6 drag to itself", cell) {
-                middle(cell).click(forDuration: 0.6, thenDragTo: middle(cell))
-            }
-        }
-    #endif
-
     /// A press held on the check at the start never presses the row: the row's system Button begins no press, so the
     /// row does not tint as pressed; a press held on the row does. The counts of begun presses are printed.
     @MainActor
@@ -584,17 +491,7 @@ final class ListRowBehaviorTests: XCTestCase {
         let done = check(ID.check)
         reveal(done)
         let before = presses()
-        #if os(macOS)
-            print(
-                "MEASURE hold: test: before: \(Date().timeIntervalSince1970), frame \(done.frame), "
-                    + "hittable \(done.isHittable), pointer \(pointer()), readout \"\(text(ID.summary))\"")
-        #endif
         hold(done)
-        #if os(macOS)
-            print(
-                "MEASURE hold: test: after: \(Date().timeIntervalSince1970), pointer \(pointer()), "
-                    + "readout \"\(text(ID.summary))\"")
-        #endif
         print("list-row: presses after holding the check: \(presses() - before)")
         XCTAssertEqual(presses(), before, "a press on the check pressed the row")
         XCTAssertEqual(state(), "selected: inbox; actions: 0; done: yes; cell: 0")
