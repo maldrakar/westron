@@ -231,6 +231,9 @@ private struct IconPage: View {
                 #if !os(watchOS)
                     menuSection
                 #endif
+                section("labeled, alone and in a ListRow: never selected") {
+                    IconSelectedTraitSamples()
+                }
             }
         }
     }
@@ -277,8 +280,132 @@ private struct IconPage: View {
     }
 }
 
+/// Labeled icons alone and in a ListRow's slots, none announced as selected, and rows that are: an Icon never carries
+/// the selected trait of its own, which the system gives a labeled check's SF Symbol (#183, spec/components/icon,
+/// decisions/0002); a row is announced as selected by `.chosen(_:)` or `.selected(_:)` alone, with the check in it or
+/// without. `IconAccessibilityTests` reads them; launched with `-WestronIconEveryGlyph` the page draws every glyph of
+/// the registry alone, at a pressable row's start and end and at a static row's end, as the test measures them, and
+/// otherwise the check family alone.
+struct IconSelectedTraitSamples: View {
+    /// Whether the page draws every glyph of the registry, not the check family alone.
+    static let everyGlyph = ProcessInfo.processInfo.arguments.contains("-WestronIconEveryGlyph")
+    /// The glyphs whose SF Symbol the system announced as selected when labeled, before Icon removed the trait (#183).
+    static let carriers: [Westron.Icon] = [.check, .checkCircle, .checkCircleFill]
+
+    var body: some View {
+        let glyphs = Self.everyGlyph ? Westron.Icon.allCases : Self.carriers
+        let check = IconPageID.traitLabel("check")
+        VStack(alignment: .leading, spacing: 0) {
+            TokenDetail("\(glyphs.count) glyphs, each labeled: alone, at a row's start and end, at a static row's end")
+                .accessibilityIdentifier(IconPageID.traitCount)
+            ForEach(glyphs, id: \.self) { glyph in
+                let name = glyph.rawValue
+                HStack(spacing: .space150) {
+                    Icon(glyph, label: IconPageID.traitLabel(name))
+                        .accessibilityIdentifier(IconPageID.traitAlone + name)
+                    TokenDetail("\(name): alone")
+                }
+                .textRole(.body.regular)
+                .foregroundStyle(.text.primary)
+                .padding(.vertical, .space50)
+                ListRow(action: {}) {
+                    Text(verbatim: "\(name), leading")
+                } leading: {
+                    Icon(glyph, label: IconPageID.traitLabel(name))
+                        .accessibilityIdentifier(IconPageID.traitLeading + name)
+                }
+                ListRow(action: {}) {
+                    Text(verbatim: "\(name), trailing")
+                } trailing: {
+                    Icon(glyph, label: IconPageID.traitLabel(name))
+                }
+                ListRow {
+                    Text(verbatim: "\(name), static")
+                } trailing: {
+                    Icon(glyph, label: IconPageID.traitLabel(name))
+                }
+            }
+            // A product that marks a labeled icon selected itself is heard: Icon removes only its own trait.
+            HStack(spacing: .space150) {
+                Icon(.check, label: check)
+                    .accessibilityAddTraits(.isSelected)
+                    .accessibilityIdentifier(IconPageID.traitMarkedByProduct)
+                TokenDetail("check: .accessibilityAddTraits(.isSelected), selected")
+            }
+            .textRole(.body.regular)
+            .foregroundStyle(.text.primary)
+            .padding(.vertical, .space50)
+            // A decorative check at the end of a row at rest.
+            ListRow(action: {}) {
+                Text(verbatim: "check, decorative, trailing")
+            } trailing: {
+                Icon(.check)
+            }
+            // The states that are announced as selected, with a labeled check in the row.
+            ListRow(action: {}) {
+                Text(verbatim: "check, chosen, trailing")
+            } trailing: {
+                Icon(.check, label: check)
+            }
+            .chosen(true)
+            ListRow(action: {}) {
+                Text(verbatim: "check, chosen, leading")
+            } leading: {
+                Icon(.check, label: check)
+                    .accessibilityIdentifier(IconPageID.traitChosenLeading)
+            }
+            .chosen(true)
+            ListRow(action: {}) {
+                Text(verbatim: "check, selected, trailing")
+            } trailing: {
+                Icon(.check, label: check)
+            }
+            .selected(true)
+            ListRow(action: {}) {
+                Text(verbatim: "check, selected, leading")
+            } leading: {
+                Icon(.check, label: check)
+                    .accessibilityIdentifier(IconPageID.traitSelectedLeading)
+            }
+            .selected(true)
+            ListRow {
+                Text(verbatim: "check, static, chosen, trailing")
+            } trailing: {
+                Icon(.check, label: check)
+            }
+            .chosen(true)
+            ListRow {
+                Text(verbatim: "check, static, selected, trailing")
+            } trailing: {
+                Icon(.check, label: check)
+            }
+            .selected(true)
+        }
+    }
+}
+
+/// The names of the registry's glyphs, in its order, for the catalog's UI tests, which do not see `Westron.Icon`:
+/// `IconAccessibilityTests` holds the samples drawn under `-WestronIconEveryGlyph` to every one of them.
+public enum CatalogIconRegistry {
+    public static let names: [String] = Westron.Icon.allCases.map(\.rawValue)
+}
+
 /// Identifiers of the icon page's samples, which the catalog's UI tests read.
 enum IconPageID {
+    /// The labeled check at the start of a selected row.
+    static let traitSelectedLeading = "westron.catalog.icon.trait.selected-leading"
+    /// The labeled check the product marks selected itself.
+    static let traitMarkedByProduct = "westron.catalog.icon.trait.marked-by-product"
+    /// The prefix of a labeled sample icon alone, then the glyph's name.
+    static let traitAlone = "westron.catalog.icon.trait.alone."
+    /// The prefix of a labeled sample icon at a row's start, then the glyph's name.
+    static let traitLeading = "westron.catalog.icon.trait.leading."
+    /// The labeled check at the start of a chosen row.
+    static let traitChosenLeading = "westron.catalog.icon.trait.chosen-leading"
+    /// The line that says how many glyphs the samples draw.
+    static let traitCount = "westron.catalog.icon.trait.count"
+    /// The label of a sample icon: it says nothing of a selection, as "Done" or "Verified" would not.
+    static func traitLabel(_ name: String) -> String { "\(name), labeled" }
     static let labeled = "westron.catalog.icon.labeled"
     static let label = "westron.catalog.icon.label"
     static let menu = "westron.catalog.icon.menu"
