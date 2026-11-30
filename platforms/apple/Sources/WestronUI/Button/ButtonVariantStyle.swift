@@ -142,15 +142,14 @@ private struct ButtonBody: View {
         // beyond its round ends (`ShapeHover`, #130). With `onHover` here, as before #130, on macOS the floating
         // buttons were hovered in their frames' corners, outside the capsule, on glass and on their fill alike, while
         // the other buttons, whose interaction shape is the capsule (`ButtonSurface`), already were not
-        // (ButtonBehaviorTests, measured in the review of #146). Why the floating ones differ is not established. iPad
-        // was not measured. The press's scale moves no layout, so the frame here is the drawn button's, and the shape `ButtonSurface`'s. Here, not
+        // (ButtonBehaviorTests, measured in the review of #146). Why the floating ones differ is not established.
+        // Hover on an iPad was not measured. The press's scale moves no layout, so the frame here is the drawn button's, and the shape `ButtonSurface`'s. Here, not
         // inside `ButtonSurface` after its glass: there it moved disabled buttons of size s by a pixel on iOS 26.3
         // (the snapshot matrix, rendered before and after).
         // On an iPhone, which has no pointer and never hovers (the contract's `platforms.apple.ios`), nothing tracks
-        // hover: before iOS 26 a hover handler, `onContinuousHover` and `onHover` alike, took a tap in the gap between
-        // two close buttons from both of them (`ButtonTouchArea`, #152). On an iPad 17.5 two of SwiftUI's plain
-        // buttons 8 pt apart left a tap 3 to 5 pt from the first to neither as well, so there the button keeps its
-        // hover, as it does on the Mac.
+        // hover. Until #152 the hover handler there was the button's hit region by accident; the interaction shape in
+        // `ButtonSurface` is now. An iPad keeps its hover: there, on iPadOS 17.5, the middle of the gap between two
+        // buttons 8 pt apart reached neither even for SwiftUI's plain buttons (a tap 3 to 5 pt from the first).
         .modifier(
             ShapeHover(
                 shape: Capsule(),
@@ -168,8 +167,9 @@ private struct ButtonBody: View {
         }
     }
 
-    /// Whether the button tracks the pointer: everywhere but on an iPhone, which has none. An iPhone app on a Mac has
-    /// the Mac's pointer, and tracks it.
+    /// Whether the button tracks the pointer: everywhere but in an app laid out as an iPhone's, which has none. An
+    /// iPhone app on a Mac has the Mac's pointer and tracks it; an iPhone-only app on an iPad (the phone idiom) does
+    /// not.
     private var tracksHover: Bool {
         #if os(iOS)
             UIDevice.current.userInterfaceIdiom != .phone || ProcessInfo.processInfo.isiOSAppOnMac
@@ -251,7 +251,23 @@ private struct ButtonSurface<Label: View>: View {
         //   between two buttons to the closer one, so a control closer than about 16 pt takes part of the button's
         //   tolerance (the contract's `platforms.apple.ios`, the owner's decision of 2026-11-21). A content shape grown to the target gave every tap in the
         //   overlap to the later sibling, even one closer to the first, so westron adds none. The interaction shape
-        //   is the button's frame from iOS 26 and none before (`ButtonTouchArea`, #152).
+        //   is the button's frame, which is what is drawn and the corners beside its round ends (#152). Over content
+        //   a person presses, a list's rows or a card with a tap gesture, the system gives a touch near the button's
+        //   edge to whichever region covers more of it, so the drawn button takes its taps only with an explicit
+        //   region: without one, on iOS 17.5 a tertiary over a list took a tap only on its label (an icon-only one
+        //   none at all), the rest went to the row, and a filled button lost the points 1.5 pt inside its round ends
+        //   and 1 pt inside the top and bottom of icon-only s and m. With the drawn capsule as the shape, over the
+        //   list every press went to the row on 17.5 and the bottom half point of size l did on 26.3. On 26.3 a button
+        //   on glass, which paints only its glyphs, needs the region for every press over the list. With the frame,
+        //   every one of those presses reaches the button on 17.5 and 26.3 (a probe of 7 points inside each of 10
+        //   buttons per variant, in the review of #215; ButtonBehaviorTests holds some of them). Until #152 the hover
+        //   handler gave the button the same region on an iPhone, by accident. What the region costs before iOS 26:
+        //   between two close buttons the middle of the gap reaches neither (two secondary icon-only s 8 pt apart: a
+        //   tap 3 to 5.5 pt from the first, on 17.5 and 18.4), where SwiftUI's plain buttons, which have no region,
+        //   give it to the closer one. A capsule painted under the content, or one with the frame inset by 3 pt, split
+        //   that gap as plain buttons do but lost presses inside the drawn button over the list, and the whole drawn
+        //   button taking its presses comes first (the owner's decision of 2026-11-20, "no hit area may shrink";
+        //   decided under delegation for #152). From iOS 26 the gap splits at its middle with the region too.
         // - watchOS: the only size, m, is drawn at the target.
         // - macOS: the hit area is the drawn button, as the contract's `platforms.apple.macos` records (the owner's
         //   decision of 2026-11-18, #75), so size s takes clicks in its 24 pt, below the recommended 28. Without a
@@ -268,7 +284,7 @@ private struct ButtonSurface<Label: View>: View {
         #if os(macOS)
             .contentShape(.interaction, shape)
         #elseif os(iOS)
-            .modifier(ButtonTouchArea())
+            .contentShape(.interaction, Rectangle())
         #endif
         .contentShape(.accessibility, shape)
         #if os(macOS) || os(watchOS)
@@ -278,32 +294,6 @@ private struct ButtonSurface<Label: View>: View {
         .opacity(tokens.opacity.map(Double.init) ?? 1)
     }
 }
-
-#if os(iOS)
-    /// The button's interaction shape on iOS: its frame from iOS 26, none before (#152). Measured with
-    /// ButtonBehaviorTests on an iPhone:
-    /// - iOS 26.3: a button on glass draws nothing the system hit-tests but its glyphs, so without a shape a press 2 pt
-    ///   inside a floating button over a pressable list reached the row, and a tap 4 pt below one missed it. Until #152
-    ///   the hover handler (`ShapeHover`) gave the button its frame as a hit area on an iPhone too; the frame here
-    ///   keeps that: with it every test passes, and two close buttons split the gap between them at its middle. The
-    ///   drawn capsule as the shape lost a press half a point inside the bottom of size l over the list.
-    /// - iOS 17.5 and 18.4: an explicit interaction shape, the frame here or a hover handler alike, took a tap in the
-    ///   gap between two close buttons from both of them: two size s buttons 8 pt apart each took a tap up to 2.5 pt
-    ///   from it, and a tap 3 to 5.5 pt from the first reached neither, while two of SwiftUI's plain buttons gave every
-    ///   tap but the midpoint's to the closer one. Without a shape the button splits the gap as plain buttons do. Every
-    ///   button there has a fill or, tertiary, takes a tap inside its frame off its label anyway (2 pt in from either
-    ///   end, 1 pt below the top). What it gives up: half a point inside the bottom of a floating size s over a
-    ///   pressable row reaches neither the button nor the row; 1 pt inside reaches the button.
-    private struct ButtonTouchArea: ViewModifier {
-        func body(content: Content) -> some View {
-            if #available(iOS 26, *) {
-                content.contentShape(.interaction, Rectangle())
-            } else {
-                content
-            }
-        }
-    }
-#endif
 
 /// The system's glass under a floating secondary button (decisions/0015): regular, interactive while the button takes
 /// presses, with nothing of westron's on it.

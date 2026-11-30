@@ -14,7 +14,7 @@ import WestronUI
 // `button-states-destructive` (the enabled rows) and `button-states-destructive-disabled` (the disabled rows),
 // `button-behavior` (live buttons that count accepted presses, close neighbors and focus), and floating buttons over
 // a busy ground, on glass and as before OS 26, in four entries at the end of this file: `button-floating` (live, over a
-// pressable list, a group), `button-floating-sizes` (every size, over the stripes and the inverse band),
+// pressable list, buttons that do not float over one, a group), `button-floating-sizes` (every size, over the stripes and the inverse band),
 // `button-floating-states` (each state on glass) and `button-floating-before-26` (each state before OS 26, and
 // loading). The variants, sizes and states come from the generated enums, so the pages follow the contract.
 
@@ -58,8 +58,8 @@ extension CatalogEntry {
     /// Floating buttons over content (#121) are four entries: at accessibility5 the accessibility audit could not
     /// finish one page that held them all ("Audit failed to complete in time" on four of its screens, its text-only
     /// first screen among them), and finishes each part. Together they hold every sample that page held. This one: the
-    /// live buttons, the buttons over a pressable list and a group in the system's `GlassEffectContainer`, which the
-    /// behavior tests press.
+    /// live buttons, the buttons over a pressable list, buttons of size s that do not float over a second one, and a
+    /// group in the system's `GlassEffectContainer`, which the behavior tests press.
     static let buttonFloating = CatalogEntry(
         id: "button-floating", title: "Button: floating, over content", section: .components
     ) {
@@ -748,6 +748,14 @@ enum ButtonFloatingID {
     static let overListRow = "button.floating.over-list.row"
     /// "Rows: 1, floating: 2", the presses each took.
     static let overListCount = "button.floating.over-list.count"
+    /// Buttons of size s that do not float, over a second pressable list: a tertiary with a label, a tertiary
+    /// icon-only and a secondary icon-only.
+    static let atRestTertiary = "button.floating.at-rest.tertiary"
+    static let atRestTertiaryIconOnly = "button.floating.at-rest.tertiary-icon-only"
+    static let atRestSecondaryIconOnly = "button.floating.at-rest.secondary-icon-only"
+    /// "Rows: 1, buttons: 2, last: button.floating.at-rest.tertiary", the presses the rows and those buttons took and
+    /// the button that took the last one.
+    static let atRestCount = "button.floating.at-rest.count"
 }
 
 /// What a floating sample stands over: a busy ground of stripes, or the inverse band of Q5's test.
@@ -889,6 +897,8 @@ private struct ButtonFloatingPage: View {
     @State private var accepted = 0
     @State private var rowPresses = 0
     @State private var floatingPresses = 0
+    @State private var atRestPresses = 0
+    @State private var atRestLast = "none"
     @State private var hovered: Set<String> = []
     @FocusState private var isFocused: Bool
 
@@ -982,6 +992,7 @@ private struct ButtonFloatingPage: View {
             }
         }
         section("Over a pressable list: sizes s, m and l") { overList }
+        section("Over a pressable list, not floating: tertiary and a filled icon-only, size s") { atRestOverList }
         #if os(macOS)
             section("Focus: the system's ring over glass") {
                 // A button takes keyboard focus on a Mac only with the system's keyboard navigation on; the
@@ -1040,6 +1051,49 @@ private struct ButtonFloatingPage: View {
                 }
             }
         }
+    }
+
+    /// Two rows of a list a product presses and, over them, buttons of size s that do not float: a tertiary with a
+    /// label and a tertiary icon-only, whose frames are painted only where their glyphs are, and a filled secondary
+    /// icon-only. ButtonBehaviorTests presses each inside its frame off its glyphs, and every press reaches the button
+    /// (#152). Not a floating sample: it is here because this page has the pressable list.
+    private var atRestOverList: some View {
+        VStack(alignment: .leading, spacing: .space100) {
+            Text(verbatim: "Rows: \(rowPresses), buttons: \(atRestPresses), last: \(atRestLast)")
+                .textRole(.footnote.regular)
+                .foregroundStyle(.text.secondary)
+                .accessibilityIdentifier(ButtonFloatingID.atRestCount)
+            VStack(spacing: 0) {
+                row("Groceries")
+                row("Work")
+            }
+            .overlay(alignment: .trailing) {
+                HStack(spacing: .space800) {
+                    atRest("Edit", icon: .pen, variant: .tertiary, iconOnly: false, id: ButtonFloatingID.atRestTertiary)
+                    atRest(
+                        "Back", icon: .chevronLeft, variant: .tertiary, iconOnly: true,
+                        id: ButtonFloatingID.atRestTertiaryIconOnly)
+                    atRest(
+                        "More", icon: .ellipsis, variant: .secondary, iconOnly: true,
+                        id: ButtonFloatingID.atRestSecondaryIconOnly)
+                }
+                .padding(.trailing, .space400)
+            }
+        }
+    }
+
+    /// A button of size s over the second list that says it took the press.
+    private func atRest(
+        _ title: LocalizedStringKey, icon: Westron.Icon, variant: ButtonVariant, iconOnly: Bool, id: String
+    ) -> some View {
+        Button {
+            atRestPresses += 1
+            atRestLast = id
+        } label: {
+            Label(title, icon: icon)
+        }
+        .buttonStyle(variant, size: .s, iconOnly: iconOnly)
+        .accessibilityIdentifier(id)
     }
 
     /// A row of the list that counts its presses.
