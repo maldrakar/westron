@@ -108,9 +108,91 @@ extension ComponentMatrix.Supplement {
     }
 }
 
-/// Every axis and purpose of the contract, then labelled rules, then rules in use between the rows of a card.
+/// Identifiers and words of the rule page's samples, which the catalog's UI tests (RuleAccessibilityTests) read.
+enum RulePageID {
+    /// The labels of the rules in each placement where a line hidden alone stayed an element on iOS (#205), short
+    /// enough to fit on their line at accessibility5: the audit reports a longer one as clipped.
+    static let lazy = "LAZY"
+    static let combined = "COMBINED"
+    static let outside = "OUTSIDE"
+    static let list = "LIST"
+    /// The words a combined group's unlabelled rule stands between.
+    static let combinedWords = ("Reports", "Garden")
+}
+
+/// Every axis and purpose of the contract, then labelled rules, then rules in use between the rows of a card, then
+/// rules in each placement where SwiftUI hands its elements to the system one by one: a lazy stack and a group that
+/// combines its children in the scroll view, and under it, directly in the window and in a `List`. There, hidden alone,
+/// a line stayed an element of type other with no name on iOS 26.3; RuleAccessibilityTests holds that none is (#205).
 private struct RulePage: View {
     var body: some View {
+        // Each part takes the window's width, whatever its content's (IconPage); the scroll view and the List share the
+        // height the strip between them leaves.
+        VStack(spacing: 0) {
+            samples
+                .frame(minWidth: 0, maxWidth: .infinity)
+            outside
+            list
+        }
+        .background(.background.canvas)
+    }
+
+    /// A labelled rule, a separator and an insertion rule, directly in the window.
+    private var outside: some View {
+        VStack(alignment: .leading, spacing: .space100) {
+            Rule(RulePageID.outside)
+            Rule()
+            Rule(purpose: .insertion)
+        }
+        .padding(.horizontal, SampleMetrics.pagePadding)
+        .padding(.vertical, .space100)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The same in a plain `List`, on the canvas and without the List's own separators, which are lines of the
+    /// system's: each rule in a cell with words, two texts to a cell. A cell of a rule alone is an element with no
+    /// description, and a cell's only text takes the cell's frame, which holds the line, so the audit measures the
+    /// line as that text's contrast (as on `choice-list-sheet`, CatalogAccessibilityAuditTests).
+    private var list: some View {
+        List {
+            Group {
+                cell {
+                    Rule(RulePageID.list)
+                    word("Reports")
+                }
+                cell {
+                    word("Garden")
+                    Rule()
+                    word("Someday")
+                }
+                cell {
+                    word("Inbox")
+                    Rule(purpose: .insertion)
+                    word("Today")
+                }
+            }
+            .listRowBackground(Color.clear)
+            #if !os(watchOS)
+                .listRowSeparator(.hidden)
+            #endif
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+    }
+
+    private func cell(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: .space100) {
+            content()
+        }
+    }
+
+    private func word(_ title: String) -> some View {
+        Text(title)
+            .textRole(.body.regular)
+            .foregroundStyle(.text.primary)
+    }
+
+    private var samples: some View {
         TokenPage(
             title: "Rule",
             summary: "Rule(), Rule(axis: .vertical): border.default at stroke.thin across its axis, filling the length "
@@ -142,6 +224,25 @@ private struct RulePage: View {
                     }
                     .padding(.space.card)
                     .surface(.raised)
+                }
+                // Last, so that launched with `-WestronScrollAnchor 1` the lazy stack's rules are laid out.
+                VStack(alignment: .leading, spacing: .space50) {
+                    TokenName("in a lazy stack, and combined with the words around them")
+                    LazyVStack(alignment: .leading, spacing: .space100) {
+                        Rule(RulePageID.lazy)
+                        Rule()
+                        Rule(purpose: .insertion)
+                    }
+                    VStack(alignment: .leading, spacing: .space100) {
+                        Rule(RulePageID.combined)
+                        Text(RulePageID.combinedWords.0)
+                        Rule()
+                        Text(RulePageID.combinedWords.1)
+                        Rule(purpose: .insertion)
+                    }
+                    .textRole(.body.regular)
+                    .foregroundStyle(.text.primary)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }

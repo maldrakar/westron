@@ -77,7 +77,10 @@ public struct Rule: View {
         }
     }
 
-    /// The line itself, never announced.
+    /// The line itself, never announced. Through `DecorativeGlyph`, not `.accessibilityHidden(true)` alone, which on
+    /// iOS 26.3 left the line an element of type other with no name, as large as the line, outside a scroll view, in a
+    /// lazy stack, in a `List` cell and inside an element that combines its children, a choice's section among them
+    /// (#205).
     @ViewBuilder
     private var line: some View {
         // A filled shape, as the pilot draws its rules, rather than a stroked path: its thickness is exact.
@@ -86,14 +89,14 @@ public struct Rule: View {
             Rectangle()
                 .fill(.border.default)
                 .frame(width: axis == .vertical ? .stroke.thin : nil, height: axis == .horizontal ? .stroke.thin : nil)
-                .accessibilityHidden(true)
+                .modifier(DecorativeGlyph())
         case .insertion:
             Capsule()
                 .fill(.border.insertion)
                 .frame(
                     width: axis == .vertical ? .stroke.thick : nil, height: axis == .horizontal ? .stroke.thick : nil
                 )
-                .accessibilityHidden(true)
+                .modifier(DecorativeGlyph())
         }
     }
 }

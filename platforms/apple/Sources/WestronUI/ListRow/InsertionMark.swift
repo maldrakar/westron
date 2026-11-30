@@ -60,6 +60,9 @@ private struct ListRowInsertionMark: ViewModifier {
         }
         .animation(ListRowMotion.mark, value: edge == place ? level : -1)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        // Not `.accessibilityHidden(true)` alone, which on iOS 26.3 left the place an element of type other with no
+        // name and no size, at the middle of the row's edge, outside a scroll view, in a lazy stack, in a `List` cell
+        // and inside an element that combines its children, the mark's line beside it (#205).
+        .modifier(DecorativeGlyph())
     }
 }

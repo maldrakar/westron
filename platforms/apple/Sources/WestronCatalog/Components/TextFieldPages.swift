@@ -546,6 +546,13 @@ private struct TextFieldMatrixPage: View {
 /// of `text-field`: on the iPhone's screenful that held both, six multi-line fields at once, the accessibility audit's
 /// contrast analysis did not complete in time ("Audit failed to complete in time", -56) in any theme, with glyphs or
 /// without them, where four take it 0.3 s (the contract's decisions/0003, "Revision: the glyphs stop at xxxLarge").
+///
+/// Then a framed field with the magnifier in a lazy stack, at the end, where SwiftUI hands its elements to the system
+/// one by one: there the field's line of its text role, hidden alone, stayed an element of type other on iOS 26.3,
+/// here, in a field named with `.accessibilityLabel(_:)`, with the field's name and no size; TextFieldBehaviorTests'
+/// `testTheMeasuringLineIsNoElement` holds that none is (#205). Directly in the window and in a `List`'s cell it stayed
+/// one too, measured with a probe; samples there, under the scroll view, made the accessibility audit report the page's
+/// texts at the scroll view's edge, so the page holds none.
 private struct TextFieldGlyphsPage: View {
     var body: some View {
         TokenPage(
@@ -568,6 +575,12 @@ private struct TextFieldGlyphsPage: View {
                                 variant: variant, size: .m, axis: .vertical, filled: true, leadingIcon: .magnifier,
                                 trailingIcon: .hash)
                         }
+                    }
+                }
+                // Last, so that launched with `-WestronScrollAnchor 1` the lazy stack's field is laid out.
+                section("in a lazy stack, size m") {
+                    LazyVStack(alignment: .leading) {
+                        TextFieldSample(variant: .framed, size: .m, filled: true, leadingIcon: .magnifier)
                     }
                 }
             }

@@ -340,6 +340,8 @@ final class ListRowBehaviorTests: XCTestCase {
 
     /// The titles of the `list-row` entry's last section, rows with a decorative IconTile in a `LazyVStack`.
     private static let lazyRows = ["Groceries", "Holidays"]
+    /// The lazy stack's rows of the insertion mark, `ListRowSample.lazyMarkRows` in WestronCatalog.
+    private static let lazyMarkRows = ["Kitchen", "Garage"]
 
     /// Decorative content of a slot is no element (the contract's accessibility: an IconTile or an Icon without a
     /// label is hidden), under the row's button or beside it, as `ButtonBehaviorTests.testIconIsNoElement` holds a
@@ -396,6 +398,36 @@ final class ListRowBehaviorTests: XCTestCase {
                     under.filter(\.isSelected).map(Self.line), [],
                     "\(entry): \(row.label): an element under the row's button is announced as selected")
             }
+            app.terminate()
+        }
+    }
+
+    /// The insertion mark is not announced (the contract's accessibility) and is no element: no element of type other
+    /// with no name, no value and nothing under it, with no size or as thin as the mark's line (`stroke.thick` or less
+    /// across), on the `list-row` entry, whose marked rows stand in a plain stack and in a lazy stack at its end, nor
+    /// on `list-row-in-list`, whose marked rows are a `List`'s cells. Measured on iOS 26.3 before #205, with the mark's
+    /// place and its Rule's line hidden alone: beside each marked row of the lazy stack and in each marked cell an
+    /// element of no size at the middle of the row's edge the mark is not on, and the line, 2 pt tall, from the level's
+    /// slot to the row's trailing padding. macOS: both are hidden alone there (`DecorativeGlyph`), and the same is
+    /// expected, unproven until a runner runs it. Every such element is printed.
+    @MainActor
+    func testInsertionMarkIsNoElement() throws {
+        let samples: [(entry: String, summary: String, marked: [String], end: Bool)] = [
+            ("list-row", ID.summary, Self.lazyMarkRows, true),
+            ("list-row-in-list", ID.listSummary, ["Garden", "Home", "Work", "Notes", "Trips"], false),
+        ]
+        for (entry, summary, marked, end) in samples {
+            launch(entry, summary: summary, arguments: end ? ["-WestronScrollAnchor", "1"] : [])
+            for title in marked {
+                XCTAssertTrue(row(title).waitForExistence(timeout: 5), "\(entry): no marked row \(title)")
+            }
+            let all = Self.descendants(of: try app.snapshot())
+            let marks = all.filter {
+                $0.elementType == .other && $0.label.isEmpty && $0.identifier.isEmpty && "\($0.value ?? "")".isEmpty
+                    && $0.children.isEmpty && ($0.frame.isEmpty || min($0.frame.width, $0.frame.height) <= 2)
+            }
+            for element in marks { print("MEASURE insertion mark: \(entry): " + Self.line(element)) }
+            XCTAssertEqual(marks.map(Self.line), [], "\(entry): an insertion mark is an element")
             app.terminate()
         }
     }

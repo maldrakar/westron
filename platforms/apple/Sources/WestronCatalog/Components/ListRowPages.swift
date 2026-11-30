@@ -58,6 +58,8 @@ enum ListRowSample {
     static let long = "A list whose name runs much longer than the room its row leaves"
     /// The width a long title is given, narrower than it: four of the widest space step.
     static let narrowWidth: CGFloat = 4 * .space800
+    /// The rows of the lazy stack with an insertion mark under the first.
+    static let lazyMarkRows = ["Kitchen", "Garage"]
 }
 
 /// A sample row: the tray, a title, a second line and a count, at `level`, with an action or without.
@@ -406,6 +408,21 @@ private struct ListRowPage: View {
                         Text(verbatim: "Holidays")
                     } leading: {
                         IconTile(.sun).category(.blue)
+                    }
+                }
+            }
+            // After the tiles, both laid out at the end of the scroll content. The insertion mark in a lazy stack,
+            // where hidden alone the mark's place stood as an element of type other with no name and no size, and its
+            // line as one 2 pt tall, beside the row's button on iOS 26.3 before #205; ListRowBehaviorTests holds it.
+            section("An insertion mark, in a lazy stack") {
+                LazyVStack(spacing: 0) {
+                    ForEach(ListRowSample.lazyMarkRows, id: \.self) { title in
+                        ListRow(level: 1, action: {}) {
+                            Text(verbatim: title)
+                        } leading: {
+                            Icon(.folder)
+                        }
+                        .insertionMark(title == ListRowSample.lazyMarkRows[0] ? .bottom : nil, level: 1)
                     }
                 }
             }

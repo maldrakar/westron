@@ -294,8 +294,11 @@ platforms:
       the row is selected or chosen, and only selected reaches the drawing. The mark is .insertionMark(_ edge:
       ListRowInsertionEdge?, level: Int = 0), nil for none, which overlays Rule(purpose: .insertion) on that edge at
       that level, one overlay for each edge so that the mark fades and never slides, with a zIndex above the rows beside
-      it (decisions/0001, Q4). The level, as more content, is accessibilityCustomContent with the default importance and
-      a localized "Level". The horizontal spacing scales with @ScaledMetric relative to the title's text style, read
+      it (decisions/0001, Q4). The mark is no element of XCUITest's hierarchy on iOS, in a plain or a lazy stack or a
+      List's cell, where hidden alone each edge's place stayed an element of type other with no size and the mark's
+      line one 2 pt tall (iOS 26.3, #205; not measured on macOS). The level, as more content, is
+      accessibilityCustomContent with the default importance and a localized "Level".
+      The horizontal spacing scales with @ScaledMetric relative to the title's text style, read
       under a dynamicTypeSize of at most xxxLarge; the vertical spacing at the person's size. The leading and trailing
       slots stand on the title's first line by the first text baseline, which IconTile and the check give at their
       centre line. The focus ring is the system's, on the highlight's shape (contentShape .focusEffect at

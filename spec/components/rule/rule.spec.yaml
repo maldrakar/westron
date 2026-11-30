@@ -87,8 +87,12 @@ platforms:
       label's text style so that it keeps its proportion at every text size, the line fills the rest, centred across
       the label's line, and draws nothing when no length is left (a truncated label may leave it a few points). The
       heading has no level. An empty label that is not localized, such as an unnamed area's empty name, is no label:
-      the rule is drawn alone. An unlabelled rule is hidden from accessibility. On watchOS a rule is drawn as on the
-      other OSes.
+      the rule is drawn alone. An unlabelled rule is hidden from accessibility, and so is a labelled rule's line: on
+      iOS the line is no element of XCUITest's hierarchy wherever it stands, where hidden alone it stayed an element
+      of type other with no name, as large as the line, outside a plain stack in a scroll view: directly in the
+      window, in a lazy stack, in a List's cell and inside an element that combines its children, a choice's section
+      among them (iOS 26.3, #205); on macOS, where the line is hidden alone, it is no element in any of those
+      placements either (the CI runner, macOS 27.0.1, run 46377596595, 2026-11-30). On watchOS a rule is drawn as on the other OSes.
   web:
     status: planned
     description: >-
