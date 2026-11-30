@@ -1,10 +1,18 @@
 // Hand-written. A decorative glyph kept from assistive technology, which Chip and Button share (#131), and Icon with no
-// label, a decorative IconTile and Disclosure's chevron and leaf cell (#182).
+// label, a decorative IconTile and Disclosure's chevron and leaf cell (#182); and parts that are no glyph, Rule's line,
+// ListRow's insertion mark and TextField's measuring line (#205).
 
 import SwiftUI
 
 /// Hides a decorative glyph, such as a control's icon, its check or its progress indicator, from assistive technology:
-/// on iOS and watchOS hidden, then represented by nothing; on macOS hidden alone.
+/// on iOS and watchOS hidden, then represented by nothing; on macOS hidden alone. A part that is no glyph takes it
+/// too: Rule's line, labelled or not, ListRow's insertion mark and TextField's line of its text role, laid out and
+/// never drawn. Hidden alone, each stayed an element of type other with no name on iOS 26.3, as large as the line
+/// (the mark's place with no size; the field's line, in a field the product names with `.accessibilityLabel(_:)`, with
+/// that name and no size), outside a scroll view, in a `LazyVStack`, in a `List` cell and inside an element that
+/// combines its children, and none in a plain stack in a `ScrollView`; through this one, none anywhere (#205).
+/// Checkbox's circle, under the toggle's representation, and ListRow's guides and drop ring, hidden alone, were no
+/// element in any of them.
 ///
 /// Not only inside a button: on iOS 26.3 a view under `.accessibilityHidden(true)` alone is still an element of
 /// XCUITest's hierarchy wherever SwiftUI hands its elements to the system one by one, and is dropped only inside a

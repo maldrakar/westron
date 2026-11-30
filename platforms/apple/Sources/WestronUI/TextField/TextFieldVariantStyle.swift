@@ -315,11 +315,15 @@ private struct TextFieldBody: View {
                 if !glyphs.isEmpty {
                     // A line of the field's text role at the text's size, never drawn: the lowest first baseline the
                     // field can have, the box a glyph is centred on, and on inline the room a glyph is fitted to.
+                    // Through `DecorativeGlyph`: hidden alone, it stayed an element of type other on iOS 26.3 outside
+                    // a scroll view, in a lazy stack, in a `List` cell and inside an element that combines its
+                    // children, with no name and as large as the line at the field's leading padding, or, in a field
+                    // the product names with `.accessibilityLabel(_:)`, with that name and no size (#205).
                     Text(verbatim: "A")
                         .modifier(TextFieldGlyphRole(font: tokens.glyphFont))
                         .fixedSize()
                         .hidden()
-                        .accessibilityHidden(true)
+                        .modifier(DecorativeGlyph())
                         .layoutValue(key: TextFieldGlyphRow.Role.self, value: .line)
                 }
             }

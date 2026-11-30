@@ -206,6 +206,29 @@ final class ChoiceListSheetTests: XCTestCase {
         #endif
     }
 
+    private static func descendants(of element: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        element.children.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    /// The sections' rules are no elements: no element of type other with no name, no value and nothing under it, as
+    /// thin as a line (`stroke.thick` or less across), in the sheet. Measured on iOS 26.3 before #205, with the rule's
+    /// line hidden alone: such an element under the WORK section's button, 289.7 × 1 pt, and after the PERSONAL text,
+    /// 259 × 1 pt, each the line beside its label, in the sheet's lazy stack. macOS: the line is hidden alone there
+    /// (`DecorativeGlyph`), and the same is expected, unproven until a runner runs it. Every such element is printed.
+    @MainActor
+    func testTheSectionsRulesAreNoElements() throws {
+        launch()
+        XCTAssertTrue(choice(Sample.section).exists, "no section that can be chosen")
+        let lines = Self.descendants(of: try app.snapshot()).filter {
+            $0.elementType == .other && $0.label.isEmpty && $0.identifier.isEmpty && "\($0.value ?? "")".isEmpty
+                && $0.children.isEmpty && !$0.frame.isEmpty && min($0.frame.width, $0.frame.height) <= 2
+        }
+        for element in lines {
+            print("choice-list-sheet: a line's element: type other, frame \(element.frame)")
+        }
+        XCTAssertEqual(lines.map { "\($0.frame)" }, [], "a section's rule is an element")
+    }
+
     @MainActor
     private func press(_ element: XCUIElement) {
         #if os(macOS)

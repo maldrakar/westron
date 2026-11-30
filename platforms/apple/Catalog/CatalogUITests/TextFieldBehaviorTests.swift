@@ -194,6 +194,60 @@ final class TextFieldBehaviorTests: XCTestCase {
         XCTAssertEqual(app.images.count, 0, "images on the page: \(app.images.allElementsBoundByIndex.map(\.label))")
     }
 
+    /// Every element under `element`, down to the fields, whose own parts are not walked: a multi-line field's text
+    /// view lists elements of its own, such as its scroll indicator.
+    private static func descendants(of element: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        element.children.flatMap { child in
+            [child] + (fieldTypes.contains(child.elementType) ? [] : descendants(of: child))
+        }
+    }
+
+    private static let fieldTypes: [XCUIElement.ElementType] = [.textField, .searchField, .secureTextField, .textView]
+
+    /// One line of what a snapshot of the hierarchy holds for an element.
+    private static func line(_ element: XCUIElementSnapshot) -> String {
+        "type \(element.elementType.rawValue), label \"\(element.label)\", id \"\(element.identifier)\", "
+            + "value \"\(element.value.map { "\($0)" } ?? "")\", frame \(element.frame)"
+    }
+
+    /// A field with a glyph lays out a line of its text role that it never draws (TextFieldVariantStyle), and that line
+    /// is no element: on the catalog's `text-field-glyphs` entry, no element of type other with no value and nothing
+    /// under it, unnamed or named as a field is, stands within a field's frame or has no size, in the scroll view's
+    /// plain stack, in its lazy stack, directly in the window under it, or in a `List`'s cell. Measured on iOS 26.3
+    /// before #205, with the line hidden alone, outside a plain stack in a scroll view: beside a field with no label of
+    /// the product's, such an element with no name, 11.3 × 20.3 pt at the field's leading padding; beside a field the
+    /// product names with `.accessibilityLabel(_:)`, as the catalog's are, one with the field's name and no size.
+    /// macOS: the line is hidden alone there (`DecorativeGlyph`), and the same is expected, unproven until a runner
+    /// runs it; there a framed field's frame is its text area alone (TextFieldAccessibilityFrameTests), so an unnamed
+    /// element at its padding would stand outside it. Every field and every such element is printed.
+    @MainActor
+    func testTheMeasuringLineIsNoElement() throws {
+        app.terminate()
+        app = XCUIApplication()
+        // At the end of the scroll content, so that the lazy stack's field is laid out.
+        app.launchArguments = [
+            "-WestronEntry", "text-field-glyphs", "-WestronAppearance", "light", "-WestronScrollAnchor", "1",
+        ]
+        app.launch()
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", "in a lazy stack, size m", "in a lazy stack, size m")
+            ).firstMatch.waitForExistence(timeout: 30), "the entry did not render its lazy stack")
+        let all = Self.descendants(of: try app.snapshot())
+        let fields = all.filter { Self.fieldTypes.contains($0.elementType) }
+        for field in fields { print("MEASURE text field: field: " + Self.line(field)) }
+        // The search field, the six of the variants, the lazy stack's, the one under the scroll view and the List's.
+        XCTAssertGreaterThanOrEqual(fields.count, 10, "the entry holds fewer fields than its samples")
+        let names = Set(fields.map(\.label))
+        let lines = all.filter { element in
+            element.elementType == .other && "\(element.value ?? "")".isEmpty && element.children.isEmpty
+                && (element.label.isEmpty || names.contains(element.label))
+                && (element.frame.isEmpty || fields.contains { $0.frame.contains(element.frame) })
+        }
+        for element in lines { print("MEASURE text field: a line's element: " + Self.line(element)) }
+        XCTAssertEqual(lines.map(Self.line), [], "a field's hidden line is an element")
+    }
+
     @MainActor
     func testTheSmallFieldTakesTheTargetAroundWhatItDraws() {
         let drawn = smallField.drawn
