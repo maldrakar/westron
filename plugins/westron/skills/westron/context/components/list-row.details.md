@@ -193,7 +193,10 @@ sheet, is the pilot's case, and the only one where no system row exists. In a Li
 ListRow and keeps the List's behaviors: .listRowInsets(EdgeInsets()), .listRowBackground(Color.clear) and
 .listRowSeparator(.hidden) on the row, and no List selection binding, whose own highlight would draw a second selection;
 the List keeps .swipeActions, .contextMenu's lift, onMove and .dropDestination, and its keyboard navigation
-(decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row, never westron's.
+(decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row, never westron's. That a row
+is announced as selected only while selected or chosen holds for an Icon in its slots, not for the adapters Image(_:)
+and Label(_:icon:), whose check keeps the system's selected trait: a pressable row at rest with Image(.check) at its end
+is announced as selected (Icon's decisions/0002, #210).
 
 ### iOS
 

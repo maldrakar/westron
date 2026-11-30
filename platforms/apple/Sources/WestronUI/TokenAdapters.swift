@@ -491,8 +491,8 @@ extension Image {
     /// decorative, or `Icon(.sun, label: "Today")` (spec/components/icon).
     ///
     /// It also keeps the selected trait the system gives the check family's symbols, which Icon removes: `Image(.check)`
-    /// alone, labeled or not, is announced as selected, and so is a ListRow at rest with it in its trailing slot, though
-    /// not inside a `Text` (iOS 26.3; spec/components/icon, decisions/0002; #210).
+    /// alone, labeled or not, is announced as selected, and so is a pressable ListRow at rest with it in its trailing
+    /// slot, though not inside a `Text` (iOS 26.3; spec/components/icon, decisions/0002; #210).
     public init(_ icon: Westron.Icon) {
         self.init(systemName: icon.systemName)
     }
