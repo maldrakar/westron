@@ -879,10 +879,14 @@ behavior_select_input_source() {
   fi
 }
 
-# Selects the person's input source again, the one behavior_select_input_source replaced, and says so; once.
+# Selects the person's input source again, the one behavior_select_input_source replaced, and says so; once. It runs
+# in the EXIT trap, where a second INT or TERM would end the trap at once, before the restore and the lock's release
+# after it (measured: a Ctrl-C during the restore left the lock to be taken over), so it ignores them: it takes about
+# a second, 3 at most.
 behavior_restore_input_source() {
   local saved="$behavior_input_source" now
   [ -n "$saved" ] || return 0
+  trap '' INT TERM
   behavior_input_source=""
   input_source select "$saved" || true
   if input_source_becomes "$saved"; then

@@ -12,7 +12,8 @@
 //   input-source select <id>   asks the system to select the enabled source <id>; exit 1 when it is not enabled or
 //                              the system refuses. Whether it took is for a fresh `current` to say: this process
 //                              reads its own choice back at once even when the system's stays as it was (measured
-//                              on 2026-11-30 with the screen locked), so check.sh asks a new process
+//                              on 2026-11-30 with the screen locked; on an unlocked one it switches), so check.sh
+//                              asks a new process
 //   input-source enabled       every enabled keyboard source: its ID, `ascii` or `-`, its name
 //
 // Compiled by check.sh into .build/tools/input-source, again when this file changes.

@@ -515,9 +515,13 @@ current keyboard input source (`tools/apple/input-source.swift`, Carbon's Text I
 selects an ASCII-capable source among the ones the person has enabled, the one last used, the same choice as the input
 menu in the menu bar, says which in place of which, and selects the person's own again when it exits: passed, failed,
 at the deadline, on INT or TERM, before it releases the lock, so that a run queued for the screen never takes the
-switched source for the person's. Only a SIGKILL leaves it switched; the input menu puts it back. Nothing is installed
-or enabled and no other setting changes, and nothing needs a permission. With no ASCII-capable source enabled, or when
-the selection does not take, the script says so and the tests that type Latin text (`ButtonBehaviorTests`'s
+switched source for the person's; a second INT during that restore does not cut it short. Only a SIGKILL leaves it
+switched; the input menu puts it back. Nothing is installed or enabled and no other setting changes, and nothing needs
+a permission. Whether the switch took is read by a new process, as the one that selects reads its own choice back at
+once either way: on a locked screen the system's source stays as it was (measured 2026-11-30), on an unlocked one it
+switches (2026-12-01: under Russian, `TextFieldBehaviorTests`, `ButtonBehaviorTests` and `FormTests` passed, and Russian
+was current again after each run, an interrupted one too). With no ASCII-capable source enabled, or when the selection
+does not take, the script says so and the tests that type Latin text (`ButtonBehaviorTests`'s
 `testKeyboardShortcutsWhileLoading`, `TextFieldBehaviorTests`' `testMultilineAndSecureFieldsEdit` and five of
 `FormTests`) skip themselves with the reason and the remedy (`CatalogUITests/KeyboardInputSource.swift`): add ABC or
 U.S. in System Settings > Keyboard > Input Sources, or select one before running xcodebuild by hand, which selects
