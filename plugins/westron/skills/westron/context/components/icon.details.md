@@ -14,7 +14,10 @@ An icon without a label is decorative and hidden from assistive technology: besi
 them, and the system's name for a glyph ("tray", "pencil") is not what it means on the screen. A meaningful standalone
 icon is made with a label, which names what it means there, not what it draws ("Today", not "Sun"); it is then announced
 as an image with that label. An icon-only control is labeled by the control, not by its icon (Button, iconOnly). An icon
-is never the only signal of a status: a status glyph comes with a word or a value (design-language/07, 08).
+is never the only signal of a status: a status glyph comes with a word or a value (design-language/07, 08). An icon
+never carries the selected trait of its own, whatever its glyph and its label: a selection is said by the state of the
+component that holds it, a ListRow's selected or chosen, so a labeled check that means done or verified is read by its
+label and leaves the row it stands in as it is (#183, the owner's decision of 2026-11-29).
 
 ## Behavior
 
@@ -35,7 +38,13 @@ takes its title. On iOS a decorative Icon is no element of XCUITest's hierarchy 
 in the frame of an element a product builds around it and its words with .accessibilityElement(children: .combine),
 which takes the whole combined view's frame: a tile with its glyph and its name under it is one element of 88 × 58 pt,
 where the name alone is 30 × 14 pt; and .accessibilityLabel(_:) on a decorative Icon gives an element of type other with
-that label, not an image, so a label goes in label: (iOS 26.3, #182; neither measured on macOS). Icon is a view of
+that label, not an image, so a label goes in label: (iOS 26.3, #182; neither measured on macOS). The system gives the SF
+Symbols of the check family the selected trait when they are not hidden, and an element that combines one with its words
+takes it: measured labeled on the iPhone 17 simulator, iOS 26.3, on 2026-11-30, every glyph of the registry alone, at a
+ListRow's start and at its end, check (checkmark), checkCircle and checkCircleFill were selected alone and at a row's
+start, and so was a row at rest with one at its end, pressable or static; a row with one at its start was not; no other
+glyph was. Icon(_:label:) removes the trait with .accessibilityRemoveTraits(.isSelected), and then none of them is
+selected, while a row that is chosen or selected still is, with the check at its start or its end. Icon is a view of
 westron's own, not an initializer of SwiftUI's Image: an Image of an SF Symbol always carries the system's spoken name
 of the symbol ("Increase Brightness" for the sun), and SwiftUI has no initializer of an Image of a symbol and no
 modifier returning an Image that hides it or names it (decisions/0001, "The Apple view"). Image(_: Westron.Icon) stays
