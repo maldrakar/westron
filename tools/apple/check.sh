@@ -14,8 +14,10 @@
 #                                    then to every n-th of them from the i-th; each test runs in an xcodebuild run of
 #                                    its own, and after one that failed the simulator restarts (#153); a run that
 #                                    fails for infrastructure (a stalled simulator) is retried once for the entries
-#                                    it hit, never for a finding (#74); WESTRON_A11Y_FAIL_ONCE=<id> fakes such a
-#                                    failure to show it; WESTRON_A11Y_DEADLINE=<minutes> stops it all at that time
+#                                    it hit, never for a finding (#74), and so is a run whose log gains no line for
+#                                    WESTRON_A11Y_STALL_LIMIT=<seconds> (default 300); WESTRON_A11Y_FAIL_ONCE=<id>
+#                                    fakes such a failure to show it; WESTRON_A11Y_DEADLINE=<minutes> stops it all at
+#                                    that time
 #   tools/apple/check.sh behavior [ios|macos] [class …]
 #                                    the catalog's behaviour UI tests (default: the iOS simulator), the classes named
 #                                    (ButtonBehaviorTests CheckboxBehaviorTests TextFieldBehaviorTests
@@ -250,11 +252,33 @@ ui_test_run() {
 # xcodebuild's lines for a test runner that did not start (a11y_plan), printed with a run's output.
 a11y_runner_failures="Failed to install or launch the test runner|Early unexpected exit"
 
-# Runs the audit (ui_test_run, same arguments); prints what the run reported and returns xcodebuild's status.
+# WESTRON_A11Y_STALL_LIMIT=<seconds> (default 300): an audit run whose log gains no line for this long, xcodebuild's
+# own `[MT]` messages aside, is stopped by behavior_watchdog, as a behaviour test run is, and a11y_plan takes it for an
+# infrastructure failure. Locally (2026-11-30, iPhone 17, iOS 26.3) the fifth of five runs hung for 16 minutes in
+# CoreSimulator's launch of the test runner (`-[SimDevice launchApplicationWithID:…]`), before "Testing started",
+# where no timeout of XCTest's applies. The longest silences measured in a run that ends on its own are below it: a
+# test runner that crashed 3.5 minutes after "Running tests" (a11y_plan), and tests that failed in their first entry
+# after 155–177 s on CI (run 46328355674).
+a11y_stall_limit="${WESTRON_A11Y_STALL_LIMIT:-300}"
+
+# Runs the audit (ui_test_run, same arguments) under the stall watchdog; prints what the run reported and returns
+# xcodebuild's status. A run the watchdog stopped has a line saying so at the end of its log (a11y_plan reads it).
 a11y_run() {
-  local log="$2" status=0
-  a11y_log="$log"
+  local log="$2" status=0 watchdog stalled
+  a11y_log="$log" a11y_stall_flag="$log.stalled"
+  rm -f "$a11y_stall_flag"
+  behavior_watchdog "$log" "$a11y_stall_limit" "$a11y_stall_flag" &
+  watchdog=$!
   ui_test_run "$@" || status=$?
+  kill "$watchdog" 2> /dev/null || true
+  wait "$watchdog" 2> /dev/null || true
+  stalled="$(cat "$a11y_stall_flag" 2> /dev/null || true)"
+  rm -f "$a11y_stall_flag"
+  if [ -n "$stalled" ]; then
+    local why="stopped the run: its log showed no progress for $stalled s (WESTRON_A11Y_STALL_LIMIT=$a11y_stall_limit)"
+    echo "check.sh: a11y: $why; log: $log" >&2
+    printf '\ncheck.sh: a11y: %s\n' "$why" >> "$log"
+  fi
   # The issues the audit found, suppressed and deferred, each failure with its kind, then the test cases and the
   # totals, and why a test runner did not start (a11y_plan). The test's lines of which entry starts and finishes are
   # for a11y_plan alone.
@@ -276,7 +300,8 @@ a11y_run() {
 #                   unexpected exit, operation never finished bootstrapping" (CI run 44444325775,
 #                   testAccessibilityDynamicType 2/4: "The test runner crashed while preparing to run tests:
 #                   CatalogUITests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:]", 3.5 minutes after
-#                   "Running tests...", with no test case started);
+#                   "Running tests...", with no test case started), or by the line a11y_run adds when it stopped a
+#                   run that made no progress (a stall after the test started leaves its unfinished entries, above);
 #   fail <reason>   anything else: a finding, a failure outside an entry, an unclassified failure, a test that did
 #                   not start (a build failure among them), a failure nothing explains.
 # An entry with a finding is never retried, and nor is any entry of a test with one.
@@ -289,6 +314,7 @@ a11y_plan() {
     index($0, ": error: " c " : ") { errors++ }
     index($0, "Failed to install or launch the test runner") { runner = 1 }
     index($0, "Early unexpected exit, operation never finished bootstrapping") { runner = 1 }
+    index($0, "check.sh: a11y: stopped the run: ") == 1 { runner = 1 }
     index($0, p "entries ") == 1 { count = split(after(p "entries "), entries, ",") }
     index($0, p "finished ") == 1 { finished[after(p "finished ")] = 1 }
     index($0, p "failure in ") == 1 {
@@ -389,6 +415,7 @@ a11y_at_deadline() {
     wait "$ui_test_xcodebuild" 2> /dev/null || true
   fi
   pkill -P $$ -x xcodebuild 2> /dev/null || true
+  rm -f "${a11y_stall_flag:-}"
   # A restart of the simulator or a stop of its daemon under way (bounded).
   if [ -n "${bounded_pid:-}" ]; then
     pkill -KILL -P "$bounded_pid" 2> /dev/null || true
@@ -433,7 +460,11 @@ a11y() {
   mkdir -p .build/logs .build/xcode/results
   # An earlier run's retry would pass for this one's (CI uploads the logs when there is a retry's).
   for test in "${tests[@]}"; do rm -rf ".build/logs/a11y-$platform-$test$shard-retry-$test.log"; done
-  a11y_log=".build/logs/$name-build.log" a11y_udid=""
+  a11y_log=".build/logs/$name-build.log" a11y_udid="" a11y_stall_flag=""
+  if ! [[ "$a11y_stall_limit" =~ ^[1-9][0-9]*$ ]]; then
+    echo "check.sh: a11y: WESTRON_A11Y_STALL_LIMIT=\"$a11y_stall_limit\": expected whole seconds" >&2
+    return 2
+  fi
   if [ -n "${WESTRON_A11Y_DEADLINE:-}" ]; then
     if ! [[ "$WESTRON_A11Y_DEADLINE" =~ ^[1-9][0-9]*$ ]]; then
       echo "check.sh: a11y: WESTRON_A11Y_DEADLINE=\"$WESTRON_A11Y_DEADLINE\": expected whole minutes" >&2

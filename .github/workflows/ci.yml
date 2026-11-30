@@ -135,6 +135,8 @@ jobs:
     #   - each test runs in an xcodebuild run of its own, and after a run that failed the simulator is shut down and
     #     booted again before the next run (restart_simulator), so that one wedge fails one test, not every test after
     #     it; the retries come after every test's first run, each also after a restart when the run before it failed.
+    #     A run whose log gains no line for 5 min (WESTRON_A11Y_STALL_LIMIT) is stopped and counts as such a failure:
+    #     locally a run hung for 16 min launching the test runner, where no timeout of XCTest's applies (2026-11-30).
     #     The cost, derived: about 40 s a run more, 38 s to start xcodebuild and the runner (a retry on CI, 2026-11-18)
     #     and 4–10 s to stop the daemon after a run that passed (run 46328355674), so about 3 min for the four more
     #     runs. A restart's time on the runner is not measured yet (WESTRON_SIM_RESTART_LIMIT caps it at 5 min);

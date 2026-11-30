@@ -523,10 +523,15 @@ does not come back fails the audit with the tests left named. On CI a run of all
 for infrastructure in one test, and each of the four tests after it then failed in its first entry, "Failed to get
 background assertion for target app with pid …: Timed out while acquiring background assertion.": the simulator stayed
 wedged (run 46328355674). A test in a run of its own costs about 40 s more on CI (starting xcodebuild and the test
-runner, stopping the test daemon), and one test's wedge no longer spreads. `WESTRON_A11Y_DEADLINE=<minutes>` from the
-script's start stops everything at that time, as `WESTRON_BEHAVIOR_DEADLINE` does for the behaviour tests (xcodebuild
-and the test daemon stopped, a line in the output and the current log, exit 1): a pull request's legs set it 4 minutes
-before their timeout, since a job the timeout cancels skips its upload steps and so lost its logs.
+runner, stopping the test daemon), and one test's wedge no longer spreads. A run whose log gains no line for
+`WESTRON_A11Y_STALL_LIMIT` seconds (default 300; xcodebuild's `[MT]` messages do not count) is stopped as a behaviour
+test run is, with a line at the end of its log, and counts as an infrastructure failure: its unfinished entries, or all
+of them when its test never started, are retried. Locally (2026-11-30) a run hung for 16 minutes in CoreSimulator's
+launch of the test runner, before "Testing started", where no timeout of XCTest's applies.
+`WESTRON_A11Y_DEADLINE=<minutes>` from the script's start stops everything at that time, as
+`WESTRON_BEHAVIOR_DEADLINE` does for the behaviour tests (xcodebuild and the test daemon stopped, a line in the output
+and the current log, exit 1): a pull request's legs set it 4 minutes before their timeout, since a job the timeout
+cancels skips its upload steps and so lost its logs.
 
 ```sh
 tools/apple/check.sh a11y                                  # all five tests below

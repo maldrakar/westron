@@ -178,8 +178,9 @@ Date: 2026-11-14. Status: accepted.
   infrastructure and left the simulator wedged, every later test failed in its first entry ("Failed to get background
   assertion … Timed out while acquiring background assertion."), and the retry ran on the same simulator until the
   timeout. A cancelled job skips its upload steps, so its logs were lost. Now `tools/apple/check.sh a11y` runs each test
-  in an xcodebuild run of its own (about 40 s more a run on CI), shuts the simulator down and boots it again after a
-  run that failed, before the next run or a retry, and stops itself at `WESTRON_A11Y_DEADLINE`, which a pull request's
+  in an xcodebuild run of its own (about 40 s more a run on CI), stops a run whose log is silent for 5 minutes and
+  counts it as an infrastructure failure, shuts the simulator down and boots it again after a run that failed, before
+  the next run or a retry, and stops itself at `WESTRON_A11Y_DEADLINE`, which a pull request's
   legs set to 51 of their 55 minutes, so that a failed leg uploads its logs. The timeout and the retry budget stay; the
   nightly legs, one test each, keep their shape and gain the restart before a retry. The in-script change was chosen
   over the nightly's shape, one test a leg, which would take five Mac jobs where one runs now, each paying the 11–17
