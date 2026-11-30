@@ -547,35 +547,14 @@ private struct TextFieldMatrixPage: View {
 /// contrast analysis did not complete in time ("Audit failed to complete in time", -56) in any theme, with glyphs or
 /// without them, where four take it 0.3 s (the contract's decisions/0003, "Revision: the glyphs stop at xxxLarge").
 ///
-/// Then a framed field with the magnifier in each placement where SwiftUI hands its elements to the system one by one:
-/// a lazy stack at the end of the scroll view, directly in the window under it, and a `List`'s cell. There the field's
-/// hidden line of its text role, hidden alone, stayed an element of type other on iOS 26.3, here, in a field named
-/// with `.accessibilityLabel(_:)`, with the field's name and no size; TextFieldBehaviorTests'
-/// `testTheMeasuringLineIsNoElement` holds that none is (#205).
+/// Then a framed field with the magnifier in a lazy stack, at the end, where SwiftUI hands its elements to the system
+/// one by one: there the field's line of its text role, hidden alone, stayed an element of type other on iOS 26.3,
+/// here, in a field named with `.accessibilityLabel(_:)`, with the field's name and no size; TextFieldBehaviorTests'
+/// `testTheMeasuringLineIsNoElement` holds that none is (#205). Directly in the window and in a `List`'s cell it stayed
+/// one too, measured with a probe; samples there, under the scroll view, made the accessibility audit report the page's
+/// texts at the scroll view's edge, so the page holds none.
 private struct TextFieldGlyphsPage: View {
     var body: some View {
-        // Each part takes the window's width, whatever its content's (IconPage); the scroll view and the List share the
-        // height the field between them leaves.
-        VStack(spacing: 0) {
-            samples
-                .frame(minWidth: 0, maxWidth: .infinity)
-            TextFieldSample(variant: .framed, size: .m, filled: true, leadingIcon: .magnifier)
-                .padding(.horizontal, SampleMetrics.pagePadding)
-                .padding(.vertical, .space100)
-            List {
-                TextFieldSample(variant: .framed, size: .m, filled: true, leadingIcon: .magnifier)
-                    .listRowBackground(Color.clear)
-                    #if !os(watchOS)
-                        .listRowSeparator(.hidden)
-                    #endif
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        }
-        .background(.background.canvas)
-    }
-
-    private var samples: some View {
         TokenPage(
             title: "TextField: glyphs",
             summary: "A search field, framed at size m with the magnifier at its start, named, given the search "

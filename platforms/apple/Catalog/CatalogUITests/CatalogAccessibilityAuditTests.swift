@@ -1247,11 +1247,18 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             //   background.canvas is 1.27 and 1.46:1, and 3.19 and 3.45:1 (`tools/westron tokens contrast --all`), a
             //   separator held to no text minimum. The label itself, text.secondary on the canvas, is 5.27:1 and more,
             //   and the same labelled Rule passes on `rule`, where its element's frame is the label's alone. Only a
-            //   text with one of the two labels matches; the pattern's other words are audited as usual.
+            //   text with one of the two labels matches; the pattern's other words are audited as usual. Since the
+            //   line is no element (#205), the hierarchy lists no text under WORK's button, and the audit reports the
+            //   same finding on the button itself, in the light and dark themes at the default size and at
+            //   accessibility5 (iOS 26.3, 2026-11-30): only the button named WORK matches that.
             Suppression(
                 .entry("choice-list-sheet"), type: .contrast,
                 reason: "a labelled Rule's line inside a row-wide frame", elementType: .staticText
             ) { ["WORK", "PERSONAL"].contains($0 ?? "") },
+            Suppression(
+                .entry("choice-list-sheet"), type: .contrast,
+                reason: "a labelled Rule's line inside a row-wide frame", elementType: .button
+            ) { $0 == "WORK" },
             // - "Contrast failed" at accessibility5 alone (`testAccessibilityDynamicType`) on the two rows whose tile
             //   has a light ground, "Top level" (the neutral tile, background.muted) and "Website" (amber's fill). The
             //   rows with a darker tile (blue, violet, teal, orange, green, pink), the same two rows at the default

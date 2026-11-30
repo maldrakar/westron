@@ -6,7 +6,7 @@ import XCTest
 final class RuleAccessibilityTests: XCTestCase {
     /// Must match `RulePageID` in WestronCatalog.
     private enum ID {
-        static let placements = ["IN A LAZY STACK", "OUTSIDE THE SCROLL VIEW", "IN A LIST"]
+        static let placements = ["LAZY", "OUTSIDE", "LIST"]
         static let combined = "COMBINED"
         static let combinedWords = ["Reports", "Garden"]
     }
@@ -30,8 +30,8 @@ final class RuleAccessibilityTests: XCTestCase {
     /// less across), anywhere on the entry: in the scroll view's plain stack, in its lazy stack, inside a group that
     /// combines its children, directly in the window under the scroll view, and in a `List`'s cells. Measured on iOS
     /// 26.3 before #205, with the line hidden alone: such an element as large as the line, 370 × 1 pt for a separator,
-    /// 370 × 2 pt for an insertion rule, the rest of the row beside a label, in each placement but the plain stack (in
-    /// the List's cells 338 pt wide; inside the combining group under its element). macOS: the line is hidden alone
+    /// 370 × 2 pt for an insertion rule, the rest of the row beside a label, in each placement but the plain stack,
+    /// twelve in all (inside the combining group, under its element). macOS: the line is hidden alone
     /// there (`DecorativeGlyph`), and the same is expected, unproven until a runner runs it. Every such element is
     /// printed.
     @MainActor
