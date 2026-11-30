@@ -100,11 +100,11 @@ jobs:
 
   accessibility-audit:
     name: Accessibility audit — changed components${{ matrix.name }}
-    # The five configurations of CatalogAccessibilityAuditTests (`tools/apple/check.sh a11y ios`, one xcodebuild run)
-    # for the entries audit-scope found, in one job, in shards of at most 3 entries when they are more than 3
-    # (`tools/apple/audit-scope.sh --legs`). Skipped when there are none, and on a push to main. When this `if:` is
-    # false, GitHub reports one skipped check under the unexpanded matrix name, so this job must never be a required
-    # check: a pull request that skips it would wait for it forever.
+    # The five configurations of CatalogAccessibilityAuditTests (`tools/apple/check.sh a11y ios`, an xcodebuild run for
+    # each since 2026-11-30, below) for the entries audit-scope found, in one job, in shards of at most 3 entries when
+    # they are more than 3 (`tools/apple/audit-scope.sh --legs`). Skipped when there are none, and on a push to main.
+    # When this `if:` is false, GitHub reports one skipped check under the unexpanded matrix name, so this job must
+    # never be a required check: a pull request that skips it would wait for it forever.
     #
     # Timeout. Before the first entry the step spends 6.5–17.1 min, mean 10.4 (the build, the simulator, the runner;
     # accessibility-audit.yml). Per entry on CI, an estimate (tools/apple/check.sh, a11y_retry_estimate):
@@ -121,10 +121,45 @@ jobs:
     # (90 s to start, then each): 10.4 + 27.2 + 3 + 1.5 = 42.1 min, within a retry budget of 50
     # (WESTRON_A11Y_RETRY_BUDGET). Smaller legs rather than a higher limit: a leg that finishes reports, with its logs,
     # where one the timeout kills uploads none. The job's timeout is 55, 5 min above the budget (the nightly legs keep
-    # 10, for the silence after a failed run; accessibility-audit.yml). A known limit:
-    # when the test runner fails to start (7 min in, as seen on CI), all five tests are retried whole, one at a time,
-    # each estimated at half the budget (25 min), so the first two are retried and the third is refused (about 28 + 25 >
-    # 50): the leg fails with its logs, where a nightly leg, with one test, retries the same failure in full.
+    # 10, for the silence after a failed run; accessibility-audit.yml).
+    #
+    # 2026-11-30 (#153): legs of 3 were still cancelled at the limit with no logs (PR #209, icon, list-row and
+    # list-row-in-list, twice). The one log that survived (run 46328355674, leg 1/4, icon, disclosure and loading, all
+    # five tests in one xcodebuild run) showed why: testAccessibilityDynamicType failed for infrastructure in disclosure
+    # after 652 s ("Failed to get matching snapshots: Timed out while evaluating UI query."), and each of the four tests
+    # after it in the same run then failed in its first entry in 155–177 s, "Failed to get background assertion for
+    # target app with pid …: Timed out while acquiring background assertion.": the simulator stayed wedged. The step
+    # had spent 15.4 min before the run's first test and 37.2 when the run ended; stopping the test daemon then took
+    # 112 s against its limit of 60; the retry of testDefaultSettings started at 39.3 min, on the same simulator, and
+    # was still running when the timeout cancelled the step at 55.4. So now:
+    #   - each test runs in an xcodebuild run of its own, and after a run that failed the simulator is shut down and
+    #     booted again before the next run (restart_simulator), so that one wedge fails one test, not every test after
+    #     it; the retries come after every test's first run, each also after a restart when the run before it failed.
+    #     The cost, derived: about 40 s a run more, 38 s to start xcodebuild and the runner (a retry on CI, 2026-11-18)
+    #     and 4–10 s to stop the daemon after a run that passed (run 46328355674), so about 3 min for the four more
+    #     runs. A restart's time on the runner is not measured yet (WESTRON_SIM_RESTART_LIMIT caps it at 5 min);
+    #   - the step stops itself at WESTRON_A11Y_DEADLINE, 51 min from its start (xcodebuild and the test daemon
+    #     stopped, a line in the output and the log, exit 1), so the failure upload below runs. The step starts 3–5 s
+    #     after the job (measured); after the deadline come at most 60 s of stopping the daemon, now limited by the
+    #     clock, and 15–65 s of output and upload (measured): about 53 min at most, under the 55. The budget of 50
+    #     stays: a retry is started only when its estimate ends by 50, and the deadline stops what overruns.
+    # Measured on the legs of that run that passed (2–3 entries, one xcodebuild run): steps of 19.0, 24.9 and 27.1 min,
+    # of which 502, 629 and 883 s of tests and 10.6–14.5 min before and after them. With the slowest entries seen
+    # (list-row and empty-state, 442 s each on average in five tests), 3 entries take about 22 min of tests, so a leg
+    # ends by about 14.5 + 3 + 22 = 39.5 min without a retry (derived), with 10–11 min left for a failure, the restart
+    # and a retry.
+    #
+    # Why a cancelled leg ran to 60 min, not 55 (runs 46295075832, 46328355674 and 46344521706): the timeout counts
+    # from the job's start, not its time in the queue (run 46344521706 was queued from 03:02:51 to 03:54:21 UTC); the
+    # step was cancelled 55 min 26–49 s after the job's start. A cancellation skips the upload steps, as `failure()` and
+    # `!cancelled()` are then both false: hence no logs. Then the post steps ran, the checkout's cleanup for 105–124 s
+    # and "Complete job", which terminated the orphan xcodebuild and DTServiceHub, for 97–146 s, and the job ended
+    # 60:00 after its start twice and 58:50 once. The two exact 60:00 suggest a limit of 5 min on what runs after the
+    # timeout; we found it nowhere documented. Run 46344521706 kept no log at all.
+    #
+    # A known limit: when the test runner fails to start (7 min in, as seen on CI), that test is retried whole,
+    # estimated at half the budget (25 min), so it is retried only in the first 25 min of the leg; later the leg fails
+    # with its logs, where a nightly leg, with a budget of 60, retries the same failure in its first 30.
     needs: audit-scope
     if: ${{ needs.audit-scope.result == 'success' && needs.audit-scope.outputs.entries != '' }}
     runs-on: xcode-27
@@ -138,14 +173,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Audit (iOS)
-        # check.sh audits once more, in a second xcodebuild run, the entries a stalled simulator failed or kept from
-        # being audited, and never a run with a finding (#74); each retry shows as a warning on the run. Only the
-        # entries left are retried, and only within a time budget of 50 of the job's 55 minutes; a whole test only
-        # when the test runner failed to start.
+        # check.sh audits once more, in an xcodebuild run of its own after a restart of the simulator, the entries a
+        # stalled simulator failed or kept from being audited, and never a run with a finding (#74); each retry shows as
+        # a warning on the run. Only the entries left are retried, and only within a time budget of 50 of the job's 55
+        # minutes; a whole test only when the test runner failed to start. At 51 minutes the step stops itself, so that
+        # the upload below runs (the arithmetic is above).
         env:
           WESTRON_ENTRY: ${{ needs.audit-scope.outputs.entries }}
           WESTRON_ENTRY_SHARD: ${{ matrix.shard }}
           WESTRON_A11Y_RETRY_BUDGET: 50
+          WESTRON_A11Y_DEADLINE: 51
         run: tools/apple/check.sh a11y ios
       # A leg that retried keeps its logs, the first run's and the retry's, even when the retry passed: the flakiness
       # stays visible. Logs only, a few MB; the result bundles go up with a failure below. Whether there is a retry's
