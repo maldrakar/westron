@@ -31,9 +31,14 @@ final class RuleAccessibilityTests: XCTestCase {
     /// combines its children, directly in the window under the scroll view, and in a `List`'s cells. Measured on iOS
     /// 26.3 before #205, with the line hidden alone: such an element as large as the line, 370 × 1 pt for a separator,
     /// 370 × 2 pt for an insertion rule, the rest of the row beside a label, in each placement but the plain stack,
-    /// twelve in all (inside the combining group, under its element). macOS: the line is hidden alone
-    /// there (`DecorativeGlyph`), and the same is expected, unproven until a runner runs it. Every such element is
-    /// printed.
+    /// twelve in all (inside the combining group, under its element). macOS: the line is hidden alone there
+    /// (`DecorativeGlyph`), and none stands in any placement (the CI runner, macOS 27.0.1, run 46377596595,
+    /// 2026-11-30). Every such element is printed.
+    ///
+    /// The entry is waited for on snapshots of the hierarchy, the source of every check below, not with
+    /// `waitForExistence` on a query: on that runner a query's `firstMatch` for the lazy stack's label, a text with no
+    /// value inside the lazy stack's element, did not exist for 30 s (run 46349297499), while a snapshot taken right
+    /// after, and the same query's `count` 0.3 s after launch (run 46377596595), held it.
     @MainActor
     func testTheLineIsNoElement() throws {
         let app = XCUIApplication()
@@ -41,20 +46,21 @@ final class RuleAccessibilityTests: XCTestCase {
         app.launchArguments = ["-WestronEntry", "rule", "-WestronScrollAnchor", "1"]
         app.launch()
         defer { app.terminate() }
-        let start = Date()
         let placed = { (all: [XCUIElementSnapshot]) in
             ID.placements.allSatisfy { label in
                 all.contains { $0.elementType == .staticText && Self.words($0) == label }
             }
         }
+        let deadline = Date().addingTimeInterval(30)
         var all = Self.descendants(of: try app.snapshot())
-        probe(app, all, Date().timeIntervalSince(start), "first")
-        while !placed(all) && Date().timeIntervalSince(start) < 30 {
+        while !placed(all) && Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
             all = Self.descendants(of: try app.snapshot())
         }
-        probe(app, all, Date().timeIntervalSince(start), "last")
-        XCTAssertTrue(placed(all), "the entry did not render its lazy stack")
+        XCTAssertTrue(placed(all), "the entry did not render its three placements")
+        let lazy = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", ID.placements[0], ID.placements[0]))
+        print("MEASURE rule: the lazy stack's label: query count \(lazy.count), first match \(lazy.firstMatch.exists)")
 
         // Each placement's label is there, so the check below looks where the rules are.
         for label in ID.placements {
@@ -74,29 +80,5 @@ final class RuleAccessibilityTests: XCTestCase {
         }
         for element in lines { print("MEASURE rule: a line's element: " + Self.line(element)) }
         XCTAssertEqual(lines.map(Self.line), [], "a rule's line is an element")
-    }
-
-    /// Throwaway diagnostics for #205 on macOS: what the snapshot and the queries hold for each placement's word.
-    @MainActor
-    private func probe(_ app: XCUIApplication, _ all: [XCUIElementSnapshot], _ elapsed: TimeInterval, _ when: String) {
-        print("PROBE rule: \(when) at \(String(format: "%.1f", elapsed)) s, \(all.count) elements")
-        for element in all where [.scrollView, .scrollBar, .outline, .table].contains(element.elementType) {
-            print("PROBE rule: container: " + Self.line(element) + ", \(element.children.count) children")
-        }
-        for word in ID.placements + ["WORK", "in a card", "Someday"] {
-            for element in all where Self.words(element) == word || "\(element.value ?? "")" == word {
-                print("PROBE rule: \(word): snapshot: " + Self.line(element))
-            }
-            let label = app.staticTexts.matching(NSPredicate(format: "label == %@", word)).count
-            let value = app.staticTexts.matching(NSPredicate(format: "value == %@", word)).count
-            let either = app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", word, word)).count
-            let any = app.descendants(matching: .any).matching(
-                NSPredicate(format: "label == %@ OR value == %@", word, word)
-            ).allElementsBoundByIndex.map { "type \($0.elementType.rawValue) \($0.frame)" }
-            let subscripted = app.staticTexts[word].exists
-            print(
-                "PROBE rule: \(word): query: staticTexts label \(label), value \(value), either \(either), "
-                    + "subscript \(subscripted); any type: \(any)")
-        }
     }
 }
