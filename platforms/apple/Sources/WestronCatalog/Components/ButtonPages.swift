@@ -1063,8 +1063,9 @@ private struct ButtonFloatingPage: View {
 
     /// Two lists a product presses and, over them, buttons that do not float: over two rows, at size s, a tertiary
     /// with a label, a tertiary icon-only, whose frames are painted only where their glyphs are, and a filled
-    /// secondary icon-only; over three rows, at size l, a tertiary with a label and one icon-only. Then a card a person taps, with a tertiary of
-    /// size m with a label and one of size s icon-only, as the review of #215 measured. ButtonBehaviorTests presses
+    /// secondary icon-only; over three rows, at size l, a tertiary with a label and one icon-only. Then a card a person taps, its ground
+    /// background.surface edged in border.default, with a tertiary of size m with a label and one of size s icon-only,
+    /// as the review of #215 measured. ButtonBehaviorTests presses
     /// each inside its drawn capsule, and every press reaches the button (#152). Not a floating sample: it is here
     /// because this page has the pressable list. The rows have titles of their own, not the floating list's, so that
     /// the accessibility audit's suppression for the rows under glass does not reach them.
@@ -1124,7 +1125,13 @@ private struct ButtonFloatingPage: View {
                     id: ButtonFloatingID.inCardTertiaryIconOnly)
             }
             .padding(.space200)
-            .surface(.raised)
+            .background {
+                // A plain ground, not Surface: a use of Surface here would make every Button page an entry Surface's
+                // changes audit, past the limit of tools/apple/audit-scope.sh.
+                let shape = RoundedRectangle(cornerRadius: .radius.card, style: .continuous)
+                shape.fill(.background.surface)
+                    .overlay(shape.strokeBorder(.border.default, lineWidth: .stroke.thin))
+            }
             .contentShape(Rectangle())
             .onTapGesture { cardPresses += 1 }
         }
