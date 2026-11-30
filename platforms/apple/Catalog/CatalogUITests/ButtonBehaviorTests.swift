@@ -563,8 +563,11 @@ final class ButtonBehaviorTests: XCTestCase {
     /// `platforms.apple.ios`). Each outcome is printed, `MEASURE over a list: …`. Measured on iOS 26.3: a press 2 pt
     /// inside and half a point inside the drawn edge reaches the button at every size; 1 pt and 4 pt past it, below or
     /// beside, the row takes it at every size: over a pressable row the system's touch tolerance gives the button
-    /// nothing past what it draws, so only size l, 50 pt, reaches size.target.minimum. The test holds the presses
-    /// inside to the button and only prints the others, which are the system's to change.
+    /// nothing past what it draws, so only size l, 50 pt, reaches size.target.minimum. On iOS 17.5, where the button
+    /// has no interaction shape (`ButtonTouchArea` in WestronUI, #152), a press 1 pt inside reaches it at every size,
+    /// and half a point inside the bottom of size s reaches neither the button nor the row. The test holds the presses
+    /// inside to the button, the one half a point inside from iOS 26 and on macOS, and only prints the others, which
+    /// are the system's to change.
     @MainActor
     func testFloatingButtonOverAPressableList() {
         launchFloating()
@@ -578,9 +581,9 @@ final class ButtonBehaviorTests: XCTestCase {
         for size in ["s", "m", "l"] {
             let floating = button(FloatingID.overList(size))
             for (side, offset) in [
-                ("inside", CGVector(dx: 0, dy: -2)), ("at the edge", CGVector(dx: 0, dy: -0.5)),
-                ("just below", CGVector(dx: 0, dy: 1)), ("below", CGVector(dx: 0, dy: 4)),
-                ("beside", CGVector(dx: 4, dy: 0)),
+                ("inside", CGVector(dx: 0, dy: -2)), ("1 pt inside", CGVector(dx: 0, dy: -1)),
+                ("at the edge", CGVector(dx: 0, dy: -0.5)), ("just below", CGVector(dx: 0, dy: 1)),
+                ("below", CGVector(dx: 0, dy: 4)), ("beside", CGVector(dx: 4, dy: 0)),
             ] {
                 #if os(macOS)
                     Thread.sleep(forTimeInterval: NSEvent.doubleClickInterval)
@@ -600,7 +603,12 @@ final class ButtonBehaviorTests: XCTestCase {
         for size in ["s", "m", "l"] {
             XCTAssertEqual(outcomes["\(size) inside"], "button", "a press inside the floating \(size) missed it")
             XCTAssertEqual(
-                outcomes["\(size) at the edge"], "button", "a press at the floating \(size)'s drawn edge missed it")
+                outcomes["\(size) 1 pt inside"], "button", "a press 1 pt inside the floating \(size) missed it")
+            if #available(iOS 26, *) {
+                XCTAssertEqual(
+                    outcomes["\(size) at the edge"], "button",
+                    "a press at the floating \(size)'s drawn edge missed it")
+            }
         }
     }
 
@@ -710,9 +718,12 @@ final class ButtonBehaviorTests: XCTestCase {
         }
     }
 
-    /// Two size s icon-only buttons 8 pt apart: a press inside a button's drawn frame reaches it, and on iOS a tap in
-    /// the gap reaches the closer one (the system's touch tolerance decides; westron adds no hit area that would hand
-    /// the gap to the later sibling). On macOS a click in the gap reaches neither.
+    /// Two size s icon-only buttons 8 pt apart: a press inside a button's drawn frame reaches it, and on an iPhone a
+    /// tap in the gap reaches the closer one (the system's touch tolerance decides; westron adds no hit area that would
+    /// hand the gap to the later sibling, and on an iPhone before iOS 26 neither a hover handler nor an interaction
+    /// shape, with which taps 3 to 5.5 pt from the first reached neither on iOS 17.5 and 18.4, #152). On macOS a click
+    /// in the gap reaches neither. Not for an iPad: on iPadOS 17.5 SwiftUI's own plain buttons leave the middle of the
+    /// gap to neither.
     ///
     /// On macOS the clicks are further apart than the double-click interval: a click on the second button within it of
     /// one on the first was lost now and then (3 of 8 such pairs in one run, none of 5 pairs spaced past the interval),

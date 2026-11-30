@@ -91,10 +91,13 @@ Hover only with a pointer, on iPad; an iPhone never enters it. The hit area is t
 drawn button, which westron does not grow: measured on iOS 26.3 it reached 16 pt past a 32 pt button (#23), and with no
 other control near it reaches 16 to 19 pt past a button of size s or m on iOS 26.3 and 27.0 alike (#102). So a size s
 button reaches the full target only where no other control is within about 16 pt of it (the owner's decision of
-2026-11-21, decisions/0001). A floating button over content a person presses, a list's rows, gets no tolerance at all:
-on iOS 26.3 a press half a point inside its drawn edge reaches it and a press 1 or 4 pt past it, below or beside,
-reaches the row, at sizes s, m and l alike. So over pressable content its hit area is what it draws, and only size l, 50
-pt, reaches size.target.minimum: use size l for a floating button over pressable content on iOS.
+2026-11-21, decisions/0001). Between two size s buttons 8 pt apart on an iPhone a tap in the gap goes to the closer one
+on iOS 17.5, 18.4 and 26.3 alike, as between two of SwiftUI's plain buttons (#152). A floating button over content a
+person presses, a list's rows, gets no tolerance at all: on iOS 26.3 a press half a point inside its drawn edge reaches
+it and a press 1 or 4 pt past it, below or beside, reaches the row, at sizes s, m and l alike; on iOS 17.5 a press 1 pt
+inside reaches it at every size, and one half a point inside the bottom of size s reaches neither it nor the row (#152).
+So over pressable content its hit area is what it draws, and only size l, 50 pt, reaches size.target.minimum: use size l
+for a floating button over pressable content on iOS.
 
 ### macOS
 
