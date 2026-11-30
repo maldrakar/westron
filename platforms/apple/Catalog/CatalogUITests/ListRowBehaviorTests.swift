@@ -126,10 +126,21 @@ final class ListRowBehaviorTests: XCTestCase {
         #endif
     }
 
-    /// Holds a press on the element long enough for a system Button under it to report its press.
+    /// Holds a press on the element long enough for a system Button under it to report its press: on macOS a mouse
+    /// button held down for that long and let go where it went down, the element's middle.
+    ///
+    /// On macOS not `press(forDuration:)`. On the CI runner (macOS 27.0.1, run 46449724106, #163), it delivered
+    /// nothing: it took 5.1–5.4 s whatever its duration (0.1, 0.6 or 1.5 s), the pointer did not move, and neither the
+    /// check, the row nor the chevron's cell saw a press. `click(forDuration:thenDragTo:)` to the same element, in the
+    /// same run, held for 0.6 s: it toggled the check with no press of the row, ran the row with one, and folded the
+    /// cell, in 1.0–1.3 s. (On a Mac with macOS 27.2.1, `press(forDuration:)` held too, 2026-11-24.)
     @MainActor
     private func hold(_ element: XCUIElement) {
-        element.press(forDuration: 0.6)
+        #if os(macOS)
+            element.click(forDuration: 0.6, thenDragTo: element)
+        #else
+            element.press(forDuration: 0.6)
+        #endif
     }
 
     @MainActor
