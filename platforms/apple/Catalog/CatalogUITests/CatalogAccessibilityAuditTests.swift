@@ -1412,6 +1412,20 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                     reason: "the status bar's clock over the page's text", description: "Potentially inaccessible text",
                     appearance: .light, textUnderClock: true
                 ) { $0 == nil },
+                // The same on `icon`, on its second screenful, where the line `Icon(.sun, label: "Today"): an image,
+                // Today` lies under the status bar and its clock is drawn over its words (the audit's own screenshot of
+                // the issue shows it). Measured on iOS 26.3, 2026-11-30: it came when #183's samples of the selected
+                // trait lengthened the page, which moved that line under the bar; the page did not report it before.
+                // It came in five of seven runs of the audit's default settings on this entry, always on the second
+                // screenful (two of the five with one sample taken off the page), and in the one run that printed the
+                // match the clock stood at (51.3, 22.3, 45.7 × 20.3) and that line at (48.7, 24.0, 249.0 × 14.3)
+                // under it. Only an issue with no element, in the light appearance, while a text of the page reaches
+                // under the clock's own frame, matches.
+                Suppression(
+                    .entry("icon"), type: .elementDetection,
+                    reason: "the status bar's clock over the page's text", description: "Potentially inaccessible text",
+                    appearance: .light, textUnderClock: true
+                ) { $0 == nil },
             ]
             // The TextField focus pages focus a field for real, so the system keyboard is up while they are audited
             // (spec/components/text-field). The keyboard's own prediction cells, empty or carrying a suggestion

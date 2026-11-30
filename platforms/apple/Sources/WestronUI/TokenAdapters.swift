@@ -489,6 +489,10 @@ extension Image {
     /// It is not the Icon component: an `Image` of a symbol keeps the system's spoken name of the symbol ("Increase
     /// Brightness" for `.sun`), which SwiftUI cannot hide or replace on an `Image`. A standalone icon is `Icon(.tray)`,
     /// decorative, or `Icon(.sun, label: "Today")` (spec/components/icon).
+    ///
+    /// It also keeps the selected trait the system gives the check family's symbols, which Icon removes: `Image(.check)`
+    /// alone, labeled or not, is announced as selected, and so is a pressable ListRow at rest with it in its trailing
+    /// slot, though not inside a `Text` (iOS 26.3; spec/components/icon, decisions/0002; #210).
     public init(_ icon: Westron.Icon) {
         self.init(systemName: icon.systemName)
     }
@@ -500,6 +504,11 @@ extension Label where Title == Text, Icon == Image {
     /// Its icon is the system's `Image`, which keeps the symbol's spoken name, and the system decides whether to read
     /// it beside the title: in a control the title names it. Hiding the icon here hides a menu item built from the
     /// label as a whole (spec/components/icon, decisions/0001), so the icon stays as the system makes it.
+    ///
+    /// The icon also keeps the selected trait the system gives the check family's symbols, which Icon removes: a menu
+    /// item built from `Label("Mark done", icon: .check)` or `.checkCircle` is announced as selected, whatever it
+    /// means; in a Button's label or a ListRow's trailing slot it was not (iOS 26.3; spec/components/icon,
+    /// decisions/0002; #210).
     public init(_ titleKey: LocalizedStringKey, icon: Westron.Icon) {
         self.init(titleKey, systemImage: icon.systemName)
     }
