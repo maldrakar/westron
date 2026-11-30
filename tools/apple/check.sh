@@ -289,7 +289,8 @@ a11y_plan() {
 # 28.4.) These were the legs of the nightly full audit (.github/workflows/accessibility-audit.yml) until 2026-11-29; as
 # the catalog grew to 43 entries they outgrew 45 minutes, and its legs now time out at 70 and set a budget of 60 (#153;
 # the workflow has the measured times). A pull request's audit of the entries it changes, all five tests in one leg of
-# at most 5 entries, times out at 55 minutes and sets a budget of 50 (.github/workflows/ci.yml has its arithmetic).
+# at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes and sets a budget of 50
+# (.github/workflows/ci.yml has its arithmetic).
 a11y_retry_budget=$((${WESTRON_A11Y_RETRY_BUDGET:-40} * 60))
 
 # How long, in seconds, a retry of <count> entries of <test> would take, judged from the first run in <log>: 90 s to

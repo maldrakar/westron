@@ -538,8 +538,10 @@ still fits.
 
 A pull request audits only the entries of the components it changes, in `.github/workflows/ci.yml`: the job
 `audit-scope` passes the merge commit's changed paths to `tools/apple/audit-scope.sh`, which prints the entry ids, and
-one job runs all five tests for them (`WESTRON_ENTRY`), 55 minutes with a retry budget of 50, in shards of at most 5
-entries when there are more. A path counts for a component when it is in the component's WestronUI directory, its
+one job runs all five tests for them (`WESTRON_ENTRY`), 55 minutes with a retry budget of 50, in shards of at most 3
+entries when there are more (`tools/apple/audit-scope.sh --legs`). Until 2026-11-30 a shard held up to 5, and on PR
+#203 a leg of 5 was cancelled at the 55 minutes four times in a row, with no logs (#153; the workflow has the
+arithmetic). A path counts for a component when it is in the component's WestronUI directory, its
 generated `<Name>+Contract.swift` or `<Name>+Matrix.swift`, its catalog page `Components/<Name>Pages.swift` or its
 contract `spec/components/<id>/`, and gives the entries that page declares; a Foundations page that shares nothing
 with other files gives its own entries; a pattern's document `spec/patterns/<id>.md` or its catalog directory
@@ -556,7 +558,8 @@ so Rule's change no longer gives `list-row`, which draws Rule only inside ListRo
 the component's page too: since Button is base, a change to ButtonPages.swift, `FlowLayout` included, gives Button's
 entries only, and the five entries that use it, `checkbox`, `chip`, `color-categories`, `color-in-use` and
 `controls`, wait for the nightly run. The limit is a tripwire,
-not a switch: a change that would add more than 5 entries beyond its component's own (one leg) fails the scope job,
+not a switch: a change that would add more than 5 entries beyond its component's own (one leg when it was set, two
+since legs hold 3) fails the scope job,
 naming the component, its count and the choices (declare it base, move a page's shared code out of the page, or raise
 the limit), and so does a declared base component back within the limit. The scan runs on every pull request, so the
 one that adds the crossing use fails its own job. Surface's count stands at the limit exactly, with no headroom on
@@ -583,7 +586,7 @@ What a change to one file of each component directory selects, before (main at 4
 | Chip/, Icon/ (base), IconTile/, TextField/ | their own | their own, unchanged |
 
 A change to ButtonPages.swift also gives checkbox, chip, color-categories, color-in-use and controls (15); the other
-pages give their own entries only. The largest scope is Button's, 15 entries in 3 legs (about 1.9 runner-hours, from
+pages give their own entries only. The largest scope is Button's, 15 entries in 3 legs of 5 (about 1.9 runner-hours, from
 1.3).
 
 ```sh
