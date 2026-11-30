@@ -11,9 +11,13 @@
 #                                    configurations named (testDefaultSettings testAccessibilityDynamicType
 #                                    testIncreasedContrast testDarkAppearance testDarkIncreasedContrast; default: all);
 #                                    WESTRON_ENTRY=<id>[,<id>…] limits it to those entries, WESTRON_ENTRY_SHARD=<i>/<n>
-#                                    then to every n-th of them from the i-th; a run that fails for infrastructure
-#                                    (a stalled simulator) is retried once for the entries it hit, never for a
-#                                    finding (#74); WESTRON_A11Y_FAIL_ONCE=<id> fakes such a failure to show it
+#                                    then to every n-th of them from the i-th; each test runs in an xcodebuild run of
+#                                    its own, and after one that failed the simulator restarts (#153); a run that
+#                                    fails for infrastructure (a stalled simulator) is retried once for the entries
+#                                    it hit, never for a finding (#74), and so is a run whose log gains no line for
+#                                    WESTRON_A11Y_STALL_LIMIT=<seconds> (default 300); WESTRON_A11Y_FAIL_ONCE=<id>
+#                                    fakes such a failure to show it; WESTRON_A11Y_DEADLINE=<minutes> stops it all at
+#                                    that time
 #   tools/apple/check.sh behavior [ios|macos] [class …]
 #                                    the catalog's behaviour UI tests (default: the iOS simulator), the classes named
 #                                    (ButtonBehaviorTests CheckboxBehaviorTests TextFieldBehaviorTests
@@ -110,29 +114,68 @@ a11y_tests=(testDefaultSettings testAccessibilityDynamicType testIncreasedContra
 # The kill is cleanup, so it has a time limit, WESTRON_STOP_DAEMON_LIMIT seconds (default 60): after a run that failed
 # for infrastructure, `simctl spawn` has been seen to hang for 476–650 s on CI before it returned (#153), while after
 # a run that passed it returns in 2–30 s. At the limit it is killed, one line says so, and the script goes on as if
-# the kill had failed. It runs in the background and is polled every second, rather than timed by a background sleep
-# that would outlive it and hold the script's output open.
+# the kill had failed (bounded). The limit is counted by the clock: counted in turns of a one-second poll, it let the
+# cut come 112 s after the start on CI (run 46328355674, 2026-11-30).
 stop_test_daemon() {
-  local udid="${1:-}" limit="${WESTRON_STOP_DAEMON_LIMIT:-60}" spawn waited=0
+  local udid="${1:-}" limit="${WESTRON_STOP_DAEMON_LIMIT:-60}" status=0
   [ -n "$udid" ] || return 0
   if pgrep -f "xcodebuild.*-destination id=$udid" > /dev/null; then
     echo "check.sh: another xcodebuild uses the simulator $udid; its testmanagerd is left running" >&2
     return 0
   fi
   echo "== stopping the test daemon of the simulator $udid"
-  xcrun simctl spawn "$udid" launchctl kill SIGKILL system/com.apple.testmanagerd > /dev/null 2>&1 &
-  spawn=$!
-  while kill -0 "$spawn" 2> /dev/null; do
-    if [ "$waited" -ge "$limit" ]; then
-      pkill -KILL -P "$spawn" 2> /dev/null || true
-      kill -KILL "$spawn" 2> /dev/null || true
-      echo "check.sh: stopping the test daemon of the simulator $udid took over $limit s; cut, the run goes on" >&2
-      break
+  bounded "$limit" xcrun simctl spawn "$udid" launchctl kill SIGKILL system/com.apple.testmanagerd || status=$?
+  if [ "$status" -eq 124 ]; then
+    echo "check.sh: stopping the test daemon of the simulator $udid took over $limit s; cut, the run goes on" >&2
+  fi
+}
+
+# Runs <command…> in the background, its output discarded, with a time limit of <seconds> by the clock, and returns
+# its status, or 124 when it was still running at the limit and was killed, with its children. It is polled every
+# second rather than timed by a background sleep that would outlive it and hold the script's output open; the script's
+# own wait is only that second's sleep, so a signal it traps (a deadline's USR1) is handled within a second, and
+# `bounded_pid` names the command for the trap to kill. The command's output is redirected here, not on the call: a
+# redirection on the call would hold for that sleep too, and so for a trap run in it, whose lines would be lost.
+bounded() {
+  local limit="$1" started=$SECONDS status=0
+  shift
+  "$@" > /dev/null 2>&1 &
+  bounded_pid=$!
+  while kill -0 "$bounded_pid" 2> /dev/null; do
+    if [ $((SECONDS - started)) -ge "$limit" ]; then
+      pkill -KILL -P "$bounded_pid" 2> /dev/null || true
+      kill -KILL "$bounded_pid" 2> /dev/null || true
+      wait "$bounded_pid" 2> /dev/null || true
+      bounded_pid=""
+      return 124
     fi
     sleep 1
-    waited=$((waited + 1))
   done
-  wait "$spawn" 2> /dev/null || true
+  wait "$bounded_pid" || status=$?
+  bounded_pid=""
+  return "$status"
+}
+
+# Restarts the simulator <udid>, shut down and booted again, within WESTRON_SIM_RESTART_LIMIT seconds (default 300) in
+# all; returns 1, saying why, when it is not booted again by then. The audit runs it after a test run that failed,
+# before the next run on the simulator (a11y): on CI a run that failed for infrastructure left the simulator wedged,
+# and every later test of the same xcodebuild run failed in its first entry, "Failed to get background assertion for
+# target app with pid <pid>: Timed out while acquiring background assertion." (run 46328355674, 2026-11-30, #153).
+# A shutdown ends every process of the simulator, the stuck ones among them; the apps stay installed.
+restart_simulator() {
+  local udid="$1" limit="${WESTRON_SIM_RESTART_LIMIT:-300}" started=$SECONDS status=0
+  echo "== restarting the simulator $udid"
+  # A simulator already shut down (one that died with the run) makes shutdown fail; the boot below says what counts.
+  bounded "$limit" xcrun simctl shutdown "$udid" || status=$?
+  if [ "$status" -ne 124 ]; then
+    status=0
+    bounded $((limit - (SECONDS - started))) xcrun simctl bootstatus "$udid" -b || status=$?
+  fi
+  if [ "$status" -ne 0 ]; then
+    echo "check.sh: the simulator $udid did not restart within $limit s (WESTRON_SIM_RESTART_LIMIT)" >&2
+    return 1
+  fi
+  echo "== the simulator $udid restarted in $((SECONDS - started)) s"
 }
 
 # Sets `destination` and `udid` for the catalog's UI tests on <platform>: on iOS the simulator $WESTRON_SIM_DEVICE
@@ -200,6 +243,7 @@ ui_test_run() {
   trap 'ui_test_interrupted "$udid" 130' INT
   trap 'ui_test_interrupted "$udid" 143' TERM
   wait "$ui_test_xcodebuild" || status=$?
+  ui_test_xcodebuild=""
   trap - INT TERM
   stop_test_daemon "$udid"
   return "$status"
@@ -208,10 +252,33 @@ ui_test_run() {
 # xcodebuild's lines for a test runner that did not start (a11y_plan), printed with a run's output.
 a11y_runner_failures="Failed to install or launch the test runner|Early unexpected exit"
 
-# Runs the audit (ui_test_run, same arguments); prints what the run reported and returns xcodebuild's status.
+# WESTRON_A11Y_STALL_LIMIT=<seconds> (default 300): an audit run whose log gains no line for this long, xcodebuild's
+# own `[MT]` messages aside, is stopped by behavior_watchdog, as a behaviour test run is, and a11y_plan takes it for an
+# infrastructure failure. Locally (2026-11-30, iPhone 17, iOS 26.3) the fifth of five runs hung for 16 minutes in
+# CoreSimulator's launch of the test runner (`-[SimDevice launchApplicationWithID:…]`), before "Testing started",
+# where no timeout of XCTest's applies. The longest silences measured in a run that ends on its own are below it: a
+# test runner that crashed 3.5 minutes after "Running tests" (a11y_plan), and tests that failed in their first entry
+# after 155–177 s on CI (run 46328355674).
+a11y_stall_limit="${WESTRON_A11Y_STALL_LIMIT:-300}"
+
+# Runs the audit (ui_test_run, same arguments) under the stall watchdog; prints what the run reported and returns
+# xcodebuild's status. A run the watchdog stopped has a line saying so at the end of its log (a11y_plan reads it).
 a11y_run() {
-  local log="$2" status=0
+  local log="$2" status=0 watchdog stalled
+  a11y_log="$log" a11y_stall_flag="$log.stalled"
+  rm -f "$a11y_stall_flag"
+  behavior_watchdog "$log" "$a11y_stall_limit" "$a11y_stall_flag" stopped &
+  watchdog=$!
   ui_test_run "$@" || status=$?
+  kill "$watchdog" 2> /dev/null || true
+  wait "$watchdog" 2> /dev/null || true
+  stalled="$(cat "$a11y_stall_flag" 2> /dev/null || true)"
+  rm -f "$a11y_stall_flag"
+  if [ -n "$stalled" ]; then
+    local why="stopped the run: its log showed no progress for $stalled s (WESTRON_A11Y_STALL_LIMIT=$a11y_stall_limit)"
+    echo "check.sh: a11y: $why; log: $log" >&2
+    printf '\ncheck.sh: a11y: %s\n' "$why" >> "$log"
+  fi
   # The issues the audit found, suppressed and deferred, each failure with its kind, then the test cases and the
   # totals, and why a test runner did not start (a11y_plan). The test's lines of which entry starts and finishes are
   # for a11y_plan alone.
@@ -233,7 +300,8 @@ a11y_run() {
 #                   unexpected exit, operation never finished bootstrapping" (CI run 44444325775,
 #                   testAccessibilityDynamicType 2/4: "The test runner crashed while preparing to run tests:
 #                   CatalogUITests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:]", 3.5 minutes after
-#                   "Running tests...", with no test case started);
+#                   "Running tests...", with no test case started), or by the line a11y_run adds when it stopped a
+#                   run that made no progress (a stall after the test started leaves its unfinished entries, above);
 #   fail <reason>   anything else: a finding, a failure outside an entry, an unclassified failure, a test that did
 #                   not start (a build failure among them), a failure nothing explains.
 # An entry with a finding is never retried, and nor is any entry of a test with one.
@@ -246,6 +314,7 @@ a11y_plan() {
     index($0, ": error: " c " : ") { errors++ }
     index($0, "Failed to install or launch the test runner") { runner = 1 }
     index($0, "Early unexpected exit, operation never finished bootstrapping") { runner = 1 }
+    index($0, "check.sh: a11y: stopped the run: ") == 1 { runner = 1 }
     index($0, p "entries ") == 1 { count = split(after(p "entries "), entries, ",") }
     index($0, p "finished ") == 1 { finished[after(p "finished ")] = 1 }
     index($0, p "failure in ") == 1 {
@@ -289,8 +358,9 @@ a11y_plan() {
 # 28.4.) These were the legs of the nightly full audit (.github/workflows/accessibility-audit.yml) until 2026-11-29; as
 # the catalog grew to 43 entries they outgrew 45 minutes, and its legs now time out at 70 and set a budget of 60 (#153;
 # the workflow has the measured times). A pull request's audit of the entries it changes, all five tests in one leg of
-# at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes and sets a budget of 50
-# (.github/workflows/ci.yml has its arithmetic).
+# at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes, sets a budget of 50 and a deadline of 51
+# (WESTRON_A11Y_DEADLINE; .github/workflows/ci.yml has its arithmetic). The budget does not count a restart of the
+# simulator before the retry (restart_simulator): it is decided first, and the deadline bounds what follows.
 a11y_retry_budget=$((${WESTRON_A11Y_RETRY_BUDGET:-40} * 60))
 
 # How long, in seconds, a retry of <count> entries of <test> would take, judged from the first run in <log>: 90 s to
@@ -332,63 +402,144 @@ a11y_retry_estimate() {
     }' "$log"
 }
 
+# WESTRON_A11Y_DEADLINE=<minutes> from the script's start (unset: none), as WESTRON_BEHAVIOR_DEADLINE for behavior: at
+# it, deadline_timer stops the run's xcodebuild and signals the script (USR1), which says so in its output and in the
+# current log, stops the test daemon and exits 1. CI sets it a few minutes before the job's timeout: a job the timeout
+# cancels skips its upload steps, and its legs lost their logs every time (#153). The killed xcodebuild is given
+# a11y_xcodebuild_stop_limit seconds to end, then killed with SIGKILL, so that the time after the deadline has a bound:
+# that limit, then stop_test_daemon's (WESTRON_STOP_DAEMON_LIMIT). How long a stopped xcodebuild takes to end on the
+# runner is not measured; at the end of a cancelled job (run 46328355674) the runner's "Terminate orphan process" line
+# for xcodebuild came 58 s before its next one.
+a11y_xcodebuild_stop_limit=30
+a11y_at_deadline() {
+  local why="stopped at the deadline: $((SECONDS / 60)) min $((SECONDS % 60)) s since the start" stopping=$SECONDS
+  why+=" (WESTRON_A11Y_DEADLINE=$WESTRON_A11Y_DEADLINE)"
+  # xcodebuild first: it writes the log at its own offset, over a line appended before it ends.
+  if [ -n "${ui_test_xcodebuild:-}" ]; then
+    kill "$ui_test_xcodebuild" 2> /dev/null || true
+    while kill -0 "$ui_test_xcodebuild" 2> /dev/null; do
+      if [ $((SECONDS - stopping)) -ge "$a11y_xcodebuild_stop_limit" ]; then
+        echo "check.sh: a11y: xcodebuild did not end within $a11y_xcodebuild_stop_limit s of SIGTERM; killed" >&2
+        kill -KILL "$ui_test_xcodebuild" 2> /dev/null || true
+        break
+      fi
+      sleep 1
+    done
+    wait "$ui_test_xcodebuild" 2> /dev/null || true
+  fi
+  pkill -P $$ -x xcodebuild 2> /dev/null || true
+  rm -f "${a11y_stall_flag:-}"
+  # A restart of the simulator or a stop of its daemon under way (bounded).
+  if [ -n "${bounded_pid:-}" ]; then
+    pkill -KILL -P "$bounded_pid" 2> /dev/null || true
+    kill -KILL "$bounded_pid" 2> /dev/null || true
+  fi
+  echo "check.sh: a11y: $why, so that the logs upload before the job's timeout; log: $a11y_log" >&2
+  printf '\ncheck.sh: a11y: %s\n' "$why" >> "$a11y_log"
+  stop_test_daemon "$a11y_udid"
+  exit 1
+}
+
+# The audit. Each test runs in an xcodebuild run of its own, `a11y-<platform>-<test>[-shard<i>of<n>]` its log's and
+# result bundle's name (#153): on CI, after one test of a single run of all five failed for infrastructure, every later
+# test failed in its first entry, as the simulator was wedged (restart_simulator). After a run that failed, for whatever
+# reason, the simulator restarts before the next run on it, the next test's or a retry (iOS only). A run costs about
+# 40 s more than a test in a shared run, derived, not measured as a whole: 38 s to start xcodebuild and the test
+# runner (a retry on CI, 2026-11-18) and 4–10 s to stop the test daemon after a run that passed (CI, run 46328355674).
 a11y() {
-  local platform=ios destination udid="" test name a11y_started=$SECONDS
+  local platform=ios destination udid="" test name shard="" selection="" a11y_started=$SECONDS
   case "${1:-}" in ios | macos) platform="$1"; shift ;; esac
-  local only=() selection=""
   for test in "$@"; do
     if [[ " ${a11y_tests[*]} " != *" $test "* ]]; then
       echo "check.sh: a11y: no test \"$test\"; the tests: ${a11y_tests[*]}" >&2
       return 2
     fi
-    only+=("-only-testing:CatalogUITests/CatalogAccessibilityAuditTests/$test")
     selection+="-$test"
   done
-  [ ${#only[@]} -gt 0 ] || only=("-only-testing:CatalogUITests/CatalogAccessibilityAuditTests")
-  # The selection is in the names, so that runs of different tests side by side keep their own log and result.
-  name="a11y-$platform$selection"
-  local log=".build/logs/$name.log" results=".build/xcode/results/$name.xcresult"
-  ui_test_destination "$platform" || return 1
+  [ $# -gt 0 ] || set -- "${a11y_tests[@]}"
+  local tests=("$@")
   # WESTRON_ENTRY=<id>[,<id>…] audits those entries only: to iterate on an entry's issues, or to split a run.
   if [ -n "${WESTRON_ENTRY:-}" ]; then export TEST_RUNNER_WESTRON_ENTRY="$WESTRON_ENTRY"; fi
   # WESTRON_ENTRY_SHARD=<i>/<n> then audits every n-th of them from the i-th: parallel jobs split a slow test with it.
   if [ -n "${WESTRON_ENTRY_SHARD:-}" ]; then
     export TEST_RUNNER_WESTRON_ENTRY_SHARD="$WESTRON_ENTRY_SHARD"
-    name+="-shard${WESTRON_ENTRY_SHARD//\//of}"
-    log=".build/logs/$name.log" results=".build/xcode/results/$name.xcresult"
+    shard="-shard${WESTRON_ENTRY_SHARD//\//of}"
   fi
-  # A test hook: WESTRON_A11Y_FAIL_ONCE=<id> fails that entry for infrastructure in the first run only, to show the
-  # retry below at work.
+  # The selection is in the build log's name, so that runs of different tests side by side keep their own.
+  name="a11y-$platform$selection$shard"
+  # A test hook: WESTRON_A11Y_FAIL_ONCE=<id> fails that entry for infrastructure in the first run that fails, and only
+  # there, to show the restart and the retry below at work.
   if [ -n "${WESTRON_A11Y_FAIL_ONCE:-}" ]; then export TEST_RUNNER_WESTRON_A11Y_FAIL_ONCE="$WESTRON_A11Y_FAIL_ONCE"; fi
   mkdir -p .build/logs .build/xcode/results
+  # An earlier run's retry would pass for this one's (CI uploads the logs when there is a retry's).
+  for test in "${tests[@]}"; do rm -rf ".build/logs/a11y-$platform-$test$shard-retry-$test.log"; done
+  a11y_log=".build/logs/$name-build.log" a11y_udid="" a11y_stall_flag=""
+  if ! [[ "$a11y_stall_limit" =~ ^[1-9][0-9]*$ ]]; then
+    echo "check.sh: a11y: WESTRON_A11Y_STALL_LIMIT=\"$a11y_stall_limit\": expected whole seconds" >&2
+    return 2
+  fi
+  if [ -n "${WESTRON_A11Y_DEADLINE:-}" ]; then
+    if ! [[ "$WESTRON_A11Y_DEADLINE" =~ ^[1-9][0-9]*$ ]]; then
+      echo "check.sh: a11y: WESTRON_A11Y_DEADLINE=\"$WESTRON_A11Y_DEADLINE\": expected whole minutes" >&2
+      return 2
+    fi
+    trap a11y_at_deadline USR1
+    deadline_timer $((WESTRON_A11Y_DEADLINE * 60)) &
+  fi
+  ui_test_destination "$platform" || return 1
+  a11y_udid="$udid"
   echo "== a11y: $destination${selection:+ (${selection#-})}"
   # The test runs, the first and a retry alike, use only what this build produced.
-  ui_test_build "$destination" ".build/logs/$name-build.log" "a11y" "$platform" || return 1
+  ui_test_build "$destination" "$a11y_log" "a11y" "$platform" || return 1
   ui_test_lock "$udid" || return 1
   # The retry's budget counts from the start without the wait: on CI nothing waits.
   a11y_started=$((a11y_started + ui_test_waited))
-  local first_status=0
-  a11y_run test-without-building "$log" "$results" "$destination" "$udid" "${only[@]}" || first_status=$?
-  [ "$first_status" -ne 0 ] || return 0
 
-  # The run failed. On the CI runner the simulator now and then stalls, and XCTest fails what the test asks of it then
-  # (#74): an entry the stall hit is audited once more, in a run of its own, and so are the entries a stopped test
-  # method did not reach. An entry with a finding is never audited again, and nor is any entry of a test with one, so
-  # a finding fails the run however rarely it shows.
-  local failed=0 retried=0 plan entries what retry_name retry_log retry_results elapsed estimate
-  local first_entry="${TEST_RUNNER_WESTRON_ENTRY:-}" first_shard="${TEST_RUNNER_WESTRON_ENTRY_SHARD:-}"
-  unset TEST_RUNNER_WESTRON_A11Y_FAIL_ONCE
-  [ $# -gt 0 ] || set -- "${a11y_tests[@]}"
-  for test in "$@"; do
+  local i status plan failed=0 restart=0 retries=() log results
+  for ((i = 0; i < ${#tests[@]}; i++)); do
+    test="${tests[i]}"
+    if [ "$restart" -eq 1 ]; then
+      if ! restart_simulator "$udid"; then
+        echo "check.sh: a11y: not run, as the simulator did not restart: ${tests[*]:i}" >&2
+        echo "check.sh: accessibility audit failed ($platform), logs: .build/logs/a11y-$platform-*$shard.log" >&2
+        return 1
+      fi
+      restart=0
+    fi
+    log=".build/logs/a11y-$platform-$test$shard.log" results=".build/xcode/results/a11y-$platform-$test$shard.xcresult"
+    echo "== a11y: $test"
+    status=0
+    a11y_run test-without-building "$log" "$results" "$destination" "$udid" \
+      "-only-testing:CatalogUITests/CatalogAccessibilityAuditTests/$test" || status=$?
+    [ "$status" -ne 0 ] || continue
+    unset TEST_RUNNER_WESTRON_A11Y_FAIL_ONCE
+    [ "$platform" != ios ] || restart=1
+    # On the CI runner the simulator now and then stalls, and XCTest fails what the test asks of it then (#74): an
+    # entry the stall hit is audited once more, in a run of its own, and so are the entries a stopped test method did
+    # not reach. An entry with a finding is never audited again, and nor is any entry of a test with one, so a finding
+    # fails the run however rarely it shows.
     plan="$(a11y_plan "$log" "$test")"
     case "$plan" in
-      pass) continue ;;
-      fail*)
-        echo "check.sh: a11y: $test failed, not retried: ${plan#fail }" >&2
+      pass)
+        # The test passed, yet xcodebuild failed: the runner died or the result bundle was not written after it.
+        echo "check.sh: a11y: xcodebuild exited with status $status although $test passed ($platform), log: $log," \
+          "result: $results" >&2
         failed=1
-        continue
         ;;
+      fail*)
+        echo "check.sh: a11y: $test failed, not retried: ${plan#fail }; log: $log" >&2
+        failed=1
+        ;;
+      *) retries+=("$test") ;;
     esac
+  done
+
+  # The retries, after every test's first run, so that a retry takes no time from a test not yet audited.
+  local entries what retry_log retry_results elapsed estimate retried=0
+  local first_entry="${TEST_RUNNER_WESTRON_ENTRY:-}" first_shard="${TEST_RUNNER_WESTRON_ENTRY_SHARD:-}"
+  for test in ${retries[@]+"${retries[@]}"}; do
+    log=".build/logs/a11y-$platform-$test$shard.log"
+    plan="$(a11y_plan "$log" "$test")"
     entries="${plan#retry }"
     what="$test for ${entries/#\*/all its entries}"
     # Only if the retry fits the time budget: a leg the timeout kills loses its logs.
@@ -408,19 +559,21 @@ a11y() {
       failed=1
       continue
     fi
+    if [ "$restart" -eq 1 ]; then
+      if ! restart_simulator "$udid"; then
+        echo "check.sh: a11y: $what not retried, as the simulator did not restart" >&2
+        failed=1
+        break
+      fi
+      restart=0
+    fi
     echo "a11y: retrying $what: the first run failed for infrastructure; its failures are above (log: $log)"
     if [ -n "${GITHUB_ACTIONS:-}" ]; then
       echo "::warning title=Accessibility audit retried::$what: the first run failed for infrastructure. Its" \
         "failures are in this step's output; its log is uploaded as the a11y-retried-… artifact."
     fi
-    retry_name="$name-retry-$test"
-    retry_log=".build/logs/$retry_name.log" retry_results=".build/xcode/results/$retry_name.xcresult"
-    # The simulator may have died with the run; it is found, and booted again if need be.
-    if [ "$platform" = ios ]; then
-      udid="$(westron_simulator_udid "${WESTRON_SIM_DEVICE:-iPhone 17}")" || return 1
-      destination="id=$udid"
-      ui_test_lock "$udid" || return 1
-    fi
+    retry_log=".build/logs/a11y-$platform-$test$shard-retry-$test.log"
+    retry_results=".build/xcode/results/a11y-$platform-$test$shard-retry-$test.xcresult"
     if [ "$entries" != "*" ]; then
       # The entries to retry are already the shard's, so the shard is not taken again.
       export TEST_RUNNER_WESTRON_ENTRY="$entries"
@@ -436,20 +589,17 @@ a11y() {
       "-only-testing:CatalogUITests/CatalogAccessibilityAuditTests/$test"; then
       echo "check.sh: a11y: $test failed again on its retry, log: $retry_log, result: $retry_results" >&2
       failed=1
+      [ "$platform" != ios ] || restart=1
     fi
   done
   if [ "$failed" -ne 0 ]; then
-    grep -E "TEST FAILED|\*\* TEST" "$log" | tail -5 >&2 || true
-    echo "check.sh: accessibility audit failed ($platform), log: $log, result: $results" >&2
+    echo "check.sh: accessibility audit failed ($platform), logs: .build/logs/a11y-$platform-<test>$shard.log and" \
+      "…-retry-<test>.log, results: .build/xcode/results/" >&2
     return 1
   fi
-  # Every test passed, yet xcodebuild failed: the runner died or the result bundle was not written after the last test.
-  if [ "$retried" -eq 0 ]; then
-    echo "check.sh: a11y: xcodebuild exited with status $first_status although every test passed ($platform)," \
-      "log: $log, result: $results" >&2
-    return 1
+  if [ "$retried" -ne 0 ]; then
+    echo "a11y: passed after a retry; the first runs' logs: .build/logs/a11y-$platform-<test>$shard.log"
   fi
-  echo "a11y: passed after a retry; the first run's log: $log"
 }
 
 # The catalog's behaviour UI tests (platforms/apple/README.md, "Behaviour UI tests"): presses, hit areas, the
@@ -467,8 +617,9 @@ behavior_tests=(ButtonBehaviorTests CheckboxBehaviorTests TextFieldBehaviorTests
 # timeout, since a job the timeout kills uploads no logs, and a macOS UI test run has gone silent on CI for an hour,
 # run 44461921450): at it, the timer below stops the run's xcodebuild and signals the script (USR1), which says so in
 # its output and the log, stops the test daemon and exits 1. It bounds a retry too. The timer ends with the script;
-# bash 3.2 has no BASHPID, so it polls the script's pid rather than being waited for.
-behavior_deadline_timer() {
+# bash 3.2 has no BASHPID, so it polls the script's pid rather than being waited for. The audit's
+# WESTRON_A11Y_DEADLINE uses the same timer (a11y_at_deadline).
+deadline_timer() {
   local deadline="$1"
   while kill -0 $$ 2> /dev/null; do
     if [ "$SECONDS" -ge "$deadline" ]; then
@@ -521,14 +672,20 @@ behavior_stall_limit="${WESTRON_BEHAVIOR_STALL_LIMIT:-300}"
 # Watches <log> while a test run writes it: every 5 s it counts the log's lines other than xcodebuild's `[MT]` ones,
 # and when the count has not changed for <limit> seconds, writes those seconds to <flag> and stops the run's
 # xcodebuild, which ends ui_test_run's wait. Started in the background around one test run and killed after it; like
-# the deadline timer it polls the script's pid, so that it ends with the script.
+# the deadline timer it polls the script's pid, so that it ends with the script. With a fourth argument, `stopped`
+# (a11y_run), it writes <flag> only when it did stop an xcodebuild: a limit reached while ui_test_run stops the test
+# daemon, after xcodebuild ended on its own, is no stall of the run.
 behavior_watchdog() {
-  local log="$1" limit="$2" flag="$3" lines count=none since=$SECONDS
+  local log="$1" limit="$2" flag="$3" only_stopped="${4:-}" lines count=none since=$SECONDS
   while kill -0 $$ 2> /dev/null; do
     lines="$(grep -vc "\[MT\]" "$log" 2> /dev/null || true)"
     if [ "$lines" != "$count" ]; then
       count="$lines" since=$SECONDS
     elif [ $((SECONDS - since)) -ge "$limit" ]; then
+      if [ -n "$only_stopped" ]; then
+        if pkill -P $$ -x xcodebuild 2> /dev/null; then echo "$((SECONDS - since))" > "$flag"; fi
+        return 0
+      fi
       echo "$((SECONDS - since))" > "$flag"
       pkill -P $$ -x xcodebuild 2> /dev/null || true
       return 0
@@ -674,7 +831,7 @@ behavior() {
     fi
     : > "$log"
     trap behavior_at_deadline USR1
-    behavior_deadline_timer $((WESTRON_BEHAVIOR_DEADLINE * 60)) &
+    deadline_timer $((WESTRON_BEHAVIOR_DEADLINE * 60)) &
   fi
   ui_test_destination "$platform" || return 1
   behavior_udid="$udid"

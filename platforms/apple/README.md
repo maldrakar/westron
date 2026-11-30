@@ -510,10 +510,30 @@ not run on CI when it was added.
 
 `tools/apple/check.sh a11y` runs the UI test `CatalogAccessibilityAuditTests` on the iOS simulator (`iPhone 17` or
 `$WESTRON_SIM_DEVICE`): it opens every entry of `Catalog.entries` in isolation, so a new entry is audited with no
-change to the test, and runs `XCUIApplication.performAccessibilityAudit` on it. Every issue fails the test. The log
-goes to `.build/logs/a11y-ios[-<tests>].log`, the result bundle to `.build/xcode/results/a11y-ios[-<tests>].xcresult`
-(the tests named, if any, are in the names); the script prints each issue as a line starting with `a11y:`. A full run
-takes about 28 minutes with the Button entries (1689 s on 2026-11-17, iPhone 17 Pro simulator).
+change to the test, and runs `XCUIApplication.performAccessibilityAudit` on it. Every issue fails the test. Each test
+runs in an `xcodebuild test-without-building` of its own (since 2026-11-30, #153), its log in
+`.build/logs/a11y-ios-<test>[-shard<i>of<n>].log` and its result bundle in
+`.build/xcode/results/a11y-ios-<test>[-shard<i>of<n>].xcresult`; the build's log is
+`a11y-ios[-<tests>][-shard<i>of<n>]-build.log`. The script prints each issue as a line starting with `a11y:`. A full
+run takes about 28 minutes with the Button entries (1689 s on 2026-11-17, iPhone 17 Pro simulator, in one xcodebuild
+run).
+
+After a test run that failed, for whatever reason, the script shuts the simulator down and boots it again before the
+next run on it, the next test's or a retry, within `WESTRON_SIM_RESTART_LIMIT` seconds (default 300); a simulator that
+does not come back fails the audit with the tests left named. On CI a run of all five tests in one xcodebuild failed
+for infrastructure in one test, and each of the four tests after it then failed in its first entry, "Failed to get
+background assertion for target app with pid …: Timed out while acquiring background assertion.": the simulator stayed
+wedged (run 46328355674). A test in a run of its own costs, derived rather than measured, about 40 s more on CI: 38 s
+to start xcodebuild and the test runner (one retry on CI, 2026-11-18) and 4–10 s to stop the test daemon after a run
+that passed (run 46328355674). In exchange, one test's wedge no longer spreads. A run whose log gains no line for
+`WESTRON_A11Y_STALL_LIMIT` seconds (default 300; xcodebuild's `[MT]` messages do not count) is stopped as a behaviour
+test run is, with a line at the end of its log, and counts as an infrastructure failure: its unfinished entries, or all
+of them when its test never started, are retried. Locally (2026-11-30) a run hung for 16 minutes in CoreSimulator's
+launch of the test runner, before "Testing started", where no timeout of XCTest's applies.
+`WESTRON_A11Y_DEADLINE=<minutes>` from the script's start stops everything at that time, as
+`WESTRON_BEHAVIOR_DEADLINE` does for the behaviour tests (xcodebuild and the test daemon stopped, a line in the output
+and the current log, exit 1): a pull request's legs set it 4 minutes before their timeout, since a job the timeout
+cancels skips its upload steps and so lost its logs.
 
 ```sh
 tools/apple/check.sh a11y                                  # all five tests below
@@ -538,10 +558,12 @@ still fits.
 
 A pull request audits only the entries of the components it changes, in `.github/workflows/ci.yml`: the job
 `audit-scope` passes the merge commit's changed paths to `tools/apple/audit-scope.sh`, which prints the entry ids, and
-one job runs all five tests for them (`WESTRON_ENTRY`), 55 minutes with a retry budget of 50, in shards of at most 3
-entries when there are more (`tools/apple/audit-scope.sh --legs`). Until 2026-11-30 a shard held up to 5, and on PR
-#203 a leg of 5 was cancelled at the 55 minutes four times in a row, with no logs (#153; the workflow has the
-arithmetic). A path counts for a component when it is in the component's WestronUI directory, its
+one job runs all five tests for them (`WESTRON_ENTRY`), 55 minutes with a retry budget of 50 and a deadline of 51, in
+shards of at most 3 entries when there are more (`tools/apple/audit-scope.sh --legs`). Until 2026-11-30 a shard held
+up to 5, and on PR #203 a leg of 5 was cancelled at the 55 minutes four times in a row, with no logs; legs of 3 were
+still cancelled, until each test got a run of its own, the simulator a restart after a failed run, and the leg a
+deadline (#153; the workflow has the arithmetic). A path counts for a component when it is in the component's
+WestronUI directory, its
 generated `<Name>+Contract.swift` or `<Name>+Matrix.swift`, its catalog page `Components/<Name>Pages.swift` or its
 contract `spec/components/<id>/`, and gives the entries that page declares; a Foundations page that shares nothing
 with other files gives its own entries; a pattern's document `spec/patterns/<id>.md` or its catalog directory
@@ -699,10 +721,11 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
   - The test prints which entries it audits, when each starts and finishes, and each failure with its kind:
     `infrastructure` when its message starts as one of those (`CatalogAccessibilityAuditTests.isInfrastructure`;
     never by text further in, where a page's labels can appear), `finding` otherwise.
-  - When the run fails, the script reads those lines and runs the test once more, after stopping `testmanagerd`,
-    for the entries the run did not finish or that failed for infrastructure alone, with `a11y: retrying <test> for
-    <entries>` in its output and, on GitHub Actions, a warning on the run. Its log is `<name>-retry-<test>.log`; CI
-    uploads the logs of a leg that retried as the `a11y-retried-…` artifact, even when the retry passed.
+  - When the run fails, the script reads those lines and, after every test's first run, runs the test once more,
+    after stopping `testmanagerd` and restarting the simulator, for the entries the run did not finish or that failed
+    for infrastructure alone, with `a11y: retrying <test> for <entries>` in its output and, on GitHub Actions, a
+    warning on the run. Its log is `a11y-<platform>-<test>[-shard<i>of<n>]-retry-<test>.log`; CI uploads the logs of a
+    leg that retried as the `a11y-retried-…` artifact, even when the retry passed.
   - Not retried, so the leg fails: a test with a finding (no entry is audited twice after a finding, so a finding
     that shows once in two runs still fails), a failure outside an entry, a test that did not start (but for the
     test runner failing to start, the one case where the whole test is run again: "Failed to install or launch the
@@ -714,10 +737,12 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     fails the leg.
   - A retry must fit a time budget, by default 40 minutes from the start of `check.sh a11y`, its build included
     (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 60 of its 70, a
-    pull request's audit 50 of its 55. A retry is estimated at 90 s plus, for each entry to retry, the mean time of the
-    entries the first run finished without a failure and without an audit the test retried on the spot (-56), from
-    XCTest's `t = <s>s` activity times in the log; a stalled entry's time is never used. When there are none, as with a
-    stall in the first entry, each entry counts at a time measured on CI with a margin: 90 s for `testDefaultSettings`,
+    pull request's audit 50 of its 55 (and a deadline of 51, which also stops a retry that overruns; the restart before
+    a retry comes after the budget's decision and is not in the estimate). A retry is estimated at 90 s plus, for each
+    entry to retry, the mean time of the entries the first run finished without a failure and without an audit the
+    test retried on the spot (-56), from XCTest's `t = <s>s` activity times in the log; a stalled entry's time is never
+    used. When there are none, as with a stall in the first entry, each entry counts at a time measured on CI with a
+    margin: 90 s for `testDefaultSettings`,
     130 s for `testAccessibilityDynamicType`, 38 s for the other three. A whole test is retried only in the first half
     of the budget. Past it, the leg fails with a line that says so. On CI the step spends 6.5–17.1 minutes, median 10.0
     and mean 10.4, before its first entry, so with the nightly's legs of phase 3 (45 minutes, a budget of 40) a stall in
@@ -725,8 +750,8 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     32.6 minutes in all) and after one of up to about 17.8 minutes (`tools/apple/check.sh` has the numbers).
   - What the retry can hide: a catalog page that hangs the app only sometimes, since a hung app also times out UI
     queries.
-  - `WESTRON_A11Y_FAIL_ONCE=<id>` is a test hook that fails that entry for infrastructure in the first run only, to
-    see the retry at work.
+  - `WESTRON_A11Y_FAIL_ONCE=<id>` is a test hook that fails that entry for infrastructure in the first run that
+    fails, and only there, to see the restart and the retry at work.
 - `WESTRON_ENTRY_SHARD=<i>/<n>` then audits every n-th of those entries, in registry order, from the i-th (1-based):
   the n shards hold each entry exactly once (`CatalogShard`, tested in `CatalogShardTests`). The log and the result
   bundle get `-shard<i>of<n>` in their names, and the run logs the entries of its shard (`a11y: shard 2/3: …`). A

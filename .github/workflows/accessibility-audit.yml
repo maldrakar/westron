@@ -133,7 +133,12 @@ jobs:
         # check.sh audits once more, in a second xcodebuild run, the entries a stalled simulator failed or kept from
         # being audited, and never a run with a finding (#74); each retry shows as a warning on the run. Only the
         # entries left are retried, and only within a time budget of 60 of the job's 70 minutes; the whole shard only
-        # when the test runner failed to start.
+        # when the test runner failed to start. Since 2026-11-30 the simulator is shut down and booted again after the
+        # failed run, once the budget admits the retry and before it starts (#153; at most 5 min,
+        # WESTRON_SIM_RESTART_LIMIT, its time on the runner not measured yet): a wedged simulator failed the retry of a
+        # pull request's leg. A run whose log gains no line for 5 min (WESTRON_A11Y_STALL_LIMIT) is stopped and
+        # counts as a failure for infrastructure, retried like one. Unlike the pull request's legs, these set no
+        # deadline (WESTRON_A11Y_DEADLINE).
         env:
           WESTRON_ENTRY_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shards) || '' }}
           WESTRON_A11Y_RETRY_BUDGET: 60
