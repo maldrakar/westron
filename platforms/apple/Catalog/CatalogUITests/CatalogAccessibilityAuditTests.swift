@@ -1250,15 +1250,16 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             //   text with one of the two labels matches; the pattern's other words are audited as usual. Since the
             //   line is no element (#205), the hierarchy lists no text under WORK's button, and the audit reports the
             //   same finding on the button itself, in the light and dark themes at the default size and at
-            //   accessibility5 (iOS 26.3, 2026-11-30): only the button named WORK matches that.
+            //   accessibility5 (iOS 26.3, 2026-11-30): only the button named WORK matches that. The unnamed section that
+            //   can be chosen, "UNTITLED" (#171), is the same labelled Rule in the same row, and matches likewise.
             Suppression(
                 .entry("choice-list-sheet"), type: .contrast,
                 reason: "a labelled Rule's line inside a row-wide frame", elementType: .staticText
-            ) { ["WORK", "PERSONAL"].contains($0 ?? "") },
+            ) { ["WORK", "UNTITLED", "PERSONAL"].contains($0 ?? "") },
             Suppression(
                 .entry("choice-list-sheet"), type: .contrast,
                 reason: "a labelled Rule's line inside a row-wide frame", elementType: .button
-            ) { $0 == "WORK" },
+            ) { ["WORK", "UNTITLED"].contains($0 ?? "") },
             // - "Contrast failed" at accessibility5 alone (`testAccessibilityDynamicType`) on the two rows whose tile
             //   has a light ground, "Top level" (the neutral tile, background.muted) and "Website" (amber's fill). The
             //   rows with a darker tile (blue, violet, teal, orange, green, pink), the same two rows at the default

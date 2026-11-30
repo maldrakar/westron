@@ -5,10 +5,10 @@ import SwiftUI
 import WestronUI
 
 struct Choice: Identifiable {  // the product's model: words, a level and westron's vocabulary
-    enum Kind { case item(Westron.Icon, Westron.Category?), section, unnamedSection, heading }
+    enum Kind { case item(Westron.Icon, Westron.Category?), section, heading }
     let id: String
     let kind: Kind
-    let title: String  // a section's in capitals; an unnamed section's name, which it does not draw
+    let title: String  // a section's in capitals
     var level = 0
     var isCurrent = false
     var isAvailable = true
@@ -68,16 +68,6 @@ struct ChoiceSheet: View {
             }
             .chosen(choice.isCurrent)
             .disabled(!choice.isAvailable)
-        case .unnamedSection:  // its bare line drawn, its name told to assistive technology (rule 6)
-            ListRow(level: choice.level, guides: false, action: { choose(choice) }) {
-                Rule()
-            } trailing: {
-                check(choice)
-            }
-            .chosen(choice.isCurrent)
-            .disabled(!choice.isAvailable)
-            .accessibilityLabel(choice.title)
-            .accessibilityAddTraits(.isHeader)
         case .heading:
             ListRow(level: choice.level, guides: false) { Rule(choice.title) }
         }

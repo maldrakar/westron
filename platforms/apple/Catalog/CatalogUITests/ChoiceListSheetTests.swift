@@ -18,8 +18,8 @@ final class ChoiceListSheetTests: XCTestCase {
         static let unavailable = "Core"
         static let section = "WORK"
         static let heading = "PERSONAL"
-        /// The name of the unnamed section, which draws its bare line and is named by `.accessibilityLabel(_:)`.
-        static let unnamed = "Untitled area"
+        /// An unnamed section that can be chosen, drawn with the product's words for it (the pattern's rule 6).
+        static let unnamed = "UNTITLED"
         /// The SF Symbol of `Westron.Icon.check`, which iOS gives the check's image as its identifier.
         static let checkSymbol = "checkmark"
     }
@@ -256,19 +256,18 @@ final class ChoiceListSheetTests: XCTestCase {
         #endif
     }
 
-    /// An unnamed section, whose title is the bare `Rule()` and which can be chosen, named by SwiftUI's own
-    /// `.accessibilityLabel(_:)` on its row and given `.accessibilityAddTraits(.isHeader)` (the pattern's rule 6; ListRow's
-    /// decisions/0003, #171): one button with that name and nothing under it, as high as a row at least; on iOS a
-    /// heading too, as a labelled section is, not selected until a press takes it, then selected. Measured on the
-    /// iPhone 17 simulator, iOS 26.3 (2026-11-30). With no label the same row is a button with an empty label (ListRow's
-    /// decisions/0003, a probe). macOS: one button with the name, selected once taken, is expected and unproven until a
-    /// runner runs it; the Mac's hierarchy holds no traits. The element is printed.
+    /// An unnamed section that can be chosen draws the product's words for it, `Rule("UNTITLED")` (the pattern's
+    /// rule 6; ListRow's decisions/0003, #171), and is then what a named section is: one button labelled by its words,
+    /// nothing under it, as high as a row at least; on iOS with the traits button, static text and header, not
+    /// selected until a press takes it, then selected. Measured on the iPhone 17 simulator, iOS 26.3 (2026-11-30).
+    /// macOS: one button with the words, selected once taken, is expected and unproven until a runner runs it; the
+    /// Mac's hierarchy holds no traits. The element is printed.
     @MainActor
-    func testAnUnnamedSectionIsNamedByItsLabel() {
+    func testAnUnnamedSectionDrawsItsWords() {
         launch()
         let section = choice(Sample.unnamed)
         print(line("unnamed section", section))
-        XCTAssertEqual(named(Sample.unnamed).count, 1, "the unnamed section's name stands on more than its button")
+        XCTAssertEqual(named(Sample.unnamed).count, 1, "the unnamed section is not one element")
         XCTAssertEqual(section.label, Sample.unnamed)
         XCTAssertFalse(section.isSelected)
         XCTAssertTrue(section.isEnabled)
@@ -280,8 +279,9 @@ final class ChoiceListSheetTests: XCTestCase {
         #endif
         XCTAssertGreaterThanOrEqual(section.frame.height, least - 0.5, "the unnamed section is lower than a row")
         #if os(iOS)
-            XCTAssertTrue(has(section, .button), "the unnamed section is no button")
-            XCTAssertTrue(has(section, .header), "the unnamed section is no heading")
+            for trait in [UIAccessibilityTraits.button, .header, .staticText] {
+                XCTAssertTrue(has(section, trait), "the unnamed section lacks the trait \(trait.rawValue)")
+            }
             XCTAssertFalse(has(section, .selected))
         #endif
         press(section)
@@ -388,7 +388,7 @@ final class ChoiceListSheetTests: XCTestCase {
             .firstMatch
             let heading =
                 named(Sample.heading).first { $0.elementType == .staticText } ?? app.staticTexts[Sample.heading]
-            let parts = Sample.choices.map(choice) + [choice(Sample.section), heading, hint]
+            let parts = Sample.choices.map(choice) + [choice(Sample.section), choice(Sample.unnamed), heading, hint]
             for part in parts {
                 XCTAssertTrue(part.exists, "\(part) does not exist")
                 XCTAssertTrue(
