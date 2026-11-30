@@ -243,7 +243,8 @@ final class FormTests: XCTestCase {
     /// Add with an empty title shows the sentence under the field, gives the field the caret, and records nothing; a
     /// keystroke takes the sentence away.
     @MainActor
-    func testAnEmptyTitleIsRefusedUnderItsField() {
+    func testAnEmptyTitleIsRefusedUnderItsField() throws {
+        try skipUnlessTheKeyboardTypesLatin()
         launch()
         XCTAssertEqual(texts(Sample.emptyTitle).count, 0, "the error shows before a press")
         press(app.buttons["Add"])
@@ -268,7 +269,8 @@ final class FormTests: XCTestCase {
 
     /// Return in quick entry's field submits it: an empty title is refused, a title is taken.
     @MainActor
-    func testReturnSubmitsQuickEntry() {
+    func testReturnSubmitsQuickEntry() throws {
+        try skipUnlessTheKeyboardTypesLatin()
         launch()
         let field = quickEntryTitle
         press(field)
@@ -288,7 +290,8 @@ final class FormTests: XCTestCase {
     /// lasts until the page's "End the save" is pressed (`-WestronFormSaveEndsOnRequest`), and the page records each
     /// save as it begins and as it ends, so every look here reads a state that stays until the test moves on.
     @MainActor
-    func testReturnMovesThroughTheFieldsAndSubmitsFromTheLast() {
+    func testReturnMovesThroughTheFieldsAndSubmitsFromTheLast() throws {
+        try skipUnlessTheKeyboardTypesLatin()
         launch(["-WestronFormSaveEndsOnRequest"])
         let name = fields("Name")[0]
         let repository = fields("Repository")[0]
@@ -343,7 +346,8 @@ final class FormTests: XCTestCase {
     /// A field left with something typed in it is checked as it is left: its sentence shows under it, and the caret
     /// stays where the person sent it; a field left empty is not refused until the submit, and nothing is saved.
     @MainActor
-    func testLeavingAFieldChecksIt() {
+    func testLeavingAFieldChecksIt() throws {
+        try skipUnlessTheKeyboardTypesLatin()
         launch()
         let name = fields("Name")[0]
         let repository = fields("Repository")[0]
@@ -430,7 +434,8 @@ final class FormTests: XCTestCase {
     /// it appears, and the keyboard rises (iOS); Return after a title adds it and closes the sheet. Who gives the focus
     /// is `testASheetFocusesItsFieldUnasked`'s question: on macOS the sheet gives it by itself.
     @MainActor
-    func testQuickEntryInASheetFocusesItsField() {
+    func testQuickEntryInASheetFocusesItsField() throws {
+        try skipUnlessTheKeyboardTypesLatin()
         let (sheet, field) = openSheet()
         XCTAssertTrue(takesFocus(field), "quick entry in a sheet did not end with its field focused")
         #if os(iOS)

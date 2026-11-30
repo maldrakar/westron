@@ -28,7 +28,9 @@
 #                                    making progress (WESTRON_BEHAVIOR_STALL_LIMIT=<seconds>, default 300) or fails for
 #                                    infrastructure runs once more what has not passed, never a test XCTest reported a
 #                                    failure of its own for (#97); WESTRON_BEHAVIOR_DEADLINE=<minutes> stops it all at
-#                                    that time
+#                                    that time; on macOS, when the keyboard input source cannot type Latin text, it
+#                                    selects an enabled one that can for the run and the person's own again at its end,
+#                                    an interrupted one too (#154)
 #   tools/apple/check.sh format      swift format lint without changes, tools/ included
 #   tools/apple/check.sh fix-format  swift format that rewrites the files, tools/ included
 #   tools/apple/check.sh all         everything except fix-format, a11y and behavior (package-ios included)
@@ -233,9 +235,11 @@ ui_test_interrupted() {
 # minutes for a sysdiagnose of the simulator. xcodebuild runs in the background and the script waits for it, so that
 # an interruption reaches the traps at once; however the run ends, the simulator's test daemon is stopped
 # (stop_test_daemon), and an interruption exits with the shell's status for its signal, 130 for INT and 143 for TERM.
+# The INT and TERM traps the script had before the run are set again after it (behavior_select_input_source's).
 ui_test_run() {
-  local action="$1" log="$2" results="$3" destination="$4" udid="$5" status=0
+  local action="$1" log="$2" results="$3" destination="$4" udid="$5" status=0 traps
   shift 5
+  traps="$(trap -p INT TERM)"
   rm -rf "$results"
   xcodebuild -project platforms/apple/Catalog/Catalog.xcodeproj -scheme Catalog -destination "$destination" \
     -derivedDataPath .build/xcode/catalog -resultBundlePath "$results" -collect-test-diagnostics never \
@@ -246,6 +250,7 @@ ui_test_run() {
   wait "$ui_test_xcodebuild" || status=$?
   ui_test_xcodebuild=""
   trap - INT TERM
+  eval "$traps"
   stop_test_daemon "$udid"
   return "$status"
 }
@@ -798,6 +803,97 @@ behavior_retry_estimate() {
     }' "$log"
 }
 
+# The Mac's keyboard input source (#154): tools/apple/input-source.swift, compiled once into .build/tools, again when
+# it changes, run with <arguments>.
+input_source() {
+  local source=tools/apple/input-source.swift binary=.build/tools/input-source
+  if [ ! -x "$binary" ] || [ "$source" -nt "$binary" ]; then
+    mkdir -p .build/tools
+    xcrun --sdk macosx swiftc -O -o "$binary" "$source" >&2 || return 1
+  fi
+  "$binary" "$@"
+}
+
+# Whether the system's current input source becomes <id> within about 3 s, asked of a new process each time.
+input_source_becomes() {
+  local tries=0
+  while [ "$(input_source current 2> /dev/null || true)" != "$1" ]; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 10 ] || return 1
+    sleep 0.3
+  done
+}
+
+# XCTest on macOS types a character with the key that makes it in the current keyboard layout: under one with no
+# Latin letters (Russian), typeText of Latin text delivers only its spaces and ⌘E reaches no shortcut, while Return
+# works (#154). So when the current source cannot type Latin text, behavior on macOS selects an enabled one that can
+# (input-source.swift: the last ASCII-capable layout used, else the first enabled), under the screen's lock, and the
+# person's own again when the script exits, normally, failed, at the deadline or on INT or TERM, before the lock is
+# released, so that a run waiting for the screen does not take the switched source for the person's. Only a SIGKILL
+# leaves it switched. It selects among the enabled sources only, and changes no setting but the current source; with
+# none enabled, or when the selection does not take, it says so and the tests that type skip themselves
+# (CatalogUITests/KeyboardInputSource.swift).
+behavior_input_source=""
+behavior_select_input_source() {
+  local current target status=0 exit_trap
+  if ! current="$(input_source current)"; then
+    echo "check.sh: behavior: cannot read the keyboard input source; the tests that type Latin text skip themselves" \
+      "if it cannot type it" >&2
+    return 0
+  fi
+  target="$(input_source ascii 2> /dev/null)" || status=$?
+  if [ "$status" -eq 3 ]; then
+    echo "check.sh: behavior: the keyboard input source $current cannot type Latin text and no ASCII-capable one is" \
+      "enabled, so the tests that type it skip themselves; to run them, add ABC or U.S. in System Settings >" \
+      "Keyboard > Input Sources" >&2
+    return 0
+  elif [ "$status" -ne 0 ]; then
+    echo "check.sh: behavior: cannot tell which input source types Latin text; the tests that type it skip" \
+      "themselves if $current cannot" >&2
+    return 0
+  fi
+  if [ "$target" = "$current" ]; then
+    echo "== behavior: the keyboard input source $current types Latin text; left as it is"
+    return 0
+  fi
+  # The way back first, then the switch: a signal between them restores what is already current.
+  behavior_input_source="$current"
+  exit_trap="$(trap -p EXIT)"
+  if [ -n "$exit_trap" ]; then
+    eval "set -- $exit_trap"
+    trap 'behavior_restore_input_source
+'"$3" EXIT
+  else
+    trap behavior_restore_input_source EXIT
+  fi
+  # Trapped, INT and TERM end the script through its EXIT trap; ui_test_run sets them again after its own.
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  input_source select "$target" || true
+  if input_source_becomes "$target"; then
+    echo "== behavior: keyboard input source: selected $target for the run in place of $current, which is selected" \
+      "again when it ends"
+  else
+    echo "check.sh: behavior: selecting the keyboard input source $target in place of $current did not take; the" \
+      "tests that type Latin text skip themselves" >&2
+  fi
+}
+
+# Selects the person's input source again, the one behavior_select_input_source replaced, and says so; once.
+behavior_restore_input_source() {
+  local saved="$behavior_input_source" now
+  [ -n "$saved" ] || return 0
+  behavior_input_source=""
+  input_source select "$saved" || true
+  if input_source_becomes "$saved"; then
+    echo "== behavior: keyboard input source: $saved selected again"
+  else
+    now="$(input_source current 2> /dev/null || true)"
+    echo "check.sh: behavior: could not select the keyboard input source $saved again (the current one is" \
+      "${now:-unknown}); select it in the input menu of the menu bar" >&2
+  fi
+}
+
 behavior() {
   local platform=ios destination udid="" test status=0
   case "${1:-}" in ios | macos) platform="$1"; shift ;; esac
@@ -840,6 +936,7 @@ behavior() {
   # The test runs, the first and a retry alike, use only what this build produced.
   ui_test_build "$destination" ".build/logs/$name-build.log" "behavior" "$platform" || return 1
   ui_test_lock "$udid" || return 1
+  [ "$platform" != macos ] || behavior_select_input_source
   behavior_run test-without-building "$log" "$results" "$destination" "$udid" "${only[@]}" || status=$?
   [ "$status" -ne 0 ] || return 0
 

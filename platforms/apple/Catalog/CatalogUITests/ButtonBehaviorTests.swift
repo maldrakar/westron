@@ -209,6 +209,7 @@ final class ButtonBehaviorTests: XCTestCase {
     @MainActor
     func testKeyboardShortcutsWhileLoading() throws {
         #if os(macOS)
+            try skipUnlessTheKeyboardTypesLatin()
             app.windows.firstMatch.click()
             app.typeKey(.return, modifierFlags: [])
             XCTAssertEqual(accepted, 0, "Return triggered a loading default button")
