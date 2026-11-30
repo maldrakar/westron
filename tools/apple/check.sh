@@ -124,22 +124,22 @@ stop_test_daemon() {
     return 0
   fi
   echo "== stopping the test daemon of the simulator $udid"
-  bounded "$limit" xcrun simctl spawn "$udid" launchctl kill SIGKILL system/com.apple.testmanagerd > /dev/null 2>&1 \
-    || status=$?
+  bounded "$limit" xcrun simctl spawn "$udid" launchctl kill SIGKILL system/com.apple.testmanagerd || status=$?
   if [ "$status" -eq 124 ]; then
     echo "check.sh: stopping the test daemon of the simulator $udid took over $limit s; cut, the run goes on" >&2
   fi
 }
 
-# Runs <command…> in the background with a time limit of <seconds> by the clock, and returns its status, or 124 when
-# it was still running at the limit and was killed, with its children. It is polled every second rather than timed by
-# a background sleep that would outlive it and hold the script's output open; the script's own wait is only that
-# second's sleep, so a signal it traps (a deadline's USR1) is handled within a second, and `bounded_pid` names the
-# command for the trap to kill.
+# Runs <command…> in the background, its output discarded, with a time limit of <seconds> by the clock, and returns
+# its status, or 124 when it was still running at the limit and was killed, with its children. It is polled every
+# second rather than timed by a background sleep that would outlive it and hold the script's output open; the script's
+# own wait is only that second's sleep, so a signal it traps (a deadline's USR1) is handled within a second, and
+# `bounded_pid` names the command for the trap to kill. The command's output is redirected here, not on the call: a
+# redirection on the call would hold for that sleep too, and so for a trap run in it, whose lines would be lost.
 bounded() {
   local limit="$1" started=$SECONDS status=0
   shift
-  "$@" &
+  "$@" > /dev/null 2>&1 &
   bounded_pid=$!
   while kill -0 "$bounded_pid" 2> /dev/null; do
     if [ $((SECONDS - started)) -ge "$limit" ]; then
@@ -166,10 +166,10 @@ restart_simulator() {
   local udid="$1" limit="${WESTRON_SIM_RESTART_LIMIT:-300}" started=$SECONDS status=0
   echo "== restarting the simulator $udid"
   # A simulator already shut down (one that died with the run) makes shutdown fail; the boot below says what counts.
-  bounded "$limit" xcrun simctl shutdown "$udid" > /dev/null 2>&1 || status=$?
+  bounded "$limit" xcrun simctl shutdown "$udid" || status=$?
   if [ "$status" -ne 124 ]; then
     status=0
-    bounded $((limit - (SECONDS - started))) xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1 || status=$?
+    bounded $((limit - (SECONDS - started))) xcrun simctl bootstatus "$udid" -b || status=$?
   fi
   if [ "$status" -ne 0 ]; then
     echo "check.sh: the simulator $udid did not restart within $limit s (WESTRON_SIM_RESTART_LIMIT)" >&2
@@ -267,7 +267,7 @@ a11y_run() {
   local log="$2" status=0 watchdog stalled
   a11y_log="$log" a11y_stall_flag="$log.stalled"
   rm -f "$a11y_stall_flag"
-  behavior_watchdog "$log" "$a11y_stall_limit" "$a11y_stall_flag" &
+  behavior_watchdog "$log" "$a11y_stall_limit" "$a11y_stall_flag" stopped &
   watchdog=$!
   ui_test_run "$@" || status=$?
   kill "$watchdog" 2> /dev/null || true
@@ -405,13 +405,26 @@ a11y_retry_estimate() {
 # WESTRON_A11Y_DEADLINE=<minutes> from the script's start (unset: none), as WESTRON_BEHAVIOR_DEADLINE for behavior: at
 # it, deadline_timer stops the run's xcodebuild and signals the script (USR1), which says so in its output and in the
 # current log, stops the test daemon and exits 1. CI sets it a few minutes before the job's timeout: a job the timeout
-# cancels skips its upload steps, and its legs lost their logs every time (#153).
+# cancels skips its upload steps, and its legs lost their logs every time (#153). The killed xcodebuild is given
+# a11y_xcodebuild_stop_limit seconds to end, then killed with SIGKILL, so that the time after the deadline has a bound:
+# that limit, then stop_test_daemon's (WESTRON_STOP_DAEMON_LIMIT). How long a stopped xcodebuild takes to end on the
+# runner is not measured; at the end of a cancelled job (run 46328355674) the runner's "Terminate orphan process" line
+# for xcodebuild came 58 s before its next one.
+a11y_xcodebuild_stop_limit=30
 a11y_at_deadline() {
-  local why="stopped at the deadline: $((SECONDS / 60)) min $((SECONDS % 60)) s since the start"
+  local why="stopped at the deadline: $((SECONDS / 60)) min $((SECONDS % 60)) s since the start" stopping=$SECONDS
   why+=" (WESTRON_A11Y_DEADLINE=$WESTRON_A11Y_DEADLINE)"
   # xcodebuild first: it writes the log at its own offset, over a line appended before it ends.
   if [ -n "${ui_test_xcodebuild:-}" ]; then
     kill "$ui_test_xcodebuild" 2> /dev/null || true
+    while kill -0 "$ui_test_xcodebuild" 2> /dev/null; do
+      if [ $((SECONDS - stopping)) -ge "$a11y_xcodebuild_stop_limit" ]; then
+        echo "check.sh: a11y: xcodebuild did not end within $a11y_xcodebuild_stop_limit s of SIGTERM; killed" >&2
+        kill -KILL "$ui_test_xcodebuild" 2> /dev/null || true
+        break
+      fi
+      sleep 1
+    done
     wait "$ui_test_xcodebuild" 2> /dev/null || true
   fi
   pkill -P $$ -x xcodebuild 2> /dev/null || true
@@ -431,8 +444,8 @@ a11y_at_deadline() {
 # result bundle's name (#153): on CI, after one test of a single run of all five failed for infrastructure, every later
 # test failed in its first entry, as the simulator was wedged (restart_simulator). After a run that failed, for whatever
 # reason, the simulator restarts before the next run on it, the next test's or a retry (iOS only). A run costs about
-# 40 s more than a test in a shared run: 38 s to start xcodebuild and the test runner (a retry on CI, 2026-11-18) and
-# 4–10 s to stop the test daemon after a run that passed (CI, run 46328355674).
+# 40 s more than a test in a shared run, derived, not measured as a whole: 38 s to start xcodebuild and the test
+# runner (a retry on CI, 2026-11-18) and 4–10 s to stop the test daemon after a run that passed (CI, run 46328355674).
 a11y() {
   local platform=ios destination udid="" test name shard="" selection="" a11y_started=$SECONDS
   case "${1:-}" in ios | macos) platform="$1"; shift ;; esac
@@ -659,14 +672,20 @@ behavior_stall_limit="${WESTRON_BEHAVIOR_STALL_LIMIT:-300}"
 # Watches <log> while a test run writes it: every 5 s it counts the log's lines other than xcodebuild's `[MT]` ones,
 # and when the count has not changed for <limit> seconds, writes those seconds to <flag> and stops the run's
 # xcodebuild, which ends ui_test_run's wait. Started in the background around one test run and killed after it; like
-# the deadline timer it polls the script's pid, so that it ends with the script.
+# the deadline timer it polls the script's pid, so that it ends with the script. With a fourth argument, `stopped`
+# (a11y_run), it writes <flag> only when it did stop an xcodebuild: a limit reached while ui_test_run stops the test
+# daemon, after xcodebuild ended on its own, is no stall of the run.
 behavior_watchdog() {
-  local log="$1" limit="$2" flag="$3" lines count=none since=$SECONDS
+  local log="$1" limit="$2" flag="$3" only_stopped="${4:-}" lines count=none since=$SECONDS
   while kill -0 $$ 2> /dev/null; do
     lines="$(grep -vc "\[MT\]" "$log" 2> /dev/null || true)"
     if [ "$lines" != "$count" ]; then
       count="$lines" since=$SECONDS
     elif [ $((SECONDS - since)) -ge "$limit" ]; then
+      if [ -n "$only_stopped" ]; then
+        if pkill -P $$ -x xcodebuild 2> /dev/null; then echo "$((SECONDS - since))" > "$flag"; fi
+        return 0
+      fi
       echo "$((SECONDS - since))" > "$flag"
       pkill -P $$ -x xcodebuild 2> /dev/null || true
       return 0

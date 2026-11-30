@@ -142,8 +142,11 @@ jobs:
     #     runs. A restart's time on the runner is not measured yet (WESTRON_SIM_RESTART_LIMIT caps it at 5 min);
     #   - the step stops itself at WESTRON_A11Y_DEADLINE, 51 min from its start (xcodebuild and the test daemon
     #     stopped, a line in the output and the log, exit 1), so the failure upload below runs. The step starts 3–5 s
-    #     after the job (measured); after the deadline come at most 60 s of stopping the daemon, now limited by the
-    #     clock, and 15–65 s of output and upload (measured): about 53 min at most, under the 55. The budget of 50
+    #     after the job (measured). After the deadline come at most 30 s for the stopped xcodebuild to end before it is
+    #     killed (a limit in check.sh; its usual time on the runner is not measured), at most 60 s of stopping the
+    #     daemon, now limited by the clock, and 15–65 s of output and upload (measured): 51 + 0.1 + 0.5 + 1 + 1.1 =
+    #     about 53.7 min at most, under the 55. Whether the post-job steps (the checkout's cleanup, "Complete job")
+    #     count against the timeout is not verified; in the cancelled jobs below they ran after it. The budget of 50
     #     stays: a retry is started only when its estimate ends by 50, and the deadline stops what overruns.
     # Measured on the legs of that run that passed (2–3 entries, one xcodebuild run): steps of 19.0, 24.9 and 27.1 min,
     # of which 502, 629 and 883 s of tests and 10.6–14.5 min before and after them. With the slowest entries seen

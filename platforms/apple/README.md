@@ -513,17 +513,19 @@ not run on CI when it was added.
 change to the test, and runs `XCUIApplication.performAccessibilityAudit` on it. Every issue fails the test. Each test
 runs in an `xcodebuild test-without-building` of its own (since 2026-11-30, #153), its log in
 `.build/logs/a11y-ios-<test>[-shard<i>of<n>].log` and its result bundle in
-`.build/xcode/results/a11y-ios-<test>[-shard<i>of<n>].xcresult`; the build's log is `a11y-ios[-<tests>]-build.log`. The
-script prints each issue as a line starting with `a11y:`. A full run takes about 28 minutes with the Button entries
-(1689 s on 2026-11-17, iPhone 17 Pro simulator, in one xcodebuild run).
+`.build/xcode/results/a11y-ios-<test>[-shard<i>of<n>].xcresult`; the build's log is
+`a11y-ios[-<tests>][-shard<i>of<n>]-build.log`. The script prints each issue as a line starting with `a11y:`. A full
+run takes about 28 minutes with the Button entries (1689 s on 2026-11-17, iPhone 17 Pro simulator, in one xcodebuild
+run).
 
 After a test run that failed, for whatever reason, the script shuts the simulator down and boots it again before the
 next run on it, the next test's or a retry, within `WESTRON_SIM_RESTART_LIMIT` seconds (default 300); a simulator that
 does not come back fails the audit with the tests left named. On CI a run of all five tests in one xcodebuild failed
 for infrastructure in one test, and each of the four tests after it then failed in its first entry, "Failed to get
 background assertion for target app with pid …: Timed out while acquiring background assertion.": the simulator stayed
-wedged (run 46328355674). A test in a run of its own costs about 40 s more on CI (starting xcodebuild and the test
-runner, stopping the test daemon), and one test's wedge no longer spreads. A run whose log gains no line for
+wedged (run 46328355674). A test in a run of its own costs, derived rather than measured, about 40 s more on CI: 38 s
+to start xcodebuild and the test runner (one retry on CI, 2026-11-18) and 4–10 s to stop the test daemon after a run
+that passed (run 46328355674). In exchange, one test's wedge no longer spreads. A run whose log gains no line for
 `WESTRON_A11Y_STALL_LIMIT` seconds (default 300; xcodebuild's `[MT]` messages do not count) is stopped as a behaviour
 test run is, with a line at the end of its log, and counts as an infrastructure failure: its unfinished entries, or all
 of them when its test never started, are retried. Locally (2026-11-30) a run hung for 16 minutes in CoreSimulator's
