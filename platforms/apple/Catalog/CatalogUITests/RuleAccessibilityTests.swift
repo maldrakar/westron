@@ -38,7 +38,8 @@ final class RuleAccessibilityTests: XCTestCase {
     /// The entry is waited for on snapshots of the hierarchy, the source of every check below, not with
     /// `waitForExistence` on a query: on that runner a query's `firstMatch` for the lazy stack's label, a text with no
     /// value inside the lazy stack's element, did not exist for 30 s (run 46349297499), while a snapshot taken right
-    /// after, and the same query's `count` 0.3 s after launch (run 46377596595), held it.
+    /// after held it; in one launch, the query's `count` was 1 and its `firstMatch` did not exist (run 46385622583).
+    /// iOS 26.3: 1, and it exists. Both are printed.
     @MainActor
     func testTheLineIsNoElement() throws {
         let app = XCUIApplication()
