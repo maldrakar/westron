@@ -25,9 +25,10 @@ import SwiftUI
 /// `.accessibilityLabel(_:)` on a decorative icon gives an element of type other with that label, not an image
 /// (iOS 26.3; not measured on macOS), so the label goes in `label:`. On iOS a decorative icon is no element, but its
 /// place counts in the frame of an element a product combines around it and its words with
-/// `.accessibilityElement(children: .combine)`, which takes the whole combined view's frame. A labeled icon is never
-/// announced as selected, nor makes the row it stands in so: the system gives the check family's symbols that trait,
-/// and Icon removes it (iOS 26.3, #183); a selection is said by `.selected(_:)` or `.chosen(_:)`. An icon-only
+/// `.accessibilityElement(children: .combine)`, which takes the whole combined view's frame. A labeled icon never
+/// carries the selected trait of its own, so it never makes the row it stands in selected: the system gives the check
+/// family's symbols that trait, and Icon removes it (#183, spec/components/icon, decisions/0002); a selection is said
+/// by `.selected(_:)` or `.chosen(_:)`, and a trait the product adds to the icon itself stays. An icon-only
 /// control is labeled by the control, not by its icon, so a control whose only content is an icon gives it its name:
 ///
 ///     Button { add() } label: { Label("Add task", icon: .plus) }.buttonStyle(.primary, iconOnly: true)
@@ -68,7 +69,7 @@ public struct Icon: View {
         let glyph = Image(icon).symbolRenderingMode(.monochrome)
         if let label {
             // The system gives a labeled check's SF Symbol the selected trait, and a ListRow that holds it takes it: an
-            // Icon never says a selection, the state of the view around it does (#183, the contract's accessibility).
+            // Icon never says a selection of its own, the state of the view around it does (#183, decisions/0002).
             glyph
                 .accessibilityLabel(label)
                 .accessibilityRemoveTraits(.isSelected)

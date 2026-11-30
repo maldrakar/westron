@@ -315,6 +315,10 @@ decided in phase 6 with the library's shape (the diff's `platforms.web`).
   system gives those symbols the trait and the row's element combines it. A task row with a "done" glyph at its end
   would be announced selected. This is Icon's, not ListRow's (a labelled `Icon` keeps the symbol's traits); it is
   reported, not decided here.
+  - *Note of 2026-11-30:* decided in Icon's decisions/0002 (#183, the owner's decision of 2026-11-29): an Icon never
+    carries the selected trait of its own, `Icon(_:label:)` removes it, and a row with a labelled check at its end is
+    no longer selected unless it is chosen or selected; the adapters `Image(_: Westron.Icon)` and `Label(_:icon:)`
+    keep it (#210).
 
 ## What changes with the approval
 
