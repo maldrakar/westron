@@ -87,14 +87,28 @@ product that sets floating buttons side by side, or morphs one into another, wri
 
 ### iOS
 
-Hover only with a pointer, on iPad; an iPhone never enters it. The hit area is the system's touch tolerance around the
-drawn button, which westron does not grow: measured on iOS 26.3 it reached 16 pt past a 32 pt button (#23), and with no
-other control near it reaches 16 to 19 pt past a button of size s or m on iOS 26.3 and 27.0 alike (#102). So a size s
-button reaches the full target only where no other control is within about 16 pt of it (the owner's decision of
-2026-11-21, decisions/0001). A floating button over content a person presses, a list's rows, gets no tolerance at all:
-on iOS 26.3 a press half a point inside its drawn edge reaches it and a press 1 or 4 pt past it, below or beside,
-reaches the row, at sizes s, m and l alike. So over pressable content its hit area is what it draws, and only size l, 50
-pt, reaches size.target.minimum: use size l for a floating button over pressable content on iOS.
+Hover only with a pointer, on iPad; an iPhone never enters it, and westron tracks none in an app laid out as an iPhone's
+(the phone idiom), an iPhone-only app on an iPad included, while an iPhone app on a Mac has the Mac's pointer and tracks
+it. The hit area is the button's frame, its interaction shape on every iOS version: what it draws and, beside a
+capsule's round ends, the corners of that frame. Around it the system's touch tolerance, which westron does not grow:
+measured on iOS 26.3 it reached 16 pt past a 32 pt button (#23), and with no other control near it reaches 16 to 19 pt
+past a button of size s or m on iOS 26.3 and 27.0 alike (#102). So a size s button reaches the full target only where no
+other control is within about 16 pt of it (the owner's decision of 2026-11-21, decisions/0001). How the system shares a
+gap depends on the version. Between two secondary icon-only buttons of size s 8 pt apart on an iPhone, from iOS 26.3 a
+tap in the gap reaches the closer one; on iOS 17.5 and 18.4 a tap up to 2.5 pt from either reaches it and one 3 to 5.5
+pt from the first reaches neither, the system's arbitration between buttons with a hit region of their own, while
+SwiftUI's plain buttons, with none, give it to the closer one. On an iPad with iPadOS 17.5 two plain buttons 8 pt apart
+leave 3 to 5 pt of the gap to neither too. These figures before iOS 26 were measured once by hand on simulators (#152),
+since CI runs only iOS 26. Over content a person presses, a list's rows or a card with a tap gesture, the frame keeps
+every press inside the drawn button on the button, tertiary included, which paints only its glyphs: on iOS 17.5, 18.4
+and 26.3, a press at the center, 1 pt below the top, 1 pt and half a point above the bottom, 2 pt in from either end and
+1.5 pt inside a round end reaches a primary, a secondary and a tertiary at sizes s, m and l, with a label and icon-only,
+over a list and in a tappable card (the review of #215); without the frame as its shape, on 17.5 a tertiary over a list
+took a press only on its label, an icon-only one none at all, and the row the rest. Past its frame such a button gets no
+tolerance: a floating button over a list's rows, on iOS 26.3 and 17.5, takes a press half a point inside its edge, and a
+press 1 or 4 pt past it, below or beside, reaches the row, at sizes s, m and l alike, except that on 17.5 a press 1 pt
+below size m reached neither. So over pressable content its hit area is its frame, and only size l, 50 pt, reaches
+size.target.minimum: use size l for a floating button over pressable content on iOS.
 
 ### macOS
 
