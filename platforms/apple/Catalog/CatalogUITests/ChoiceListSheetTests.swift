@@ -215,9 +215,9 @@ final class ChoiceListSheetTests: XCTestCase {
     /// the row's one element. PERSONAL is one element of text with the label as written, no button, nothing under it;
     /// on iOS its traits are static text and header. Measured on the iPhone 17 simulator, iOS 26.3 (2026-11-30): WORK
     /// 338 × 44 pt. The hierarchy holds labels and traits, not speech: what VoiceOver says for these traits, in which
-    /// order, and how it speaks the capitals, is not measured here. macOS: one button WORK and one text PERSONAL, each
-    /// alone, are expected and unproven until a runner runs them; the Mac's hierarchy holds no traits, so the heading is
-    /// not told there. The elements are printed.
+    /// order, and how it speaks the capitals, is not measured here. macOS, on the CI runner (macOS 27.0.1, 2026-11-30):
+    /// one button WORK and one text PERSONAL, each alone, 444 × 28 pt; the Mac's hierarchy holds no traits, so the
+    /// heading is not told there. The elements are printed.
     @MainActor
     func testASectionIsOneElement() {
         launch()
@@ -260,8 +260,8 @@ final class ChoiceListSheetTests: XCTestCase {
     /// rule 6; ListRow's decisions/0003, #171), and is then what a named section is: one button labelled by its words,
     /// nothing under it, as high as a row at least; on iOS with the traits button, static text and header, not
     /// selected until a press takes it, then selected. Measured on the iPhone 17 simulator, iOS 26.3 (2026-11-30).
-    /// macOS: one button with the words, selected once taken, is expected and unproven until a runner runs it; the
-    /// Mac's hierarchy holds no traits. The element is printed.
+    /// macOS, on the CI runner (macOS 27.0.1, 2026-11-30): one button with the words, 444 × 28 pt, selected once taken;
+    /// the Mac's hierarchy holds no traits. The element is printed.
     @MainActor
     func testAnUnnamedSectionDrawsItsWords() {
         launch()
@@ -304,7 +304,8 @@ final class ChoiceListSheetTests: XCTestCase {
     /// thin as a line (`stroke.thick` or less across), in the sheet. Measured on iOS 26.3 before #205, with the rule's
     /// line hidden alone: such an element under the WORK section's button, 289.7 × 1 pt, and after the PERSONAL text,
     /// 259 × 1 pt, each the line beside its label, in the sheet's lazy stack. macOS: the line is hidden alone there
-    /// (`DecorativeGlyph`), and the same is expected, unproven until a runner runs it. Every such element is printed.
+    /// (`DecorativeGlyph`), and the CI runner found no such element (macOS 27.0.1, 2026-11-30). Every such element is
+    /// printed.
     @MainActor
     func testTheSectionsRulesAreNoElements() throws {
         launch()
@@ -364,13 +365,29 @@ final class ChoiceListSheetTests: XCTestCase {
     }
 
     #if os(macOS)
+        /// How far the system keeps a sheet from its window's top and bottom edges, each, when what the sheet holds is
+        /// taller than the window allows: measured 36 pt on the CI runner (macOS 27.0.1, 2026-11-30: the catalog's
+        /// window 720 × 540 pt, the sheet 549 × 468 pt, 36 pt below the window's top and 36 pt above its bottom) and on
+        /// macOS 27.2.1 (2026-11-29: a sheet of 40 rows stopped at 724 pt in a window 796 pt tall).
+        private static let sheetInset: CGFloat = 36
+
         /// On the Mac the sheet takes the system's size, with no frame of the product's (the pattern's rule 7): from
-        /// macOS 15 the width of a form and the height of what the sheet holds, its scroll view's rows included. So the
-        /// scroll view shows every part of the sample, each row, the section, the heading and the hint, with no scroll,
-        /// and the sheet holds Cancel; with the content's ideal size alone (`.fitted`) its last row fell below the
-        /// sheet's edge (macOS 27.2.1, 2026-11-29). The parts are held to the scroll view's frame, not the sheet's,
-        /// which also holds the bottom bar: a row under the bar is inside the sheet and still reported hittable. The
-        /// frames are printed for the pattern's "Apple" section.
+        /// macOS 15 the width of a form and the height of what the sheet holds, up to its window's height less
+        /// `sheetInset` above and below; what does not fit then scrolls. So: the sheet stands inside the window and its
+        /// scroll view inside the sheet; Cancel is inside the sheet, not over the scroll view, and in reach; each part
+        /// of the sample, each row, the section, the unnamed section, the heading and the hint, is wholly in view in
+        /// the scroll view, or, when the sample is taller than the window allows, wholly in view once the scroll view
+        /// is scrolled, and then the sheet is as tall as the window allows. The parts are held to the scroll view's
+        /// frame, not the sheet's, which also holds the bottom bar: a row under the bar is inside the sheet and still
+        /// reported hittable. Measured on the runner (above): the scroll view 355 pt tall, from 182 to 537 pt, and the
+        /// sample's content 397 pt with its margins, so the last row, "Reading", ended at 547 pt and was reached by a
+        /// scroll; before the unnamed section was added, the content was 369 pt and only the last row's bottom margin
+        /// was below the scroll view's edge. The test fails for the defects the pattern names: with the content's
+        /// ideal size alone (`.fitted`) the last row fell below the sheet's edge (macOS 27.2.1, 2026-11-29), which
+        /// fails here whether or not a scroll reaches it, outside the scroll view if none does and in a sheet shorter
+        /// than its window allows if one does; `.form`, 400 pt tall whatever the sheet holds, would scroll a sample a
+        /// taller sheet shows, in a window that allows 468 pt. The frames are printed for the pattern's "Apple"
+        /// section.
         @MainActor
         func testTheSheetHoldsWhatItShows() {
             launch()
@@ -378,27 +395,55 @@ final class ChoiceListSheetTests: XCTestCase {
             XCTAssertTrue(sheet.exists, "the entry presents no sheet")
             let scrollView = sheet.scrollViews.firstMatch
             XCTAssertTrue(scrollView.exists, "the sheet holds no scroll view")
+            let window = app.windows.firstMatch.frame
             let shown = scrollView.frame
             print(
                 "choice-list-sheet: the sheet's frame \(sheet.frame), its scroll view's \(shown), the window's "
-                    + "\(app.windows.firstMatch.frame)")
+                    + "\(window)")
+            XCTAssertTrue(window.contains(sheet.frame), "the sheet \(sheet.frame) stands outside the window \(window)")
+            XCTAssertTrue(sheet.frame.contains(shown), "the scroll view \(shown) stands outside the sheet")
+            let cancel = app.buttons["Cancel"]
+            XCTAssertTrue(sheet.frame.contains(cancel.frame), "Cancel \(cancel.frame) stands outside the sheet")
+            XCTAssertFalse(shown.intersects(cancel.frame), "Cancel stands over the scroll view")
+            XCTAssertTrue(cancel.isHittable, "Cancel is not in reach")
+
             let hint = app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", Sample.hint, Sample.hint)
             )
             .firstMatch
             let heading =
                 named(Sample.heading).first { $0.elementType == .staticText } ?? app.staticTexts[Sample.heading]
-            let parts = Sample.choices.map(choice) + [choice(Sample.section), choice(Sample.unnamed), heading, hint]
-            for part in parts {
-                XCTAssertTrue(part.exists, "\(part) does not exist")
+            let parts: [(String, XCUIElement)] =
+                [(Sample.hint, hint)]
+                + (Sample.choices + [Sample.section, Sample.unnamed]).map { ($0, choice($0)) }
+                + [(Sample.heading, heading)]
+            var hidden: [String] = []
+            for (name, part) in parts {
+                XCTAssertTrue(part.exists, "\(name) does not exist")
+                print("choice-list-sheet: \(name) at \(part.frame)")
+                if !shown.contains(part.frame) { hidden.append(name) }
+            }
+            guard !hidden.isEmpty else { return }
+
+            // The sample is taller than the scroll view: the sheet is then as tall as its window allows.
+            print("choice-list-sheet: not wholly in view before a scroll: \(hidden.joined(separator: ", "))")
+            XCTAssertLessThanOrEqual(
+                window.height - sheet.frame.height, 2 * Self.sheetInset + 1,
+                "the sheet \(sheet.frame) scrolls its rows while its window \(window) allows a taller one")
+            // Scrolled to its end, the scroll view shows what was not in view: a row below the sheet's edge, outside
+            // the scroll view, never comes into it. Which sign of the delta scrolls down is not assumed: the scroll
+            // goes the other way if the first moves nothing.
+            let last = choice("Reading")
+            let before = last.frame.minY
+            scrollView.scroll(byDeltaX: 0, deltaY: -1000)
+            if last.frame.minY >= before { scrollView.scroll(byDeltaX: 0, deltaY: 1000) }
+            print("choice-list-sheet: after a scroll, Reading at \(last.frame), the scroll view \(scrollView.frame)")
+            for (name, part) in parts where hidden.contains(name) {
                 XCTAssertTrue(
                     shown.contains(part.frame),
-                    "\(part.label) \(part.frame) is not wholly in view in the scroll view \(shown)")
+                    "\(name) \(part.frame) is not wholly in view in the scroll view \(shown), scrolled to its end")
             }
-            let cancel = app.buttons["Cancel"]
-            XCTAssertTrue(sheet.frame.contains(cancel.frame), "Cancel \(cancel.frame) stands outside the sheet")
-            XCTAssertFalse(shown.intersects(cancel.frame), "Cancel stands over the scroll view")
-            XCTAssertTrue(cancel.isHittable, "Cancel is not in reach")
+            XCTAssertEqual(scrollView.frame, shown, "the scroll moved the scroll view")
         }
     #endif
 }

@@ -27,8 +27,8 @@ XCUITest's hierarchy, read as `ChoiceListSheetTests` reads it: the element's typ
 its frame, and on iOS the UIKit traits from the element's snapshot, which macOS does not hold. A hierarchy holds the
 label and the traits the platform hands assistive technology; what VoiceOver speaks for them, in which order, and how
 it speaks a label in capitals, was not listened to, and nothing here claims it. Xcode 27.1, 2026-11-30. The Mac's
-screen was locked, so no UI test ran on macOS: the kept tests carry the Mac's expectation as a branch of their own,
-unproven until the CI runner runs them.
+screen was locked, so no UI test ran on macOS here: the kept tests carry the Mac's expectation as a branch of their
+own, which the CI runner then measured (macOS 27.0.1, run 46367706321, "Consequences").
 
 ### A section that is a choice (kept: `ChoiceListSheetTests`)
 
@@ -83,9 +83,9 @@ their content 12 pt (`container.paddingHorizontal`), on iOS 17.5 in one 361 pt w
 Every element is 44 pt high and has nothing under it, and the traits are the same on both systems. The review of #171
 measured three more rows in a probe of its own, on iOS 26.3: a bare Rule's pressable row with `Text("3")` in its
 trailing slot and a label was one button with the label, and no element anywhere held "3"; on a branch's row (a
-Disclosure label) with a label, the chevron's cell took the same label, and the heading trait where one was written;
-the same branch's row with no label was a button named "5", its count alone, and the chevron's cell a button with an
-empty label. What it says:
+Disclosure label) with a label, the chevron's cell took the same label, and the heading trait, as it does under any
+labelled Rule (the review's probe P5); a branch row of the same shape with no label was a button named "5", its count
+alone, and the chevron's cell a button with an empty label. What it says:
 
 - **With no label** (1 to 3) a row whose content draws no words has no name: the pressable one a button with an empty
   label, selected when chosen; the static one an element of type other with no label and no traits.
@@ -123,9 +123,9 @@ empty label. What it says:
 ## Considered and not taken
 
 - **The bare line, named by `.accessibilityLabel(_:)` and given `.accessibilityAddTraits(.isHeader)`**, as an equal
-  option. The first version of this decision took it, and the review turned it down: it fails 1.4.11 in the standard
-  themes (decision 2), and the trait written on the row amends decisions/0002, whose consequence is unqualified and
-  whose grounds reach any trait: it leaks to every element of the row (measured here again, row 7), and "a system
+  option. The first version of this decision took it, and the coordinating agent turned it down after the review: it
+  fails 1.4.11 in the standard themes (decision 2), and the trait written on the row amends decisions/0002, whose
+  consequence is unqualified and whose grounds reach any trait: it leaks to every element of the row (measured here again, row 7), and "a system
   modifier on a westron view is no state of the contract, so nothing would carry it to the web, GTK or Android".
 - **A label parameter on ListRow**, `ListRow(label:action:) { Rule() }`. Owned by ListRow, it could name the words'
   element alone, leaving a named element at the start and the chevron's cell their own names, which the system's
@@ -149,9 +149,11 @@ empty label. What it says:
   plugin's context. The generated card of ListRow, which said that the caller adds no `.accessibilityLabel` of its
   own, now says it of drawn words and sends a row with none to the details file
   (`tools/Sources/WestronTools/Context/ComponentCard.swift`).
-- **macOS is not measured.** The kept tests carry the Mac's expectation (one button WORK, one button "UNTITLED",
-  one text PERSONAL), unproven until the CI runner runs them. The sample's extra section makes the Mac's sheet one row
-  taller than the pattern's rule 7 measured it.
+- **macOS, measured on the CI runner** (macOS 27.0.1, 2026-11-30, run 46367706321): the kept tests found one button
+  WORK, one button "UNTITLED", selected once a press took it, and one text PERSONAL, each 444 × 28 pt with nothing
+  under it; the Mac's hierarchy holds no traits, so the heading is not measured there. The sample's extra section
+  makes the content taller than the sheet the catalog's window allows, so its last row comes into view by a scroll
+  (the pattern's rule 7).
 - **Speech is not measured**, on either OS.
 - Seen on the way, outside this decision: a static `ListRow { Rule() }` with no label is an element of type other with
   no name and no traits on iOS (row 3). Whether ListRow should leave such a row out of the hierarchy is ListRow's,

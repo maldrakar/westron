@@ -267,7 +267,9 @@ accessibility:
     announced. On a keyboard the pressable row is reached and activated as the platform's buttons are; moving between
     rows with the arrow keys is the container's, a List's or the product's tree's, not the row's. A row whose title is
     a labelled Rule is named by the Rule's words and is announced as a heading too, as a labelled Rule is. A row whose
-    content draws no words, such as a bare Rule, has no name of its own (decisions/0003).
+    content draws no words, such as a bare Rule, has no name of its own (decisions/0003); a pressable one needs a
+    name, as every control does (WCAG 4.1.2, Name, Role, Value), and the product gives it, by the means and with the
+    limits each platform's block under platforms records.
 
 platforms:
   apple:

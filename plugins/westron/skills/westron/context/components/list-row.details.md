@@ -30,7 +30,11 @@ row's, read before the row's name; decorative content of a slot, an IconTile or 
 are hidden. From level 1 on, the row carries its level as more content a person can ask for, "Level" and the level
 counted from 1, not spoken unless asked (decisions/0001, Q8): a row at level 1 gives "Level, 2". Neither the insertion
 mark nor dropTarget is announced. On a keyboard the pressable row is reached and activated as the platform's buttons
-are; moving between rows with the arrow keys is the container's, a List's or the product's tree's, not the row's.
+are; moving between rows with the arrow keys is the container's, a List's or the product's tree's, not the row's. A row
+whose title is a labelled Rule is named by the Rule's words and is announced as a heading too, as a labelled Rule is. A
+row whose content draws no words, such as a bare Rule, has no name of its own (decisions/0003); a pressable one needs a
+name, as every control does (WCAG 4.1.2, Name, Role, Value), and the product gives it, by the means and with the limits
+each platform's block under platforms records.
 
 ## Behavior
 
@@ -198,7 +202,20 @@ the List keeps .swipeActions, .contextMenu's lift, onMove and .dropDestination, 
 (decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row, never westron's. That a row
 is announced as selected only while selected or chosen holds for an Icon in its slots, not for the adapters Image(_:)
 and Label(_:icon:), whose check keeps the system's selected trait: a pressable row at rest with Image(.check) at its end
-is announced as selected (Icon's decisions/0002, #210).
+is announced as selected (Icon's decisions/0002, #210). What a row whose content draws no words is, and what names it
+(decisions/0003), measured on the iPhone 17 simulator, iOS 26.3 (and on iOS 17.5 where said), not on macOS. With no
+label it has no name: pressable, ListRow(action: { … }) { Rule() }, a button with an empty label, selected while chosen;
+static, an element of type other with no label and no traits (the one-off probes of #171, iOS 26.3 and 17.5, not kept).
+SwiftUI's own .accessibilityLabel(_:) on the row names it: the pressable row stays one button with that name, selected
+while chosen and not enabled while disabled; the static row one element of type other with that name (the same probes).
+Its limits, each measured on iOS 26.3: the label replaces every word the row draws, the title's and the trailing slot's
+alike, so that a bare Rule's row with Text("3") in its trailing slot and a label was one button with the label and no
+element held "3", and the label must say them itself or the row draws none (a probe of the review of #171, not kept); it
+reaches every element of the row, not only the words' element: a named Icon at the start took the label in place of its
+own (the probes of #171), and so did the Disclosure chevron's cell of a branch's row (the review's probe), other
+elements at the end not measured; and it sets the element's frame to the row's, its padding included, where with no
+label it is the words' column (on iOS 17.5 the row's frame either way). No kept test holds these; the kept tests hold
+the rows whose title is a labelled Rule.
 
 ### iOS
 
