@@ -18,6 +18,8 @@ final class ChoiceListSheetTests: XCTestCase {
         static let unavailable = "Core"
         static let section = "WORK"
         static let heading = "PERSONAL"
+        /// The name of the unnamed section, which draws its bare line and is named by `.accessibilityLabel(_:)`.
+        static let unnamed = "Untitled area"
         /// The SF Symbol of `Westron.Icon.check`, which iOS gives the check's image as its identifier.
         static let checkSymbol = "checkmark"
     }
@@ -203,6 +205,94 @@ final class ChoiceListSheetTests: XCTestCase {
                     images.contains { (row.minY...row.maxY).contains($0.midY) }, "\(title): an image beside the row")
             }
             XCTAssertEqual(app.images.count, 0, "an image element stands in the sheet")
+        #endif
+    }
+
+    /// A section that can be chosen, a pressable `ListRow { Rule("WORK") }`, and one that is only a heading, a static
+    /// `ListRow { Rule("PERSONAL") }`, each as one element, with what the hierarchy holds of it (G3, #171; the pattern's
+    /// "Accessibility"). WORK is one button labelled by its words as written, with nothing under it, not selected, as
+    /// high as a row at least; on iOS its traits are button, static text and header, the Rule's heading trait joined to
+    /// the row's one element. PERSONAL is one element of text with the label as written, no button, nothing under it;
+    /// on iOS its traits are static text and header. Measured on the iPhone 17 simulator, iOS 26.3 (2026-11-30): WORK
+    /// 338 × 44 pt. The hierarchy holds labels and traits, not speech: what VoiceOver says for these traits, in which
+    /// order, and how it speaks the capitals, is not measured here. macOS: one button WORK and one text PERSONAL, each
+    /// alone, are expected and unproven until a runner runs them; the Mac's hierarchy holds no traits, so the heading is
+    /// not told there. The elements are printed.
+    @MainActor
+    func testASectionIsOneElement() {
+        launch()
+        let section = choice(Sample.section)
+        let sections = named(Sample.section)
+        let headings = named(Sample.heading)
+        for (index, element) in (sections + headings).enumerated() {
+            print(line("section #\(index)", element))
+        }
+        XCTAssertEqual(sections.count, 1, "the section that can be chosen is not one element")
+        XCTAssertEqual(section.elementType, .button)
+        XCTAssertEqual(section.label, Sample.section)
+        XCTAssertFalse(section.isSelected)
+        XCTAssertTrue(section.isEnabled)
+        XCTAssertEqual(section.descendants(matching: .any).count, 0, "an element under the section's button")
+        #if os(macOS)
+            let least: CGFloat = 28
+        #else
+            let least: CGFloat = 44
+        #endif
+        XCTAssertGreaterThanOrEqual(section.frame.height, least - 0.5, "the section's element is lower than a row")
+        XCTAssertEqual(headings.count, 1, "the section that is only a heading is not one element")
+        let heading = headings.first ?? app.staticTexts[Sample.heading]
+        XCTAssertEqual(heading.elementType, .staticText, "the heading's words are not text")
+        XCTAssertEqual(heading.descendants(matching: .any).count, 0, "an element under the heading")
+        #if os(iOS)
+            XCTAssertEqual(heading.label, Sample.heading)
+            for trait in [UIAccessibilityTraits.button, .header, .staticText] {
+                XCTAssertTrue(has(section, trait), "the section that can be chosen lacks the trait \(trait.rawValue)")
+            }
+            XCTAssertFalse(has(section, .selected))
+            XCTAssertFalse(has(section, .notEnabled))
+            XCTAssertTrue(has(heading, .header), "the heading is no heading")
+            XCTAssertTrue(has(heading, .staticText), "the heading is not static text")
+            XCTAssertFalse(has(heading, .button), "the heading is a button")
+        #endif
+    }
+
+    /// An unnamed section, whose title is the bare `Rule()` and which can be chosen, named by SwiftUI's own
+    /// `.accessibilityLabel(_:)` on its row and given `.accessibilityAddTraits(.isHeader)` (the pattern's rule 6; ListRow's
+    /// decisions/0003, #171): one button with that name and nothing under it, as high as a row at least; on iOS a
+    /// heading too, as a labelled section is, not selected until a press takes it, then selected. Measured on the
+    /// iPhone 17 simulator, iOS 26.3 (2026-11-30). With no label the same row is a button with an empty label (ListRow's
+    /// decisions/0003, a probe). macOS: one button with the name, selected once taken, is expected and unproven until a
+    /// runner runs it; the Mac's hierarchy holds no traits. The element is printed.
+    @MainActor
+    func testAnUnnamedSectionIsNamedByItsLabel() {
+        launch()
+        let section = choice(Sample.unnamed)
+        print(line("unnamed section", section))
+        XCTAssertEqual(named(Sample.unnamed).count, 1, "the unnamed section's name stands on more than its button")
+        XCTAssertEqual(section.label, Sample.unnamed)
+        XCTAssertFalse(section.isSelected)
+        XCTAssertTrue(section.isEnabled)
+        XCTAssertEqual(section.descendants(matching: .any).count, 0, "an element under the unnamed section's button")
+        #if os(macOS)
+            let least: CGFloat = 28
+        #else
+            let least: CGFloat = 44
+        #endif
+        XCTAssertGreaterThanOrEqual(section.frame.height, least - 0.5, "the unnamed section is lower than a row")
+        #if os(iOS)
+            XCTAssertTrue(has(section, .button), "the unnamed section is no button")
+            XCTAssertTrue(has(section, .header), "the unnamed section is no heading")
+            XCTAssertFalse(has(section, .selected))
+        #endif
+        press(section)
+        XCTAssertTrue(isCurrent(Sample.unnamed), "the press did not take the unnamed section")
+        XCTAssertFalse(isCurrent(Sample.current), "two rows are current")
+        let taken = choice(Sample.unnamed)
+        print(line("unnamed section, taken", taken))
+        XCTAssertEqual(taken.label, Sample.unnamed, "chosen changed the unnamed section's name")
+        #if os(iOS)
+            XCTAssertTrue(has(taken, .selected), "the taken unnamed section lacks the selected trait")
+            XCTAssertTrue(has(taken, .header), "the taken unnamed section is no heading")
         #endif
     }
 

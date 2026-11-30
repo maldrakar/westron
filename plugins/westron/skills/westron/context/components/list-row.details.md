@@ -30,7 +30,10 @@ row's, read before the row's name; decorative content of a slot, an IconTile or 
 are hidden. From level 1 on, the row carries its level as more content a person can ask for, "Level" and the level
 counted from 1, not spoken unless asked (decisions/0001, Q8): a row at level 1 gives "Level, 2". Neither the insertion
 mark nor dropTarget is announced. On a keyboard the pressable row is reached and activated as the platform's buttons
-are; moving between rows with the arrow keys is the container's, a List's or the product's tree's, not the row's.
+are; moving between rows with the arrow keys is the container's, a List's or the product's tree's, not the row's. A row
+whose title draws no words, such as an unnamed section's bare line, has no name of its own: the product names it with
+the platform's accessibility label on the row, as platforms gives, which keeps its role and its states; a section adds
+the heading trait a labelled Rule would give it (decisions/0003).
 
 ## Behavior
 
@@ -195,7 +198,18 @@ LazyVStack or a sheet, is the pilot's case, and the only one where no system row
 row's look to ListRow and keeps the List's behaviors: .listRowInsets(EdgeInsets()), .listRowBackground(Color.clear) and
 .listRowSeparator(.hidden) on the row, and no List selection binding, whose own highlight would draw a second selection;
 the List keeps .swipeActions, .contextMenu's lift, onMove and .dropDestination, and its keyboard navigation
-(decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row, never westron's.
+(decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row, never westron's. A row
+whose title draws no words, such as a section's bare line, ListRow(action: { choose(section) }) { Rule() }, is named by
+SwiftUI's own .accessibilityLabel(_:) on the row, with no API of ListRow's, and a section adds
+.accessibilityAddTraits(.isHeader), the trait a labelled Rule gives (decisions/0003; held on the pattern
+choice-list-sheet's entry). Measured on iOS 26.3 and iOS 17.5: the pressable row stays one button with that name,
+nothing under it, isSelected while chosen and not enabled while disabled, and a heading with the trait; the static row
+one element with that name, of type other with no traits, or text with the heading trait. The label sets the element's
+frame to the row's, its padding included, where with no label it is the words' column on iOS 26.3; on iOS 17.5 it is the
+row's frame either way. The label reaches every element of the row, a named Icon at the start took it in place of its
+own, so it is for a row whose start holds no element of its own; on a row with words it would replace them. With no
+label such a row has no name: the pressable one a button with an empty label, the static one an element of type other
+with no label and no traits. On macOS the same is expected, not measured.
 
 ### iOS
 
