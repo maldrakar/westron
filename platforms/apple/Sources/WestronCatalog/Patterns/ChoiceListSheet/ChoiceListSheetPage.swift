@@ -36,7 +36,8 @@ enum ChoiceListSheetSample {
 
     /// Every part of the pattern's table, in the tree's order: the option that stands apart (a neutral tile, level 0),
     /// an item at level 0, a section that can be chosen, items at levels 1 and 2 in list colors, the current choice,
-    /// the item itself (disabled), and a section that is only a heading with its items.
+    /// the item itself (disabled), an unnamed section that can be chosen, drawn with the product's words for it, and a
+    /// section that is only a heading with its items.
     static func choices(current: String) -> [Choice] {
         let choices = [
             Choice(id: "top", kind: .item(.divider, nil), title: "Top level"),
@@ -46,6 +47,7 @@ enum ChoiceListSheetSample {
             Choice(id: "core", kind: .item(.list, .teal), title: "Core", level: 2, isAvailable: false),
             Choice(id: "website", kind: .item(.list, .amber), title: "Website", level: 2),
             Choice(id: "clients", kind: .item(.briefcase, .orange), title: "Clients", level: 1),
+            Choice(id: "untitled", kind: .section, title: "UNTITLED"),
             Choice(id: "personal", kind: .heading, title: "PERSONAL"),
             Choice(id: "home", kind: .item(.house, .green), title: "Home", level: 1),
             Choice(id: "reading", kind: .item(.book, .pink), title: "Reading", level: 1),

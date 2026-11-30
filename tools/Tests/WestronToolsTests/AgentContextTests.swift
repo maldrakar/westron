@@ -340,6 +340,12 @@ struct AgentContextTests {
         let row = try #require(cards.first { $0.contract.id == "list-row" }).markdown()
         #expect(row.contains("\nListRow(action: { … }) { … } subtitle: { … } leading: { … } trailing: { … }\n"))
         #expect(row.contains("**The accessible name comes from the component's content**"))
+        // The card does not forbid a label where the content draws no words, which the contract allows (list-row's
+        // decisions/0003): it forbids one over drawn words and sends the rest to the details file.
+        let flat = row.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(flat.contains("`.accessibilityLabel` of its own over drawn words, which it would replace, every one"))
+        #expect(flat.contains("Content that draws no words, and which parts are read and in what order: the details"))
+        #expect(!row.contains("which would replace that name"))
         #expect(!row.contains("needs an accessible name"))
         let text = try #require(cards.first { $0.contract.id == "text" }).markdown()
         #expect(text.contains("    @_disfavoredOverload public func textRole(_: Westron.TextRole) -> Text"))

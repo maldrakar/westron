@@ -64,7 +64,7 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
 | A choice | A pressable `ListRow` at the item's `level`, `guides: false`; `IconTile(icon).category(category)` at the start; the name the title, in the row's own role | ListRow's `guides` names this case: the indent shows where a choice stands, and nothing folds here |
 | The option that stands apart | The same row, first, at level 0: a neutral `IconTile` (`.category(nil)`) with the product's glyph (the pilot: `divider`) and words ("Top level") | A list without a color gets the neutral tile (IconTile's decisions/0001). Its tile and its place set it apart: no Rule under it, and the tree keeps its own levels rather than becoming its children, every row a level further in |
 | The current choice | `Icon(.check)`, decorative, in its row's trailing slot, in `text.primary`, and `.chosen(true)` on the row, not `.selected`; no other row has anything at its end | The check alone marks it, the owner's decision (rule 2), and the platform's mark for a current value (the HIG's Lists and tables: "a table that lists options often highlights a row only briefly before adding an image — such as a checkmark — indicating that the item is selected"); `.chosen` announces the row as selected and draws nothing (ListRow's decisions/0002, #176). An icon takes its text's color (design-language/07) |
-| A section that can be chosen | A pressable `ListRow` whose title is the section's labelled `Rule(name)` | The tree's look, the row's press, height and states |
+| A section that can be chosen | A pressable `ListRow` whose title is the section's labelled `Rule(name)`; an unnamed one draws the product's words for it, `Rule("UNTITLED")` (rule 6) | The tree's look, the row's press, height and states |
 | A section that is only a heading | A static `ListRow`, no action, whose title is `Rule(name)` | Lines up with the rows' content at every text size; a bare `Rule(name)` between the rows would start at the page margin unless the product repeated the row's padding, which ListRow scales |
 | A choice that cannot be taken | `.disabled(true)` on its row | The row dims whole at `opacity.disabled`, its tile with it, and takes no press |
 
@@ -100,8 +100,21 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    row, is an open choice of this pattern.
 5. The check is a glyph, not a Checkbox: one choice of many is no row's on or off (Checkbox's decisions/0001, P12).
 6. The words are the product's: a title that names what moves ("Move “Core” to…", design-language/01; the HIG's
-   Modality, Parts), a section's label in capitals written by the product (Rule's contract), and drawn words for an
-   unnamed section ("Untitled area"), since a choice needs a name and a line alone would be a button with none (G3).
+   Modality, Parts), a section's label in capitals written by the product (Rule's contract), which a Rule draws on one
+   line at every text size, so that a name longer than the row truncates from accessibility2 up, a failure of WCAG
+   1.4.4 that Rule owns (G5), and drawn words for an unnamed section that can be chosen, `Rule("UNTITLED")`, in capitals as any section's and short: a Rule draws its
+   label on one line and truncates it at its end (Rule's contract), and the accessibility audit reported "UNTITLED AREA"
+   clipped at accessibility5 on the iPhone 17 simulator (iOS 26.3, 2026-11-30), where "UNTITLED" stays whole. Drawn
+   words, for two reasons. A bare line alone would be the only visible sign of a control, and in the standard themes its
+   color, `border.default`, stands 1.20 to 1.33:1 off the grounds in light and 1.34 to 1.53:1 in dark (`tools/westron
+   tokens contrast --all`), under the 3:1 that WCAG 2.2's 1.4.11 asks of the boundary of a control with no other visual
+   sign ("Having a visual boundary indicating the hit area is only required when there is no other visual way to
+   identify the presence of the control – and in those cases, the boundary must have sufficient non-text contrast",
+   [Understanding 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html), read 2026-11-30); the
+   accepted deviations of design-language/08 do not include it. And drawn words give the row its name and, through the
+   labelled Rule, the heading trait, as a named section's, with nothing written on the row by the product. A bare line's
+   row has no name: a button with an empty label (measured, ListRow's decisions/0003). Whether an unnamed section that
+   is a choice may be a bare line at all is the owner's open question (G3).
    The HIG's Toolbars asks to "keep the title under 15 characters long so you leave enough room for other controls";
    a title that names a list reaches it already ("Move “Core” to…" is 15 characters) and runs past it with a longer
    name ("Move “Groceries” to…", 20). The name stays, since it is what lets the person check which item moves; how an
@@ -111,13 +124,22 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    sheets, so it’s important to use a size that’s appropriate for the content you display." From macOS 15 the system
    gives that size by default: "On macOS, `.automatic` resolves to `.form.fitted(horizontal: false, vertical: true)`"
    (SwiftUI's `PresentationSizing.automatic`), the width of a form and the height of what the sheet holds, a scroll
-   view's rows included. Measured on the catalog's entry with no frame (macOS 27.2.1, 2026-11-29), in the catalog's
-   app bundle: an executable built by `swift build` with no bundle ignored `.presentationSizing(_:)` and sized every
-   sheet by its content's ideal size, 320 pt wide, so a product measures its own sheets in its app. The sheet is 549 ×
-   482 pt, its scroll view 369.5 pt tall above the bar with Cancel, and the scroll view shows every row of the sample
-   whole, with no scroll (`ChoiceListSheetTests`). The rest was measured before rule 9 gave the content its margin at
-   the top and the end, which made the sheet 64 pt taller, from 549 × 418 pt: with 40 rows, in a probe build of the
-   entry, it stopped at 724 pt in a window 796 pt tall, the rows scrolled and Cancel stayed in reach; the pattern
+   view's rows included, up to what the window allows: the system keeps the sheet 36 pt from the window's top edge
+   and 36 pt from its bottom one, and what does not fit scrolls. So the sheet shows its rows with no scroll only when
+   they fit in its window, which is the product's and the person's, not the pattern's; a list that can grow scrolls
+   in a sheet as tall as the window allows, Cancel in reach. Measured on the catalog's entry with no frame, in the
+   catalog's app bundle: an executable built by `swift build` with no bundle ignored `.presentationSizing(_:)` and
+   sized every sheet by its content's ideal size, 320 pt wide, so a product measures its own sheets in its app. On
+   the CI runner (macOS 27.0.1, 2026-11-30, `ChoiceListSheetTests`), in the catalog's window of 720 × 540 pt, the
+   sheet is 549 × 468 pt, 36 pt inside the window's top and bottom, its scroll view 355 pt tall above the bar with
+   Cancel; the sample's content with its margins is 397 pt, so its last row, "Reading", ends 10 pt below the scroll
+   view's edge and comes into view by a scroll. The same runner showed the sample before the unnamed section was
+   added, 369 pt, in the same sheet, with only its bottom margin below the scroll view's edge. On macOS 27.2.1
+   (2026-11-29, before the unnamed section), in a larger window, the sheet was 549 × 482 pt, its scroll view 369.5 pt
+   tall, and showed every row of the sample whole, with no scroll. The rest was measured before rule 9 gave the
+   content its margin at the top and the end, which made the sheet 64 pt taller, from 549 × 418 pt: with 40 rows, in
+   a probe build of the entry, it stopped at 724 pt in a window 796 pt tall, 36 pt inside it at each end, the rows
+   scrolled and Cancel stayed in reach; the pattern
    `form`'s quick entry, in the same probe, took 549 × 184 pt, as tall as its form. The person cannot resize it: a
    drag on its bottom edge, its right edge or its bottom-right corner left it 549 × 418 pt, while the same drag on the
    window's corner resized the window (a probe UI test). So the note on `fitted`'s page, "On macOS, presentations with
@@ -143,8 +165,8 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
 9. The scroll content takes the page margin on every side, at its top and its end as well as at its sides: the
    owner's decision of 2026-11-29, which changes iOS as well as the Mac. design-language/06: "A `ScrollView`, a stack
    or a grid that the product lays out takes westron's page margin." With the margin at the sides alone, the hint
-   stood against the separator under the bar, and on the Mac, where the sheet is as tall as what it holds (rule 7),
-   the last row stood on the bottom bar's separator. Every side rather than the end alone, since the pattern `form`
+   stood against the separator under the bar, and on the Mac, where the sheet is as tall as what it holds up to its
+   window (rule 7), the last row stood on the bottom bar's separator. Every side rather than the end alone, since the pattern `form`
    pads its sheet's form on every side, and the catalog's screenshot on macOS 27.2.1 shows the same room above the
    hint and below the last row (2026-11-29).
 
@@ -153,8 +175,8 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
 Measured on the catalog's entry `choice-list-sheet` by its UI test `ChoiceListSheetTests` (2026-11-25, the iOS 26.3
 simulator and macOS 26.7; the traits on iOS alone, where the hierarchy holds them, the selected state on both; the
 current choice measured again with `.chosen` on 2026-11-27, below). The title and Cancel are the system's; on iOS the
-title is the bar's heading. The hint is text. Each choice is one button named by its words, "Inbox, button": the tile
-adds no word. The current one is the button whose label is "Project" alone and which is selected: `.chosen` gives the
+title is the bar's heading. The hint is text. Each choice is one button labelled by its words, "Inbox": the tile adds
+no word. The current one is the button whose label is "Project" alone and which is selected: `.chosen` gives the
 row's element the selected trait, and no other row has it; the check adds no word (iOS 26.3, 2026-11-27: the label
 "Project", the traits button, selected and static text, the frame the words' column). On macOS nothing of `.chosen` was
 measured in this code: the pattern's test was run there on 2026-11-27 and the catalog opened no window; the prototype
@@ -162,14 +184,27 @@ of ListRow's decisions/0002 measured a chosen row a button, selected, on macOS 2
 element: on iOS no image of it stands in the hierarchy, under the row's button or anywhere (2026-11-29); until #182 it
 was an image with no label under the row's button, with the selected trait, the system's for the symbol `checkmark`.
 How VoiceOver speaks the trait was not listened to. When a press takes another row, the check
-and the selected state move to it. An unavailable one is a button that is not enabled, "Core, dimmed, button". A nested
+and the selected state move to it. An unavailable one is a button labelled "Core" that is not enabled, with the trait
+notEnabled on iOS. A nested
 row's level is ListRow's custom content, "Level, 2", which the hierarchy a UI test reads does not hold; ListRow's unit
-tests hold it. A section that can be chosen is one button named by its label as written, "WORK", and on iOS it carries
-the heading trait as well as the button's: the Rule's heading trait joins the row's combined element, so it is announced
-as a button and a heading at once (G3, #171). One that is only a heading is text with the heading trait, "PERSONAL,
-heading", and no button. How VoiceOver speaks the capitals was not listened to: the name is the label as the product
-writes it. At the accessibility text sizes the check moves under the title (ListRow's contract; the entry's screenshot
-at accessibility3); no row sets one line there. The decorative tiles are no elements either: on iOS the sheet holds no
+tests hold it. A section that can be chosen is one element, a button labelled by its words as written, "WORK", with
+nothing under it: on iOS its traits are button, static text and header, the Rule's heading trait joined to the row's
+one element, 338 × 44 pt on the iPhone 17 simulator (iOS 26.3, 2026-11-30; `testASectionIsOneElement`). So it is a
+button and a heading at once: a person who moves by headings reaches it as they reach a static section, and a press
+takes it. The pattern keeps this, the platform's own reading, and changes no component for it (ListRow's
+decisions/0003). One that is only a heading is one element of text labelled "PERSONAL", with the traits static text and
+header and no button. The unnamed section, drawn as "UNTITLED" (rule 6), is what WORK is: one button labelled
+by its words, nothing under it, with the traits button, static text and header, and selected once a press takes it
+(iOS 26.3, 2026-11-30, `testAnUnnamedSectionDrawsItsWords`). On macOS the same tests measured one button WORK and
+one button "UNTITLED", each 444 × 28 pt with nothing under it, "UNTITLED" selected once a press took it, and one text
+PERSONAL, 444 × 28 pt, with no element for either Rule's line (the CI runner, macOS 27.0.1, 2026-11-30, run
+46367706321); the Mac's hierarchy holds no traits, so the heading is not told there.
+The hierarchy holds labels and traits, not speech: what VoiceOver says for a button that is also a heading, in which
+order, and how it speaks the capitals was not listened to; the name is the label as the product writes it. At the
+accessibility text sizes the check moves under the title (ListRow's contract; the entry's screenshot at
+accessibility3), and a choice's title wraps there. A section's name does not: it is a Rule's label, one line at
+every size, and one longer than the row truncates at its end from accessibility2 up while VoiceOver's label stays
+whole (rule 6; G5). The decorative tiles are no elements either: on iOS the sheet holds no
 image element at all (2026-11-29); until #174 each tile was an image with no name beside its row's button, which the
 audit's description check did not report. The accessibility audit fails Cancel's contrast on the CI
 runner's iOS 27.0 simulator, in every theme and text size, and not on iOS 26.3, where its pixels are black on white
@@ -181,9 +216,10 @@ own sheet on iOS 27 may meet it too.
 The catalog's entry `choice-list-sheet` runs this code (decisions/0018, stage 2):
 `platforms/apple/Sources/WestronCatalog/Patterns/ChoiceListSheet/ChoiceSheet.swift` is this block, character for
 character, and `PatternExampleTests` fails when the two differ. On iOS the entry shows the sheet's content alone, on
-macOS a real sheet over a page, where it measured 549 × 482 pt, the system's size (rule 7; macOS 27.2.1). The iOS entry
-draws no sheet's ground, so the contrast its audit and screenshots see there is against the page's ground, not a
-sheet's.
+macOS a real sheet over a page in the system's size: in the catalog's window of 720 × 540 pt it measures 549 × 468 pt,
+as tall as the window allows, and its last row comes into view by a scroll (rule 7; the CI runner, macOS 27.0.1,
+2026-11-30). The iOS entry draws no sheet's ground, so the contrast its audit and screenshots see
+there is against the page's ground, not a sheet's.
 
 ```swift
 import SwiftUI
@@ -280,9 +316,21 @@ macOS 14, not measured, where a product sizes the sheet itself (rule 7); watchOS
 
 ## Gaps
 
-Each is an issue against westron, opened at the owner's word on 2026-11-25; none is designed here.
+Each is an issue against westron, opened at the owner's word on 2026-11-25, but G5, found in review on 2026-11-30;
+none is designed here.
 
-- **G3** (#171): a pressable row whose title is a labelled Rule is one element with both the button and the heading
-  traits, announced as a heading and a button at once (measured on iOS 26.3, 2026-11-25, "Accessibility" above); and a
-  row whose title draws no words, an unnamed section's line, has no accessible name, since no initializer takes
-  a label. Issue: "ListRow and Rule: the name and traits of a section that is a choice".
+- **G3** (#171): on iOS the hierarchy is measured and held by tests (ListRow's decisions/0003, 2026-11-30): a
+  section that can be chosen, named or drawn as "UNTITLED", is one button labelled by its words with the
+  heading trait; one that is only a heading is text with the heading trait ("Accessibility" above). On macOS the
+  same tests measured the buttons and the text on the CI runner (macOS 27.0.1, 2026-11-30), with no traits to read.
+  Open: the heading on macOS, which its hierarchy does not hold; what VoiceOver speaks, on either OS; and, for the
+  owner, whether an unnamed section that is a choice may be a bare line at all (rule 6) and whether a row with no
+  drawn words may be given a heading trait by the product (ListRow's decisions/0003, "Open"). Issue: "ListRow and
+  Rule: the name and traits of a section that is a choice".
+- **G5** (issue to follow, not yet opened): a section's name is a Rule's label, which Rule draws on one line at every
+  text size, so a name longer than the row truncates at its end from accessibility2 up. Measured in review on the
+  iPhone 17 simulator, iOS 26.3, 2026-11-30: "HOUSEHOLD AND GARDEN" shows "HOUSEHOLD AND GAR…" at accessibility2 and
+  is whole at accessibility1; VoiceOver's label stays whole. Text truncated as it grows fails WCAG 2.2's 1.4.4 Resize
+  Text ([F69](https://www.w3.org/WAI/WCAG22/Techniques/failures/F69), "resizing visually rendered text causes the
+  text image to be clipped, truncated or obscured"). Owned by Rule, not this pattern; meanwhile a product keeps its
+  sections' names short (rule 6). Issue: "Rule: a long label truncates at the accessibility sizes".
