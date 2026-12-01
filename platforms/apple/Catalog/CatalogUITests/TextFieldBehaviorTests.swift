@@ -349,7 +349,8 @@ final class TextFieldBehaviorTests: XCTestCase {
     }
 
     @MainActor
-    func testMultilineAndSecureFieldsEdit() {
+    func testMultilineAndSecureFieldsEdit() throws {
+        try skipUnlessTheKeyboardTypesLatin()
         let notes = field(ID.notes)
         #if os(macOS)
             notes.click()
