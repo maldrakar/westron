@@ -1177,20 +1177,21 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             ) { $0 == "Edit" }
         }
         suppressions += [
-            // Contrast on "Open", the floating secondary on glass over the band of the opposite tone: the contract's
-            // recorded limitation. On glass the label keeps text.primary, which follows the theme, while the glass
-            // follows what lies beneath, and the owner kept westron's colors there rather than the system's adaptive
-            // foreground (decisions/0015, Q5, 2026-11-23); the contract promises no ratio for it. By pixels on
-            // iOS 26.3 it fails in the dark theme alone, 3.78 to 3.82:1 over the wide light band, and passes in the
-            // others: 12.14 to 12.19 in light, 15.70 to 15.75 in light-hc, 15.40 to 15.50 in dark-hc. On the CI
-            // runner's iOS 27 the audit also flags it in the default, increased-contrast and accessibility5 runs,
-            // which no pixel measurement here confirms or refutes (iOS 27 is the runner's only). So every
-            // configuration matches, and only "Open" on this entry: the other words on glass have their own
-            // suppressions, and the primaries and the samples before OS 26 are still audited.
+            // Contrast on "Open", the floating secondary on glass over the band of the opposite tone. Until #185 it was
+            // the contract's recorded limitation (decisions/0015, Q5): 3.78 to 3.82:1 in the dark theme on iOS 26.3,
+            // and 1.55 to 1.60:1 on OS 27. Since the underlay over the glass (the owner's decision of 2026-12-01) the
+            // contract holds 4.5:1 there (7:1 in the high-contrast themes), and pixels measure it on the catalog's
+            // screen: on iOS 26.3 13.15, 12.44 and 12.45:1 in light, 8.11 to 8.16 in dark; on iOS 27.1 9.87 to 10.07
+            // in light, 5.21 to 5.27 in dark, sizes s, m and l (decisions/0015, the note of 2026-12-01). The audit
+            // still reports it, in the default, dark, increased-contrast and dark increased-contrast runs between iOS
+            // 26.3 and 27.1 (run without this suppression for #185), as it reports "Edit" on glass over the stripes:
+            // it does not sample the ground under a label on glass as it is drawn. So it stays suppressed, as a label
+            // on glass measured by pixels (ButtonFloatingPixelTests on macOS), only "Open" on this entry; the
+            // primaries and the samples before OS 26 are still audited.
             Suppression(
                 .entry("button-floating-sizes"), type: .contrast,
-                reason: "a label on glass over content of the opposite tone: the contract's recorded limitation "
-                    + "(decisions/0015, Q5)",
+                reason: "a label on glass over content of the opposite tone, measured by pixels (decisions/0015, "
+                    + "the note of 2026-12-01)",
                 enabled: true
             ) { $0 == "Open" },
             // Contrast on the list rows under the floating buttons of "Over a pressable list": the buttons stand in

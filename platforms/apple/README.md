@@ -253,9 +253,10 @@ still drives every generated sheet and combination:
     with iconOnly false: every variant, size and role, floating or not, at rest and in each state, but what the
     constraints forbid, 162 combinations on 12 sheets. `floating-on-glass` and `floating-on-glass-inverse` (#121,
     decisions/0015): every floating sheet of the default role, sizes s, m and l, with a label and icon-only, primary
-    and secondary, at rest and in each state, on the system's glass, over a fixed busy ground of four list colors'
-    stripes and over a band of `text.primary`'s color, dark in the light themes and light in the dark ones (Q5's
-    test), three rows to a picture at every text size; tertiary, which does not float, is left out (`columns`).
+    and secondary, at rest and in each state, on the system's glass (a secondary under its underlay, #185), over a
+    fixed busy ground of four list colors' stripes and over a band of `text.primary`'s color, dark in the light themes
+    and light in the dark ones (Q5's test), three rows to a picture at every text size; tertiary, which does not
+    float, is left out (`columns`).
   - Button's generated `_floating-true` sheets draw the bindings, the look where there is no glass (before OS 26), on
     every OS: the catalog's matrix cell sets `drawingButtonsWithoutGlass()`, `package` in WestronUI, and each such
     sheet's header says so (`ComponentMatrix.SheetNote`). Glass on the plain canvas differed now and then by a pixel

@@ -113,3 +113,14 @@ of the product's own for a padding, a gap, a radius, a line or a size. The desig
   disabled row. Avoid: Colors of its own for the disabled state, or dimming the parts one by one; and something that is
   only secondary, which takes text.secondary and stays readable. A system control that the platform disables keeps the
   platform's look.
+- `opacity.underlay` → `.opacity.underlay` (0.6): An underlay: color.background.surface laid over the system's glass at
+  this opacity, inside a control's shape and under its label and icon, so that the label in westron's colors keeps its
+  contrast whatever passes beneath the glass, while the glass still shows through. On OS 27 the regular glass over
+  content of the tone opposite to the theme turns mid-gray, and text.primary on it read 1.6:1 in the dark theme; over
+  this underlay it measured 5.3:1 (4.6:1 against the glass's worst 5 %) in the dark theme and 7:1 or more in the
+  high-contrast ones, over a band of the opposite tone and over busy stripes, on macOS 27.2.1 and iOS 26.3 and 27.1. 55
+  % fell to 4.3:1 against the worst 5 % and 50 % to 4.3:1 against the median (#185, decisions/0015, the owner's decision
+  of 2026-12-01). One value for every theme: it passed in the high-contrast ones too. Use for: floating secondary button
+  on glass. Avoid: Translucent fills anywhere else: westron's fills are opaque, and a ground with no glass beneath takes
+  its opaque token. A lower value for a lighter look, which the measurement does not cover; and a tint of the glass
+  itself (Glass.tint), which macOS 27 does not draw.

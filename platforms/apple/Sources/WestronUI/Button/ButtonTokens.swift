@@ -7,10 +7,13 @@ import SwiftUI
 /// The tokens a Button draws with, for one variant, role, set of states and `floating`: the contract's `cases` bindings,
 /// each one resolved as the contract resolves it, by the first case that matches; and in the high-contrast themes the
 /// outline the contract's description adds to a secondary button. A floating secondary's bindings are what it draws
-/// where there is no glass, before OS 26; on glass it draws none of its ground (`onGlass()`, decisions/0015).
+/// where there is no glass, before OS 26; on glass its ground is the glass under an underlay (`onGlass()`,
+/// decisions/0015).
 struct ButtonTokens: Equatable, Sendable {
     /// `container.background`; nil: no fill.
     var background: Westron.Color?
+    /// The opacity of `background`; nil: opaque. Only the underlay on glass has one, `opacity.underlay` (`onGlass()`).
+    var backgroundOpacity: Westron.Number?
     /// The high-contrast outline's color; nil: no border. The contract's bindings give no border.
     var borderColor: Westron.Color?
     /// The high-contrast outline's width; nil: no border.
@@ -144,11 +147,15 @@ struct ButtonTokens: Equatable, Sendable {
         return ButtonGlass(isInteractive: states.filter(\.isEntered).isDisjoint(with: [.disabled, .loading]))
     }
 
-    /// The tokens on glass: the glass is the ground, so no fill, no outline and no shadow of westron's; the label, the
-    /// icon, the progress indicator and the disabled opacity stay (decisions/0015).
-    func onGlass() -> ButtonTokens {
+    /// The tokens on glass: the glass is the ground, and over it, under the content, the underlay,
+    /// `color.background.surface` at `opacity.underlay`, as at rest in every state, since hover and pressed are the
+    /// glass's own; no outline and no shadow of westron's; the label, the icon, the progress indicator and the disabled
+    /// opacity stay (decisions/0015, the owner's decision of 2026-12-01, #185). Under Reduce Transparency the underlay
+    /// is opaque, as every translucent surface westron draws itself (design-language/08).
+    func onGlass(reduceTransparency: Bool = false) -> ButtonTokens {
         var tokens = self
-        tokens.background = nil
+        tokens.background = .background.surface
+        tokens.backgroundOpacity = reduceTransparency ? nil : .opacity.underlay
         tokens.borderColor = nil
         tokens.borderWidth = nil
         tokens.shadow = nil

@@ -5,7 +5,9 @@ coordinating agent the others under the owner's delegation (decisions/0014), eac
 "Decision". Implemented on Apple in the same pull request ("Implementation: what was measured"). Q5's failure at
 implementation answered by the owner on 2026-11-23: (A) stands, and the contract records the limitation ("Q5: the
 owner's answer to its failure"). On 2026-11-24 the glass supplements were taken out of the pixel comparison on iOS,
-where the CI runner does not draw them the same twice ("Note of 2026-11-24").
+where the CI runner does not draw them the same twice ("Note of 2026-11-24"). On 2026-12-01 the owner decided that
+westron lays an underlay over a floating secondary's glass, `color.background.surface` at the new `opacity.underlay`,
+after OS 27's glass turned the label illegible (#185, "Note of 2026-12-01").
 
 ## Decision
 
@@ -975,6 +977,100 @@ pixels on glass are held on macOS only. Every other sheet on both platforms, the
 pixels, so recording does not rewrite them on every run, and they show the look as first recorded, not kept current.
 Recording for another environment (a new runner image) holds them to the same pixels as any other picture, so they are
 replaced then and never show an older OS's look.
+
+## Note of 2026-12-01: an underlay over the glass keeps the label legible (#185)
+
+**What this decision said.** Q3 (A): a floating secondary is the system's glass "with no fill, shadow, outline, tint
+or press scale of westron's on it". "Tokens, and what contrast the contract can promise": glass has no color of its
+own, "and westron binds none to it: no tint, no fill"; the contract promised no ratio for `text.primary` on glass.
+"States, motion and the system's settings": "westron's tints are opaque tokens and would cover the glass". Q5's
+answer (2026-11-23) kept westron's colors on glass and recorded a limitation: 3.8:1 in the dark theme over a wide light
+ground on iOS 26.3.
+
+**What OS 27 does.** Measured for #185 on 2026-11-30 (the issue's comment): on macOS 27.2.1 and on iOS 27.0 and 27.1
+the regular glass over a ground of the tone opposite to the theme turns a mid-gray (luminance 0.41 to 0.43 in the dark
+theme), and `text.primary` (#D7DFEA) on it reads 1.55 to 1.60:1 over the inverse band of the supplement
+`floating-on-glass-inverse`, in-process on both platforms and on the iOS 27.1 simulator's screen; 3.81:1 on screen on
+iOS 26.3. In the light theme it passed by a thin margin (4.59 and 4.89 against 4.5). So the limitation was no longer a
+wide band's corner case: on OS 27 the label failed in the narrow cell of the matrix too, and every local
+`check.sh package` was red on ButtonFloatingPixelTests.
+
+**Four remedies, measured** (an experiment on a branch not merged, `c1bf26d`; the label against the glass's median
+under it, over the inverse band, macOS 27.2.1 in-process and iOS 27.1 in-process and on screen):
+
+- The system's adaptive foreground (`.foregroundStyle(.primary)`, `Color.primary`, or the system's `.glass` style):
+  white on the mid-gray glass, 2.1 to 2.2:1 in the dark theme. Not taken: it fails, and it leaves westron's colors.
+- `Glass.regular.tint(_:)` with `color.background.surface`: on macOS 27.2.1 (in-process) it drew no color at any
+  strength and lowered the contrast; on iOS it worked from 60 %. Not taken: it does nothing on macOS.
+- An opaque floating secondary on every OS, the look before OS 26 (`color.background.surface`, `shadow.overlay`):
+  passes everywhere. Not taken: it gives up the glass that Q3 chose.
+- An underlay: `color.background.surface` at a fraction of opacity, over the glass, inside the capsule and under the
+  label. At 60 %: macOS 27.2.1 in-process light 9.39 (inverse band) / 10.69 (stripes), dark 5.31 (4.55 against the
+  glass's worst 5 %) / 7.91, light-hc 12.59 / 13.23, dark-hc 13.18 / 13.45; iOS 27.1 in-process light 9.92 / 11.26,
+  dark 5.25 / 7.41; iOS 27.1 on screen 9.94 light, 5.26 dark; iOS 26.3 on screen 12.44 light, 8.12 dark. At 55 % the
+  dark median passed on macOS (4.74) but not the worst 5 % (4.26); at 50 % it failed (4.25).
+
+**The owner's decision of 2026-12-01**, having seen the pictures: the underlay at 60 % ("берём подложку 60 %"). Over
+the glass, inside the button's shape and under the label and the icon, westron draws `color.background.surface` at
+`opacity.underlay`, a new semantic token, 0.6 in every theme (it passed 7:1 in both high-contrast themes). The label
+and the icon stay `text.primary`; the glass stays, and the content under it still shows through. This revises Q3's
+"no fill" and the sentence "westron binds none to it" for this one fill; the rest stands: no outline, no shadow, no
+tint of the glass, and hover and pressed are the interactive glass's own, over the underlay, which stays as at rest in
+every state. Under Reduce Transparency the underlay is opaque, as chapter 08 asks of every translucent surface westron
+draws itself (a reading of the implementing agent, for the owner to confirm). Q5's recorded limitation goes: the
+contract now holds 4.5:1, 7:1 in the high-contrast themes, for the label on glass over the inverse band and over the
+stripes, on the versions measured, and still promises no ratio over any content. The danger words were measured on
+glass before the underlay; a floating secondary still does not take the destructive role.
+
+**Measured again at implementation** (the pull request of #185):
+
+`text.primary` against the ground's median under it, the label of a floating secondary at rest (size m unless
+named), over the inverse band / over the stripes. In-process: the snapshot matrix's supplements, macOS by
+ButtonFloatingPixelTests, iOS by the sampler of "Q5's test" on the render's PNGs; on screen: the catalog entry
+`button-floating-sizes` scrolled to "Over the opposite tone" (`TEST_RUNNER_WESTRON_SCROLL_ANCHOR=1`), captured by
+`tools/apple/catalog-screenshot.sh`, the same sampler with the button's frame given by hand.
+
+| Platform, how | Theme | Before (glass alone) | After (underlay 0.6) |
+|---|---|---|---|
+| macOS 27.2.1, in-process | light | 4.59 / 6.66 | 9.39 / 10.69 |
+| | dark | **1.60** / **3.75** | 5.31 (4.99 against the worst 5 %) / 7.90 |
+| | light-hc | 8.54 / 9.92 | 12.59 / 13.23 |
+| | dark-hc | 11.43 / 12.12 | 13.18 / 13.45 |
+| macOS 27.2.1, on screen, sizes s, m, l | light | not captured | 9.69, 9.68, 9.89 / 11.10, 11.09, 11.19 |
+| | dark | not captured | 5.16, 5.29, 5.24 / 7.70, 7.71, 7.57 |
+| iOS 27.1 (iPhone Duo), in-process | light, dark | 4.89 / —, **1.55** / — (iOS 27.0, CI) | 9.92 / 11.26, 5.25 / 7.41 |
+| | light-hc, dark-hc | 8.93, 11.62 (iOS 27.0, CI) | 13.08 / 13.77, 13.43 / 13.59 |
+| iOS 27.1, on screen, sizes s, m, l | light | — | 9.87, 9.94, 10.07 / 11.49 (l) |
+| | dark | 1.6 (the experiment) | 5.21, 5.26, 5.27 / 7.84 (l) |
+| iOS 26.3 (iPhone 17), in-process | light, dark | 11.13, 6.34 (2026-11-23) | 13.17 / 13.45, 9.89 / 11.44 |
+| | light-hc, dark-hc | 13.94, 15.04 (2026-11-23) | 15.39 / 15.51, 14.75 / 14.86 |
+| iOS 26.3, on screen, sizes s, m, l | light | 12.14–12.19 (Q5) | 13.15, 12.44, 12.45 / 11.73 (l) |
+| | dark | 3.78–3.82 (Q5) | 8.11, 8.12, 8.16 / 9.88 (l) |
+
+Every "after" passes 4.5:1, and 7:1 in the high-contrast themes, against the median. Against the 5 % of the ground
+nearest the ink, the in-process dark band reads 4.99 (the test's sampler; 4.62 with the experiment's, which takes the
+ink from the picture); on the macOS screen the small sizes' fringe of anti-aliased ink counts as ground there (size s
+3.96), which the median does not see. The glyph of icon-only reads within 0.4 of the label in every cell; the high-contrast themes were captured
+in-process only.
+
+- **The color scheme on iOS 26.3.** In the light theme over the dark band, on screen, the system turns the glass of
+  sizes m and l dark and switches the content on it to the dark scheme: the underlay and the label both resolve to
+  their dark values (ground #1A1D21, ink #D7DFEA, 12.44:1), while size s keeps the light scheme (ground #F2F3F5, ink
+  #23272C, 13.15:1). The underlay is the background of the content the glass carries, so it takes the label's scheme
+  in every case seen; no button showed the two in different schemes. The in-process render keeps the light scheme.
+- **The underlay is held by a test of its own.** ButtonFloatingPixelTests, "a floating secondary on glass lays its
+  underlay over the glass", draws the button beside the bare glass over the same band and measures how far each
+  stands from `color.background.surface`: the button's ground is 0.40 of the bare glass's distance in all four themes
+  on macOS 27.2.1, which is 1 − 0.6 composited in gamma-encoded sRGB. With the underlay taken out, the ratio was 1.00
+  in every theme and the test failed, as did the label's.
+- **The matrix.** Rendered on macOS before and after and compared: the 96 pictures of `floating-on-glass` and
+  `floating-on-glass-inverse` changed, the other 144 of Button are identical.
+- **The accessibility audit.** Run without its suppression of "Open" on `button-floating-sizes`, the audit still
+  reported that label at every size, on iOS 26.3 and 27.1, in runs where the pixels above read 5.2 to 13.2:1, as it
+  reports "Edit" over the stripes, which is suppressed as "a label on glass, measured by pixels". The suppression of
+  "Open" stays, under that reason; the limitation it named is gone.
+- **Not measured.** watchOS (compiled only), macOS before 27 and iOS 27.0, Reduce Transparency's opaque underlay on
+  any OS, and the danger words on the underlay (a floating secondary still does not take the destructive role).
 
 ## Consequences
 

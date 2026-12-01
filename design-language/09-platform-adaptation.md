@@ -40,7 +40,10 @@ control, the contract records why.
 - A westron control that floats over content, such as the pilot's round back and "…" buttons, may use glass through the
   system API (`glassEffect`, the `.glass` button styles), because it is a control. A row, a card, a tile or an empty
   state never does. That control is Button's option `floating` (decisions/0015): a floating secondary stands on the
-  system's glass, regular and interactive, with nothing of westron's on it; a floating primary keeps its opaque fill.
+  system's glass, regular and interactive, and the one thing of westron's on it is an underlay under its label,
+  `color.background.surface` at `opacity.underlay`, which keeps the label legible where the glass over content of the
+  opposite tone turns mid-gray (OS 27; the owner's decision of 2026-12-01, #185); a floating primary keeps its opaque
+  fill.
   A group of controls on one piece of glass is a bar's own group, or the system's `GlassEffectContainer` that a
   product writes around floating buttons; westron has no glass surface.
 - Brand color belongs "in the content layer, where it scrolls beneath Liquid Glass controls and gets picked up
