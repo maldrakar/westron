@@ -55,8 +55,9 @@ reads it from there. westron adds no argument for it.
   is size.control.s, m or l: 24, 32 and 40 with a pointer (macOS), 28, 36 and 50 on iOS and iPadOS, and 44, the only
   size, on watchOS. It is a minimum, so the button grows with its text. The hit area is at least size.target.minimum,
   the platform's recommended target (chapter 08), also where the drawn height is smaller, except where the contract's
-  platforms block says otherwise (on macOS the drawn button; on iOS the system's touch tolerance, which a control nearby
-  shares). Where an OS lacks a value: on watchOS it draws `s` as `m` and `l` as `m`.
+  platforms block says otherwise (on macOS the drawn button; on iOS its frame and the system's touch tolerance around
+  it, which a control nearby shares, and over a list's pressable rows only what it draws). Where an OS lacks a value: on
+  watchOS it draws `s` as `m` and `l` as `m`.
 - `role`, the system's `SwiftUI.ButtonRole`: the values `default`, `destructive`; by default `default`. destructive
   recolors any variant in the danger colors; it is not a variant of its own.
 - `iconOnly`, `Bool`: by default `false`. The same button showing only its icon: a circle whose diameter equals its
