@@ -1,8 +1,8 @@
 import XCTest
 
 /// What assistive technology gets of Rule (spec/components/rule), on the catalog's `rule` entry: a rule's line,
-/// labelled or not, separator or insertion, is no element, and a label is its words, a heading on iOS. A unit test cannot reach the
-/// accessibility hierarchy; the snapshot here is what VoiceOver walks.
+/// labelled or not, separator or insertion, is no element, and a label is its words, a heading on iOS. A unit test
+/// cannot reach the accessibility hierarchy; the snapshot here is what VoiceOver walks.
 final class RuleAccessibilityTests: XCTestCase {
     /// Must match `RulePageID` in WestronCatalog.
     private enum ID {

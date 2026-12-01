@@ -865,8 +865,9 @@ input_source_becomes() {
 # (input-source.swift: the last ASCII-capable layout used, else the first enabled), under the screen's lock, and the
 # person's own again when the script exits, normally, failed, at the deadline or on INT or TERM, before the lock is
 # released, so that a run waiting for the screen does not take the switched source for the person's. A SIGKILL leaves
-# it switched, and so does a selection that does not take, which it says. It selects among the enabled sources only, and changes no setting but the current source; with
-# none enabled, or when the selection does not take, it says so and the tests that type skip themselves
+# it switched, and so does a selection that does not take, which it says. It selects among the enabled sources only,
+# and changes no setting but the current source; with none enabled, or when the selection does not take, it says so
+# and the tests that type skip themselves
 # (CatalogUITests/KeyboardInputSource.swift). When input-source.swift does not compile it fails, returning 1, rather
 # than letting those tests skip themselves under a layout that cannot type Latin text.
 behavior_input_source=""

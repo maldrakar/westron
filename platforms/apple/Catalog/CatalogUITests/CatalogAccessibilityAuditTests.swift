@@ -780,8 +780,9 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
     /// element of its type and label stands in the entry outside the scroll view, and the scroll view's hidden content
     /// otherwise. The frame is not compared, so that the sample's own element counts however its frame is read; a
     /// hidden element with the type and label of one of the sample's counts too, so this match suppresses no more than
-    /// one that also compared the frame would. On the runner, a lookup of the element among the scroll view's own descendants did not find
-    /// the hidden heading, so the hidden content is not asked to be found; the sample, which is on screen, is.
+    /// one that also compared the frame would. On the runner, a lookup of the element among the scroll view's own
+    /// descendants did not find the hidden heading, so the hidden content is not asked to be found; the sample, which
+    /// is on screen, is.
     struct ClippingScrollView {
         /// An element of the snapshot: its type, label and frame.
         struct Seen {

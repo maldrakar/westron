@@ -144,9 +144,9 @@ None is settled here; the first two are #37's.
 ## Note of 2026-12-01: open point 2 and decisions/0019
 
 Open point 2, the version a consumer reads, is answered in part by
-[decisions/0019](0019-rules-for-consumer-repositories.md): the raw-values lint runs as `swift package westron-lint`, built from the checkout the product's package pins (0019,
-point 1: "This answers decisions/0016's open point 2 for the lint"), and the block 0019 writes into a product's
-`AGENTS.md` sends agents outside Claude Code to the plain files of that checkout, `.build/checkouts/westron/llms.txt`,
-and says that where the context and the pinned package differ, the package's declarations win. The plugin's bundle
-for Claude Code still follows the newest commit of westron, not the pinned one; that part of the point stays open.
-The body above is unchanged.
+[decisions/0019](0019-rules-for-consumer-repositories.md): the raw-values lint runs as `swift package westron-lint`,
+built from the checkout the product's package pins (0019, point 1: "This answers decisions/0016's open point 2 for the
+lint"), and the block 0019 writes into a product's `AGENTS.md` sends agents outside Claude Code to the plain files of
+that checkout, `.build/checkouts/westron/llms.txt`, and says that where the context and the pinned package differ, the
+package's declarations win. The plugin's bundle for Claude Code still follows the newest commit of westron, not the
+pinned one; that part of the point stays open. The body above is unchanged.

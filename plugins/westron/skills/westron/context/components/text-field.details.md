@@ -122,14 +122,18 @@ by the field alone and stands each glyph on the field's first text baseline, ins
 the focus ring and the area that focuses the field on a tap or a click. The row fits a glyph to its room in the same
 layout pass: the fill reaches past the row, the system field, by the field's vertical padding and, where the minimum
 height is more, half the rest, and an inline field's first line is the box of a line of its text role on its first
-baseline. That line is laid out and never drawn, and it is no element of XCUITest's hierarchy: on iOS, where before
-#205, hidden alone, it was an element of type other beside the field, with no name or with the name the product gave the
-field (iOS 26.3), and on macOS, where it is hidden alone. A fitted glyph is placed in the room it is given at its own
-width, and its drawing is scaled to that room by a visual effect, which changes no layout. On iOS an empty field of
-several lines gives a first baseline near its top; the row takes the lower of it and a line's baseline at the field's
-top. The gap scales with Dynamic Type relative to the field's text style: framed's body.regular, and on inline body's
-too, not the context's, since a TextFieldStyle cannot read the text style of its context (SwiftUI's font in the
-environment is opaque, and .textRole(_:) sets no value a style reads); so an inline field in heading.small or
+baseline. Every field with a glyph, framed or inline, lays that line out and never draws it. It is no element of
+XCUITest's hierarchy where its test looks: an element of type other with no name or the field's, with no size or inside
+a field's frame. On iOS, before #205, hidden alone, it was such an element in a lazy stack, directly in the window and
+in a List's cell, with no name at the field's leading padding or with the name the product gave the field and no size,
+and none was recorded in a plain stack inside a ScrollView (iOS 26.3). On macOS, where it is hidden alone, the CI
+runner, macOS 27.0.1, saw no such element (runs 46349297499 and 46385622583); there a framed field's frame is its text
+area alone, so an element at a framed field's padding is not measured on macOS. A fitted glyph is placed in the room it
+is given at its own width, and its drawing is scaled to that room by a visual effect, which changes no layout. On iOS an
+empty field of several lines gives a first baseline near its top; the row takes the lower of it and a line's baseline at
+the field's top. The gap scales with Dynamic Type relative to the field's text style: framed's body.regular, and on
+inline body's too, not the context's, since a TextFieldStyle cannot read the text style of its context (SwiftUI's font
+in the environment is opaque, and .textRole(_:) sets no value a style reads); so an inline field in heading.small or
 footnote.regular has the gap a body field has at the same Dynamic Type size, while its glyph is the context's size. The
 system field keeps one place in the style's views whether it has glyphs or not, so a product that adds or removes a
 glyph while the person types, such as one shown only while the field is empty, keeps the same field and its focus. Each

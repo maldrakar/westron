@@ -512,7 +512,8 @@ On macOS the tests that type do not depend on the keyboard layout (#154). XCTest
 makes it in the current input source's layout: under Russian, `typeText` of Latin text delivered only its spaces and
 ⌘E reached no shortcut, while Return worked. So `check.sh behavior macos`, once it holds the screen's lock, looks at the
 current keyboard input source (`tools/apple/input-source.swift`, Carbon's Text Input Sources, compiled into
-`.build/tools/`; a compile that fails fails the run, and `check.sh package` type-checks the file). One that types Latin text (ABC, U.S., any ASCII-capable source) is left as it is. Otherwise the script
+`.build/tools/`; a compile that fails fails the run, and `check.sh package` type-checks the file).
+One that types Latin text (ABC, U.S., any ASCII-capable source) is left as it is. Otherwise the script
 selects an ASCII-capable source among the ones the person has enabled, the one last used, the same choice as the input
 menu in the menu bar, says which in place of which, and selects the person's own again when it exits: passed, failed,
 at the deadline, on INT or TERM, before it releases the lock, so that a run queued for the screen never takes the

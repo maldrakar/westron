@@ -153,8 +153,8 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    adds room: the least size of 320 × 400 pt the first version of this pattern wrote made this sheet 549 × 465 pt, its
    width still the system's, and quick entry's 240 made its sheet taller than its form. The system's other sizings fit
    less well, in the same probe: `.form` is 549 × 400 pt whatever the sheet holds, 216 pt of it empty under quick
-   entry's actions; `.page` is 704 × 724 pt; `.fitted`, "dictated by the ideal size of the content", is 320 pt wide, 216
-   pt for quick entry, and left the sample's last row below the sheet's edge. So westron has no token for a sheet's
+   entry's actions; `.page` is 704 × 724 pt; `.fitted`, "dictated by the ideal size of the content", is 320 pt wide,
+   216 pt for quick entry, and left the sample's last row below the sheet's edge. So westron has no token for a sheet's
    size: it is a screen-level measure (design-language/06), and on the Mac the system's. This answers the first
    version's gap G4 (#172), which asked for a token for a least size; none is needed from macOS 15. macOS 14, westron's
    least version and the pilot's, has no presentation sizing and was not measured, as no Mac here runs it. There a sheet
