@@ -264,7 +264,10 @@ still drives every generated sheet and combination:
     26.3 their renders were the same every time, but on the CI runner's iOS 27 they were not (a few levels over large
     areas between two runs of one commit), so on iOS both are `notCompared`: drawn and shown, not compared pixel by
     pixel. On macOS they are compared as every other picture (decisions/0015, "what was measured" and the note of
-    2026-11-24). The option `floating` is named in no sheet's id or title at its default (`nameInMatrixAtDefault: false` in the contract), so every sheet that does not float keeps the
+    2026-11-24). The underlay's contrast on real glass is held only by a local `swift test` on a Mac
+    (ButtonFloatingPixelTests: macOS-only, and the CI runner's macOS VM draws an opaque stand-in for glass), on iOS by
+    hand measurements taken once, and in CI at the token level (`ButtonStyleTests`) (decisions/0015, the note of
+    2026-12-01). The option `floating` is named in no sheet's id or title at its default (`nameInMatrixAtDefault: false` in the contract), so every sheet that does not float keeps the
     name, the title and the pixels it had before the option.
   - Icon, `beside-text`: three glyphs, each beside text in four roles (one row to a picture at `accessibility5`); and
     `color-roles`: six glyphs in the color roles of design-language/07 (three rows to a picture there).

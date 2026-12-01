@@ -66,8 +66,8 @@ extension CatalogEntry {
         ButtonFloatingPage(part: .live)
     }
 
-    /// Floating buttons on glass at every size, over the stripes and over a band of the opposite tone, where the
-    /// contract records that the label can read below 4.5:1 (decisions/0015, Q5).
+    /// Floating buttons on glass at every size, over the stripes and over a band of the opposite tone, where the glass
+    /// alone turns mid-gray on OS 27 and the underlay keeps the label legible (decisions/0015, the note of 2026-12-01).
     static let buttonFloatingSizes = CatalogEntry(
         id: "button-floating-sizes", title: "Button: floating, sizes on glass", section: .components
     ) {
@@ -770,8 +770,8 @@ enum FloatingGroundKind: Sendable {
     /// Diagonal stripes in four list colors' fills.
     case stripes
     /// `text.primary`'s color: dark in the light themes, light in the dark ones, the ground that makes glass turn
-    /// against its label: content of the tone opposite to the theme, where the contract records that the label can read
-    /// below 4.5:1 (decisions/0015, Q5).
+    /// against its label: content of the tone opposite to the theme, where the glass alone turns mid-gray on OS 27 and
+    /// the underlay keeps the label legible (decisions/0015, the note of 2026-12-01).
     case inverse
 }
 
@@ -893,7 +893,7 @@ private struct ButtonFloatingPage: View {
     enum Part {
         /// The live buttons, the buttons over a pressable list, a group in the system's container, and on macOS focus.
         case live
-        /// Every size on glass, over the stripes and over a band of the opposite tone, the recorded limitation (Q5).
+        /// Every size on glass, over the stripes and over a band of the opposite tone (Q5's test, #185's underlay).
         case sizes
         /// Each state but loading, on glass.
         case states
@@ -948,10 +948,10 @@ private struct ButtonFloatingPage: View {
                 section("Sizes, on glass from OS 26") { sizes(ground: .stripes, secondary: "Edit") }
                 section("Over the opposite tone") {
                     Text(
-                        "On glass the label keeps westron's colors, which follow the theme, while the glass follows "
-                            + "what lies beneath. On OS 27 the glass alone turns mid-gray here in the dark theme "
-                            + "(1.6:1); the underlay over it keeps the label at 4.5:1 or more (decisions/0015, the "
-                            + "note of 2026-12-01)."
+                        "On glass the label keeps westron's colors, which follow the theme or the glass's color "
+                            + "scheme, while the glass follows what lies beneath. On OS 27 the glass alone turns "
+                            + "mid-gray here in the dark theme (1.6:1); the underlay keeps the label at 4.5:1 or more "
+                            + "(decisions/0015)."
                     )
                     .textRole(.footnote.regular)
                     .foregroundStyle(.text.secondary)

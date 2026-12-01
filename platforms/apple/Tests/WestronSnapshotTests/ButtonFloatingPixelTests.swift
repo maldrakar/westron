@@ -210,7 +210,8 @@
         /// of a floating secondary, clear of its glyph, stands from color.background.surface at most a little more than
         /// the share of the glass that shows through the underlay (1 − opacity.underlay, 0.4) of the bare glass's
         /// distance from it. Without the underlay the two grounds are the same glass, a ratio near 1; at a lower amount
-        /// the ratio grows. So a removal, or a lighter underlay, fails here and not only as a contrast on one OS. The
+        /// the ratio grows. This test holds a removal, not a lighter amount: mutated to 0.5 and 0.45 it passed, with
+        /// ratios 0.50 and 0.55, and only the label's test below caught them, so the amount is held by that test. The
         /// bound allows 0.6, since the system may composite in linear light rather than in gamma-encoded sRGB. Where
         /// the renderer draws the glass near the surface (the CI runner's macOS VM draws an opaque fallback, #185), the
         /// ratio means nothing and only the ground's nearness to the surface is held.
@@ -272,6 +273,8 @@
                     format:
                         "MEASURE underlay %@: bare glass %.1f from the surface, the button's ground %.1f (%.2f of it)",
                     theme.rawValue, glassFromSurface, buttonFromSurface, buttonFromSurface / max(glassFromSurface, 1)))
+            // A known thin margin: in dark-hc on macOS 27.2.1 the bare glass stands 30.7 from the surface, one level
+            // above this cut-off; below it the else branch passes even with no underlay.
             if glassFromSurface > 30 {
                 #expect(
                     buttonFromSurface <= glassFromSurface * 0.6,
