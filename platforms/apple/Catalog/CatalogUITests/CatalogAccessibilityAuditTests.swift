@@ -777,12 +777,11 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
     /// them). A page with no text under its scroll view has none: its scroll view reaches the bottom of the screen.
     ///
     /// An element wholly below the edge is told by what is there outside the scroll view: it is the sample's when an
-    /// element of its type and label stands in the entry outside the scroll view, and the scroll view's hidden content
-    /// otherwise. The frame is not compared, so that the sample's own element counts however its frame is read; a
-    /// hidden element with the type and label of one of the sample's counts too, so this match suppresses no more than
-    /// one that also compared the frame would. On the runner, a lookup of the element among the scroll view's own
-    /// descendants did not find the hidden heading, so the hidden content is not asked to be found; the sample, which
-    /// is on screen, is.
+    /// element of its type, label and frame stands in the entry outside the scroll view, and the scroll view's hidden
+    /// content otherwise. The frame stays: a match by type and label alone reported hidden content as the sample's in
+    /// the `rule` entry, whose samples outside the scroll view repeat labels inside it ("Garden", "Reports", 30 pt and
+    /// more apart; run 46576573570). On the runner, a lookup of the element among the scroll view's own descendants did
+    /// not find the hidden heading, so the hidden content is not asked to be found; the sample, which is on screen, is.
     struct ClippingScrollView {
         /// An element of the snapshot: its type, label and frame.
         struct Seen {
@@ -790,9 +789,11 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             let label: String
             let frame: CGRect
 
-            /// An element of the same type and label, wherever its frame is read.
-            func matches(_ type: XCUIElement.ElementType, _ label: String) -> Bool {
-                type == self.type && label == self.label
+            /// The same element, its frame read again: within half a point.
+            func matches(_ type: XCUIElement.ElementType, _ label: String, _ frame: CGRect) -> Bool {
+                type == self.type && label == self.label && abs(frame.minX - self.frame.minX) < 0.5
+                    && abs(frame.minY - self.frame.minY) < 0.5 && abs(frame.width - self.frame.width) < 0.5
+                    && abs(frame.height - self.frame.height) < 0.5
             }
 
             var description: String { "\(type.rawValue) \"\(label)\" at \(frame)" }
@@ -840,8 +841,8 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
         /// Whether the element is one the entry holds outside the scroll view: the sample's, on screen.
         @MainActor
         func standsOutside(_ element: XCUIElement) -> Bool {
-            let (type, label) = (element.elementType, element.label)
-            return outside.contains { $0.matches(type, label) }
+            let (type, label, frame) = (element.elementType, element.label, element.frame)
+            return outside.contains { $0.matches(type, label, frame) }
         }
 
         /// What the lookup saw of the element, for the log, so that a run on another system explains itself.
