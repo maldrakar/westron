@@ -783,7 +783,9 @@ struct ComponentCard {
         // platform entry says how the instance is named and what that costs (list-row's decisions/0003).
         return "**The accessible name comes from the component's content**: no initializer takes a label, and the "
             + "caller adds no `.accessibilityLabel` of its own over drawn words, which it would replace, every one. "
-            + "Content that draws no words, and which parts are read and in what order: the details file."
+            + "Where the content draws no words the instance has no name of its own; which instances then need "
+            + "one, given with `.accessibilityLabel`, what that label reaches on each platform, and which parts are "
+            + "read in what order: the details file."
     }
 
     /// A condition of a constraint: `` `floating: true` ``, `` `variant: .secondary` ``, `` `variant` `.a` or `.b` ``.

@@ -2,7 +2,8 @@
 # Checks for the Swift part of westron. CI runs the checks of `all`, and a11y and behavior in jobs of their own; the
 # agent's Stop hook runs format, package, platforms and catalog, each only when the changes touch what it checks.
 #
-#   tools/apple/check.sh package     swift build + swift test (macOS)
+#   tools/apple/check.sh package     swift build + swift test (macOS), swift package westron-lint, and a type-check of
+#                                    tools/apple/input-source.swift
 #   tools/apple/check.sh package-ios the package's unit tests on the iOS simulator (iPhone 17 or $WESTRON_SIM_DEVICE)
 #   tools/apple/check.sh platforms   compile the package for iOS and watchOS
 #   tools/apple/check.sh catalog     build the catalog and UI tests for the iOS simulator and macOS
@@ -47,13 +48,27 @@ source tools/apple/xcode-env.sh
 # shellcheck source=tools/apple/lock.sh
 source tools/apple/lock.sh
 
-swift_sources=(Package.swift platforms/apple tools/Package.swift tools/Sources tools/Tests)
+# WESTRON_STOP_DAEMON_LIMIT=<seconds> (stop_test_daemon) is checked here, before anything runs, rather than when the
+# first test run ends.
+if ! [[ "${WESTRON_STOP_DAEMON_LIMIT:-60}" =~ ^[1-9][0-9]*$ ]]; then
+  echo "check.sh: WESTRON_STOP_DAEMON_LIMIT=\"$WESTRON_STOP_DAEMON_LIMIT\": expected whole seconds" >&2
+  exit 2
+fi
+
+# tools/apple/input-source.swift is formatted with the rest; `package` type-checks it.
+swift_sources=(Package.swift platforms/apple tools/Package.swift tools/Sources tools/Tests tools/apple/input-source.swift)
 min_ios="$(sed -n 's/.*\.iOS(\.v\([0-9]*\)).*/\1/p' Package.swift).0"
 min_watchos="$(sed -n 's/.*\.watchOS(\.v\([0-9]*\)).*/\1/p' Package.swift).0"
 
+# Then the raw-values lint through the root package's command plugin, the entry point a product's CI uses
+# (decisions/0019), which nothing else runs: it prints "no violations" or fails. Then a type-check of
+# tools/apple/input-source.swift, which only a macOS behaviour run compiles otherwise (input_source).
 package() {
   swift build
   swift test
+  swift package westron-lint
+  echo "== type-check tools/apple/input-source.swift"
+  xcrun --sdk macosx swiftc -typecheck tools/apple/input-source.swift
 }
 
 # The same unit tests as `package`, through xcodebuild on the iOS simulator: there they take the iOS branches of the
@@ -118,16 +133,23 @@ a11y_tests=(testDefaultSettings testAccessibilityDynamicType testIncreasedContra
 # for infrastructure, `simctl spawn` has been seen to hang for 476–650 s on CI before it returned (#153), while after
 # a run that passed it returns in 2–30 s. At the limit it is killed, one line says so, and the script goes on as if
 # the kill had failed (bounded). The limit is counted by the clock: counted in turns of a one-second poll, it let the
-# cut come 112 s after the start on CI (run 46328355674, 2026-11-30).
+# cut come 112 s after the start on CI (run 46328355674, 2026-11-30). An INT or TERM during the kill kills the call
+# it spawned, with its children (bounded_stop), and exits 130 or 143, so that no `simctl spawn` outlives the script;
+# the traps the script had before are set again after it.
 stop_test_daemon() {
-  local udid="${1:-}" limit="${WESTRON_STOP_DAEMON_LIMIT:-60}" status=0
+  local udid="${1:-}" limit="${WESTRON_STOP_DAEMON_LIMIT:-60}" status=0 traps
   [ -n "$udid" ] || return 0
   if pgrep -f "xcodebuild.*-destination id=$udid" > /dev/null; then
     echo "check.sh: another xcodebuild uses the simulator $udid; its testmanagerd is left running" >&2
     return 0
   fi
   echo "== stopping the test daemon of the simulator $udid"
+  traps="$(trap -p INT TERM)"
+  trap 'bounded_stop; exit 130' INT
+  trap 'bounded_stop; exit 143' TERM
   bounded "$limit" xcrun simctl spawn "$udid" launchctl kill SIGKILL system/com.apple.testmanagerd || status=$?
+  trap - INT TERM
+  eval "$traps"
   if [ "$status" -eq 124 ]; then
     echo "check.sh: stopping the test daemon of the simulator $udid took over $limit s; cut, the run goes on" >&2
   fi
@@ -146,10 +168,7 @@ bounded() {
   bounded_pid=$!
   while kill -0 "$bounded_pid" 2> /dev/null; do
     if [ $((SECONDS - started)) -ge "$limit" ]; then
-      pkill -KILL -P "$bounded_pid" 2> /dev/null || true
-      kill -KILL "$bounded_pid" 2> /dev/null || true
-      wait "$bounded_pid" 2> /dev/null || true
-      bounded_pid=""
+      bounded_stop
       return 124
     fi
     sleep 1
@@ -157,6 +176,15 @@ bounded() {
   wait "$bounded_pid" || status=$?
   bounded_pid=""
   return "$status"
+}
+
+# Kills the command `bounded` runs, if one runs, with its children, and waits for it: at its limit, and from a trap.
+bounded_stop() {
+  [ -n "${bounded_pid:-}" ] || return 0
+  pkill -KILL -P "$bounded_pid" 2> /dev/null || true
+  kill -KILL "$bounded_pid" 2> /dev/null || true
+  wait "$bounded_pid" 2> /dev/null || true
+  bounded_pid=""
 }
 
 # Restarts the simulator <udid>, shut down and booted again, within WESTRON_SIM_RESTART_LIMIT seconds (default 300) in
@@ -219,13 +247,15 @@ ui_test_lock() {
   ui_test_waited=$((SECONDS - before))
 }
 
-# An interrupted UI test run: stops its xcodebuild and the simulator's test daemon, then exits with <status>. The
-# `|| true`: under `set -e`, the wait for the killed xcodebuild (status 143) would end the script before the daemon is
-# stopped.
+# An interrupted UI test run: stops its xcodebuild, on macOS the behaviour run's test runner and catalog, which
+# belong to launchd and outlive xcodebuild (behavior_stop_macos_apps), and the simulator's test daemon, then exits with
+# <status>. The `|| true`: under `set -e`, the wait for the killed xcodebuild (status 143) would end the script before
+# the daemon is stopped.
 ui_test_interrupted() {
   local udid="$1" status="$2"
   kill "$ui_test_xcodebuild" 2> /dev/null || true
   wait "$ui_test_xcodebuild" 2> /dev/null || true
+  behavior_stop_macos_apps
   stop_test_daemon "$udid"
   exit "$status"
 }
@@ -436,10 +466,7 @@ a11y_at_deadline() {
   pkill -P $$ -x xcodebuild 2> /dev/null || true
   rm -f "${a11y_stall_flag:-}"
   # A restart of the simulator or a stop of its daemon under way (bounded).
-  if [ -n "${bounded_pid:-}" ]; then
-    pkill -KILL -P "$bounded_pid" 2> /dev/null || true
-    kill -KILL "$bounded_pid" 2> /dev/null || true
-  fi
+  bounded_stop
   echo "check.sh: a11y: $why, so that the logs upload before the job's timeout; log: $a11y_log" >&2
   printf '\ncheck.sh: a11y: %s\n' "$why" >> "$a11y_log"
   stop_test_daemon "$a11y_udid"
@@ -640,7 +667,7 @@ deadline_timer() {
 # On macOS the test runner and the catalog belong to launchd, not to xcodebuild: after a run that was stopped, they
 # are stopped by their path.
 behavior_stop_macos_apps() {
-  if [ "$behavior_platform" = macos ]; then
+  if [ "${behavior_platform:-}" = macos ]; then
     pkill -f "$root/.build/xcode/catalog/Build/Products/" 2> /dev/null || true
   fi
 }
@@ -804,12 +831,20 @@ behavior_retry_estimate() {
 }
 
 # The Mac's keyboard input source (#154): tools/apple/input-source.swift, compiled once into .build/tools, again when
-# it changes, run with <arguments>.
+# it changes, run with <arguments>. It is compiled under another name and moved into place, so that a compile cut
+# short (an INT) leaves no partial binary that would pass for a built one. A compile that fails returns 70, which no
+# run of the tool returns (it exits 0, 1, 2 or 3), so that a caller tells a broken tool from a source it cannot read.
+input_source_build_failed=70
 input_source() {
   local source=tools/apple/input-source.swift binary=.build/tools/input-source
   if [ ! -x "$binary" ] || [ "$source" -nt "$binary" ]; then
     mkdir -p .build/tools
-    xcrun --sdk macosx swiftc -O -o "$binary" "$source" >&2 || return 1
+    rm -f "$binary.partial"
+    if ! xcrun --sdk macosx swiftc -O -o "$binary.partial" "$source" >&2; then
+      rm -f "$binary.partial"
+      return "$input_source_build_failed"
+    fi
+    mv -f "$binary.partial" "$binary"
   fi
   "$binary" "$@"
 }
@@ -829,14 +864,21 @@ input_source_becomes() {
 # works (#154). So when the current source cannot type Latin text, behavior on macOS selects an enabled one that can
 # (input-source.swift: the last ASCII-capable layout used, else the first enabled), under the screen's lock, and the
 # person's own again when the script exits, normally, failed, at the deadline or on INT or TERM, before the lock is
-# released, so that a run waiting for the screen does not take the switched source for the person's. Only a SIGKILL
-# leaves it switched. It selects among the enabled sources only, and changes no setting but the current source; with
-# none enabled, or when the selection does not take, it says so and the tests that type skip themselves
-# (CatalogUITests/KeyboardInputSource.swift).
+# released, so that a run waiting for the screen does not take the switched source for the person's. A SIGKILL leaves
+# it switched, and so does a selection that does not take, which it says. It selects among the enabled sources only,
+# and changes no setting but the current source; with none enabled, or when the selection does not take, it says so
+# and the tests that type skip themselves
+# (CatalogUITests/KeyboardInputSource.swift). When input-source.swift does not compile it fails, returning 1, rather
+# than letting those tests skip themselves under a layout that cannot type Latin text.
 behavior_input_source=""
 behavior_select_input_source() {
   local current target status=0 exit_trap
-  if ! current="$(input_source current)"; then
+  current="$(input_source current)" || status=$?
+  if [ "$status" -eq "$input_source_build_failed" ]; then
+    echo "check.sh: behavior: tools/apple/input-source.swift does not compile (above), so the keyboard input source" \
+      "cannot be read or selected" >&2
+    return 1
+  elif [ "$status" -ne 0 ]; then
     echo "check.sh: behavior: cannot read the keyboard input source; the tests that type Latin text skip themselves" \
       "if it cannot type it" >&2
     return 0
@@ -881,12 +923,13 @@ behavior_select_input_source() {
 
 # Selects the person's input source again, the one behavior_select_input_source replaced, and says so; once. It runs
 # in the EXIT trap, where a second INT or TERM would end the trap at once, before the restore and the lock's release
-# after it (measured: a Ctrl-C during the restore left the lock to be taken over), so it ignores them: it takes about
-# a second, 3 at most.
+# after it (measured: a Ctrl-C during the restore left the lock to be taken over), so it ignores them, and USR1 too,
+# which the deadline sends (deadline_timer) and whose trap would exit from inside this one the same way: it takes
+# about a second, 3 at most.
 behavior_restore_input_source() {
   local saved="$behavior_input_source" now
   [ -n "$saved" ] || return 0
-  trap '' INT TERM
+  trap '' INT TERM USR1
   behavior_input_source=""
   input_source select "$saved" || true
   if input_source_becomes "$saved"; then
@@ -940,7 +983,7 @@ behavior() {
   # The test runs, the first and a retry alike, use only what this build produced.
   ui_test_build "$destination" ".build/logs/$name-build.log" "behavior" "$platform" || return 1
   ui_test_lock "$udid" || return 1
-  [ "$platform" != macos ] || behavior_select_input_source
+  if [ "$platform" = macos ]; then behavior_select_input_source || return 1; fi
   behavior_run test-without-building "$log" "$results" "$destination" "$udid" "${only[@]}" || status=$?
   [ "$status" -ne 0 ] || return 0
 

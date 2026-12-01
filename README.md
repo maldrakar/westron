@@ -2,7 +2,7 @@
 
 A design system for everyday and technical products with a cross-platform core and a native UI on each platform.
 
-**Status:** phases 1 "Design language and tokens", 2 "Contract and Button on Apple", 3 "Primitives and forms (Apple)" and 4 "Pilot components (Apple)" are done; phase 5 "Patterns, documentation, agent context" is next. There are DTCG tokens in four themes with a palette generator and a contrast check, the Apple token output (`WestronTokens`, `WestronUI`), the component contract schema with its checks, the generator of API names, with the option enums in `WestronContract`, a module with no imports for shared code (decisions/0017), the public API parity lint, eleven components in SwiftUI (Button, Text, Icon, Surface, Rule, TextField, Checkbox, Chip, IconTile, ListRow and Disclosure; iOS and macOS, and compiled for watchOS except Disclosure, which has no system control there), a catalog app for iOS and macOS with screenshots, the accessibility audit and the snapshot matrix, CI and a Claude Code setup. The pilot product is [todo-app](https://github.com/maldrakar/todo-app): its screens decide which components come first, and it is the first to adopt westron's look.
+**Status:** phases 1 "Design language and tokens", 2 "Contract and Button on Apple", 3 "Primitives and forms (Apple)" and 4 "Pilot components (Apple)" are done; phase 5 "Patterns, documentation, agent context" is next. Its work so far has given five patterns, compositions of components for one job, as sources in `spec/patterns/` (decisions/0018); the Claude Code plugin for products, its skill and the reference generated from the sources (decisions/0016); `WestronContract`, the contracts' option enums for a product's shared code (decisions/0017); and the raw-values lint as a package plugin a product runs, `swift package westron-lint`, with a block for a product's `AGENTS.md` (decisions/0019). There are DTCG tokens in four themes with a palette generator and a contrast check, the Apple token output (`WestronTokens`, `WestronUI`), the component contract schema with its checks, the generator of API names, with the option enums in `WestronContract`, a module with no imports for shared code (decisions/0017), the public API parity lint, eleven components in SwiftUI (Button, Text, Icon, Surface, Rule, TextField, Checkbox, Chip, IconTile, ListRow and Disclosure; iOS and macOS, and compiled for watchOS except Disclosure, which has no system control there), a catalog app for iOS and macOS with screenshots, the accessibility audit and the snapshot matrix, CI and a Claude Code setup. The pilot product is [todo-app](https://github.com/maldrakar/todo-app): its screens decide which components come first, and it is the first to adopt westron's look.
 
 ## The idea
 
@@ -30,9 +30,11 @@ Phases are tracked as [milestones](../../milestones), tasks as [issues](../../is
 | `design-language/` | Design language (phase 1) |
 | `tokens/` | DTCG tokens and the mode resolver (phase 1) |
 | `spec/components/` | Component contracts (phase 2) |
+| `spec/patterns/` | Patterns: compositions of components, system containers and tokens for one job on a screen, with rules and an example; Markdown with front matter (decisions/0018), held by `tools/westron patterns check` |
 | `platforms/apple/` | SwiftUI library and catalog app |
 | `tools/` | Generators, checks and scripts |
 | `plugins/westron/` | The Claude Code plugin for products: the skill and its generated reference (decisions/0016) |
+| `westron-lint.json` | What the raw-values lint checks: `platforms/apple/Sources/WestronUI`; a product keeps one of its own at the root of the package that depends on westron (decisions/0019) |
 | `reports/` | Final research report |
 | `research_notes/` | Research notes with sources |
 
@@ -82,3 +84,5 @@ Code, tokens and contracts: [MIT](LICENSE). Design language texts in `design-lan
 - [0015. Glass: a floating Button on the system's glass; the bars are the system's](decisions/0015-glass.md)
 - [0016. Agent context: skills and generated files, no MCP server; two channels](decisions/0016-agent-context.md)
 - [0017. WestronContract: the contracts' option enums, no imports, for shared code](decisions/0017-westron-contract.md)
+- [0018. Patterns: compositions of components for one job, written as sources in `spec/patterns/`](decisions/0018-patterns.md)
+- [0019. Rules for consumer repositories: a block for a product's AGENTS.md, the raw-values lint as a package plugin](decisions/0019-rules-for-consumer-repositories.md)

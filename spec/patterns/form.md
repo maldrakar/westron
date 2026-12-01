@@ -2,7 +2,9 @@
 id: form
 title: A form
 status: approved
-summary: Fields a person fills and the product keeps; framed fields with a label above, an error or a hint under each, Cancel and one primary Button at the end, or inline fields kept as they are typed.
+summary: >-
+  Fields a person fills and the product keeps; framed fields with a label above, an error or a hint under each, Cancel
+  and one primary Button at the end, or inline fields kept as they are typed.
 consumers: [todo-app/quick-entry, todo-app/lists-screen, todo-app/list-screen]
 components: [text-field, button, text, icon]
 tokens: [typography.heading.medium, typography.heading.small, typography.subheadline.regular,

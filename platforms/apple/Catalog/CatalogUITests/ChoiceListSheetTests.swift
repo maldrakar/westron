@@ -304,8 +304,8 @@ final class ChoiceListSheetTests: XCTestCase {
     /// thin as a line (`stroke.thick` or less across), in the sheet. Measured on iOS 26.3 before #205, with the rule's
     /// line hidden alone: such an element under the WORK section's button, 289.7 × 1 pt, and after the PERSONAL text,
     /// 259 × 1 pt, each the line beside its label, in the sheet's lazy stack. macOS: the line is hidden alone there
-    /// (`DecorativeGlyph`), and the CI runner found no such element (macOS 27.0.1, 2026-11-30). Every such element is
-    /// printed.
+    /// (`DecorativeGlyph`), and the CI runner found no such element (macOS 27.0.1, runs 46349297499 and 46385622583,
+    /// 2026-11-30). Every such element is printed.
     @MainActor
     func testTheSectionsRulesAreNoElements() throws {
         launch()
@@ -367,8 +367,9 @@ final class ChoiceListSheetTests: XCTestCase {
     #if os(macOS)
         /// How far the system keeps a sheet from its window's top and bottom edges, each, when what the sheet holds is
         /// taller than the window allows: measured 36 pt on the CI runner (macOS 27.0.1, 2026-11-30: the catalog's
-        /// window 720 × 540 pt, the sheet 549 × 468 pt, 36 pt below the window's top and 36 pt above its bottom) and on
-        /// macOS 27.2.1 (2026-11-29: a sheet of 40 rows stopped at 724 pt in a window 796 pt tall).
+        /// window 720 × 540 pt, the sheet 549 × 468 pt, 36 pt below the window's top and 36 pt above its bottom). On
+        /// macOS 27.2.1 (2026-11-29) only the sum was measured: a sheet of 40 rows stopped at 724 pt in a window 796 pt
+        /// tall, 72 pt shorter; 36 pt at each end there is inferred, not measured. The test holds the sum alone.
         private static let sheetInset: CGFloat = 36
 
         /// On the Mac the sheet takes the system's size, with no frame of the product's (the pattern's rule 7): from
@@ -432,11 +433,15 @@ final class ChoiceListSheetTests: XCTestCase {
                 "the sheet \(sheet.frame) scrolls its rows while its window \(window) allows a taller one")
             // Scrolled to its end, the scroll view shows what was not in view: a row below the sheet's edge, outside
             // the scroll view, never comes into it. Which sign of the delta scrolls down is not assumed: the scroll
-            // goes the other way if the first moves nothing.
+            // goes the other way if the first moves nothing. A scroll moves the content over time, so the last row's
+            // place is waited on, not read once right after the scroll.
             let last = choice("Reading")
             let before = last.frame.minY
             scrollView.scroll(byDeltaX: 0, deltaY: -1000)
-            if last.frame.minY >= before { scrollView.scroll(byDeltaX: 0, deltaY: 1000) }
+            if !Self.scrolledUp(last, from: before) {
+                scrollView.scroll(byDeltaX: 0, deltaY: 1000)
+                _ = Self.scrolledUp(last, from: before)
+            }
             print("choice-list-sheet: after a scroll, Reading at \(last.frame), the scroll view \(scrollView.frame)")
             for (name, part) in parts where hidden.contains(name) {
                 XCTAssertTrue(
@@ -444,6 +449,27 @@ final class ChoiceListSheetTests: XCTestCase {
                     "\(name) \(part.frame) is not wholly in view in the scroll view \(shown), scrolled to its end")
             }
             XCTAssertEqual(scrollView.frame, shown, "the scroll moved the scroll view")
+        }
+
+        /// Whether `element` moved up from `minY` within 3 s of a scroll; when it did, waits until it stops moving,
+        /// its top the same in two reads 0.2 s apart, at most 3 s more, so that what follows reads where it settled.
+        @MainActor
+        private static func scrolledUp(_ element: XCUIElement, from minY: CGFloat) -> Bool {
+            let start = Date()
+            var top = element.frame.minY
+            while top >= minY {
+                guard Date().timeIntervalSince(start) < 3 else { return false }
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+                top = element.frame.minY
+            }
+            let moved = Date()
+            while Date().timeIntervalSince(moved) < 3 {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                let next = element.frame.minY
+                if next == top { break }
+                top = next
+            }
+            return true
         }
     #endif
 }

@@ -143,10 +143,12 @@ raw-values lint and the `spec-reviewer` subagent check them (decisions/0005)
 
 System control: it keeps its own role and traits (chapter 08). Own component: `.accessibilityElement(children:)` and
 `.accessibilityAddTraits` (`.isButton`, `.isHeader`, `.isSelected`, `.isToggle`). Role `none`: nothing on a container,
-whose children stay as they are (Surface). Role `heading`: `.accessibilityAddTraits(.isHeader)` on the drawn label, and
-an instance with no label, which has nothing to announce, `.accessibilityHidden(true)` (Rule). Role `disclosure`: what
-the system's own `DisclosureGroup` is on each OS, a disclosure triangle valued 1 or 0 on macOS and a button with no
-value on iOS, named by the label, as the representation of the style's own control (Disclosure)
+whose children stay as they are (Surface). Role `heading`: `.accessibilityAddTraits(.isHeader)` on the drawn label; the
+line, with a label or without, is hidden through westron's `DecorativeGlyph`, on iOS and watchOS
+`.accessibilityHidden(true)` then `.accessibilityRepresentation { EmptyView() }`, on macOS `.accessibilityHidden(true)`
+alone, so that an instance with no label, which has nothing to announce, is hidden whole (Rule, #205). Role
+`disclosure`: what the system's own `DisclosureGroup` is on each OS, a disclosure triangle valued 1 or 0 on macOS and a
+button with no value on iOS, named by the label, as the representation of the style's own control (Disclosure)
 
 ### Accessibility: intents
 

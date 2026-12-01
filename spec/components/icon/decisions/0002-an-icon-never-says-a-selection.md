@@ -103,3 +103,14 @@ and an icon other than an `Image` leaves a menu item unreachable (decisions/0001
 
 On 2026-11-29 the owner answered #183: measure which icons of the registry carry the trait, and Icon removes it;
 selection is said by `.selected(_:)` and ListRow's `chosen` alone.
+
+## Note of 2026-12-01: the later samples, run on macOS
+
+The samples the section "Measured" says were not yet run on macOS ran there in run 46342895575 of the workflow
+`accessibility-audit.yml` (2026-11-30, the CI runner, macOS 27.0.1, Xcode 27.1, on this decision's branch at
+b44c174), where `IconAccessibilityTests` passed on macOS, its menu test skipped as iOS's alone. The lines of its log
+(the artifact `behavior-macos`): every glyph at a static row's end not selected ("the static row with it at its end
+false"); "row selected, the check at its start: true" and "the check at a selected row's start: false"; "row static
+selected, the check at its end: true"; "row at rest, a decorative check at its end: false"; "the check the product
+marks selected: true". The macOS job of that run failed in `ListRowBehaviorTests` alone, a press of #163. The body
+above is unchanged.

@@ -1084,7 +1084,7 @@ private struct ButtonFloatingPage: View {
                 row("Archive").accessibilityIdentifier(ButtonFloatingID.atRestRow("archive"))
             }
             .overlay(alignment: .trailing) {
-                HStack(spacing: .space400) {
+                atRestButtons {
                     atRest(
                         "Edit", icon: .pen, variant: .tertiary, size: .s, iconOnly: false,
                         id: ButtonFloatingID.atRestTertiary)
@@ -1103,7 +1103,7 @@ private struct ButtonFloatingPage: View {
                 row("Music").accessibilityIdentifier(ButtonFloatingID.atRestRow("music"))
             }
             .overlay(alignment: .trailing) {
-                HStack(spacing: .space400) {
+                atRestButtons {
                     atRest(
                         "Edit", icon: .pen, variant: .tertiary, size: .l, iconOnly: false,
                         id: ButtonFloatingID.atRestTertiaryLarge)
@@ -1144,6 +1144,19 @@ private struct ButtonFloatingPage: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { cardPresses += 1 }
+        }
+    }
+
+    /// The buttons over a list, in a line, and at the accessibility sizes one under another at the list's end: at
+    /// accessibility5 the line proposed each tertiary less than its label, which wrapped by letters ("Ed / it", "E / di
+    /// / t", iOS 26.3). The line at the other sizes is as it was, since ButtonBehaviorTests presses it there. Not
+    /// `ViewThatFits`, as for the card (above).
+    @ViewBuilder
+    private func atRestButtons(@ViewBuilder _ buttons: () -> some View) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .trailing, spacing: .space200) { buttons() }
+        } else {
+            HStack(spacing: .space400) { buttons() }
         }
     }
 

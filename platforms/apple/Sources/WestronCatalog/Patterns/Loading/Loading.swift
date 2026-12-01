@@ -24,7 +24,7 @@ struct FirstRead<Content: View>: View {
 /// from the start, so that nothing moves when it shows, and shows only once the read has run for a second.
 private struct ReadingIndicator: View {
     /// Under a second a person keeps their flow and needs no sign; a sign for a shorter wait only flickers.
-    static let delay = Duration.seconds(1)
+    static let delay = Duration.seconds(1)  // westron-lint: allow no token holds this wait yet (G3, #194)
     @State private var isLong = false
 
     var body: some View {

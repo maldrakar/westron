@@ -87,11 +87,11 @@
       },
       "selected": {
         "$value": "{color.blue.5}",
-        "$description": "A selected row or item, tinted with the accent.",
+        "$description": "A selected row or item, the one open on the screen, tinted with the accent.",
         "$extensions": {
           "dev.westron.usage": {
             "use": ["selected row", "selected item"],
-            "avoid": "Color alone: a selected row also shows a mark that is not a color, in every theme, such as a check or ListRow's border.focus bar at its leading edge."
+            "avoid": "Color alone: a selected row, the item open on the screen, also shows a mark that is not a color, in every theme: ListRow's border.focus bar at its leading edge. Not a current value in a list of options, which a check alone marks, in its text's color, with no accent ground (design-language/00, principle 3; design-language/02)."
           }
         }
       },

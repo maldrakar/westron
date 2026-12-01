@@ -74,16 +74,19 @@ westron_contract='^platforms/apple/Sources/WestronContract/'
 # run (package-ios, a11y). Any other script in tools/apple/ (snapshot-matrix.sh, catalog-screenshot.sh,
 # audit-scope.sh) runs none of them, only the syntax check below; the lock and its test (lock.sh, lock-test.sh) also
 # run the step locks of tools/check.sh, audit-scope.sh and its test the step audit-scope, and the snapshot matrix's
-# page builder and its test (snapshot-pages.swift, snapshot-pages-test.sh) the step pages.
+# page builder and its test (snapshot-pages.swift, snapshot-pages-test.sh) the step pages. `package` also runs the
+# raw-values lint through the package's command plugin, which reads westron-lint.json, and type-checks the keyboard
+# input source tool of behavior macos (input-source.swift), which it formats too; that tool is also type-checked
+# alone below, a second or two, as the page builder is.
 #
 # The snapshot matrix itself is not rendered here. It is cheap on macOS (about 15 s) and repeatable, but a local render
 # has nothing to be checked against: the references are the CI runner's (platforms/apple/Snapshots/), and `check`
 # says the environment differs. The CI job `snapshots` checks it; an agent compares renders before and after a change
 # (/visual-check). What the hook checks of it: the page builder compiles, and a reference environment file is JSON.
 apple_script='^tools/apple/check\.sh$'
-swift_sources='^(Package\.swift|platforms/apple/.*\.swift|tools/(Package\.swift|Sources/.*\.swift|Tests/.*\.swift))$'
+swift_sources='^(Package\.swift|platforms/apple/.*\.swift|tools/(Package\.swift|Sources/.*\.swift|Tests/.*\.swift|apple/input-source\.swift))$'
 format_inputs="$swift_sources|^\.swift-format$|$apple_script|$toolchain"
-package_inputs="$package_manifest|^platforms/apple/(Sources|Tests|Plugins)/|^spec/components/[^/]+/[^/]+\.spec\.yaml$|^spec/patterns/|$apple_script|$toolchain"
+package_inputs="$package_manifest|^platforms/apple/(Sources|Tests|Plugins)/|^westron-lint\.json$|^tools/apple/input-source\.swift$|^spec/components/[^/]+/[^/]+\.spec\.yaml$|^spec/patterns/|$apple_script|$toolchain"
 platforms_inputs="$package_manifest|^platforms/apple/Sources/|$apple_script|$toolchain"
 snapshot_tests='^platforms/apple/Tests/WestronSnapshotTests/'
 catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sources/WestronCatalog/|$snapshot_tests|$apple_script|$toolchain"
@@ -146,6 +149,10 @@ done < <(grep -E '^(tools/.*\.sh|tools/westron|\.claude/hooks/.*\.sh|plugins/.*\
 # here. A reference set's environment file, which `check` and `record` read with jq: parsed.
 if has '^tools/apple/snapshot-pages\.swift$|'"$toolchain"; then
   checks+=("source tools/apple/xcode-env.sh && xcrun --sdk macosx swiftc -typecheck tools/apple/snapshot-pages.swift")
+fi
+# The same for the keyboard input source tool, compiled by check.sh only in a macOS behaviour run.
+if has '^tools/apple/input-source\.swift$|'"$toolchain"; then
+  checks+=("source tools/apple/xcode-env.sh && xcrun --sdk macosx swiftc -typecheck tools/apple/input-source.swift")
 fi
 while IFS= read -r file; do
   [ -f "$file" ] && checks+=("jq -e . $(printf '%q' "$file") > /dev/null")

@@ -104,8 +104,9 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
 5. The check is a glyph, not a Checkbox: one choice of many is no row's on or off (Checkbox's decisions/0001, P12).
 6. The words are the product's: a title that names what moves ("Move “Core” to…", design-language/01; the HIG's
    Modality, Parts), a section's label in capitals written by the product (Rule's contract), which a Rule draws on one
-   line at every text size, so that a name longer than the row truncates from accessibility2 up, a failure of WCAG
-   1.4.4 that Rule owns (G5), and drawn words for an unnamed section that can be chosen, `Rule("UNTITLED")`, in capitals as any section's and short: a Rule draws its
+   line at every text size, so that a name longer than the row truncates as the text grows, "HOUSEHOLD AND GARDEN"
+   from accessibility2 up and a longer name sooner, a failure of WCAG 1.4.4 that Rule owns (G5), and drawn words for
+   an unnamed section that can be chosen, `Rule("UNTITLED")`, in capitals as any section's and short: a Rule draws its
    label on one line and truncates it at its end (Rule's contract), and the accessibility audit reported "UNTITLED AREA"
    clipped at accessibility5 on the iPhone 17 simulator (iOS 26.3, 2026-11-30), where "UNTITLED" stays whole. Drawn
    words, for two reasons. A bare line alone would be the only visible sign of a control, and in the standard themes its
@@ -127,51 +128,51 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    sheets, so it’s important to use a size that’s appropriate for the content you display." From macOS 15 the system
    gives that size by default: "On macOS, `.automatic` resolves to `.form.fitted(horizontal: false, vertical: true)`"
    (SwiftUI's `PresentationSizing.automatic`), the width of a form and the height of what the sheet holds, a scroll
-   view's rows included, up to what the window allows: the system keeps the sheet 36 pt from the window's top edge
-   and 36 pt from its bottom one, and what does not fit scrolls. So the sheet shows its rows with no scroll only when
-   they fit in its window, which is the product's and the person's, not the pattern's; a list that can grow scrolls
-   in a sheet as tall as the window allows, Cancel in reach. Measured on the catalog's entry with no frame, in the
-   catalog's app bundle: an executable built by `swift build` with no bundle ignored `.presentationSizing(_:)` and
-   sized every sheet by its content's ideal size, 320 pt wide, so a product measures its own sheets in its app. On
-   the CI runner (macOS 27.0.1, 2026-11-30, `ChoiceListSheetTests`), in the catalog's window of 720 × 540 pt, the
-   sheet is 549 × 468 pt, 36 pt inside the window's top and bottom, its scroll view 355 pt tall above the bar with
-   Cancel; the sample's content with its margins is 397 pt, so its last row, "Reading", ends 10 pt below the scroll
-   view's edge and comes into view by a scroll. The same runner showed the sample before the unnamed section was
-   added, 369 pt, in the same sheet, with only its bottom margin below the scroll view's edge. On macOS 27.2.1
-   (2026-11-29, before the unnamed section), in a larger window, the sheet was 549 × 482 pt, its scroll view 369.5 pt
-   tall, and showed every row of the sample whole, with no scroll. The rest was measured before rule 9 gave the
-   content its margin at the top and the end, which made the sheet 64 pt taller, from 549 × 418 pt: with 40 rows, in
-   a probe build of the entry, it stopped at 724 pt in a window 796 pt tall, 36 pt inside it at each end, the rows
-   scrolled and Cancel stayed in reach; the pattern
-   `form`'s quick entry, in the same probe, took 549 × 184 pt, as tall as its form. The person cannot resize it: a
-   drag on its bottom edge, its right edge or its bottom-right corner left it 549 × 418 pt, while the same drag on the
-   window's corner resized the window (a probe UI test). So the note on `fitted`'s page, "On macOS, presentations with
-   `.fitted` sizing are user-resizable by default. Because of this, is best practice to define a presentation frame
-   with any of the `frame` modifiers, either specifying a fixed frame or minimum/maximum bounds", does not reach the
-   default sizing, which is fitted only vertically, as measured here. A size of the product's only adds room: the least
-   size of 320 × 400 pt the first version of this pattern wrote made this sheet 549 × 465 pt, its width still the
-   system's, and quick entry's 240 made its sheet taller than its form. The system's other sizings fit less well, in
-   the same probe: `.form` is 549 × 400 pt whatever the sheet holds, 216 pt of it empty
-   under quick entry's actions; `.page` is 704 × 724 pt; `.fitted`, "dictated by the ideal size of the content", is
-   320 pt wide, 216 pt for quick entry, and left the sample's last row below the sheet's edge. So westron has no
-   token for a sheet's size: it is a screen-level measure (design-language/06), and on the Mac the system's. This
-   answers the first version's gap G4 (#172), which asked for a token for a least size; none is needed from macOS
-   15. macOS 14, westron's least version and the pilot's, has no presentation sizing and was not measured, as no Mac
-   here runs it. There a sheet presumably takes its content's ideal size, as `.fitted` does from macOS 15, and then
-   both its sides may fail as `.fitted`'s did: 320 pt wide, 216 for quick entry; the sample's last row below the
-   sheet's edge; and with 40 rows a sheet 957 pt tall, past its window, its Cancel near the screen's edge. So a product
-   that supports macOS 14 gives its sheet there, and only there, a least size and, for a list that can grow, a
-   greatest one: in the `else` branch of `if #available(macOS 15, *)`, or under `if #unavailable(macOS 15)`, marked
-   `// westron-lint: allow <reason>`, as a screen-level measure of its own (design-language/06), and checks the sheet
-   on macOS 14. westron gives no numbers for it, since none was measured; the pattern's example has no such branch.
+   view's rows included, up to what the window allows: on the CI runner (macOS 27.0.1, below) the system kept the sheet
+   36 pt from the window's top edge and 36 pt from its bottom one, and what does not fit scrolls. So the sheet shows its
+   rows with no scroll only when they fit in its window, which is the product's and the person's, not the pattern's; a
+   list that can grow scrolls in a sheet as tall as the window allows, Cancel in reach. Measured on the catalog's entry
+   with no frame, in the catalog's app bundle: an executable built by `swift build` with no bundle ignored
+   `.presentationSizing(_:)` and sized every sheet by its content's ideal size, 320 pt wide, so a product measures its
+   own sheets in its app. On the CI runner (macOS 27.0.1, 2026-11-30, `ChoiceListSheetTests`), in the catalog's window
+   of 720 × 540 pt, the sheet is 549 × 468 pt, 36 pt inside the window's top and bottom, its scroll view 355 pt tall
+   above the bar with Cancel; the sample's content with its margins is 397 pt, so its last row, "Reading", ends 10 pt
+   below the scroll view's edge and comes into view by a scroll. The same runner showed the sample before the unnamed
+   section was added, 369 pt, in the same sheet, with only its bottom margin below the scroll view's edge. On macOS
+   27.2.1 (2026-11-29, before the unnamed section), in a larger window, the sheet was 549 × 482 pt, its scroll view
+   369.5 pt tall, and showed every row of the sample whole, with no scroll. The rest was measured before rule 9 gave the
+   content its margin at the top and the end, which made the sheet 64 pt taller, from 549 × 418 pt: with 40 rows, in a
+   probe build of the entry, it stopped at 724 pt in a window 796 pt tall, 72 pt shorter than the window (on macOS
+   27.2.1 only that sum was measured; 36 pt at each end, as on the runner, is inferred), the rows scrolled and Cancel
+   stayed in reach; the pattern `form`'s quick entry, in the same probe, took 549 × 184 pt, as tall as its form. The
+   person cannot resize it: a drag on its bottom edge, its right edge or its bottom-right corner left it 549 × 418 pt,
+   while the same drag on the window's corner resized the window (a probe UI test). So the note on `fitted`'s page, "On
+   macOS, presentations with `.fitted` sizing are user-resizable by default. Because of this, is best practice to define
+   a presentation frame with any of the `frame` modifiers, either specifying a fixed frame or minimum/maximum bounds",
+   does not reach the default sizing, which is fitted only vertically, as measured here. A size of the product's only
+   adds room: the least size of 320 × 400 pt the first version of this pattern wrote made this sheet 549 × 465 pt, its
+   width still the system's, and quick entry's 240 made its sheet taller than its form. The system's other sizings fit
+   less well, in the same probe: `.form` is 549 × 400 pt whatever the sheet holds, 216 pt of it empty under quick
+   entry's actions; `.page` is 704 × 724 pt; `.fitted`, "dictated by the ideal size of the content", is 320 pt wide,
+   216 pt for quick entry, and left the sample's last row below the sheet's edge. So westron has no token for a sheet's
+   size: it is a screen-level measure (design-language/06), and on the Mac the system's. This answers the first
+   version's gap G4 (#172), which asked for a token for a least size; none is needed from macOS 15. macOS 14, westron's
+   least version and the pilot's, has no presentation sizing and was not measured, as no Mac here runs it. There a sheet
+   presumably takes its content's ideal size, as `.fitted` does from macOS 15, and then both its sides may fail as
+   `.fitted`'s did: 320 pt wide, 216 for quick entry; the sample's last row below the sheet's edge; and with 40 rows a
+   sheet 957 pt tall, past its window, its Cancel near the screen's edge. So a product that supports macOS 14 gives its
+   sheet there, and only there, a least size and, for a list that can grow, a greatest one: in the `else` branch of `if
+   #available(macOS 15, *)`, or under `if #unavailable(macOS 15)`, marked `// westron-lint: allow <reason>`, as a
+   screen-level measure of its own (design-language/06), and checks the sheet on macOS 14. westron gives no numbers for
+   it, since none was measured; the pattern's example has no such branch.
 8. A product with views of its own named `Icon` or `Rule` writes `WestronUI.Icon` and `WestronUI.Rule`.
 9. The scroll content takes the page margin on every side, at its top and its end as well as at its sides: the
    owner's decision of 2026-11-29, which changes iOS as well as the Mac. design-language/06: "A `ScrollView`, a stack
    or a grid that the product lays out takes westron's page margin." With the margin at the sides alone, the hint
    stood against the separator under the bar, and on the Mac, where the sheet is as tall as what it holds up to its
-   window (rule 7), the last row stood on the bottom bar's separator. Every side rather than the end alone, since the pattern `form`
-   pads its sheet's form on every side, and the catalog's screenshot on macOS 27.2.1 shows the same room above the
-   hint and below the last row (2026-11-29).
+   window (rule 7), the last row stood on the bottom bar's separator. Every side rather than the end alone, since the
+   pattern `form` pads its sheet's form on every side, and the catalog's screenshot on macOS 27.2.1 shows the same room
+   above the hint and below the last row (2026-11-29).
 
 ## Accessibility
 
@@ -206,9 +207,10 @@ The hierarchy holds labels and traits, not speech: what VoiceOver says for a but
 order, and how it speaks the capitals was not listened to; the name is the label as the product writes it. At the
 accessibility text sizes the check moves under the title (ListRow's contract; the entry's screenshot at
 accessibility3), and a choice's title wraps there. A section's name does not: it is a Rule's label, one line at
-every size, and one longer than the row truncates at its end from accessibility2 up while VoiceOver's label stays
-whole (rule 6; G5). The decorative tiles are no elements either: on iOS the sheet holds no
-image element at all (2026-11-29); until #174 each tile was an image with no name beside its row's button, which the
+every size, and one longer than the row truncates at its end as the text grows, "HOUSEHOLD AND GARDEN" from
+accessibility2 up and a longer one sooner, while VoiceOver's label stays whole (rule 6; G5). The decorative tiles are
+no elements either: on iOS the sheet holds no image element at all (2026-11-29); until #174 each tile was an image
+with no name beside its row's button, which the
 audit's description check did not report. The accessibility audit fails Cancel's contrast on the CI
 runner's iOS 27.0 simulator, in every theme and text size, and not on iOS 26.3, where its pixels are black on white
 glass; the button and its ground are the system's, so the catalog suppresses the finding, and a product's audit of its
@@ -330,10 +332,11 @@ none is designed here.
   owner, whether an unnamed section that is a choice may be a bare line at all (rule 6) and whether a row with no
   drawn words may be given a heading trait by the product (ListRow's decisions/0003, "Open"). Issue: "ListRow and
   Rule: the name and traits of a section that is a choice".
-- **G5** (issue to follow, not yet opened): a section's name is a Rule's label, which Rule draws on one line at every
-  text size, so a name longer than the row truncates at its end from accessibility2 up. Measured in review on the
+- **G5** (#220): a section's name is a Rule's label, which Rule draws on one line at every text size, so a name
+  longer than the row truncates at its end as the text grows, a longer name at a smaller size. Measured in review on the
   iPhone 17 simulator, iOS 26.3, 2026-11-30: "HOUSEHOLD AND GARDEN" shows "HOUSEHOLD AND GAR…" at accessibility2 and
   is whole at accessibility1; VoiceOver's label stays whole. Text truncated as it grows fails WCAG 2.2's 1.4.4 Resize
   Text ([F69](https://www.w3.org/WAI/WCAG22/Techniques/failures/F69), "resizing visually rendered text causes the
   text image to be clipped, truncated or obscured"). Owned by Rule, not this pattern; meanwhile a product keeps its
-  sections' names short (rule 6). Issue: "Rule: a long label truncates at the accessibility sizes".
+  sections' names short (rule 6). Issue: "Rule: a label longer than the row truncates at the accessibility text
+  sizes".

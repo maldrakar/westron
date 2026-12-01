@@ -17,6 +17,16 @@ line that starts with `<!-- westron:begin` to its line `<!-- westron:end -->`, b
 byte. Never change its words here, and never copy the text above the first marker: if the block is wrong for the
 product, say so and draft an issue for westron (https://github.com/maldrakar/westron/issues) instead.
 
+## 0. The dependency on westron
+
+Before you write anything, look for a `Package.swift` in the project whose dependencies name westron (its URL or a
+path to a westron checkout); an Xcode project that adds westron as a package names it in its `project.pbxproj` or
+`project.xcproj`. If nothing names it, the product does not depend on westron yet: say so first, before the block,
+since the block tells agents to build UI from westron's components and tokens, which the product cannot import
+without the dependency, and the lint in step 2 needs it too. Offer to add the dependency first, and wait for the
+answer: on yes, add it, and show that change in the result; change no manifest or project unasked. Then go on with the
+steps below; if the product still has no dependency on westron, say so again in the result (step 3).
+
 ## 1. The block in AGENTS.md
 
 Look at `AGENTS.md` and `CLAUDE.md` in the project's root.
@@ -71,6 +81,7 @@ other key is allowed.
 ## 3. The result
 
 Show the diff of every file you changed or created, with `git diff` and, for a new file, its content; say which steps
-changed nothing and why. Do not stage or commit anything. Mention that the person's CI can run
+changed nothing and why. If the product still has no dependency on westron (step 0), say so again here, first: the
+block and the lint wait for it. Do not stage or commit anything. Mention that the person's CI can run
 `swift package westron-lint` after its build, and that in Claude Code westron's plugin runs it after each edit of a
 listed file.

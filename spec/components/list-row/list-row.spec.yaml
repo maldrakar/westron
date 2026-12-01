@@ -269,7 +269,9 @@ accessibility:
     a labelled Rule is named by the Rule's words and is announced as a heading too, as a labelled Rule is. A row whose
     content draws no words, such as a bare Rule, has no name of its own (decisions/0003); a pressable one needs a
     name, as every control does (WCAG 4.1.2, Name, Role, Value), and the product gives it, by the means and with the
-    limits each platform's block under platforms records.
+    limits each platform's block under platforms records. So the name that label: required asks for is the words the
+    row draws, or, where it draws none, the name the product gives the row; a pressable row with neither is a button
+    with an empty name, which label: required rules out.
 
 platforms:
   apple:
@@ -300,10 +302,15 @@ platforms:
       the row is selected or chosen, and only selected reaches the drawing. The mark is .insertionMark(_ edge:
       ListRowInsertionEdge?, level: Int = 0), nil for none, which overlays Rule(purpose: .insertion) on that edge at
       that level, one overlay for each edge so that the mark fades and never slides, with a zIndex above the rows beside
-      it (decisions/0001, Q4). The mark is no element of XCUITest's hierarchy on iOS, in a plain or a lazy stack or a
-      List's cell, where hidden alone each edge's place stayed an element of type other with no size and the mark's
-      line one 2 pt tall (iOS 26.3, #205; not measured on macOS). The level, as more content, is
-      accessibilityCustomContent with the default importance and a localized "Level".
+      it (decisions/0001, Q4). The mark is no element of XCUITest's hierarchy where its test looks
+      (ListRowBehaviorTests' testInsertionMarkIsNoElement), in a plain stack inside a ScrollView, in a lazy stack and in
+      a List's cells: an element of type other with no name, with no size or as thin as the mark's line. On iOS, before
+      #205, hidden alone, beside each marked row of a lazy stack and in each marked List cell the edge's place was such
+      an element with no size and the mark's line one 2 pt tall, and none was recorded in the plain stack (iOS 26.3). On
+      macOS, where it is hidden alone, the CI runner, macOS 27.0.1, saw no such element (runs 46349297499 and
+      46385622583, in both of which that test passed, while its class failed on another test, #163's
+      testPressOnTheCheckDoesNotPressTheRow). The level,
+      as more content, is accessibilityCustomContent with the default importance and a localized "Level".
       The horizontal spacing scales with @ScaledMetric relative to the title's text style, read
       under a dynamicTypeSize of at most xxxLarge; the vertical spacing at the person's size. The leading and trailing
       slots stand on the title's first line by the first text baseline, which IconTile and the check give at their
@@ -379,7 +386,10 @@ platforms:
       list and listitem, or in a tree with role tree, treeitem and aria-level from the level; for selected, the open
       row, aria-current; for chosen, the current value of a choice, aria-selected on an option of a listbox or
       aria-checked on a radio, decided with the library's shape (decisions/0002). :hover, :active and :focus-visible are
-      the native element's. The insertion mark is westron's CSS rule, hidden from assistive technology.
+      the native element's. The insertion mark is westron's CSS rule, hidden from assistive technology. A row whose
+      title is a labelled Rule, a section that is a choice, is, as provisionally as the rest, an element with the
+      heading role as spec/conventions.md maps it, role="heading" with aria-level, its level decided with #40, holding
+      the <button>; the Rule's label inside the button then takes no heading role of its own.
   linux:
     status: planned
     description: >-

@@ -165,7 +165,8 @@ Date: 2026-11-14. Status: accepted.
   limit, and both refused retries would fit (40 + 9 = 49 minutes, within 60). The limit was raised rather than shards
   added: each shard pays the 11–17 minutes before its first entry again, and at most 5 Mac jobs run at once, so the
   run would end no sooner and cost more runner time; a passing leg keeps its duration, so the higher limit costs
-  nothing in a normal run. Pending the owner's confirmation in PR #206.
+  nothing in a normal run. Decided by the coordinating agent under the owner's delegation of 2026-11-28, confirmed by
+  the owner on 2026-11-29.
   2026-11-30 (#153): a pull request's audit legs hold at most 3 entries, not 5, with the same 55 minutes and retry
   budget of 50. On PR #203 a leg of 5 (icon, list-row, disclosure, empty-state, loading) was cancelled at the
   55 minutes four times in a row (run 46295075832), past the workflow's estimate of 334 s an entry, while the same

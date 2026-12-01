@@ -34,7 +34,9 @@ are; moving between rows with the arrow keys is the container's, a List's or the
 whose title is a labelled Rule is named by the Rule's words and is announced as a heading too, as a labelled Rule is. A
 row whose content draws no words, such as a bare Rule, has no name of its own (decisions/0003); a pressable one needs a
 name, as every control does (WCAG 4.1.2, Name, Role, Value), and the product gives it, by the means and with the limits
-each platform's block under platforms records.
+each platform's block under platforms records. So the name that label: required asks for is the words the row draws, or,
+where it draws none, the name the product gives the row; a pressable row with neither is a button with an empty name,
+which label: required rules out.
 
 ## Behavior
 
@@ -183,20 +185,24 @@ passes the List's or its own selection, whether the row holds the current value 
 reaches the drawing. The mark is .insertionMark(_ edge: ListRowInsertionEdge?, level: Int = 0), nil for none, which
 overlays Rule(purpose: .insertion) on that edge at that level, one overlay for each edge so that the mark fades and
 never slides, with a zIndex above the rows beside it (decisions/0001, Q4). The mark is no element of XCUITest's
-hierarchy on iOS, in a plain or a lazy stack or a List's cell, where hidden alone each edge's place stayed an element of
-type other with no size and the mark's line one 2 pt tall (iOS 26.3, #205; not measured on macOS). The level, as more
-content, is accessibilityCustomContent with the default importance and a localized "Level". The horizontal spacing
-scales with @ScaledMetric relative to the title's text style, read under a dynamicTypeSize of at most xxxLarge; the
-vertical spacing at the person's size. The leading and trailing slots stand on the title's first line by the first text
-baseline, which IconTile and the check give at their centre line. The focus ring is the system's, on the highlight's
-shape (contentShape .focusEffect at container.radius), as Button's is; the drawn row's accessibility shape is the
-highlight's, and the words' element's its own rectangle at the row's height. The chevron's cell reaches the row through
-the environment, package-internal: the Disclosure style sets it on its label, and the row reads it and clears it for its
-own slots, so a row inside a slot draws none, tells the style it drew it through a preference, and names it by its
-title; a leaf's hidden cell reaches it the same way from Disclosure's .disclosureAlignsLeaves(); no public API of
-ListRow's (decisions/0001, "The Disclosure chevron's place"). The row outside a List, in a product's ScrollView,
-LazyVStack or a sheet, is the pilot's case, and the only one where no system row exists. In a List the product hands the
-row's look to ListRow and keeps the List's behaviors: .listRowInsets(EdgeInsets()), .listRowBackground(Color.clear) and
+hierarchy where its test looks, in a plain stack inside a ScrollView, in a lazy stack and in a List's cells: an element
+of type other with no name, with no size or as thin as the mark's line. On iOS, before #205, hidden alone, beside each
+marked row of a lazy stack and in each marked List cell the edge's place was such an element with no size and the mark's
+line one 2 pt tall, and none was recorded in the plain stack (iOS 26.3). On macOS, where it is hidden alone, the CI
+runner, macOS 27.0.1, saw no such element (runs 46349297499 and 46385622583, in both of which that test passed, while
+its class failed on another test, #163's testPressOnTheCheckDoesNotPressTheRow). The level, as more content, is
+accessibilityCustomContent with the default importance and a localized "Level". The horizontal spacing scales with
+@ScaledMetric relative to the title's text style, read under a dynamicTypeSize of at most xxxLarge; the vertical spacing
+at the person's size. The leading and trailing slots stand on the title's first line by the first text baseline, which
+IconTile and the check give at their centre line. The focus ring is the system's, on the highlight's shape (contentShape
+.focusEffect at container.radius), as Button's is; the drawn row's accessibility shape is the highlight's, and the
+words' element's its own rectangle at the row's height. The chevron's cell reaches the row through the environment,
+package-internal: the Disclosure style sets it on its label, and the row reads it and clears it for its own slots, so a
+row inside a slot draws none, tells the style it drew it through a preference, and names it by its title; a leaf's
+hidden cell reaches it the same way from Disclosure's .disclosureAlignsLeaves(); no public API of ListRow's
+(decisions/0001, "The Disclosure chevron's place"). The row outside a List, in a product's ScrollView, LazyVStack or a
+sheet, is the pilot's case, and the only one where no system row exists. In a List the product hands the row's look to
+ListRow and keeps the List's behaviors: .listRowInsets(EdgeInsets()), .listRowBackground(Color.clear) and
 .listRowSeparator(.hidden) on the row, and no List selection binding, whose own highlight would draw a second selection;
 the List keeps .swipeActions, .contextMenu's lift, onMove and .dropDestination, and its keyboard navigation
 (decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row, never westron's. That a row

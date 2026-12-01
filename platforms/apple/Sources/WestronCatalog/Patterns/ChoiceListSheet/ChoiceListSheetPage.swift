@@ -37,7 +37,10 @@ enum ChoiceListSheetSample {
     /// Every part of the pattern's table, in the tree's order: the option that stands apart (a neutral tile, level 0),
     /// an item at level 0, a section that can be chosen, items at levels 1 and 2 in list colors, the current choice,
     /// the item itself (disabled), an unnamed section that can be chosen, drawn with the product's words for it, and a
-    /// section that is only a heading with its items.
+    /// section that is only a heading with its items. The unnamed section heads no rows: it stands for an empty
+    /// section, a place a list can go with nothing in it yet; its own row is what the pattern and
+    /// `ChoiceListSheetTests` hold, and rows under it would only lengthen the sheet whose measured size the pattern's
+    /// rule 7 and the tests give.
     static func choices(current: String) -> [Choice] {
         let choices = [
             Choice(id: "top", kind: .item(.divider, nil), title: "Top level"),

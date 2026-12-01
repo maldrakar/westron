@@ -344,7 +344,12 @@ struct AgentContextTests {
         // decisions/0003): it forbids one over drawn words and sends the rest to the details file.
         let flat = row.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         #expect(flat.contains("`.accessibilityLabel` of its own over drawn words, which it would replace, every one"))
-        #expect(flat.contains("Content that draws no words, and which parts are read and in what order: the details"))
+        #expect(
+            flat.contains(
+                "Where the content draws no words the instance has no name of its own; which instances then need "
+                    + "one, given with `.accessibilityLabel`, what that label reaches on each platform, and which "
+                    + "parts are read in what order: the details file."))
+        #expect(!flat.contains("the caller gives it one"))
         #expect(!row.contains("which would replace that name"))
         #expect(!row.contains("needs an accessible name"))
         let text = try #require(cards.first { $0.contract.id == "text" }).markdown()
