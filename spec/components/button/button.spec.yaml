@@ -76,8 +76,9 @@ options:
       The height is size.control.s, m or l: 24, 32 and 40 with a pointer (macOS), 28, 36 and 50 on iOS and iPadOS,
       and 44, the only size, on watchOS. It is a minimum, so the button grows with its text. The hit area is at least
       size.target.minimum, the platform's recommended target (chapter 08), also where the drawn height is smaller,
-      except where the contract's platforms block says otherwise (on macOS the drawn button; on iOS the system's touch
-      tolerance, which a control nearby shares).
+      except where the contract's platforms block says otherwise (on macOS the drawn button; on iOS its frame and the
+      system's touch tolerance around it, which a control nearby shares, and over a list's pressable rows only what
+      it draws).
   role:
     type: enum
     values: [default, destructive]
@@ -225,20 +226,46 @@ platforms:
       View.shadow(_:), as Surface's.
     ios:
       description: >-
-        Hover only with a pointer, on iPad; an iPhone never enters it. The hit area is the system's touch tolerance
-        around the drawn button, which westron does not grow: measured on iOS 26.3 it reached 16 pt past a 32 pt
+        Hover only with a pointer, on iPad; an iPhone never enters it, and westron tracks none in an app laid out as an
+        iPhone's (the phone idiom), an iPhone-only app on an iPad included, while an iPhone app on a Mac has the Mac's
+        pointer and tracks it. The button's interaction shape is its frame on every iOS version: what it draws and,
+        beside a capsule's round ends, the corners of that frame. Where a press in those corners goes depends on what
+        is under the button: 1 pt in from the frame's top-left or bottom-right corner, outside the capsule, it reaches
+        the button alone and in a card with a tap gesture, on iOS 17.5 and 26.3; over a list's pressable rows it
+        reaches nothing on 17.5 and the row on 26.3, at every variant and size (the review of #215). So the hit area
+        is the frame alone and in a tappable card, and what the button draws over a list's rows. Around it the
+        system's touch tolerance, which westron does not grow: measured on iOS 26.3 it reached 16 pt past a 32 pt
         button (#23), and with no other control near it reaches 16 to 19 pt past a button of size s or m on iOS 26.3
         and 27.0 alike (#102). The catalog's ButtonBehaviorTests taps 8 pt below the 28 pt size s, the edge of
         size.target.minimum, 44 pt, and 4 pt below the 36 pt size m, the edge of the same target; both reach the
         button. Another control closer than about 16 pt shares the gap with the button, which gets only part of it:
         in the measured cases 10 pt of a 20 pt gap, 7 of 16, and, with a Toggle row 12 pt below a size s button, 8 pt
         on iOS 26.3 and 7.67 on 27.0, one pixel less, so the test's tap at 8 pt failed on 27.0 until the catalog moved
-        the row away. So a size s button reaches the full target only where no other control is within about 16 pt of
-        it (the owner's decision of 2026-11-21, decisions/0001). A floating button over content a person presses, a
-        list's rows, gets no tolerance at all: on iOS 26.3 a press half a point inside its drawn edge reaches it and a
+        the row away. So a size s button reaches the full target only where no other control is within about 16 pt
+        of it (the owner's decision of 2026-11-21, decisions/0001). How the system shares a gap depends on the
+        version. Between two secondary icon-only buttons of size s 8 pt apart on an iPhone, from iOS 26.3 a tap in
+        the gap reaches the closer one; on iOS 17.5 and 18.4 a tap up to 2.5 pt from either reaches it and one 3 to
+        5.5 pt from the first reaches neither, the system's arbitration between buttons with a hit region of their
+        own, while SwiftUI's plain buttons, with none, give it to the closer one. On an iPad with iPadOS 17.5 two
+        plain buttons 8 pt apart leave 3 to 5 pt of the gap to neither too. These figures before iOS 26 were measured
+        once by hand on simulators (#152): CI's simulator is iOS 27.0, so nothing before iOS 26 runs there. Over
+        content a person presses, a list's rows or a card with a tap gesture, the frame keeps every press inside the
+        drawn button on the button, tertiary included, which paints only its glyphs: a press at the center, 1 pt
+        below the top, 1 pt and half a point above the bottom, 2 pt in from either end and 1.5 pt inside a round end
+        reaches a primary, a secondary and a tertiary on iOS 17.5 and 26.3 (the review of #215): over a list at
+        sizes s, m and l, with a label and icon-only; in a tappable card only at size m with a label and size s
+        icon-only; alone at size s with a label and icon-only. Over the list the implementer measured iOS 18.4 too
+        (#152, on a temporary simulator). The catalog's testPressesInsideButtonsOverAPressableList holds those seven
+        points over a list for a tertiary of size s and of size l, each with a label and icon-only, and a secondary
+        icon-only of size s, and in a tappable card for a tertiary of size m with a label and one of size s
+        icon-only; CI runs it on iOS 27.0, so it holds them before iOS 26 only when someone runs it on an iOS 17 or
+        18 simulator. Without the frame as its shape, on 17.5 a tertiary over a list took a press only on its label,
+        an icon-only one none at all, and the row the rest. Past its frame such a button gets no tolerance: a
+        floating button over a list's rows, on iOS 26.3 and 17.5, takes a press half a point inside its edge, and a
         press 1 or 4 pt past it, below or beside, reaches the row, at sizes s, m and l alike (ButtonBehaviorTests,
-        decisions/0015). So over pressable content its hit area is what it draws, and only size l, 50 pt, reaches
-        size.target.minimum: use size l for a floating button over pressable content on iOS.
+        decisions/0015), except that on 17.5 a press 1 pt below size m reached neither. So over a list's rows its
+        hit area is what it draws, and only size l, 50 pt, reaches size.target.minimum: use size l for a floating
+        button over pressable content on iOS.
     macos:
       keyboardIntents: [defaultAction, cancelAction]
       description: >-

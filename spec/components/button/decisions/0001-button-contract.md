@@ -110,6 +110,26 @@ and the parity lint (#21) are proved on it before a second component starts. The
   - Why: the tolerance did not shrink on iOS 27, and it already reaches past the target where nothing else is near. A
     hit area grown in the style overlaps a neighbor and gives every tap in the overlap to the later sibling, even one
     closer to the first (#23), where the system gives it to the closer one.
+  - Note of 2026-11-30 (#152, the review of #215; decided under the owner's delegation, for the owner to confirm).
+    On iOS 17.5 and 18.4, measured once by hand on simulators by the implementer (#152; CI's simulator is iOS 27.0,
+    so nothing before iOS 26 runs there), a tap between two secondary icon-only buttons of size s 8 pt apart reached
+    neither when it fell 3 to 5.5 pt from the first, where SwiftUI's plain buttons give it to the closer one. The
+    cause was a hit region of the button's own: until then the hover handler, which also gave the button its frame as
+    a hit area on an iPhone, by accident. Without any region the gap splits as for plain buttons, but over content a
+    person presses a button then loses presses inside what it draws: on 17.5 a tertiary over a list took a press only
+    on its label, an icon-only one none, and every variant lost points 1 to 1.5 pt inside its round edge. A capsule
+    painted under the content, or one with the frame inset by 3 pt, split the gap but still lost presses inside small
+    buttons over the list. Decided: the whole drawn button taking its presses comes before the gap, as decisions/0003
+    ("No hit area may shrink on any platform") asks. On iOS the button's frame is its interaction shape on every
+    version, an iPhone tracks no hover, and the contract's `platforms.apple.ios` records the gap before iOS 26 as the
+    system's measured behaviour (on iPadOS 17.5 plain buttons leave it too). From iOS 26 the gap goes to the closer
+    button with the frame as well. With the frame, the review of #215 measured on iOS 17.5 and 26.3 that seven points
+    inside the drawn capsule reach the button, in a primary, a secondary and a tertiary: over a list's rows at sizes
+    s, m and l, with a label and icon-only; in a tappable card only at size m with a label and size s icon-only; alone
+    at size s with a label and icon-only. The implementer measured the list on iOS 18.4 too (#152). A press 1 pt in
+    from the frame's top-left or bottom-right corner, outside the capsule, reaches the button alone and in the
+    tappable card on both versions; over the list it reaches nothing on 17.5 and the row on 26.3, at every variant and
+    size, so over a list's rows the hit area is what the button draws.
 - **Chosen: `radius.control` everywhere,** icon-only included.
 - **Narrower than the longest word** (decided 2026-11-17, after the Apple implementation, #23).
   - Considered, side by side in the catalog at sizes m and l, at the default text size and at accessibility3: a
