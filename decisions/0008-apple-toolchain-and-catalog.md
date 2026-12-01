@@ -187,6 +187,15 @@ Date: 2026-11-14. Status: accepted.
   nightly legs, one test each, keep their shape and gain the restart before a retry. The in-script change was chosen
   over the nightly's shape, one test a leg, which would take five Mac jobs where one runs now, each paying the 11–17
   minutes before its first entry again. Decided by the coordinating agent under the owner's delegation of 2026-11-28.
+  2026-12-01 (#230): the nightly's behaviour UI tests run on iOS in two legs, macOS staying one: thirteen Mac jobs.
+  As one leg, the iOS tests met the deadline of 55 of the job's 58 minutes on 2026-12-01 (run 46565119578: 17.3
+  minutes before the first test, then 2248 s of tests, 87 passed and none failed when it stopped). `tools/apple/check.sh
+  behavior` now reads its classes from the UI test target's sources, so that a new class runs with no list to keep,
+  and `WESTRON_BEHAVIOR_SHARD=<i>/<n>` deals them into shards by their number of tests, each class in exactly one.
+  Each leg builds the catalog again; with the setup measured (16.3–17.3 minutes) the longer leg takes about 37
+  minutes, 64 % of the timeout, which is unchanged; the measured times are in the workflow's comment. Two legs rather
+  than three, since each pays the setup again. Decided by the coordinating agent under the owner's delegation of
+  2026-11-28.
 
 ## Consequences
 

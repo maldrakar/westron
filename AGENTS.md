@@ -60,8 +60,9 @@ tools/apple/check.sh a11y         # accessibility audit of every catalog entry o
 tools/apple/check.sh behavior     # the behaviour UI tests (Button, Checkbox, TextField, Icon, IconTile, Rule, Chip,
                                   # ListRow, Disclosure, the patterns choice-list-sheet, empty-state, form, errors and
                                   # loading)
-                                  # on the simulator; behavior macos on the Mac, behavior ios <Class>… some classes;
-                                  # CI: nightly
+                                  # on the simulator; behavior macos on the Mac, behavior ios <Class>… some classes,
+                                  # --list the classes; WESTRON_BEHAVIOR_SHARD=<i>/<n> a shard of them (CI: nightly,
+                                  # iOS in two shards)
 tools/apple/check.sh format       # swift format lint; to fix: tools/apple/check.sh fix-format
 tools/apple/check.sh all          # everything at once but a11y and behavior (package-ios included: boots the simulator)
 

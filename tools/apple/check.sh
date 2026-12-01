@@ -19,19 +19,17 @@
 #                                    WESTRON_A11Y_STALL_LIMIT=<seconds> (default 300); WESTRON_A11Y_FAIL_ONCE=<id>
 #                                    fakes such a failure to show it; WESTRON_A11Y_DEADLINE=<minutes> stops it all at
 #                                    that time
-#   tools/apple/check.sh behavior [ios|macos] [class …]
+#   tools/apple/check.sh behavior [ios|macos] [--list] [class …]
 #                                    the catalog's behaviour UI tests (default: the iOS simulator), the classes named
-#                                    (ButtonBehaviorTests CheckboxBehaviorTests TextFieldBehaviorTests
-#                                    TextFieldAccessibilityFrameTests IconAccessibilityTests IconTileAccessibilityTests
-#                                    RuleAccessibilityTests ChipBehaviorTests ListRowBehaviorTests
-#                                    DisclosureBehaviorTests ChoiceListSheetTests EmptyStateTests FormTests ErrorsTests
-#                                    LoadingTests; default: all); a run that stops
-#                                    making progress (WESTRON_BEHAVIOR_STALL_LIMIT=<seconds>, default 300) or fails for
-#                                    infrastructure runs once more what has not passed, never a test XCTest reported a
-#                                    failure of its own for (#97); WESTRON_BEHAVIOR_DEADLINE=<minutes> stops it all at
-#                                    that time; on macOS, when the keyboard input source cannot type Latin text, it
-#                                    selects an enabled one that can for the run and the person's own again at its end,
-#                                    an interrupted one too (#154)
+#                                    (default: every test class in Catalog/CatalogUITests but the audit's and the
+#                                    screenshots'; --list prints them and runs nothing); WESTRON_BEHAVIOR_SHARD=<i>/<n>
+#                                    keeps the i-th of n shards of them, dealt by their number of tests (#230); a run
+#                                    that stops making progress (WESTRON_BEHAVIOR_STALL_LIMIT=<seconds>, default 300)
+#                                    or fails for infrastructure runs once more what has not passed, never a test
+#                                    XCTest reported a failure of its own for (#97); WESTRON_BEHAVIOR_DEADLINE=<minutes>
+#                                    stops it all at that time; on macOS, when the keyboard input source cannot type
+#                                    Latin text, it selects an enabled one that can for the run and the person's own
+#                                    again at its end, an interrupted one too (#154)
 #   tools/apple/check.sh format      swift format lint without changes, tools/ included
 #   tools/apple/check.sh fix-format  swift format that rewrites the files, tools/ included
 #   tools/apple/check.sh all         everything except fix-format, a11y and behavior (package-ios included)
@@ -642,9 +640,91 @@ a11y() {
 # second xcodebuild run, what has not passed (#97): a test that never finished runs again, but a test with a failure
 # of its own (behavior_plan) is never retried, and the nightly CI run reports it
 # (.github/workflows/accessibility-audit.yml).
-behavior_tests=(ButtonBehaviorTests CheckboxBehaviorTests TextFieldBehaviorTests TextFieldAccessibilityFrameTests
-  IconAccessibilityTests IconTileAccessibilityTests RuleAccessibilityTests ChipBehaviorTests ListRowBehaviorTests
-  DisclosureBehaviorTests ChoiceListSheetTests EmptyStateTests FormTests ErrorsTests LoadingTests)
+#
+# The classes are read from the sources, so that a class added to the UI test target runs with the others, on CI too,
+# with no list to keep: every class in Catalog/CatalogUITests whose declaration line names XCTestCase first after its
+# colon, at any indentation and after any attributes and modifiers (`@MainActor public final class X: XCTestCase`),
+# but the audit's and the screenshots', which a11y and tools/apple/catalog-screenshot.sh run. behavior_test_counts
+# prints one line a class, "<class> <tests>", sorted by name, the tests being the `func test…(` lines of the class and
+# of its extensions in any of the files, the iOS-only and macOS-only ones alike. A class, struct, enum, actor or
+# extension declared no deeper than the class ends it, so that the `func test…(` lines after it count to it only when
+# it is an extension of a class taken; one declared deeper is taken for a nested type, and its lines count to the
+# class (balance only: the shards are dealt by these numbers).
+# What the reader cannot tell it does not guess: a class whose first inherited type ends in TestCase or Tests but is
+# not XCTestCase (`final class X: SharedBaseTestCase`), and is not one of the two left out, makes behavior and
+# behavior --list exit 2, naming its file and line. Its limits: it reads one line a declaration, so a class whose
+# colon or inherited types are on a later line is taken for one that inherits nothing, and a test class derived from
+# a base whose name ends in neither TestCase nor Tests is not seen; both are left out of the run without a word.
+behavior_ui_tests=platforms/apple/Catalog/CatalogUITests
+behavior_test_counts() {
+  awk '
+    FNR == 1 { current = ""; depth = -1 }
+    /^[ \t]*(@[A-Za-z_][A-Za-z0-9_.]*(\([^)]*\))?[ \t]+)*([a-z]+[ \t]+)*(class|struct|enum|actor|extension)[ \t]+[A-Za-z_]/ {
+      line = $0
+      match(line, /^[ \t]*/)
+      indent = RLENGTH
+      sub(/^[ \t]*/, "", line)
+      while (sub(/^@[A-Za-z_][A-Za-z0-9_.]*(\([^)]*\))?[ \t]+/, "", line)) continue
+      while (sub(/^(private|fileprivate|internal|package|public|open|final|nonisolated)[ \t]+/, "", line)) continue
+      kind = line
+      sub(/[ \t].*/, "", kind)
+      if (kind !~ /^(class|struct|enum|actor|extension)$/) next
+      line = substr(line, length(kind) + 1)
+      sub(/^[ \t]+/, "", line)
+      match(line, /^[A-Za-z_][A-Za-z0-9_]*/)
+      name = substr(line, 1, RLENGTH)
+      # `class func`, `class var`: a member, not a type.
+      if (name ~ /^(func|var|let|subscript|init|deinit|static|override|required|convenience|final|private|public|open)$/) next
+      rest = substr(line, RLENGTH + 1)
+      sub(/^<[^>]*>/, "", rest)
+      first = ""
+      if (rest ~ /^[ \t]*:/) {
+        sub(/^[ \t]*:[ \t]*/, "", rest)
+        if (match(rest, /^[A-Za-z_][A-Za-z0-9_.]*/)) first = substr(rest, 1, RLENGTH)
+        sub(/.*\./, "", first)
+      }
+      if (kind == "class" && (name == "CatalogAccessibilityAuditTests" || name == "CatalogScreenshotTests")) {
+        current = ""
+      } else if (kind == "class" && first == "XCTestCase") {
+        current = name
+        depth = indent
+        taken[name] = 1
+      } else if (kind == "class" && first ~ /(TestCase|Tests)$/) {
+        printf "check.sh: behavior: %s:%d: class %s inherits from %s, not from XCTestCase itself, so the class reader cannot tell whether it is a test class; name XCTestCase first after its colon, or leave it out by name in behavior_test_counts\n", FILENAME, FNR, name, first > "/dev/stderr"
+        failed = 1
+        current = ""
+      } else if (kind == "extension") {
+        current = name
+        depth = indent
+      } else if (current != "" && indent <= depth) {
+        current = ""
+      }
+      next
+    }
+    current != "" && /^[ \t]*func test[A-Za-z0-9_]*\(/ { tests[current]++ }
+    END {
+      if (failed) exit 2
+      for (class in taken) print class, tests[class] + 0
+    }' "$behavior_ui_tests"/*.swift | LC_ALL=C sort
+}
+# A class the reader cannot tell fails `behavior` (below), not every other command of this script.
+behavior_tests=()
+while read -r test _; do behavior_tests+=("$test"); done < <(behavior_test_counts 2> /dev/null)
+
+# WESTRON_BEHAVIOR_SHARD=<i>/<n>: the nightly CI run splits the iOS classes into legs with it (#230). The classes are
+# dealt by their number of tests, the largest first, each to the shard with the fewest tests so far (the first of
+# them on a tie), so that the shards take about the same time and every class falls in exactly one. Prints the
+# classes of shard <i> of <n>, one a line, from "<class> <tests>" lines on its input.
+behavior_shard() {
+  LC_ALL=C sort -k2,2nr -k1,1 | awk -v i="$1" -v n="$2" '
+    BEGIN { for (k = 1; k <= n; k++) load[k] = 0 }
+    {
+      best = 1
+      for (k = 2; k <= n; k++) if (load[k] < load[best]) best = k
+      load[best] += $2
+      if (best == i) print $1
+    }'
+}
 
 # WESTRON_BEHAVIOR_DEADLINE=<minutes> from the script's start (unset: none; CI sets it a few minutes before the job's
 # timeout, since a job the timeout kills uploads no logs, and a macOS UI test run has gone silent on CI for an hour,
@@ -942,26 +1022,48 @@ behavior_restore_input_source() {
 }
 
 behavior() {
-  local platform=ios destination udid="" test status=0
+  local platform=ios destination udid="" test status=0 list=""
   case "${1:-}" in ios | macos) platform="$1"; shift ;; esac
-  local only=() selection=""
+  if [ "${1:-}" = --list ]; then list=1; shift; fi
+  # A class the reader cannot tell (behavior_test_counts) stops the run, so that it does not fall out of it unseen.
+  behavior_test_counts > /dev/null || return 2
+  local only=() selection="" shard=""
   for test in "$@"; do
     if [[ " ${behavior_tests[*]} " != *" $test "* ]]; then
       echo "check.sh: behavior: no test class \"$test\"; the classes: ${behavior_tests[*]}" >&2
       return 2
     fi
-    only+=("-only-testing:CatalogUITests/$test")
     selection+="-$test"
   done
   [ $# -gt 0 ] || set -- "${behavior_tests[@]}"
-  if [ ${#only[@]} -eq 0 ]; then
-    for test in "$@"; do only+=("-only-testing:CatalogUITests/$test"); done
+  # WESTRON_BEHAVIOR_SHARD=<i>/<n> keeps the i-th of n shards of those classes (behavior_shard).
+  if [ -n "${WESTRON_BEHAVIOR_SHARD:-}" ]; then
+    if ! [[ "$WESTRON_BEHAVIOR_SHARD" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] \
+      || [ "${BASH_REMATCH[1]}" -gt "${BASH_REMATCH[2]}" ]; then
+      echo "check.sh: behavior: WESTRON_BEHAVIOR_SHARD=\"$WESTRON_BEHAVIOR_SHARD\": expected <i>/<n>, 1 ≤ i ≤ n" >&2
+      return 2
+    fi
+    local of="${BASH_REMATCH[2]}" index="${BASH_REMATCH[1]}" kept=()
+    while read -r test; do kept+=("$test"); done < <(behavior_test_counts \
+      | awk -v selected=" $* " 'index(selected, " " $1 " ")' | behavior_shard "$index" "$of")
+    if [ ${#kept[@]} -eq 0 ]; then
+      echo "check.sh: behavior: WESTRON_BEHAVIOR_SHARD=$WESTRON_BEHAVIOR_SHARD keeps no class of $*" >&2
+      return 2
+    fi
+    set -- "${kept[@]}"
+    shard="-shard${index}of$of"
   fi
+  # --list prints the classes the run would take, one a line, and runs nothing.
+  if [ -n "$list" ]; then
+    printf '%s\n' "$@"
+    return 0
+  fi
+  for test in "$@"; do only+=("-only-testing:CatalogUITests/$test"); done
   if ! [[ "$behavior_stall_limit" =~ ^[1-9][0-9]*$ ]]; then
     echo "check.sh: behavior: WESTRON_BEHAVIOR_STALL_LIMIT=\"$behavior_stall_limit\": expected whole seconds" >&2
     return 2
   fi
-  local name="behavior-$platform$selection"
+  local name="behavior-$platform$selection$shard"
   local log=".build/logs/$name.log" results=".build/xcode/results/$name.xcresult"
   mkdir -p .build/logs .build/xcode/results
   # An earlier run's retry would pass for this one's (CI uploads the logs when there is a retry's).
@@ -979,7 +1081,7 @@ behavior() {
   fi
   ui_test_destination "$platform" || return 1
   behavior_udid="$udid"
-  echo "== behavior: $destination${selection:+ (${selection#-})}"
+  echo "== behavior: $destination${selection:+ (${selection#-})}${shard:+, shard $WESTRON_BEHAVIOR_SHARD: $*}"
   # The test runs, the first and a retry alike, use only what this build produced.
   ui_test_build "$destination" ".build/logs/$name-build.log" "behavior" "$platform" || return 1
   ui_test_lock "$udid" || return 1
@@ -999,9 +1101,9 @@ behavior() {
   skipped="${skipped# }"
   for test in ${skipped//,/ }; do skip+=("-skip-testing:CatalogUITests/$test"); done
   # The tests left, counted in the classes' sources, for the estimate alone: the retry itself names what to skip.
-  for test in "$@"; do
-    count=$((count + $(grep -cE "^ *func test[A-Za-z0-9_]*\(" "platforms/apple/Catalog/CatalogUITests/$test.swift")))
-  done
+  local counts
+  counts="$(behavior_test_counts)"
+  for test in "$@"; do count=$((count + $(awk -v class="$test" '$1 == class { print $2 }' <<< "$counts"))); done
   count=$((count - ${#skip[@]}))
   [ "$count" -gt 0 ] || count=1
   if [ -n "$behavior_stalled" ]; then
@@ -1026,7 +1128,7 @@ behavior() {
   if [ -n "${GITHUB_ACTIONS:-}" ]; then
     echo "::warning title=Behaviour UI tests retried::$platform: the first run $why, so the $count tests that had" \
       "not passed ran once more. The first run's output is in this step's; its log is uploaded as the" \
-      "behavior-retried-$platform artifact."
+      "behavior-retried-$platform$shard artifact."
   fi
   retry_log=".build/logs/$name-retry.log" retry_results=".build/xcode/results/$name-retry.xcresult"
   # The simulator may have died with the run; it is found, and booted again if need be.
