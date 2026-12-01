@@ -908,6 +908,7 @@ private struct ButtonFloatingPage: View {
     @State private var atRestLast = "none"
     @State private var cardPresses = 0
     @State private var hovered: Set<String> = []
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isFocused: Bool
 
     /// A row of the states: the states it forces or sets; loading has a section of its own, last, since its
@@ -1112,17 +1113,26 @@ private struct ButtonFloatingPage: View {
                 }
                 .padding(.trailing, .space400)
             }
-            HStack(spacing: .space200) {
-                Text(verbatim: "Card")
-                    .textRole(.body.regular)
-                    .foregroundStyle(.text.primary)
-                Spacer(minLength: 0)
-                atRest(
-                    "Edit", icon: .pen, variant: .tertiary, size: .m, iconOnly: false,
-                    id: ButtonFloatingID.inCardTertiary)
-                atRest(
-                    "More", icon: .ellipsis, variant: .tertiary, size: .s, iconOnly: true,
-                    id: ButtonFloatingID.inCardTertiaryIconOnly)
+            // The title and the buttons in one line, and at the accessibility sizes the buttons under the title: at
+            // accessibility5 one line proposed the tertiary less than its label, which it drew as a thin column of
+            // clipped letters, 169 × 233 pt, that the accessibility audit failed on contrast (iOS 27.0, #215). Not
+            // `ViewThatFits`: the line it picks is laid out at its ideal width, and the audit's larger text then
+            // found the card's title and the tertiary unable to grow ("Dynamic Type font sizes are partially
+            // unsupported", "Text clipped", testDefaultSettings, iOS 26.3).
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: .space200) {
+                        cardTitle
+                        cardButtons
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(spacing: .space200) {
+                        cardTitle
+                        Spacer(minLength: 0)
+                        cardButtons
+                    }
+                }
             }
             .padding(.space200)
             .background {
@@ -1134,6 +1144,25 @@ private struct ButtonFloatingPage: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { cardPresses += 1 }
+        }
+    }
+
+    /// The card's title.
+    private var cardTitle: some View {
+        Text(verbatim: "Card")
+            .textRole(.body.regular)
+            .foregroundStyle(.text.primary)
+    }
+
+    /// The card's buttons: a tertiary of size m with a label and one of size s icon-only.
+    private var cardButtons: some View {
+        HStack(spacing: .space200) {
+            atRest(
+                "Edit", icon: .pen, variant: .tertiary, size: .m, iconOnly: false,
+                id: ButtonFloatingID.inCardTertiary)
+            atRest(
+                "More", icon: .ellipsis, variant: .tertiary, size: .s, iconOnly: true,
+                id: ButtonFloatingID.inCardTertiaryIconOnly)
         }
     }
 
