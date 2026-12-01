@@ -466,7 +466,12 @@ presses, hit areas and hover, the accessibility hierarchy, the keyboard. Each cl
 macOS where the platforms differ. `tools/apple/check.sh behavior` runs them, like the audit: the build first, a step of
 its own, then one `xcodebuild test-without-building` for the classes named; by default every test class in
 `Catalog/CatalogUITests` but `CatalogAccessibilityAuditTests` and `CatalogScreenshotTests`, which the script reads from
-the sources, so that a class added there runs with the others, on CI too (`--list` prints them and runs nothing). It
+the sources, so that a class added there runs with the others, on CI too (`--list` prints them and runs nothing). A
+test class is one whose declaration line names `XCTestCase` first after its colon, at any indentation and after any
+attributes and modifiers; a class whose first inherited type ends in `TestCase` or `Tests` but is not `XCTestCase`
+makes `behavior` and `--list` exit 2, naming its file and line, rather than being left out unseen. The reader goes
+line by line, so a class whose inherited types are on a later line, or derived from a base named otherwise, is not
+seen (`behavior_test_counts` in the script). It
 prints each failure with its message, each skip with its reason, the test cases and the totals, and stops the
 simulator's test daemon afterwards. `WESTRON_BEHAVIOR_SHARD=<i>/<n>` keeps the i-th of n shards of the classes: they
 are dealt by their number of tests, the largest first, each to the shard with the fewest tests so far, so every class

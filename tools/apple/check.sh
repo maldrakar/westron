@@ -642,26 +642,74 @@ a11y() {
 # (.github/workflows/accessibility-audit.yml).
 #
 # The classes are read from the sources, so that a class added to the UI test target runs with the others, on CI too,
-# with no list to keep: every `class <Name>: XCTestCase` in Catalog/CatalogUITests but the audit's and the
-# screenshots', which a11y and tools/apple/catalog-screenshot.sh run. behavior_test_counts prints one line a class,
-# "<class> <tests>", sorted by name, the tests being its `func test…(` lines, the iOS-only and macOS-only ones alike.
+# with no list to keep: every class in Catalog/CatalogUITests whose declaration line names XCTestCase first after its
+# colon, at any indentation and after any attributes and modifiers (`@MainActor public final class X: XCTestCase`),
+# but the audit's and the screenshots', which a11y and tools/apple/catalog-screenshot.sh run. behavior_test_counts
+# prints one line a class, "<class> <tests>", sorted by name, the tests being the `func test…(` lines of the class and
+# of its extensions in any of the files, the iOS-only and macOS-only ones alike. A class, struct, enum, actor or
+# extension declared no deeper than the class ends it, so that the `func test…(` lines after it count to it only when
+# it is an extension of a class taken; one declared deeper is taken for a nested type, and its lines count to the
+# class (balance only: the shards are dealt by these numbers).
+# What the reader cannot tell it does not guess: a class whose first inherited type ends in TestCase or Tests but is
+# not XCTestCase (`final class X: SharedBaseTestCase`), and is not one of the two left out, makes behavior and
+# behavior --list exit 2, naming its file and line. Its limits: it reads one line a declaration, so a class whose
+# colon or inherited types are on a later line is taken for one that inherits nothing, and a test class derived from
+# a base whose name ends in neither TestCase nor Tests is not seen; both are left out of the run without a word.
 behavior_ui_tests=platforms/apple/Catalog/CatalogUITests
 behavior_test_counts() {
   awk '
-    FNR == 1 { class = "" }
-    /^(final )?class [A-Za-z0-9_]+ *: *XCTestCase/ {
-      class = $0
-      sub(/^(final )?class /, "", class)
-      sub(/ *:.*/, "", class)
-      if (class == "CatalogAccessibilityAuditTests" || class == "CatalogScreenshotTests") class = ""
-      else tests[class] += 0
+    FNR == 1 { current = ""; depth = -1 }
+    /^[ \t]*(@[A-Za-z_][A-Za-z0-9_.]*(\([^)]*\))?[ \t]+)*([a-z]+[ \t]+)*(class|struct|enum|actor|extension)[ \t]+[A-Za-z_]/ {
+      line = $0
+      match(line, /^[ \t]*/)
+      indent = RLENGTH
+      sub(/^[ \t]*/, "", line)
+      while (sub(/^@[A-Za-z_][A-Za-z0-9_.]*(\([^)]*\))?[ \t]+/, "", line)) continue
+      while (sub(/^(private|fileprivate|internal|package|public|open|final|nonisolated)[ \t]+/, "", line)) continue
+      kind = line
+      sub(/[ \t].*/, "", kind)
+      if (kind !~ /^(class|struct|enum|actor|extension)$/) next
+      line = substr(line, length(kind) + 1)
+      sub(/^[ \t]+/, "", line)
+      match(line, /^[A-Za-z_][A-Za-z0-9_]*/)
+      name = substr(line, 1, RLENGTH)
+      # `class func`, `class var`: a member, not a type.
+      if (name ~ /^(func|var|let|subscript|init|deinit|static|override|required|convenience|final|private|public|open)$/) next
+      rest = substr(line, RLENGTH + 1)
+      sub(/^<[^>]*>/, "", rest)
+      first = ""
+      if (rest ~ /^[ \t]*:/) {
+        sub(/^[ \t]*:[ \t]*/, "", rest)
+        if (match(rest, /^[A-Za-z_][A-Za-z0-9_.]*/)) first = substr(rest, 1, RLENGTH)
+        sub(/.*\./, "", first)
+      }
+      if (kind == "class" && (name == "CatalogAccessibilityAuditTests" || name == "CatalogScreenshotTests")) {
+        current = ""
+      } else if (kind == "class" && first == "XCTestCase") {
+        current = name
+        depth = indent
+        taken[name] = 1
+      } else if (kind == "class" && first ~ /(TestCase|Tests)$/) {
+        printf "check.sh: behavior: %s:%d: class %s inherits from %s, not from XCTestCase itself, so the class reader cannot tell whether it is a test class; name XCTestCase first after its colon, or leave it out by name in behavior_test_counts\n", FILENAME, FNR, name, first > "/dev/stderr"
+        failed = 1
+        current = ""
+      } else if (kind == "extension") {
+        current = name
+        depth = indent
+      } else if (current != "" && indent <= depth) {
+        current = ""
+      }
       next
     }
-    class != "" && /^ *func test[A-Za-z0-9_]*\(/ { tests[class]++ }
-    END { for (class in tests) print class, tests[class] }' "$behavior_ui_tests"/*.swift | LC_ALL=C sort
+    current != "" && /^[ \t]*func test[A-Za-z0-9_]*\(/ { tests[current]++ }
+    END {
+      if (failed) exit 2
+      for (class in taken) print class, tests[class] + 0
+    }' "$behavior_ui_tests"/*.swift | LC_ALL=C sort
 }
+# A class the reader cannot tell fails `behavior` (below), not every other command of this script.
 behavior_tests=()
-while read -r test _; do behavior_tests+=("$test"); done < <(behavior_test_counts)
+while read -r test _; do behavior_tests+=("$test"); done < <(behavior_test_counts 2> /dev/null)
 
 # WESTRON_BEHAVIOR_SHARD=<i>/<n>: the nightly CI run splits the iOS classes into legs with it (#230). The classes are
 # dealt by their number of tests, the largest first, each to the shard with the fewest tests so far (the first of
@@ -977,6 +1025,8 @@ behavior() {
   local platform=ios destination udid="" test status=0 list=""
   case "${1:-}" in ios | macos) platform="$1"; shift ;; esac
   if [ "${1:-}" = --list ]; then list=1; shift; fi
+  # A class the reader cannot tell (behavior_test_counts) stops the run, so that it does not fall out of it unseen.
+  behavior_test_counts > /dev/null || return 2
   local only=() selection="" shard=""
   for test in "$@"; do
     if [[ " ${behavior_tests[*]} " != *" $test "* ]]; then
