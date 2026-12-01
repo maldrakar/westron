@@ -1031,8 +1031,8 @@ and the icon stay `text.primary`; the glass stays, and the content under it stil
 tint of the glass, and hover and pressed are the interactive glass's own, over the underlay, which stays as at rest in
 every state. The owner decided the underlay and its amount. Under Reduce Transparency the underlay is opaque, as
 chapter 08 asks of every translucent surface westron draws itself ("A translucent surface that westron draws itself
-becomes opaque"): decided on 2026-12-01 by the coordinating agent under the owner's delegation of 2026-11-28, for the
-owner to confirm, and measured at implementation (below). Q5's recorded limitation goes: the
+becomes opaque"): decided on 2026-12-01 by the coordinating agent under the owner's delegation of 2026-11-28, confirmed
+by the owner on 2026-12-01, and measured at implementation (below). Q5's recorded limitation goes: the
 contract now holds 4.5:1, 7:1 in the high-contrast themes, for the label on glass over the inverse band and over the
 stripes, on the versions measured, and still promises no ratio over any content. The danger words were measured on
 glass before the underlay; a floating secondary still does not take the destructive role.
@@ -1125,7 +1125,8 @@ Also measured by the accessibility audit of PR #233, 2026-12-01:
 
 - (a) Should the underlay take the high-contrast `color.border.strong` outline? On iOS 26.3 on screen its ground
   stands 1.05:1 off the band in light-hc and 1.23 to 1.28:1 in dark-hc (sizes m and l), the glass's rim 1.26 to
-  1.39:1. WCAG 1.4.11 is not failed: the words and glyphs, at 12:1 and more, identify the control.
+  1.39:1. WCAG 1.4.11 is not failed: the words and glyphs, at 12:1 and more, identify the control. On 2026-12-01
+  the owner asked to see it rendered before he decides.
 - (b) The danger role on the underlay was not measured; the constraint against a floating destructive secondary
   stands on its old reason, the measurement before the underlay.
 

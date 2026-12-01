@@ -38,8 +38,8 @@ description: >-
   button's capsule, and over the glass, inside the capsule and under the label and the icon, westron lays an underlay:
   color.background.surface at opacity.underlay, so the glass still shows through (the owner's decision of 2026-12-01).
   Under Reduce Transparency the underlay is opaque, as every translucent surface westron draws itself
-  (design-language/08), decided by the coordinating agent under the owner's delegation of 2026-11-28, for the owner to
-  confirm, and measured on the iOS 27.1 simulator's screen (decisions/0015). It draws no outline, shadow, hover
+  (design-language/08), decided by the coordinating agent under the owner's delegation of 2026-11-28, confirmed by the
+  owner on 2026-12-01, and measured on the iOS 27.1 simulator's screen (decisions/0015). It draws no outline, shadow, hover
   or pressed tint and no press scale of westron's, since the glass answers the pointer and the press itself, over the
   underlay, which stays as at rest in every state. The glass is laid after the button's content, padding, frame and
   background, the underlay among them, and the disabled opacity outside it, so a disabled button dims its glass and
@@ -229,7 +229,7 @@ platforms:
       watchOS 26, *), isInteractive false while the button is disabled or loading. Its underlay is the background
       behind the label, Capsule().fill(color.background.surface).opacity(opacity.underlay), opaque where
       accessibilityReduceTransparency is on (the coordinating agent's decision under the owner's delegation of
-      2026-11-28, for the owner to confirm), resolved in the button's own environment with the label: one
+      2026-11-28, confirmed by the owner on 2026-12-01), resolved in the button's own environment with the label: one
       environment for both, so the two take the same color scheme by construction, the glass's where the glass
       switches its content's, as they did in every case seen. The glass is applied after the content, the padding, the frame and the background with
       the underlay, as glassEffect asks, so it lies beneath them, and before the content shapes and the disabled

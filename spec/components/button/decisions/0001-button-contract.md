@@ -70,8 +70,8 @@ and the parity lint (#21) are proved on it before a second component starts. The
   1.60:1 in the dark theme. Over the glass, inside the capsule and under the label and the icon, a floating secondary
   now lays an underlay, `color.background.surface` at `opacity.underlay` (0.6, a new token), as at rest in every
   state; the owner decided the underlay and its amount. Under Reduce Transparency the underlay is opaque
-  (design-language/08), decided by the coordinating agent under the owner's delegation of 2026-11-28, for the owner
-  to confirm, and measured by the accessibility audit of PR #233 on the iOS 27.1 simulator's screen (decisions/0015).
+  (design-language/08), decided by the coordinating agent under the owner's delegation of 2026-11-28, confirmed by
+  the owner on 2026-12-01, and measured by the accessibility audit of PR #233 on the iOS 27.1 simulator's screen (decisions/0015).
   The label and the icon stay `text.primary`; the glass stays, and shows through by the rest. The contract holds
   4.5:1 (7:1 in the high-contrast themes) for the label on glass over a band of the opposite tone and over busy
   stripes, at the sizes and on the OS versions measured, in place of the limitation recorded on 2026-11-23
