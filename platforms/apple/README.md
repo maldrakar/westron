@@ -464,10 +464,14 @@ and `LoadingTests`
 (the patterns' entries), in `Catalog/CatalogUITests`, check on the catalog's entries what a unit test cannot reach:
 presses, hit areas and hover, the accessibility hierarchy, the keyboard. Each class has branches of its own for iOS and
 macOS where the platforms differ. `tools/apple/check.sh behavior` runs them, like the audit: the build first, a step of
-its own, then one `xcodebuild test-without-building` for the classes named (all fifteen by default); it prints each
-failure with its message, each skip with its reason, the test cases and the totals, and stops the simulator's test
-daemon afterwards. The
-log goes to `.build/logs/behavior-<platform>[-<classes>].log`, the result bundle to `.build/xcode/results/`.
+its own, then one `xcodebuild test-without-building` for the classes named; by default every test class in
+`Catalog/CatalogUITests` but `CatalogAccessibilityAuditTests` and `CatalogScreenshotTests`, which the script reads from
+the sources, so that a class added there runs with the others, on CI too (`--list` prints them and runs nothing). It
+prints each failure with its message, each skip with its reason, the test cases and the totals, and stops the
+simulator's test daemon afterwards. `WESTRON_BEHAVIOR_SHARD=<i>/<n>` keeps the i-th of n shards of the classes: they
+are dealt by their number of tests, the largest first, each to the shard with the fewest tests so far, so every class
+falls in exactly one (#230). The log goes to `.build/logs/behavior-<platform>[-<classes>][-shard<i>of<n>].log`, the
+result bundle to `.build/xcode/results/`.
 
 A run whose log gains no line for `WESTRON_BEHAVIOR_STALL_LIMIT` seconds (default 300; xcodebuild's own `[MT]`
 messages do not count) has stopped making progress: the script stops it, says so in its output and the log, and
@@ -489,6 +493,8 @@ takes over the screen.
 ```sh
 tools/apple/check.sh behavior                            # every class on the iOS simulator
 tools/apple/check.sh behavior ios CheckboxBehaviorTests  # one class or more, by name
+tools/apple/check.sh behavior ios --list                 # the classes it would run, and nothing run
+WESTRON_BEHAVIOR_SHARD=1/2 tools/apple/check.sh behavior ios   # the first of two shards, as CI's first iOS leg
 tools/apple/check.sh behavior macos                      # on the Mac
 ```
 
@@ -496,14 +502,17 @@ One test alone has no option; run it with xcodebuild after `source tools/apple/x
 `-only-testing:CatalogUITests/CheckboxBehaviorTests/testPressToggles` with `-destination "platform=iOS
 Simulator,name=iPhone 17"` and `-derivedDataPath .build/xcode/catalog`.
 
-CI runs them every night next to the full accessibility audit, in `.github/workflows/accessibility-audit.yml`, one
-leg on iOS and one on macOS, under the same rule for skipping a commit already checked; a pull request does not run
-them. A failed leg uploads its logs and its result bundle, with the screenshots XCTest takes at a failure; a leg that
-retried uploads its logs, the first run's and the retry's, even when the retry passed (`behavior-retried-<platform>`).
+CI runs them every night next to the full accessibility audit, in `.github/workflows/accessibility-audit.yml`, two
+legs on iOS, one shard of the classes each, and one on macOS, under the same rule for skipping a commit already
+checked; a pull request does not run them. As one leg, the iOS tests no longer fitted the job's 58 minutes (run
+46565119578 met the deadline with every test that had finished passed); the workflow's comment holds the times
+measured on the runner. A failed leg uploads its logs and its result bundle, with the screenshots XCTest takes at a
+failure; a leg that retried uploads its logs, the first run's and the retry's, even when the retry passed
+(`behavior-retried-<platform>[-shard<i>of<n>]`).
 A failed test fails the whole nightly run, so the next night runs every job again on the same commit, and a release
 of that commit waits (`.claude/skills/release/SKILL.md`). For a flaky failure, "Re-run failed jobs" on that run (`gh
 run rerun <id> --failed`) is the cheap remedy: the new attempt keeps the run's id and commit, and once it passes the
-run counts as successful for both (seen with CI run 44461921450); `gh workflow run` starts all twelve Mac jobs again.
+run counts as successful for both (seen with CI run 44461921450); `gh workflow run` starts all thirteen Mac jobs again.
 On macOS `CheckboxBehaviorTests.testKeyboardFocusAndSpace` skips itself when the system's keyboard navigation is off,
 as it likely is on the runner: a green macOS leg may not have run it, and its output shows the skip. The macOS leg had
 not run on CI when it was added.
