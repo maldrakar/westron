@@ -110,7 +110,8 @@ The unit tests in `Tests/` (Swift Testing) run on two platforms, both in CI's `a
 `tools/apple/check.sh all`:
 
 ```sh
-tools/apple/check.sh package       # swift build + swift test, on macOS
+tools/apple/check.sh package       # swift build + swift test, on macOS; then swift package westron-lint and a
+                                   # type-check of tools/apple/input-source.swift
 tools/apple/check.sh package-ios   # the same tests through xcodebuild on the iOS simulator
 ```
 
@@ -511,12 +512,13 @@ On macOS the tests that type do not depend on the keyboard layout (#154). XCTest
 makes it in the current input source's layout: under Russian, `typeText` of Latin text delivered only its spaces and
 ⌘E reached no shortcut, while Return worked. So `check.sh behavior macos`, once it holds the screen's lock, looks at the
 current keyboard input source (`tools/apple/input-source.swift`, Carbon's Text Input Sources, compiled into
-`.build/tools/`). One that types Latin text (ABC, U.S., any ASCII-capable source) is left as it is. Otherwise the script
+`.build/tools/`; a compile that fails fails the run, and `check.sh package` type-checks the file). One that types Latin text (ABC, U.S., any ASCII-capable source) is left as it is. Otherwise the script
 selects an ASCII-capable source among the ones the person has enabled, the one last used, the same choice as the input
 menu in the menu bar, says which in place of which, and selects the person's own again when it exits: passed, failed,
 at the deadline, on INT or TERM, before it releases the lock, so that a run queued for the screen never takes the
-switched source for the person's; a second INT during that restore does not cut it short. Only a SIGKILL leaves it
-switched; the input menu puts it back. Nothing is installed or enabled and no other setting changes, and nothing needs
+switched source for the person's; a second INT or TERM during that restore, or the deadline's USR1, does not cut it
+short. A SIGKILL leaves it switched, and so does a selection the system does not take, which the script says; the
+input menu puts it back. Nothing is installed or enabled and no other setting changes, and nothing needs
 a permission. Whether the switch took is read by a new process, as the one that selects reads its own choice back at
 once either way: on a locked screen the system's source stays as it was (measured 2026-11-30), on an unlocked one it
 switches (2026-12-01: under Russian, `TextFieldBehaviorTests`, `ButtonBehaviorTests` and `FormTests` passed, and Russian
@@ -632,8 +634,9 @@ What a change to one file of each component directory selects, before (main at 4
 | Chip/, Icon/ (base), IconTile/, TextField/ | their own | their own, unchanged |
 
 A change to ButtonPages.swift also gives checkbox, chip, color-categories, color-in-use and controls (15); the other
-pages give their own entries only. The largest scope is Button's, 15 entries in 3 legs of 5 (about 1.9 runner-hours, from
-1.3).
+pages give their own entries only. The largest scope is Button's, 15 entries, in 5 legs of 3 since 2026-11-30
+(`tools/apple/audit-scope.sh --legs`): about 2.3 runner-hours by ci.yml's estimate (10.4 minutes before a leg's first
+entry and 5.6 an entry, 5 × 27.2 minutes), an estimate, not a measured run.
 
 ```sh
 git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a pull request from this branch audits:

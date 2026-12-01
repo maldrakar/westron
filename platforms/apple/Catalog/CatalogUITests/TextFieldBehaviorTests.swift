@@ -218,8 +218,8 @@ final class TextFieldBehaviorTests: XCTestCase {
     /// label of the product's, such an element with no name, 11.3 × 20.3 pt at the field's leading padding; beside a
     /// field the product names with `.accessibilityLabel(_:)`, as the catalog's are, one with the field's name and no
     /// size. The page holds no field under its scroll view (TextFieldGlyphsPage), so the lazy stack's stands for them.
-    /// macOS: the line is hidden alone there (`DecorativeGlyph`), and the same is expected, unproven until a runner
-    /// runs it; there a framed field's frame is its text area alone (TextFieldAccessibilityFrameTests), so an unnamed
+    /// macOS: the line is hidden alone there (`DecorativeGlyph`), and no such element stands: the CI runner, macOS
+    /// 27.0.1, runs 46349297499 and 46385622583 (2026-11-30), where the test passed; there a framed field's frame is its text area alone (TextFieldAccessibilityFrameTests), so an unnamed
     /// element at its padding would stand outside it. Every field and every such element is printed.
     @MainActor
     func testTheMeasuringLineIsNoElement() throws {

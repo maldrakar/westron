@@ -10,9 +10,11 @@ import SwiftUI
 /// never drawn. Hidden alone, each stayed an element of type other with no name on iOS 26.3, as large as the line
 /// (the mark's place with no size; the field's line, in a field the product names with `.accessibilityLabel(_:)`, with
 /// that name and no size), outside a scroll view, in a `LazyVStack`, in a `List` cell and inside an element that
-/// combines its children, and none in a plain stack in a `ScrollView`; through this one, none anywhere (#205).
-/// Checkbox's circle, under the toggle's representation, and ListRow's guides and drop ring, hidden alone, were no
-/// element in any of them.
+/// combines its children, and none in a plain stack in a `ScrollView`; through this one, none anywhere (#205), as
+/// `RuleAccessibilityTests`, `ListRowBehaviorTests` and `TextFieldBehaviorTests` hold. On macOS, hidden alone there,
+/// none of the three is an element: the CI runner, macOS 27.0.1, runs 46349297499 and 46385622583 (2026-11-30), the
+/// Rule's test passing in the second. Checkbox's circle, under the toggle's representation, and ListRow's guides and
+/// drop ring, hidden alone, were no element in any of them on iOS 26.3, in a probe of #205 that was not kept.
 ///
 /// Not only inside a button: on iOS 26.3 a view under `.accessibilityHidden(true)` alone is still an element of
 /// XCUITest's hierarchy wherever SwiftUI hands its elements to the system one by one, and is dropped only inside a

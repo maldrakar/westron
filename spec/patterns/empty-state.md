@@ -2,7 +2,9 @@
 id: empty-state
 title: An empty state
 status: approved
-summary: What a screen shows when it has nothing; the system's ContentUnavailableView with the thing's IconTile, a title, a line that says what fills it and at most one action.
+summary: >-
+  What a screen shows when it has nothing; the system's ContentUnavailableView with the thing's IconTile, a title, a
+  line that says what fills it and at most one action.
 consumers: [todo-app/list-screen]
 components: [icon-tile, text, button]
 tokens: [typography.heading.medium, typography.subheadline.regular, color.text.primary, color.text.secondary]

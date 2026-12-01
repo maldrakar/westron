@@ -50,9 +50,11 @@ value or an opacity laid on a token to make a new color. The design language: `.
   towards its words as far as every colored word, step 11 of every ramp, still reads on it, which is about step 5's tone
   (decisions/0012, 0013). Use for: pressed destructive secondary button. Avoid: A fill under text.primary: use
   background.muted-pressed, which moves further towards its words.
-- `color.background.selected` → `.background.selected`: A selected row or item, tinted with the accent. Use for:
-  selected row, selected item. Avoid: Color alone: a selected row also shows a mark that is not a color, in every theme,
-  such as a check or ListRow's border.focus bar at its leading edge.
+- `color.background.selected` → `.background.selected`: A selected row or item, the one open on the screen, tinted with
+  the accent. Use for: selected row, selected item. Avoid: Color alone: a selected row, the item open on the screen,
+  also shows a mark that is not a color, in every theme: ListRow's border.focus bar at its leading edge. Not a current
+  value in a list of options, which a check alone marks, in its text's color, with no accent ground (design-language/00,
+  principle 3; design-language/02).
 - `color.background.accent-subtle` → `.background.accentSubtle`: A quiet accent ground: a row a dragged item would be
   dropped onto, a highlighted tip.
 - `color.background.accent` → `.background.accent`: The fill of the one primary action on a screen, a checked box, a

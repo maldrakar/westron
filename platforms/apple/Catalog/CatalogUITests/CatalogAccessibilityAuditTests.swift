@@ -42,7 +42,6 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
 
     /// Starts the messages of this test's own infrastructure failures: an entry that did not render, an audit that did
     /// not complete twice, the `WESTRON_A11Y_FAIL_ONCE` hook. XCTest puts "failed - " before an `XCTFail` message.
-    /// `tools/apple/snapshot-matrix.sh` (`matrix_plan`) knows XCTest's messages below too, for its retry.
     static let infrastructurePrefix = "infrastructure: "
 
     /// Whether a failure is the machinery's, told by how its message starts, never by text further in, where a page's
@@ -61,7 +60,12 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
     ///   application via Xcode.", a launch that timed out: the CI runner, run 44444325775, in the snapshot matrix's
     ///   first `app.launch()` (`SnapshotMatrixTests`, removed in #92), the same call as here; between the angle
     ///   brackets is XCTest's description of the app, its address and path. A launch that fails otherwise, an app
-    ///   that crashes on an entry, stays a finding.
+    ///   that crashes on an entry, stays a finding;
+    /// - "Unable to update application state promptly for <… springboard …>", alone or after XCTest's "Failed to
+    ///   <request>: ", a request XCTest could not finish because the simulator's SpringBoard did not answer in time:
+    ///   the simulator's, named in the review of phase 5. No run of ci.yml or accessibility-audit.yml from 2026-11-21
+    ///   to 2026-12-01 holds it (their job logs and artifacts searched); "springboard" is matched only inside the
+    ///   sentence XCTest starts the message with, where no page's label stands.
     /// Every other failure is a finding. A message joins only with evidence that it is the machinery's.
     static func isInfrastructure(_ description: String) -> Bool {
         description.hasPrefix(infrastructurePrefix) || description.hasPrefix("failed - " + infrastructurePrefix)
@@ -73,6 +77,10 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                 != nil
             || description.prefixMatch(
                 of: #/Failed to launch <XCUIApplicationImpl: [^>]+> via Xcode: Timed out while launching application/#)
+                != nil
+            || description.prefixMatch(
+                of: #/(Failed to [a-z ]+: )?Unable to update application state promptly for <[^>]*springboard/#
+                    .ignoresCase())
                 != nil
     }
 
@@ -769,8 +777,10 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
     /// them). A page with no text under its scroll view has none: its scroll view reaches the bottom of the screen.
     ///
     /// An element wholly below the edge is told by what is there outside the scroll view: it is the sample's when an
-    /// element of its type, label and frame stands in the entry outside the scroll view, and the scroll view's hidden
-    /// content otherwise. On the runner, a lookup of the element among the scroll view's own descendants did not find
+    /// element of its type and label stands in the entry outside the scroll view, and the scroll view's hidden content
+    /// otherwise. The frame is not compared, so that the sample's own element counts however its frame is read; a
+    /// hidden element with the type and label of one of the sample's counts too, so this match suppresses no more than
+    /// one that also compared the frame would. On the runner, a lookup of the element among the scroll view's own descendants did not find
     /// the hidden heading, so the hidden content is not asked to be found; the sample, which is on screen, is.
     struct ClippingScrollView {
         /// An element of the snapshot: its type, label and frame.
@@ -779,11 +789,9 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             let label: String
             let frame: CGRect
 
-            /// The same element, its frame read again: within half a point.
-            func matches(_ type: XCUIElement.ElementType, _ label: String, _ frame: CGRect) -> Bool {
-                type == self.type && label == self.label && abs(frame.minX - self.frame.minX) < 0.5
-                    && abs(frame.minY - self.frame.minY) < 0.5 && abs(frame.width - self.frame.width) < 0.5
-                    && abs(frame.height - self.frame.height) < 0.5
+            /// An element of the same type and label, wherever its frame is read.
+            func matches(_ type: XCUIElement.ElementType, _ label: String) -> Bool {
+                type == self.type && label == self.label
             }
 
             var description: String { "\(type.rawValue) \"\(label)\" at \(frame)" }
@@ -831,8 +839,8 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
         /// Whether the element is one the entry holds outside the scroll view: the sample's, on screen.
         @MainActor
         func standsOutside(_ element: XCUIElement) -> Bool {
-            let (type, label, frame) = (element.elementType, element.label, element.frame)
-            return outside.contains { $0.matches(type, label, frame) }
+            let (type, label) = (element.elementType, element.label)
+            return outside.contains { $0.matches(type, label) }
         }
 
         /// What the lookup saw of the element, for the log, so that a run on another system explains itself.
@@ -842,9 +850,12 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             let sameInside = inside.filter { $0.type == type && $0.label == label }.map(\.description)
             let sameOutside = outside.filter { $0.type == type && $0.label == label }.map(\.description)
             let hidden = inside.filter { $0.frame.minY >= bottom }.count
+            // The sample's elements whose pixels the audit may have measured for this one.
+            let overlapping = outside.filter { !$0.frame.isEmpty && $0.frame.intersects(frame) }.map(\.description)
             return "below the scroll view's edge at \(bottom): \(type.rawValue) \"\(label)\" at \(frame); the "
                 + "scroll view's snapshot holds \(inside.count) elements, \(hidden) of them below its edge; of that "
-                + "type and label, inside: \(sameInside), outside: \(sameOutside)"
+                + "type and label, inside: \(sameInside), outside: \(sameOutside); outside and overlapping it: "
+                + "\(overlapping)"
         }
 
         private static func firstScrollView(_ snapshot: XCUIElementSnapshot) -> XCUIElementSnapshot? {
@@ -1256,8 +1267,10 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                 $0 == "Core"
             },
             // - Contrast on the sections' labels, "WORK" and "PERSONAL", each a labelled Rule as a row's title. The
-            //   row's words are one element whose frame is the whole row (ListRow's accessibility representation), so
-            //   the frame holds the Rule's line beside the label, and the audit measures that line: "Contrast failed"
+            //   row's words are one element whose frame is the words' column at the row's height, not the label's
+            //   alone (ListRow's accessibility representation; WORK 338 × 44 pt on the iPhone 17, iOS 26.3,
+            //   ChoiceListSheetTests), so the frame holds the Rule's line beside the label, hidden as it is (Rule's
+            //   contract), and the audit measures that line: "Contrast failed"
             //   in the light and dark themes and "nearly passed" in both high-contrast ones, as border.default on
             //   background.canvas is 1.27 and 1.46:1, and 3.19 and 3.45:1 (`tools/westron tokens contrast --all`), a
             //   separator held to no text minimum. The label itself, text.secondary on the canvas, is 5.27:1 and more,

@@ -1,7 +1,7 @@
 import XCTest
 
 /// What assistive technology gets of Rule (spec/components/rule), on the catalog's `rule` entry: a rule's line,
-/// labelled or not, separator or insertion, is no element, and a label is its words. A unit test cannot reach the
+/// labelled or not, separator or insertion, is no element, and a label is its words, a heading on iOS. A unit test cannot reach the
 /// accessibility hierarchy; the snapshot here is what VoiceOver walks.
 final class RuleAccessibilityTests: XCTestCase {
     /// Must match `RulePageID` in WestronCatalog.
@@ -19,6 +19,14 @@ final class RuleAccessibilityTests: XCTestCase {
     private static func line(_ element: XCUIElementSnapshot) -> String {
         "type \(element.elementType.rawValue), label \"\(element.label)\", id \"\(element.identifier)\", "
             + "value \"\(element.value.map { "\($0)" } ?? "")\", frame \(element.frame)"
+    }
+
+    /// The UIKit traits a snapshot holds, read by key as XCTest's snapshot class has them; nil when it holds none.
+    private static func traits(_ element: XCUIElementSnapshot) -> UInt64? {
+        guard let object = element as? NSObject, object.responds(to: NSSelectorFromString("traits")) else {
+            return nil
+        }
+        return (object.value(forKey: "traits") as? NSNumber)?.uint64Value
     }
 
     /// A text's words: iOS puts them in the label, macOS in the value.
@@ -68,6 +76,22 @@ final class RuleAccessibilityTests: XCTestCase {
             XCTAssertTrue(
                 all.contains { $0.elementType == .staticText && Self.words($0) == label }, "no rule labelled \(label)")
         }
+        #if os(iOS)
+            // A labelled rule is a heading (the contract's accessibility, role heading): its label's text carries the
+            // header trait in each placement. iOS alone: the Mac's hierarchy holds no traits.
+            for label in ID.placements {
+                for text in all where text.elementType == .staticText && Self.words(text) == label {
+                    let traits = Self.traits(text)
+                    print("MEASURE rule: \(label)'s traits: \(traits.map { "\($0)" } ?? "none")")
+                    guard let traits else {
+                        XCTFail("the hierarchy's snapshot holds no traits for \(label): the measure is blind")
+                        continue
+                    }
+                    XCTAssertNotEqual(
+                        traits & UIAccessibilityTraits.header.rawValue, 0, "the rule labelled \(label) is no heading")
+                }
+            }
+        #endif
         // The combining group is one element named by all its words.
         let combined = all.filter { Self.words($0).hasPrefix(ID.combined) }
         print("MEASURE rule: combined: \(combined.map(Self.line))")

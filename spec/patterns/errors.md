@@ -2,7 +2,10 @@
 id: errors
 title: Errors beyond a field
 status: approved
-summary: How a screen says that something failed, or asks before what cannot be undone; the system's alert with a destructive action and Cancel for a confirmation, on every platform, and a status line in place, with a retry where one can mend it, for a failure.
+summary: >-
+  How a screen says that something failed, or asks before what cannot be undone; the system's alert with a destructive
+  action and Cancel for a confirmation, on every platform, and a status line in place, with a retry where one can mend
+  it, for a failure.
 consumers: [todo-app/lists-screen, todo-app/list-screen, todo-app/quick-entry]
 components: [icon, text, button]
 tokens: [typography.body.regular, color.status.danger.icon, color.status.danger.text, color.status.danger.background,

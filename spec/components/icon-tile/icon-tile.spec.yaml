@@ -83,7 +83,8 @@ platforms:
       label: the tile is decorative and hidden. On iOS a decorative tile is no element of XCUITest's hierarchy
       wherever it stands, but its place counts in the frame of an element a product builds around it and its words
       with .accessibilityElement(children: .combine), which takes the whole combined view's frame: a tile beside a
-      name is one element of 58 × 31 pt, where the name alone is 16 × 20 pt (iOS 26.3, #182; not measured on macOS). The list's color reaches it through the environment, from the shared
+      name is one element of 58 × 31 pt, where the name alone is 16 × 20 pt (iOS 26.3, #182; not measured on macOS).
+      The list's color reaches it through the environment, from the shared
       .category(_:) modifier Checkbox reads (spec/conventions.md, "Context a style reads"): set once around a list's
       rows or a screen, .category(Westron.Category(rawValue: list.color)), the closest one winning; nil, the default,
       is the neutral tile, IconTile's own default under the conventions' "nil being the contract's default", where a

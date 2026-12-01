@@ -115,8 +115,9 @@ The same look in several forms; the product picks one by what it writes.
 - Role: `button`. A person can activate it. Announced: `selected` as selected, `chosen` as selected, `disabled` as
   disabled.
 - **The accessible name comes from the component's content**: no initializer takes a label, and the caller adds no
-  `.accessibilityLabel` of its own over drawn words, which it would replace, every one. Content that draws no words, and
-  which parts are read and in what order: the details file.
+  `.accessibilityLabel` of its own over drawn words, which it would replace, every one. Where the content draws no words
+  the instance has no name, and the caller gives it one with `.accessibilityLabel`; what that label reaches on each
+  platform, and which parts are read in what order: the details file.
 
 More: `list-row.details.md` holds how assistive technology reads it; how it behaves, sizes and draws; how WestronUI
 builds it on Apple and each OS. Read it when this card does not settle a case. A reference such as "decisions/0001" or

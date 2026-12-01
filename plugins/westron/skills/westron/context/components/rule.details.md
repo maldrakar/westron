@@ -45,4 +45,8 @@ labelled rule's line: on iOS the line is no element of XCUITest's hierarchy wher
 stayed an element of type other with no name, as large as the line, outside a plain stack in a scroll view: directly in
 the window, in a lazy stack, in a List's cell and inside an element that combines its children, a choice's section among
 them (iOS 26.3, #205); on macOS, where the line is hidden alone, it is no element in any of those placements either (the
-CI runner, macOS 27.0.1, run 46377596595, 2026-11-30). On watchOS a rule is drawn as on the other OSes.
+CI runner, macOS 27.0.1, run 46377596595, 2026-11-30). Hidden, the line still counts in the frame of an element that
+combines it with words, which takes the whole combined view's frame, as a decorative Icon's place does (Icon's and
+IconTile's contracts, #182): a section that can be chosen, a pressable ListRow whose title is Rule("WORK"), is one
+element of 338 × 44 pt on the iPhone 17 simulator, the words' column with the line along it. On watchOS a rule is drawn
+as on the other OSes.

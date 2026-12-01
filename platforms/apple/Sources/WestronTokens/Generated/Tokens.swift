@@ -121,10 +121,12 @@ extension Westron.Color {
             lightHighContrast: Westron.RGB(hex: 0xE5E9EE),
             darkHighContrast: Westron.RGB(hex: 0x2A2E35))
 
-        /// A selected row or item, tinted with the accent.
+        /// A selected row or item, the one open on the screen, tinted with the accent.
         ///
-        /// Use for: selected row, selected item. Avoid: Color alone: a selected row also shows a mark that is not a
-        /// color, in every theme, such as a check or ListRow's border.focus bar at its leading edge.
+        /// Use for: selected row, selected item. Avoid: Color alone: a selected row, the item open on the screen, also
+        /// shows a mark that is not a color, in every theme: ListRow's border.focus bar at its leading edge. Not a
+        /// current value in a list of options, which a check alone marks, in its text's color, with no accent ground
+        /// (design-language/00, principle 3; design-language/02).
         public static let selected = Westron.Color(
             name: "color.background.selected",
             light: Westron.RGB(hex: 0xDDEAFF),

@@ -122,28 +122,30 @@ by the field alone and stands each glyph on the field's first text baseline, ins
 the focus ring and the area that focuses the field on a tap or a click. The row fits a glyph to its room in the same
 layout pass: the fill reaches past the row, the system field, by the field's vertical padding and, where the minimum
 height is more, half the rest, and an inline field's first line is the box of a line of its text role on its first
-baseline; a fitted glyph is placed in the room it is given at its own width, and its drawing is scaled to that room by a
-visual effect, which changes no layout. On iOS an empty field of several lines gives a first baseline near its top; the
-row takes the lower of it and a line's baseline at the field's top. The gap scales with Dynamic Type relative to the
-field's text style: framed's body.regular, and on inline body's too, not the context's, since a TextFieldStyle cannot
-read the text style of its context (SwiftUI's font in the environment is opaque, and .textRole(_:) sets no value a style
-reads); so an inline field in heading.small or footnote.regular has the gap a body field has at the same Dynamic Type
-size, while its glyph is the context's size. The system field keeps one place in the style's views whether it has glyphs
-or not, so a product that adds or removes a glyph while the person types, such as one shown only while the field is
-empty, keeps the same field and its focus. Each glyph and its gap are drawn at the context's Dynamic Type size held to
-xxxLarge (.dynamicTypeSize(...xxxLarge) on them, not on the field), and the field leaves them the room they take there;
-at the accessibility sizes the glyph is centred on the box of a line of the field's text role at the text's size,
-aligned on the field's first baseline. macOS has no Dynamic Type, so nothing changes there. A search field on Apple is
-this field where the product places its search itself, in a bar or a pane of its own, named and given the system's trait
-for a search field by the product, with its prompt in color.text.placeholder, since a search field's only visible name
-is its placeholder (the system's own placeholder color measures 1.69:1 on the fill in light and 2.43:1 in dark on iOS):
-TextField("Search", text: $query, prompt: Text("Search").foregroundStyle(.text.placeholder)).textFieldStyle(.framed,
-leadingIcon: .magnifier) .accessibilityLabel("Search").accessibilityAddTraits(.isSearchField). macOS ignores the
-prompt's color (the macos block), so there the placeholder stays the system's, the open point of decisions/0001. Where
-the system places the search, SwiftUI's .searchable (the navigation bar, the toolbar, the top of a sidebar, and from iOS
-26 a bottom toolbar), the field is the system's, with its own magnifier, dictation and Cancel, and takes no westron
-style: SwiftUI has no style for it, and westron leaves it to the system as it leaves a menu or an alert
-(decisions/0014).
+baseline. That line is laid out and never drawn, and it is no element of XCUITest's hierarchy: on iOS, where before
+#205, hidden alone, it was an element of type other beside the field, with no name or with the name the product gave the
+field (iOS 26.3), and on macOS, where it is hidden alone. A fitted glyph is placed in the room it is given at its own
+width, and its drawing is scaled to that room by a visual effect, which changes no layout. On iOS an empty field of
+several lines gives a first baseline near its top; the row takes the lower of it and a line's baseline at the field's
+top. The gap scales with Dynamic Type relative to the field's text style: framed's body.regular, and on inline body's
+too, not the context's, since a TextFieldStyle cannot read the text style of its context (SwiftUI's font in the
+environment is opaque, and .textRole(_:) sets no value a style reads); so an inline field in heading.small or
+footnote.regular has the gap a body field has at the same Dynamic Type size, while its glyph is the context's size. The
+system field keeps one place in the style's views whether it has glyphs or not, so a product that adds or removes a
+glyph while the person types, such as one shown only while the field is empty, keeps the same field and its focus. Each
+glyph and its gap are drawn at the context's Dynamic Type size held to xxxLarge (.dynamicTypeSize(...xxxLarge) on them,
+not on the field), and the field leaves them the room they take there; at the accessibility sizes the glyph is centred
+on the box of a line of the field's text role at the text's size, aligned on the field's first baseline. macOS has no
+Dynamic Type, so nothing changes there. A search field on Apple is this field where the product places its search
+itself, in a bar or a pane of its own, named and given the system's trait for a search field by the product, with its
+prompt in color.text.placeholder, since a search field's only visible name is its placeholder (the system's own
+placeholder color measures 1.69:1 on the fill in light and 2.43:1 in dark on iOS): TextField("Search", text: $query,
+prompt: Text("Search").foregroundStyle(.text.placeholder)).textFieldStyle(.framed, leadingIcon: .magnifier)
+.accessibilityLabel("Search").accessibilityAddTraits(.isSearchField). macOS ignores the prompt's color (the macos
+block), so there the placeholder stays the system's, the open point of decisions/0001. Where the system places the
+search, SwiftUI's .searchable (the navigation bar, the toolbar, the top of a sidebar, and from iOS 26 a bottom toolbar),
+the field is the system's, with its own magnifier, dictation and Cancel, and takes no westron style: SwiftUI has no
+style for it, and westron leaves it to the system as it leaves a menu or an alert (decisions/0014).
 
 ### iOS
 

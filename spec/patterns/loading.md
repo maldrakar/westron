@@ -2,7 +2,10 @@
 id: loading
 title: Loading
 status: approved
-summary: How a screen shows that something is in progress, and when it shows nothing; the button that started work loads with .loading(_:) from the press, a first read shows the system's ProgressView in the content's place only after a second, and a refresh keeps what is shown where it stands.
+summary: >-
+  How a screen shows that something is in progress, and when it shows nothing; the button that started work loads with
+  .loading(_:) from the press, a first read shows the system's ProgressView in the content's place only after a second,
+  and a refresh keeps what is shown where it stands.
 # Planned consumers, for rule 5 alone: the pilot's sync, designed and not built (todo-app,
 # docs/specs/core-storage-and-search.md); no screen of the pilot waits today.
 consumers: [todo-app/lists-screen, todo-app/list-screen]
@@ -306,7 +309,7 @@ struct FirstRead<Content: View>: View {
 /// from the start, so that nothing moves when it shows, and shows only once the read has run for a second.
 private struct ReadingIndicator: View {
     /// Under a second a person keeps their flow and needs no sign; a sign for a shorter wait only flickers.
-    static let delay = Duration.seconds(1)
+    static let delay = Duration.seconds(1)  // westron-lint: allow no token holds this wait yet (G3, #194)
     @State private var isLong = false
 
     var body: some View {

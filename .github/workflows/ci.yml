@@ -19,9 +19,10 @@ jobs:
   # "Catalog screenshots" and the on-demand snapshot-matrix.yml. Per run now, estimated from the times in the job
   # comments:
   #   a pull request: apple (about 25 min) and snapshots (about 30), and when it changes a component, an audit of that
-  #     component's entries (10.4 min and 5.6 min an entry: Button's five about 38 min, Rule's one about 16): 2–3 Mac
-  #     jobs, up to about 1.5 runner-hours (one more job for each further 3 entries, since 2026-11-30, when it
-  #     changes several components), as long as its slowest job when the runners are free;
+  #     component's entries in legs of at most 3, a Mac job each (`tools/apple/audit-scope.sh --legs`, since
+  #     2026-11-30), each leg 10.4 min before its first entry and 5.6 min an entry: Rule's one entry one leg of about
+  #     16 min, Button's five two legs of about 27 and 22; so 3 Mac jobs for 1–3 entries and one more for each further
+  #     3, as long as its slowest job when the runners are free;
   #   a push to main: apple and snapshots, about 55 runner-minutes.
   tools:
     name: Tools (Swift on Linux)
@@ -48,7 +49,7 @@ jobs:
           swift --version
       - name: Format
         run: tools/apple/check.sh format
-      - name: Build and tests (macOS)
+      - name: Build and tests (macOS), the lint's command plugin, input-source.swift type-checked
         run: tools/apple/check.sh package
       - name: Package tests on the iOS simulator
         # The same unit tests through xcodebuild, where they take the iOS branches of the code (#73). This job's only
@@ -114,7 +115,8 @@ jobs:
     # the 55-minute limit four times in a row (run 46295075832; the latest leg's step ran from 21:27:16 to 22:22:29
     # UTC): that leg outran the estimate, by how much is not known, since a killed leg uploads no logs. The same five
     # entries took 908 s of tests on a local Mac (2026-11-30, all five tests, no failure); with the runner about 3
-    # times slower (platforms/apple/README.md), about 45 min, past the limit with the time before the first entry.
+    # times slower (platforms/apple/README.md), about 45 min, past the limit with the mean time before the first entry
+    # (10.4 + 45.4 = 55.8 min), though not with the shortest (6.5 + 45.4 = 51.9).
     # A leg now holds at most 3 entries (#153): 3/5 of that, about 27.2 min of tests, so a leg ends by 17.1 + 27.2 =
     # 44.3 min without a retry (by the per-entry estimate, 17.1 + 3 × 334 s = 33.8). The worst usual retry, a stall
     # (3 min) in the first entry of a test after the mean 10.4 min, stops that test method and retries all its entries
@@ -162,8 +164,9 @@ jobs:
     # 60:00 after its start twice and 58:50 once. The two exact 60:00 suggest a limit of 5 min on what runs after the
     # timeout; we found it nowhere documented. Run 46344521706 kept no log at all.
     #
-    # A known limit: when the test runner fails to start (7 min in, as seen on CI), that test is retried whole,
-    # estimated at half the budget (25 min), so it is retried only in the first 25 min of the leg; later the leg fails
+    # A known limit: when the test runner fails to start (7 min in, as seen on CI), that test is retried whole, and
+    # with nothing audited to time it by, check.sh takes its retry for half the budget (25 min), an estimate with no
+    # measurement behind it, so it is retried only in the first 25 min of the leg; later the leg fails
     # with its logs, where a nightly leg, with a budget of 60, retries the same failure in its first 30.
     needs: audit-scope
     if: ${{ needs.audit-scope.result == 'success' && needs.audit-scope.outputs.entries != '' }}

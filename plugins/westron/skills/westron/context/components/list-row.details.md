@@ -34,7 +34,9 @@ are; moving between rows with the arrow keys is the container's, a List's or the
 whose title is a labelled Rule is named by the Rule's words and is announced as a heading too, as a labelled Rule is. A
 row whose content draws no words, such as a bare Rule, has no name of its own (decisions/0003); a pressable one needs a
 name, as every control does (WCAG 4.1.2, Name, Role, Value), and the product gives it, by the means and with the limits
-each platform's block under platforms records.
+each platform's block under platforms records. So the name that label: required asks for is the words the row draws, or,
+where it draws none, the name the product gives the row; a pressable row with neither is a button with an empty name,
+which label: required rules out.
 
 ## Behavior
 
@@ -183,39 +185,39 @@ passes the List's or its own selection, whether the row holds the current value 
 reaches the drawing. The mark is .insertionMark(_ edge: ListRowInsertionEdge?, level: Int = 0), nil for none, which
 overlays Rule(purpose: .insertion) on that edge at that level, one overlay for each edge so that the mark fades and
 never slides, with a zIndex above the rows beside it (decisions/0001, Q4). The mark is no element of XCUITest's
-hierarchy on iOS, in a plain or a lazy stack or a List's cell, where hidden alone each edge's place stayed an element of
-type other with no size and the mark's line one 2 pt tall (iOS 26.3, #205; not measured on macOS). The level, as more
-content, is accessibilityCustomContent with the default importance and a localized "Level". The horizontal spacing
-scales with @ScaledMetric relative to the title's text style, read under a dynamicTypeSize of at most xxxLarge; the
-vertical spacing at the person's size. The leading and trailing slots stand on the title's first line by the first text
-baseline, which IconTile and the check give at their centre line. The focus ring is the system's, on the highlight's
-shape (contentShape .focusEffect at container.radius), as Button's is; the drawn row's accessibility shape is the
-highlight's, and the words' element's its own rectangle at the row's height. The chevron's cell reaches the row through
-the environment, package-internal: the Disclosure style sets it on its label, and the row reads it and clears it for its
-own slots, so a row inside a slot draws none, tells the style it drew it through a preference, and names it by its
-title; a leaf's hidden cell reaches it the same way from Disclosure's .disclosureAlignsLeaves(); no public API of
-ListRow's (decisions/0001, "The Disclosure chevron's place"). The row outside a List, in a product's ScrollView,
-LazyVStack or a sheet, is the pilot's case, and the only one where no system row exists. In a List the product hands the
-row's look to ListRow and keeps the List's behaviors: .listRowInsets(EdgeInsets()), .listRowBackground(Color.clear) and
-.listRowSeparator(.hidden) on the row, and no List selection binding, whose own highlight would draw a second selection;
-the List keeps .swipeActions, .contextMenu's lift, onMove and .dropDestination, and its keyboard navigation
-(decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row, never westron's. That a row
-is announced as selected only while selected or chosen holds for an Icon in its slots, not for the adapters Image(_:)
-and Label(_:icon:), whose check keeps the system's selected trait: a pressable row at rest with Image(.check) at its end
-is announced as selected (Icon's decisions/0002, #210). What a row whose content draws no words is, and what names it
-(decisions/0003), measured on the iPhone 17 simulator, iOS 26.3 (and on iOS 17.5 where said), not on macOS. With no
-label it has no name: pressable, ListRow(action: { … }) { Rule() }, a button with an empty label, selected while chosen;
-static, an element of type other with no label and no traits (the one-off probes of #171, iOS 26.3 and 17.5, not kept).
-SwiftUI's own .accessibilityLabel(_:) on the row names it: the pressable row stays one button with that name, selected
-while chosen and not enabled while disabled; the static row one element of type other with that name (the same probes).
-Its limits, each measured on iOS 26.3: the label replaces every word the row draws, the title's and the trailing slot's
-alike, so that a bare Rule's row with Text("3") in its trailing slot and a label was one button with the label and no
-element held "3", and the label must say them itself or the row draws none (a probe of the review of #171, not kept); it
-reaches every element of the row, not only the words' element: a named Icon at the start took the label in place of its
-own (the probes of #171), and so did the Disclosure chevron's cell of a branch's row (the review's probe), other
-elements at the end not measured; and it sets the element's frame to the row's, its padding included, where with no
-label it is the words' column (on iOS 17.5 the row's frame either way). No kept test holds these; the kept tests hold
-the rows whose title is a labelled Rule.
+hierarchy, in a plain or a lazy stack or a List's cell: on iOS, where before #205, hidden alone, each edge's place was
+an element of type other with no size and the mark's line one 2 pt tall (iOS 26.3), and on macOS, where it is hidden
+alone. The level, as more content, is accessibilityCustomContent with the default importance and a localized "Level".
+The horizontal spacing scales with @ScaledMetric relative to the title's text style, read under a dynamicTypeSize of at
+most xxxLarge; the vertical spacing at the person's size. The leading and trailing slots stand on the title's first line
+by the first text baseline, which IconTile and the check give at their centre line. The focus ring is the system's, on
+the highlight's shape (contentShape .focusEffect at container.radius), as Button's is; the drawn row's accessibility
+shape is the highlight's, and the words' element's its own rectangle at the row's height. The chevron's cell reaches the
+row through the environment, package-internal: the Disclosure style sets it on its label, and the row reads it and
+clears it for its own slots, so a row inside a slot draws none, tells the style it drew it through a preference, and
+names it by its title; a leaf's hidden cell reaches it the same way from Disclosure's .disclosureAlignsLeaves(); no
+public API of ListRow's (decisions/0001, "The Disclosure chevron's place"). The row outside a List, in a product's
+ScrollView, LazyVStack or a sheet, is the pilot's case, and the only one where no system row exists. In a List the
+product hands the row's look to ListRow and keeps the List's behaviors: .listRowInsets(EdgeInsets()),
+.listRowBackground(Color.clear) and .listRowSeparator(.hidden) on the row, and no List selection binding, whose own
+highlight would draw a second selection; the List keeps .swipeActions, .contextMenu's lift, onMove and .dropDestination,
+and its keyboard navigation (decisions/0001, Q2 and "Measured"). A context menu is the system's .contextMenu on the row,
+never westron's. That a row is announced as selected only while selected or chosen holds for an Icon in its slots, not
+for the adapters Image(_:) and Label(_:icon:), whose check keeps the system's selected trait: a pressable row at rest
+with Image(.check) at its end is announced as selected (Icon's decisions/0002, #210). What a row whose content draws no
+words is, and what names it (decisions/0003), measured on the iPhone 17 simulator, iOS 26.3 (and on iOS 17.5 where
+said), not on macOS. With no label it has no name: pressable, ListRow(action: { … }) { Rule() }, a button with an empty
+label, selected while chosen; static, an element of type other with no label and no traits (the one-off probes of #171,
+iOS 26.3 and 17.5, not kept). SwiftUI's own .accessibilityLabel(_:) on the row names it: the pressable row stays one
+button with that name, selected while chosen and not enabled while disabled; the static row one element of type other
+with that name (the same probes). Its limits, each measured on iOS 26.3: the label replaces every word the row draws,
+the title's and the trailing slot's alike, so that a bare Rule's row with Text("3") in its trailing slot and a label was
+one button with the label and no element held "3", and the label must say them itself or the row draws none (a probe of
+the review of #171, not kept); it reaches every element of the row, not only the words' element: a named Icon at the
+start took the label in place of its own (the probes of #171), and so did the Disclosure chevron's cell of a branch's
+row (the review's probe), other elements at the end not measured; and it sets the element's frame to the row's, its
+padding included, where with no label it is the words' column (on iOS 17.5 the row's frame either way). No kept test
+holds these; the kept tests hold the rows whose title is a labelled Rule.
 
 ### iOS
 

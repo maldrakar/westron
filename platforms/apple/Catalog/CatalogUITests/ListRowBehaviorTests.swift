@@ -133,7 +133,8 @@ final class ListRowBehaviorTests: XCTestCase {
     /// nothing: it took 5.1–5.4 s whatever its duration (0.1, 0.6 or 1.5 s), the pointer did not move, and neither the
     /// check, the row nor the chevron's cell saw a press. `click(forDuration:thenDragTo:)` to the same element, in the
     /// same run, held for 0.6 s: it toggled the check with no press of the row, ran the row with one, and folded the
-    /// cell, in 1.0–1.3 s. (On a Mac with macOS 27.2.1, `press(forDuration:)` held too, 2026-11-24.)
+    /// cell, in 1.0–1.3 s; the measured lines are in that run's artifact, which expires on 2027-02-28, and the table
+    /// is in pull request #219. (On a Mac with macOS 27.2.1, `press(forDuration:)` held too, 2026-11-24.)
     @MainActor
     private func hold(_ element: XCUIElement) {
         #if os(macOS)
@@ -349,7 +350,7 @@ final class ListRowBehaviorTests: XCTestCase {
         element.children.flatMap { [$0] + descendants(of: $0) }
     }
 
-    /// The titles of the `list-row` entry's last section, rows with a decorative IconTile in a `LazyVStack`.
+    /// The titles of the `list-row` entry's next-to-last section, rows with a decorative IconTile in a `LazyVStack`.
     private static let lazyRows = ["Groceries", "Holidays"]
     /// The lazy stack's rows of the insertion mark, `ListRowSample.lazyMarkRows` in WestronCatalog.
     private static let lazyMarkRows = ["Kitchen", "Garage"]
@@ -357,8 +358,8 @@ final class ListRowBehaviorTests: XCTestCase {
     /// Decorative content of a slot is no element (the contract's accessibility: an IconTile or an Icon without a
     /// label is hidden), under the row's button or beside it, as `ButtonBehaviorTests.testIconIsNoElement` holds a
     /// Button's icon: the Icons at the start and the decorative check at a chosen row's end, the IconTiles at the start,
-    /// in the `list-row` entry's scroll view, among them the rows of its last section, a `LazyVStack`, laid out by
-    /// launching it scrolled to its end; and the Icons at the start of rows in a system List's cells,
+    /// in the `list-row` entry's scroll view, among them the rows of its next-to-last section, a `LazyVStack`, laid
+    /// out by launching it scrolled to its end; and the Icons at the start of rows in a system List's cells,
     /// `list-row-in-list`. No image with no name stands anywhere in either entry, none across the lazy rows' height,
     /// and no element under a row's button is an image or is announced as selected. Measured on iOS 26.3 before #182:
     /// the check an image under the chosen row's button, selected; in a List's cell each Icon an image beside its row's
@@ -419,8 +420,9 @@ final class ListRowBehaviorTests: XCTestCase {
     /// on `list-row-in-list`, whose marked rows are a `List`'s cells. Measured on iOS 26.3 before #205, with the mark's
     /// place and its Rule's line hidden alone: beside each marked row of the lazy stack and in each marked cell an
     /// element of no size at the middle of the row's edge the mark is not on, and the line, 2 pt tall, from the level's
-    /// slot to the row's trailing padding. macOS: both are hidden alone there (`DecorativeGlyph`), and the same is
-    /// expected, unproven until a runner runs it. Every such element is printed.
+    /// slot to the row's trailing padding. macOS: both are hidden alone there (`DecorativeGlyph`), and no such element
+    /// stands: the CI runner, macOS 27.0.1, runs 46349297499 and 46385622583 (2026-11-30), where the test passed.
+    /// Every such element is printed.
     @MainActor
     func testInsertionMarkIsNoElement() throws {
         let samples: [(entry: String, summary: String, marked: [String], end: Bool)] = [
@@ -484,7 +486,8 @@ final class ListRowBehaviorTests: XCTestCase {
     }
 
     /// A press held on the check at the start never presses the row: the row's system Button begins no press, so the
-    /// row does not tint as pressed; a press held on the row does. The counts of begun presses are printed.
+    /// row does not tint as pressed; nor does one held on the chevron's cell, which folds the branch, its count in the
+    /// readout showing that the hold reached it; a press held on the row does. The counts of begun presses are printed.
     @MainActor
     func testPressOnTheCheckDoesNotPressTheRow() {
         launch()
@@ -500,6 +503,9 @@ final class ListRowBehaviorTests: XCTestCase {
         hold(cell)
         print("list-row: presses after holding the cell: \(presses() - before)")
         XCTAssertEqual(presses(), before, "a press on the chevron's cell pressed the row")
+        XCTAssertEqual(
+            state(), "selected: inbox; actions: 0; done: yes; cell: 1",
+            "the hold did not reach the chevron's cell, or ran the row: the measure is blind")
         let today = row("Today")
         reveal(today)
         hold(today)
