@@ -16,9 +16,10 @@ import SwiftUI
 /// where each test looks (2026-11-30): `testTheLineIsNoElement` passed in run 46385622583, and
 /// `testInsertionMarkIsNoElement` and `testTheMeasuringLineIsNoElement` in runs 46349297499 and 46385622583; the last
 /// counts an element with no size or inside a field's frame, which on macOS is a framed field's text area alone, so an
-/// element at a framed field's padding is not measured there. Checkbox's circle, under the toggle's representation, and
-/// ListRow's guides and drop ring, hidden alone, were no element in any of them on iOS 26.3, in a probe of #205 that
-/// was not kept.
+/// element outside a field's frame is not measured there: at a framed field's padding, or in a leading glyph's place,
+/// framed or inline, where the line is laid at the row's origin, outside the system field. Checkbox's circle, under
+/// the toggle's representation, and ListRow's guides and drop ring, hidden alone, were no element in any of them on
+/// iOS 26.3, in a probe of #205 that was not kept.
 ///
 /// Not only inside a button: on iOS 26.3 a view under `.accessibilityHidden(true)` alone is still an element of
 /// XCUITest's hierarchy wherever SwiftUI hands its elements to the system one by one, and is dropped only inside a

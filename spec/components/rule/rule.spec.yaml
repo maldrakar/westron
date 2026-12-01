@@ -96,16 +96,17 @@ platforms:
       frame of an element that combines it with words, which takes the whole combined view's frame, as a decorative
       Icon's place does (Icon's and IconTile's contracts, #182), so that frame spans the line's place: a section that
       can be chosen, a pressable ListRow whose title is Rule("WORK"), is one element of 338 × 44 pt on the iPhone 17
-      simulator, the frame of the row's words' column, which ListRow lays out at the row's full width with a line in it
-      or without (iOS 26.3, the pattern choice-list-sheet's ChoiceListSheetTests). On watchOS a rule is drawn as on the
-      other OSes.
+      simulator, the frame of the row's words' column, which ListRow lays out across the row's width inside its
+      padding and slots, with a line in it or without (iOS 26.3, the pattern choice-list-sheet's
+      ChoiceListSheetTests). On watchOS a rule is drawn as on the other OSes.
   web:
     status: planned
     description: >-
       Provisional until phase 6 (#40): an <hr> with westron's CSS for an unlabelled horizontal rule, hidden from
       assistive technology with aria-hidden; a vertical rule is an element of its own, decided with the library's
       shape; a labelled rule is an element with role heading, its level decided with #40, holding the label and a
-      line hidden from assistive technology.
+      line hidden from assistive technology, except as the title of a ListRow's button, where the label takes no
+      heading role and the element holding the button is the heading (ListRow's contract, its web note).
   linux:
     status: planned
     description: >-
