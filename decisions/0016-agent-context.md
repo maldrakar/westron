@@ -150,3 +150,14 @@ lint"), and the block 0019 writes into a product's `AGENTS.md` sends agents outs
 that checkout, `.build/checkouts/westron/llms.txt`, and says that where the context and the pinned package differ, the
 package's declarations win. The plugin's bundle for Claude Code still follows the newest commit of westron, not the
 pinned one; that part of the point stays open. The body above is unchanged.
+
+## Note of 2026-12-02: open point 3, the milestone
+
+Open point 3 is answered by moving. The owner closed phase 5 on 2026-12-01: he asked for the phase to close once #185
+was decided, and #185 closed with pull request #233 on 2026-12-02. Issue #36 "Documentation" moves to phase 6's
+milestone, "Phase 6. Web", as the owner had already said on 2026-11-29 that #36 waits for phase 6. The Design System
+artifact, the design channel, waits for phase 6 as well (the owner's word of 2026-11-24); it has no issue of its own
+yet, and one is opened in phase 6. The coordinating agent made the move under the owner's delegation of 2026-11-28,
+moving the milestone's other open issues out unchanged as follow-ups, and the milestone was closed on 2026-12-02. The
+consequence "Phase 5 does not close before phase 6 while the Design System artifact and #36 stay in its milestone" is
+met by the move, not withdrawn. The body above is unchanged.
