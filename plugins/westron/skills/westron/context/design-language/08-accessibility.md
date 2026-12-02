@@ -94,7 +94,8 @@ decisions/0012; chapter 02 explains them.
     role), because its muted fill stays about 1.1:1 off the canvas, as the high-contrast themes keep steps 1–5
     (chapter 04, decisions/0013). A framed text field, filled the same way, gets the same outline in
     `color.border.strong`, and an unchecked check's ring is `color.border.strong` instead of the quiet
-    `color.border.default` (the accepted deviation above).
+    `color.border.default` (the accepted deviation above). The exception: a floating secondary on the system's glass
+    draws no outline on its underlay (decisions/0015, the note of 2026-12-02).
   - In `dark-hc`, a fill with a white label turns light and its label dark, so that the pair reaches 7:1 and the
     fill still stands out from the dark canvas.
   - On Apple, each colorset carries all four themes and the system switches them. watchOS shows the dark theme
