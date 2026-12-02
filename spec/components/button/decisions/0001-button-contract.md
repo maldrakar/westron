@@ -65,6 +65,17 @@ and the parity lint (#21) are proved on it before a second component starts. The
   contract's bool option `floating`, not a variant. A floating secondary stands on the system's glass from OS 26 and on
   an opaque raised surface before it; a floating primary keeps its fill and casts `shadow.overlay`. Bars keep the
   system's own glass.
+- Note of 2026-12-01 (#185, the owner's decision of 2026-12-01; decisions/0015, "Note of 2026-12-01"). On OS 27 the
+  regular glass over content of the tone opposite to the theme turns mid-gray, and `text.primary` on it read 1.55 to
+  1.60:1 in the dark theme. Over the glass, inside the capsule and under the label and the icon, a floating secondary
+  now lays an underlay, `color.background.surface` at `opacity.underlay` (0.6, a new token), as at rest in every
+  state; the owner decided the underlay and its amount. Under Reduce Transparency the underlay is opaque
+  (design-language/08), decided by the coordinating agent under the owner's delegation of 2026-11-28, confirmed by
+  the owner on 2026-12-01, and measured by the accessibility audit of PR #233 on the iOS 27.1 simulator's screen (decisions/0015).
+  The label and the icon stay `text.primary`; the glass stays, and shows through by the rest. The contract holds
+  4.5:1 (7:1 in the high-contrast themes) for the label on glass over a band of the opposite tone and over busy
+  stripes, at the sizes and on the OS versions measured, in place of the limitation recorded on 2026-11-23
+  (decisions/0015, Q5); it still promises no ratio over any content.
 
 ### Sizes and shape
 

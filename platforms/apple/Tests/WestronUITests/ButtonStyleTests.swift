@@ -338,7 +338,7 @@ struct ButtonStyleTests {
         #expect(ButtonTokens.scalesDown(states: [.pressed], onGlass: false))
     }
 
-    @Test("on glass a floating secondary draws no ground of westron's: no fill, outline or shadow; its ink stays")
+    @Test("on glass a floating secondary draws its underlay in every state, no outline or shadow; its ink stays")
     func floatingSecondaryOnGlass() {
         #expect(ButtonTokens.standsOnGlass(.secondary, destructive: false, floating: true, glassAvailable: true))
         for destructive in [false] {
@@ -348,7 +348,16 @@ struct ButtonStyleTests {
                         variant: .secondary, destructive: destructive, states: states, highContrast: highContrast,
                         floating: true)
                     let glass = surface.onGlass()
-                    #expect(glass.background == nil && glass.shadow == nil)
+                    // The underlay over the glass, as at rest whatever the state: hover and pressed are the
+                    // glass's own (the owner's decision of 2026-12-01, #185).
+                    #expect(glass.background == .background.surface)
+                    #expect(glass.backgroundOpacity == .opacity.underlay)
+                    #expect(glass.shadow == nil)
+                    // Where there is no glass the fill is opaque, and under Reduce Transparency the underlay is
+                    // (design-language/08).
+                    #expect(surface.backgroundOpacity == nil)
+                    let reduced = surface.onGlass(reduceTransparency: true)
+                    #expect(reduced.background == .background.surface && reduced.backgroundOpacity == nil)
                     #expect(glass.borderColor == nil && glass.borderWidth == nil)
                     #expect(glass.label == surface.label && glass.icon == surface.icon)
                     #expect(glass.progress == surface.progress)

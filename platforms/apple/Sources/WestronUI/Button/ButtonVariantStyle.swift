@@ -3,8 +3,9 @@
 // applies it; the tokens it draws come from ButtonTokens.swift.
 //
 // A floating secondary stands on the system's glass from OS 26, `glassEffect(.regular.interactive(), in: Capsule())`,
-// with no fill, outline, shadow or press scale of westron's on it; before OS 26 on its opaque raised surface. A floating
-// primary keeps its fill and casts `shadow.overlay` on every OS (decisions/0015 at the repository's root).
+// with an underlay over it, `color.background.surface` at `opacity.underlay`, under the label (the owner's decision of
+// 2026-12-01, #185), and no outline, shadow or press scale of westron's; before OS 26 on its opaque raised surface. A
+// floating primary keeps its fill and casts `shadow.overlay` on every OS (decisions/0015 at the repository's root).
 //
 // It is a `PrimitiveButtonStyle`, not a `ButtonStyle`, because only a primitive style decides whether an activation
 // runs the action: loading refuses presses (the contract), and a `ButtonStyle` cannot. Its body is a system `Button`
@@ -97,6 +98,7 @@ private struct ButtonBody: View {
     @Environment(\.isFocused) private var isFocused
     @Environment(\.isLoading) private var isLoading
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.forcedButtonStates) private var forcedStates
     @Environment(\.drawsButtonsWithoutGlass) private var drawsWithoutGlass
@@ -132,7 +134,8 @@ private struct ButtonBody: View {
         let scalesDown = ButtonTokens.scalesDown(states: states, onGlass: onGlass, reduceMotion: reduceMotion)
 
         ButtonSurface(
-            label: configuration.label, tokens: onGlass ? tokens.onGlass() : tokens, metrics: metrics,
+            label: configuration.label,
+            tokens: onGlass ? tokens.onGlass(reduceTransparency: reduceTransparency) : tokens, metrics: metrics,
             iconOnly: iconOnly, isLoading: states.contains(.loading), isHovered: states.contains(.hover),
             isPressed: states.contains(.pressed), glass: ButtonTokens.glass(states: states, onGlass: onGlass)
         )
@@ -228,7 +231,9 @@ private struct ButtonSurface<Label: View>: View {
                     if let shadow = tokens.shadow {
                         shape.fill(background).shadow(shadow)
                     } else {
-                        shape.fill(background)
+                        // On glass the underlay: the glass below lies beneath this background (`ButtonGlassEffect`),
+                        // and the label above, resolved in the same environment, so in the same color scheme.
+                        shape.fill(background).opacity(tokens.backgroundOpacity.map(Double.init) ?? 1)
                     }
                 }
                 if let borderColor = tokens.borderColor, let borderWidth = tokens.borderWidth {
@@ -238,9 +243,10 @@ private struct ButtonSurface<Label: View>: View {
             .animation(.fade, value: isHovered)
             .animation(.press, value: isPressed)
         }
-        // After the content, the padding, the frame and the background, as Apple asks of the glass, and inside the
-        // opacity below, so that a disabled button dims its glass too (the contract's description; measured by
-        // ButtonFloatingPixelTests, "a disabled floating secondary dims its glass with it").
+        // After the content, the padding, the frame and the background, as Apple asks of the glass, so the glass lies
+        // beneath the underlay in the background, and inside the opacity below, so that a disabled button dims its
+        // glass and its underlay too (the contract's description; measured by ButtonFloatingPixelTests, "a disabled
+        // floating secondary dims its glass with it").
         .modifier(ButtonGlassEffect(glass: glass, shape: shape))
         // The hit area (chapter 08: at least the platform's recommended target, except where the contract's platform
         // block says otherwise) is never grown past what is drawn, measured in CatalogUITests/ButtonBehaviorTests.swift
@@ -303,7 +309,7 @@ private struct ButtonSurface<Label: View>: View {
 }
 
 /// The system's glass under a floating secondary button (decisions/0015): regular, interactive while the button takes
-/// presses, with nothing of westron's on it.
+/// presses, with westron's underlay over it (`ButtonTokens.onGlass()`) and nothing else of westron's.
 struct ButtonGlass: Equatable {
     let isInteractive: Bool
 

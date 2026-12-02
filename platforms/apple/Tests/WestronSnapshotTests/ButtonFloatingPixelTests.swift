@@ -164,18 +164,139 @@
             #expect(dimmed < atRest * 0.7, "\(theme.rawValue): disabled \(dimmed), at rest \(atRest)")
         }
 
+        /// Where the views of `UnderlaySample` were laid out, in the window's points.
+        final class SampleFrames {
+            var button = CGRect.zero
+            var glass = CGRect.zero
+        }
+
+        /// Over the inverse band, a floating secondary of size l, icon-only, at rest, and beside it the bare glass the
+        /// button stands on, the same glass in the same circle over the same band, with nothing over it.
+        struct UnderlaySample: View {
+            let frames: SampleFrames
+
+            var body: some View {
+                let side = CGFloat(Westron.Dimension.size.control.l)
+                ZStack(alignment: .topLeading) {
+                    Rectangle().fill(.text.primary)
+                    HStack(spacing: side) {
+                        Button {
+                        } label: {
+                            Label("More", systemImage: "ellipsis")
+                        }
+                        .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+                        .onGeometryChange(for: CGRect.self) {
+                            $0.frame(in: .global)
+                        } action: {
+                            frames.button = $0
+                        }
+                        if #available(macOS 26, *) {
+                            Color.clear
+                                .frame(width: side, height: side)
+                                .glassEffect(.regular.interactive(true), in: Capsule())
+                                .onGeometryChange(for: CGRect.self) {
+                                    $0.frame(in: .global)
+                                } action: {
+                                    frames.glass = $0
+                                }
+                        }
+                    }
+                    .padding(side)
+                }
+            }
+        }
+
+        /// The underlay is there (#185, the owner's decision of 2026-12-01): on glass over the inverse band, the ground
+        /// of a floating secondary, clear of its glyph, stands from color.background.surface at most a little more than
+        /// the share of the glass that shows through the underlay (1 − opacity.underlay, 0.4) of the bare glass's
+        /// distance from it. Without the underlay the two grounds are the same glass, a ratio near 1; at a lower amount
+        /// the ratio grows. This test holds a removal, not a lighter amount: mutated to 0.5 and 0.45 it passed, with
+        /// ratios 0.50 and 0.55, and only the label's test below caught them, so the amount is held by that test. The
+        /// bound allows 0.6, since the system may composite in linear light rather than in gamma-encoded sRGB. Where
+        /// the renderer draws the glass near the surface (the CI runner's macOS VM draws an opaque fallback, #185), the
+        /// ratio means nothing and only the ground's nearness to the surface is held.
+        @Test(
+            "a floating secondary on glass lays its underlay over the glass", arguments: ComponentMatrix.Theme.allCases)
+        func underlayOverTheGlass(theme: ComponentMatrix.Theme) async throws {
+            guard #available(macOS 26, *) else { return }
+            let westronTheme = try #require(Westron.Theme(rawValue: theme.rawValue))
+            let frames = SampleFrames()
+            let window = try SnapshotRenderer.show(
+                UnderlaySample(frames: frames)
+                    .preferredColorScheme(theme.isDark ? .dark : .light)
+                    .environment(\._colorSchemeContrast, theme.rawValue.hasSuffix("-hc") ? .increased : .standard),
+                dark: theme.isDark)
+            defer { SnapshotRenderer.hide(window) }
+            await SnapshotRenderer.pause(0.5)
+            let probe = MatrixSheetProbe()
+            probe.sheet = CGRect(origin: .zero, size: CatalogScene.windowSize)
+            let result = try SnapshotRenderer.draw(window, probe: probe)
+            guard case .success(let draw) = result else {
+                throw SnapshotRenderError.noImage("the underlay's sample, \(theme.rawValue): \(result)")
+            }
+            let image = draw.image
+            let scale = CGFloat(image.width) / draw.size.width
+            let context = try #require(SnapshotRenderer.context(width: image.width, height: image.height, alpha: true))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let data = try #require(context.data)
+            let drawn = Drawn(
+                image: image, scale: scale, cells: [:],
+                bytes: Array(
+                    UnsafeBufferPointer(
+                        start: data.assumingMemoryBound(to: UInt8.self), count: image.width * image.height * 4)))
+            try #require(frames.button.width > 0 && frames.glass.width > 0, "not laid out")
+            /// The median of each channel over a patch near the top of the circle, clear of the glyph.
+            func ground(_ frame: CGRect) throws -> (red: Int, green: Int, blue: Int) {
+                var pixels: [(red: Int, green: Int, blue: Int)] = []
+                var y = frame.midY - frame.height * 0.38
+                while y < frame.midY - frame.height * 0.28 {
+                    var x = frame.midX - frame.width * 0.1
+                    while x < frame.midX + frame.width * 0.1 {
+                        if let pixel = drawn.color(CGPoint(x: x, y: y)) { pixels.append(pixel) }
+                        x += 1 / scale
+                    }
+                    y += 1 / scale
+                }
+                try #require(!pixels.isEmpty)
+                func median(_ values: [Int]) -> Int { values.sorted()[values.count / 2] }
+                return (median(pixels.map(\.red)), median(pixels.map(\.green)), median(pixels.map(\.blue)))
+            }
+            let surfaceRGB = Westron.Color.background.surface[westronTheme]
+            func byte(_ value: Double) -> Int { Int((value * 255).rounded()) }
+            let surface = (red: byte(surfaceRGB.red), green: byte(surfaceRGB.green), blue: byte(surfaceRGB.blue))
+            let bare = try ground(frames.glass)
+            let button = try ground(frames.button)
+            let glassFromSurface = Self.distance(bare, surface)
+            let buttonFromSurface = Self.distance(button, surface)
+            print(
+                String(
+                    format:
+                        "MEASURE underlay %@: bare glass %.1f from the surface, the button's ground %.1f (%.2f of it)",
+                    theme.rawValue, glassFromSurface, buttonFromSurface, buttonFromSurface / max(glassFromSurface, 1)))
+            // A known thin margin: in dark-hc on macOS 27.2.1 the bare glass stands 30.7 from the surface, one level
+            // above this cut-off; below it the else branch passes even with no underlay.
+            if glassFromSurface > 30 {
+                #expect(
+                    buttonFromSurface <= glassFromSurface * 0.6,
+                    "\(theme.rawValue): the button's ground \(button) is \(buttonFromSurface) from the surface, the bare glass \(bare) \(glassFromSurface)"
+                )
+            } else {
+                #expect(buttonFromSurface <= 30, "\(theme.rawValue): \(button)")
+            }
+        }
+
         /// Q5's test (decisions/0015): text.primary, the label and the glyph of a floating secondary at rest, on the
-        /// system's glass over the inverse band, dark in the light themes and light in the dark ones, and over the busy
-        /// stripes. The ink is the pixels of the capsule's middle within 60 levels of text.primary; the glass every other
-        /// pixel there. It prints the ink against the glass's median and against its 5 % nearest the ink, and holds the
-        /// label to text's target against the median (4.5:1, 7:1 in the high-contrast themes) over the inverse band, the
-        /// ground the question names; over the stripes the numbers are recorded in the decision.
+        /// system's glass and its underlay over the inverse band, dark in the light themes and light in the dark ones,
+        /// and over the busy stripes. The ink is the pixels of the capsule's middle within 60 levels of text.primary; the
+        /// ground every other pixel there. It prints the ink against the ground's median and against its 5 % nearest the
+        /// ink, and holds the label and the glyph to text's target against the median (4.5:1, 7:1 in the high-contrast
+        /// themes) over both grounds, what the contract holds (#185).
         ///
-        /// It holds the supplement's cell, a band only space.200 wider than the button, and that is not the whole of Q5:
-        /// on the catalog page, over a wider band, the glass on iOS 26.3 turns otherwise, and in the dark theme the label
-        /// reads at 3.8:1 there (decisions/0015, "Q5's test"). The owner kept westron's colors on glass all the same
-        /// (Q5, 2026-11-23), and the contract records that case as a limitation with no promised ratio. A pass here says
-        /// the supplement's picture holds, not that text.primary does on glass over any light ground.
+        /// On OS 27 the glass alone over the inverse band turned mid-gray and the label read 1.6:1 in the dark theme
+        /// (#185); the underlay, color.background.surface at opacity.underlay over the glass, is what passes it now (the
+        /// owner's decision of 2026-12-01, decisions/0015). It holds the supplement's cell, a band only space.200 wider
+        /// than the button; the catalog's wider band was measured on screen for the decision. A pass here says the
+        /// supplement's picture holds, not that text.primary does on glass over any content.
         @Test(
             "text.primary on glass over the inverse band and the stripes, by pixels",
             arguments: ComponentMatrix.Theme.allCases, ["floating-on-glass-inverse", "floating-on-glass"])
@@ -230,9 +351,7 @@
                         format:
                             "MEASURE %@ %@ %@: text.primary on glass %.2f:1 against its median, %.2f:1 against its worst 5 %%",
                         supplement, iconOnly == "true" ? "glyph" : "label", theme.rawValue, onMedian, onWorst))
-                if supplement == "floating-on-glass-inverse" {
-                    #expect(onMedian >= target, "\(theme.rawValue), iconOnly \(iconOnly): \(onMedian)")
-                }
+                #expect(onMedian >= target, "\(supplement), \(theme.rawValue), iconOnly \(iconOnly): \(onMedian)")
             }
         }
     }

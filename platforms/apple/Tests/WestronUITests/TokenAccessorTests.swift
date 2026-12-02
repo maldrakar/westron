@@ -242,7 +242,7 @@ struct TokenAccessorTests {
     @Test("a number is a Double as it is: the opacity of a disabled control")
     func numbers() {
         #expect(Double.opacity.disabled == 0.4)
-        #expect(Westron.Number.all == [.opacity.disabled])
+        #expect(Westron.Number.all == [.opacity.disabled, .opacity.underlay])
         _ = Text("Save").opacity(.opacity.disabled)
     }
 

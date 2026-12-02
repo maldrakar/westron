@@ -83,7 +83,8 @@ decisions/0012; chapter 02 explains them.
   ([2.3.1](https://www.w3.org/TR/WCAG22/#three-flashes-or-below-threshold)).
 - **Reduce Transparency.** Glass and materials are the system's, and they adapt to this setting by themselves
   ([HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials)). A translucent surface that
-  westron draws itself becomes opaque when the setting is on.
+  westron draws itself becomes opaque when the setting is on: the one there is, the underlay over a floating button's
+  glass (`opacity.underlay`, decisions/0015), is then drawn at full opacity.
 - **Increase Contrast and high contrast.** The setting selects the `light-hc` or `dark-hc` theme.
   - The high-contrast themes keep the canvas and the surfaces, and move separators, borders, secondary and colored
     text further from the ground (decisions/0012).

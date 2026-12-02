@@ -40,27 +40,35 @@ width, a shorter label, or icon-only. In a narrower container the label breaks i
 behavior of this contract (decisions/0001). A floating button stands over content, outside any bar, such as a way back
 and a "…" over a list or a round "+" in a screen's corner (decisions/0015). A floating secondary is the one exception to
 the flat fills: from iOS 26, macOS 26 and watchOS 26 it stands on the system's glass, regular, in the button's capsule,
-with no fill, outline, shadow, hover or pressed tint and no press scale of westron's, since the glass answers the
-pointer and the press itself. The glass is laid after the button's content, padding, frame and background, and the
-disabled opacity outside it, so a disabled button dims its glass with it. The glass answers a touch or the pointer (it
-is interactive) only while the button takes presses: not while disabled or loading. Before those versions it stands on
-color.background.surface and casts shadow.overlay, tinted and scaled under the pointer and pressed as the bindings say,
-and draws secondary's outline in the high-contrast themes. A floating primary, destructive or not, keeps its opaque
-fill, its tints and its scale on every version and casts shadow.overlay. The glass adapts its luminosity to what passes
-beneath it and follows Reduce Transparency, Increase Contrast and the person's choice of the glass's look by itself,
-while the label's and the icon's colors, westron's, follow the theme, not the glass. So the contract promises no
-contrast ratio for text.primary on glass: what lies beneath is the product's content, which tokens do not name. Over
-content of the tone opposite to the theme, such as a light photo or map under a floating button in the dark theme, or a
-dark one in the light theme, the label can fall below 4.5:1: measured 3.8:1 in the dark theme over a wide light ground
-on iOS 26.3. That is a recorded limitation, not a defect: the owner kept westron's colors on glass rather than the
-system's adaptive foreground (decisions/0015, Q5, 2026-11-23). Over content whose tone it does not control, a product
-uses a floating primary, whose fill is opaque, or keeps the content beneath in the theme's tone. The danger words read
-too faintly on glass (measured 2.8 to 4.2:1 over a busy ground in the standard themes, decisions/0015), so a floating
-secondary does not take the destructive role. Two combinations are forbidden, each by a constraint below: a floating
-tertiary, which has no ground to float on, and a floating destructive secondary. A platform that is given one anyway
-draws the button that does not float, the same variant and role in the layout's look, with no warning at run time
-(spec/conventions.md, open question 3). A button in a system bar, toolbar or tab bar never floats: the bar draws its own
-glass (design-language/09).
+and over the glass, inside the capsule and under the label and the icon, westron lays an underlay:
+color.background.surface at opacity.underlay, so the glass still shows through (the owner's decision of 2026-12-01).
+Under Reduce Transparency the underlay is opaque, as every translucent surface westron draws itself
+(design-language/08), decided by the coordinating agent under the owner's delegation of 2026-11-28, confirmed by the
+owner on 2026-12-01, and measured on the iOS 27.1 simulator's screen (decisions/0015). It draws no outline, shadow,
+hover or pressed tint and no press scale of westron's, since the glass answers the pointer and the press itself, over
+the underlay, which stays as at rest in every state. The glass is laid after the button's content, padding, frame and
+background, the underlay among them, and the disabled opacity outside it, so a disabled button dims its glass and its
+underlay with it. The glass answers a touch or the pointer (it is interactive) only while the button takes presses: not
+while disabled or loading. Before those versions it stands on color.background.surface and casts shadow.overlay, tinted
+and scaled under the pointer and pressed as the bindings say, and draws secondary's outline in the high-contrast themes.
+A floating primary, destructive or not, keeps its opaque fill, its tints and its scale on every version and casts
+shadow.overlay. The glass adapts its luminosity to what passes beneath it and follows Reduce Transparency, Increase
+Contrast and the person's choice of the glass's look by itself, while the label's and the icon's colors, westron's,
+follow the theme, or the glass's color scheme where the glass switches its content's. On OS 27 the regular glass over
+content of the tone opposite to the theme turns a mid-gray, where text.primary alone read 1.6:1 in the dark theme; the
+underlay is what keeps the label legible there (the owner's decision of 2026-12-01, decisions/0015). What westron holds
+for text.primary on glass is what was measured, by pixels, over a band of the tone opposite to the theme and over a busy
+ground of stripes, at rest: at least 4.5:1, and 7:1 in the high-contrast themes, against the glass's median under the
+label, on macOS 27.2.1 and on iOS 26.3 and 27.1, rendered in-process at size m, and on screen at sizes s, m and l, in
+all four themes on iOS and in the light and dark ones on macOS (decisions/0015, the note of 2026-12-01). Beyond those
+grounds, sizes and versions, over any content, it promises no ratio: what lies beneath is the product's content, which
+tokens do not name. Over content whose tone it does not control, a product can still use a floating primary, whose fill
+is opaque. The danger words read too faintly on glass (measured 2.8 to 4.2:1 over a busy ground in the standard themes,
+before the underlay, decisions/0015), so a floating secondary does not take the destructive role. Two combinations are
+forbidden, each by a constraint below: a floating tertiary, which has no ground to float on, and a floating destructive
+secondary. A platform that is given one anyway draws the button that does not float, the same variant and role in the
+layout's look, with no warning at run time (spec/conventions.md, open question 3). A button in a system bar, toolbar or
+tab bar never floats: the bar draws its own glass (design-language/09).
 
 ## On Apple
 
@@ -76,14 +84,19 @@ an HStack aligned on .firstTextBaseline; icon-only draws the glyph at the same s
 follows colorSchemeContrast, as Surface's line does. floating is a labeled argument too, .buttonStyle(.secondary, size:
 .l, iconOnly: true, floating: true). A floating secondary's glass is glassEffect(.regular.interactive(isInteractive),
 in: Capsule()) inside if #available(iOS 26, macOS 26, watchOS 26, *), isInteractive false while the button is disabled
-or loading. It is applied after the content, the padding, the frame and the background, as glassEffect asks, and before
-the content shapes and the disabled opacity, which so dims the glass too; the else branch draws the surface, the shadow
-and the tints of the bindings. A floating tertiary or destructive secondary, which the constraints forbid, draws as the
-same button not floating, silently: no assertionFailure, while spec/conventions.md's open question 3 is open. These two
-looks by OS version are one contract: the platforms block has no field for an OS version, so this description is the
-record of the difference (decisions/0015). westron adds no GlassEffectContainer, glassEffectID or glassEffectUnion: a
-product that sets floating buttons side by side, or morphs one into another, writes the system's own around them from OS
-26. The shadow is View.shadow(_:), as Surface's.
+or loading. Its underlay is the background behind the label,
+Capsule().fill(color.background.surface).opacity(opacity.underlay), opaque where accessibilityReduceTransparency is on
+(the coordinating agent's decision under the owner's delegation of 2026-11-28, confirmed by the owner on 2026-12-01),
+resolved in the button's own environment with the label: one environment for both, so the two take the same color scheme
+by construction, the glass's where the glass switches its content's, as they did in every case seen. The glass is
+applied after the content, the padding, the frame and the background with the underlay, as glassEffect asks, so it lies
+beneath them, and before the content shapes and the disabled opacity, which so dims the glass and the underlay too; the
+else branch draws the surface, the shadow and the tints of the bindings. A floating tertiary or destructive secondary,
+which the constraints forbid, draws as the same button not floating, silently: no assertionFailure, while
+spec/conventions.md's open question 3 is open. These two looks by OS version are one contract: the platforms block has
+no field for an OS version, so this description is the record of the difference (decisions/0015). westron adds no
+GlassEffectContainer, glassEffectID or glassEffectUnion: a product that sets floating buttons side by side, or morphs
+one into another, writes the system's own around them from OS 26. The shadow is View.shadow(_:), as Surface's.
 
 ### iOS
 

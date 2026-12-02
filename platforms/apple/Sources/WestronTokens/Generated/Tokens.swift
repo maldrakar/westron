@@ -2908,8 +2908,29 @@ extension Westron.Number {
         /// disabled state, or dimming the parts one by one; and something that is only secondary, which takes
         /// text.secondary and stays readable. A system control that the platform disables keeps the platform's look.
         public static let disabled = Westron.Number(name: "opacity.disabled", value: 0.4)
+
+        /// An underlay: color.background.surface laid over the system's glass at this opacity, inside a control's shape
+        /// and under its label and icon, so that the label in westron's colors keeps its contrast over content of
+        /// either tone, as measured, while the glass still shows through; over any other content no ratio is promised.
+        /// On OS 27 the regular glass over content of the tone opposite to the theme turns mid-gray, and text.primary
+        /// on it read 1.6:1 in the dark theme. Over this underlay, in the dark theme over a band of the opposite tone,
+        /// it measured 5.2 to 5.3:1 against the ground's median (5.16 on the macOS 27.2.1 screen at size s to 5.31
+        /// in-process at size m); against the ground's 5 % nearest the ink 4.99:1 by ButtonFloatingPixelTests' sampler
+        /// and 4.55 to 4.62:1 by the #185 experiment's sampler, which takes the ink from the picture. In the light
+        /// theme and over busy stripes it read more, and 7:1 or more in the high-contrast themes, on macOS 27.2.1 and
+        /// iOS 26.3 and 27.1. 55 % fell to 4.3:1 against the worst 5 % and 50 % to 4.3:1 against the median (#185,
+        /// decisions/0015, the owner's decision of 2026-12-01). One value for every theme: it passed in the
+        /// high-contrast ones too.
+        ///
+        /// Use for: floating secondary button on glass. Avoid: Translucent fills anywhere else: westron's fills are
+        /// opaque, and a ground with no glass beneath takes its opaque token. A lower value for a lighter look, which
+        /// the measurement does not cover; and a tint of the glass itself (Glass.tint), which macOS 27 does not draw.
+        public static let underlay = Westron.Number(name: "opacity.underlay", value: 0.6)
     }
 
     /// Every number in token order.
-    public static let all: [Westron.Number] = [opacity.disabled]
+    public static let all: [Westron.Number] = [
+        opacity.disabled,
+        opacity.underlay,
+    ]
 }

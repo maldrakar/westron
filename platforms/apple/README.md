@@ -253,9 +253,10 @@ still drives every generated sheet and combination:
     with iconOnly false: every variant, size and role, floating or not, at rest and in each state, but what the
     constraints forbid, 162 combinations on 12 sheets. `floating-on-glass` and `floating-on-glass-inverse` (#121,
     decisions/0015): every floating sheet of the default role, sizes s, m and l, with a label and icon-only, primary
-    and secondary, at rest and in each state, on the system's glass, over a fixed busy ground of four list colors'
-    stripes and over a band of `text.primary`'s color, dark in the light themes and light in the dark ones (Q5's
-    test), three rows to a picture at every text size; tertiary, which does not float, is left out (`columns`).
+    and secondary, at rest and in each state, on the system's glass (a secondary under its underlay, #185), over a
+    fixed busy ground of four list colors' stripes and over a band of `text.primary`'s color, dark in the light themes
+    and light in the dark ones (Q5's test), three rows to a picture at every text size; tertiary, which does not
+    float, is left out (`columns`).
   - Button's generated `_floating-true` sheets draw the bindings, the look where there is no glass (before OS 26), on
     every OS: the catalog's matrix cell sets `drawingButtonsWithoutGlass()`, `package` in WestronUI, and each such
     sheet's header says so (`ComponentMatrix.SheetNote`). Glass on the plain canvas differed now and then by a pixel
@@ -263,7 +264,10 @@ still drives every generated sheet and combination:
     26.3 their renders were the same every time, but on the CI runner's iOS 27 they were not (a few levels over large
     areas between two runs of one commit), so on iOS both are `notCompared`: drawn and shown, not compared pixel by
     pixel. On macOS they are compared as every other picture (decisions/0015, "what was measured" and the note of
-    2026-11-24). The option `floating` is named in no sheet's id or title at its default (`nameInMatrixAtDefault: false` in the contract), so every sheet that does not float keeps the
+    2026-11-24). The underlay's contrast on real glass is held only by a local `swift test` on a Mac
+    (ButtonFloatingPixelTests: macOS-only, and the CI runner's macOS VM draws an opaque stand-in for glass), on iOS by
+    hand measurements taken once, and in CI at the token level (`ButtonStyleTests`) (decisions/0015, the note of
+    2026-12-01). The option `floating` is named in no sheet's id or title at its default (`nameInMatrixAtDefault: false` in the contract), so every sheet that does not float keeps the
     name, the title and the pixels it had before the option.
   - Icon, `beside-text`: three glyphs, each beside text in four roles (one row to a picture at `accessibility5`); and
     `color-roles`: six glyphs in the color roles of design-language/07 (three rows to a picture there).
