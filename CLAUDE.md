@@ -26,9 +26,9 @@ Hooks (`.claude/settings.json`) run on their own:
 
 The `Stop` hook sees only the main session's uncommitted changes. An implementer subagent, which commits in its own
 worktree, is checked by the orchestrator's test gate instead: it runs the line in `.claude/test-command`,
-`.claude/hooks/stop-checks.sh --branch main`, the same checks over everything the branch changed since its merge base
-with `main`, committed or not, in the checkout it starts in. There a failure fails every time; the dry run works with
-`--branch` too.
+`.claude/hooks/stop-checks.sh --branch origin/main`, the same checks over everything the branch changed since its merge
+base with `origin/main`, committed or not, in the checkout it starts in (not the local `main`, which goes stale while a
+coordinator works in a worktree of its own). There a failure fails every time; the dry run works with `--branch` too.
 
 Per-platform rules live in `.claude/rules/` and load when the work is in the matching paths.
 
