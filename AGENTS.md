@@ -5,14 +5,20 @@ contracts, design language) and a native library on each platform. Its look is i
 The pilot platform is Apple (SwiftUI), the pilot product is [todo-app](https://github.com/maldrakar/todo-app)
 (decisions/0006): its screens decide which components come first, and it is the first to adopt westron's look.
 
-Phases 1 to 4 are done; phases are GitHub milestones, tasks are issues. Phase 3 "Primitives and forms (Apple)" gave
+Phases 1 to 5 are done; phases are GitHub milestones, tasks are issues. Phase 3 "Primitives and forms (Apple)" gave
 six components (Text, Icon, Surface, Rule, TextField, Checkbox), and their snapshot matrices passed the second gate
 (decisions/0005). Phase 4 "Pilot components (Apple)", closed by the owner on 2026-11-24, gave the small core the pilot
 composes its screens from (decisions/0014): Chip (#117), IconTile (#118), ListRow (#119) and Disclosure (#120), and
 TextField's icon slots (#115), Rule's label (#116) and glass (#121), which is Button's option `floating` and no glass
 Surface (decisions/0015). One pull request per issue, each contract approved under the owner's delegation and each
 pull request merged by the owner, who holds the second gate. westron has eleven components on Apple. Phase 5
-"Patterns, documentation, agent context" is next; decisions/0016 gives its order, split around phase 6 (web).
+"Patterns, documentation, agent context", closed by the owner on 2026-12-01, gave what an agent building a product's
+UI reads and runs (decisions/0016): the Claude Code plugin `westron` in `plugins/westron/`, its skill and the context
+generated from the sources (#37), with `llms.txt` for other agents; five patterns in `spec/patterns/` (#35,
+decisions/0018); `WestronContract`, the contracts' option enums for a product's shared code (#162, decisions/0017); and
+the rules for consumer repositories (#38, decisions/0019): `WestronLint` and its package plugin, `swift package
+westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 (web) is next; documentation (#36) and the Design
+System artifact come after it (decisions/0016, point 4).
 Order matters more than speed:
 tokens (phase 1), then the contract schema, API generation, the parity lint, the snapshot matrix and the end-to-end
 Button slice on Apple (phase 2), before a second component (`reports/`, section "Work plan").

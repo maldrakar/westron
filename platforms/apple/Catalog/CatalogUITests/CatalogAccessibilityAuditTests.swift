@@ -1163,14 +1163,14 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                 .entry("button-floating-before-26"), type: .contrast, reason: "an inactive control", enabled: false
             ) { $0 == "Disabled" },
         ]
-        // Contrast on the enabled floating secondary "Edit" on the system's glass and its underlay over the striped
-        // ground, which westron does not draw (decisions/0015). The contract holds what pixels measured there, 4.5:1
-        // and 7:1 in the high-contrast themes (the note of 2026-12-01): on the catalog's screen 11.73 and 9.88:1 at
-        // size l on iOS 26.3, light and dark, 15.45 to 15.56 in light-hc and 14.82 to 14.89 in dark-hc, where the
-        // audit flags it; the audit reports no colors, so what it sampled on the glass cannot be shown. Only "Edit"
-        // matches, the samples on glass over the stripes (ButtonFloatingID): at every size, in each state and loading,
-        // on the three entries that hold them; the primaries, "New" and "Delete", and the samples before OS 26 are
-        // still audited.
+        // Contrast on the enabled floating secondary "Edit" over the striped ground, on the system's glass, which
+        // westron does not draw, and the underlay westron lays over it (decisions/0015). The contract holds what
+        // pixels measured there, 4.5:1 and 7:1 in the high-contrast themes (the note of 2026-12-01): on the catalog's
+        // screen 11.73 and 9.88:1 at size l on iOS 26.3, light and dark, 15.45 to 15.56 in light-hc and 14.82 to 14.89
+        // in dark-hc, where the audit flags it; the audit reports no colors, so what it sampled on the glass cannot be
+        // shown. Only "Edit" matches, the samples on glass over the stripes (ButtonFloatingID): at every size, in each
+        // state and loading, on the three entries that hold them; the primaries, "New" and "Delete", and the samples
+        // before OS 26 are still audited.
         suppressions += ["button-floating-sizes", "button-floating-states", "button-floating-before-26"].map {
             entryID in
             Suppression(

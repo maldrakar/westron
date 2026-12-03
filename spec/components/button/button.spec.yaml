@@ -39,7 +39,8 @@ description: >-
   color.background.surface at opacity.underlay, so the glass still shows through (the owner's decision of 2026-12-01).
   Under Reduce Transparency the underlay is opaque, as every translucent surface westron draws itself
   (design-language/08), decided by the coordinating agent under the owner's delegation of 2026-11-28, confirmed by the
-  owner on 2026-12-01, and measured on the iOS 27.1 simulator's screen (decisions/0015). It draws no outline, shadow, hover
+  owner on 2026-12-01, and measured on the iOS 27.1 simulator's screen (decisions/0015). It draws no outline, in the
+  high-contrast themes either (the owner's decision of 2026-12-01, decisions/0015), no shadow, hover
   or pressed tint and no press scale of westron's, since the glass answers the pointer and the press itself, over the
   underlay, which stays as at rest in every state. The glass is laid after the button's content, padding, frame and
   background, the underlay among them, and the disabled opacity outside it, so a disabled button dims its glass and
@@ -59,8 +60,8 @@ description: >-
   decisions/0015). What westron holds for text.primary on glass is what was measured, by pixels, over a band of the
   tone opposite to the theme and over a busy ground of stripes, at rest: at least 4.5:1, and 7:1 in the high-contrast
   themes, against the glass's median under the label, on macOS 27.2.1 and on iOS 26.3 and 27.1, rendered in-process
-  at size m, and on screen at sizes s, m and l, in all four themes on iOS and in the light and dark ones on macOS
-  (decisions/0015, the note of 2026-12-01). Beyond those grounds, sizes and versions, over any
+  at size m, and on screen over the band at sizes s, m and l (over the stripes at fewer sizes, decisions/0015's
+  table), in all four themes on iOS and in the light and dark ones on macOS (decisions/0015, the note of 2026-12-01). Beyond those grounds, sizes and versions, over any
   content, it promises no ratio: what lies beneath is the product's content, which tokens do not name. Over content
   whose tone it does not control, a product can still use a floating primary, whose fill is opaque. The danger words
   read too faintly on glass (measured 2.8 to 4.2:1 over a busy ground in the standard themes, before the underlay,

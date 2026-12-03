@@ -7,7 +7,8 @@ implementation answered by the owner on 2026-11-23: (A) stands, and the contract
 owner's answer to its failure"). On 2026-11-24 the glass supplements were taken out of the pixel comparison on iOS,
 where the CI runner does not draw them the same twice ("Note of 2026-11-24"). On 2026-12-01 the owner decided that
 westron lays an underlay over a floating secondary's glass, `color.background.surface` at the new `opacity.underlay`,
-after OS 27's glass turned the label illegible (#185, "Note of 2026-12-01").
+after OS 27's glass turned the label illegible (#185, "Note of 2026-12-01"), and, the same day, that the underlay
+takes no outline in the high-contrast themes ("Note of 2026-12-02").
 
 ## Decision
 
@@ -710,10 +711,7 @@ both paths; G8 is declared (`color.status.danger.border` on `background.hover`, 
   `os: { min: 26 }` in bindings, so that the fallback's bindings and the glass's absence of them are both data.
 - **G2. A binding cannot name a system material.** On glass, `container.background` has no value and nothing says it
   is the system's glass; `token: null` means "nothing". A binding value such as `system: glass` would let `spec check`,
-  the spec reviewer and the matrix know which cells stand on the system's material. Extended on 2026-12-01 (#185,
-  "Note of 2026-12-01"), for G1 too: the underlay's `opacity.underlay` is in no `tokens:` binding, only in the
-  description, so `spec check` and the API parity lint do not hold the code to it, and the plugin's Button card does
-  not list it.
+  the spec reviewer and the matrix know which cells stand on the system's material.
 - **G3. A case has no contrast key** (as for secondary's high-contrast outline and Surface's line), so the fallback's
   outline is in the description.
 - **G4. The matrix renders the runner's OS only** (iOS 27.0, macOS 27.0.1). The `else` branch of any `if #available`
@@ -1110,9 +1108,10 @@ Also measured by the accessibility audit of PR #233, 2026-12-01:
   audit reports no colors, so what it sampled cannot be shown. The suppression of "Open" stays, its scope unchanged,
   under that reason; the limitation it named is gone. The iOS evidence for it is by hand and was measured once.
 - **What holds the promise, where.** On real glass, only a local `swift test` on a Mac: ButtonFloatingPixelTests is
-  macOS-only, and the CI runner's macOS virtual machine draws an opaque stand-in for glass (the test's comment). On
-  iOS, the hand measurements above, taken once. In CI, the token level: `ButtonStyleTests` holds that a floating
-  secondary on glass takes `background.surface` at `opacity.underlay`, and none under Reduce Transparency.
+  macOS-only, and the CI runner's macOS virtual machine draws an opaque stand-in for glass (CI job 142833535078 of run
+  46700822668: "bare glass 7.1 from the surface, the button's ground 0.0"). On iOS, the hand measurements above, taken
+  once. In CI, the token level: `ButtonStyleTests` holds that a floating secondary on glass takes `background.surface`
+  at `opacity.underlay`, and none under Reduce Transparency.
 - **The contract's gaps G1 and G2, extended** ("Gaps in the schema and the tools"): `opacity.underlay` is in no
   `tokens:` binding of Button's contract, only in its prose, since a binding can name neither the OS version nor the
   glass it stands on. So `spec check` and the API parity lint do not hold the code to it, and the plugin's Button card
@@ -1129,6 +1128,27 @@ Also measured by the accessibility audit of PR #233, 2026-12-01:
   the owner asked to see it rendered before he decides.
 - (b) The danger role on the underlay was not measured; the constraint against a floating destructive secondary
   stands on its old reason, the measurement before the underlay.
+
+## Note of 2026-12-02: the outline in high contrast
+
+The note of 2026-12-01 left open its question (a): whether the underlay should take the high-contrast
+`color.border.strong` outline, as design-language/08 asks of grounds in the high-contrast themes. The owner answered it
+on 2026-12-01, having seen the floating Button on glass rendered with the outline and without it: **no outline on the
+underlay in the high-contrast themes.** A floating secondary on glass stays as #185's pull request (#233) made it, and
+chapter 08 records the exception.
+
+Measured on 2026-12-01 on OS 27, by an experiment render that is not kept in the repository:
+
+- In the high-contrast themes, over content of the button's own tone, the underlay's ground stands 1.03 to 1.29:1 off
+  that content; the outline would stand 2.3 to 10:1 off it.
+- On OS 27 the outline makes a double edge with the glass's own rim.
+- The label reads 13 to 16:1 with the outline or without it; the standard themes are identical with it or without it.
+
+As question (a) said, WCAG 1.4.11 is not failed without it: the words and glyphs identify the control. Question (b),
+the danger role on the underlay, stays open. Two edits to the text of 2026-12-01, made on 2026-12-02: in the note,
+the source for the CI runner's opaque stand-in for glass is now the CI job that measured it instead of the test's
+comment; and the copy of the note's extension of G1 and G2 that #233 had added to G2 in "Gaps in the schema and the
+tools" is taken out, since the note says it.
 
 ## Consequences
 

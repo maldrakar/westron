@@ -118,12 +118,13 @@ of the product's own for a padding, a gap, a radius, a line or a size. The desig
   contrast over content of either tone, as measured, while the glass still shows through; over any other content no
   ratio is promised. On OS 27 the regular glass over content of the tone opposite to the theme turns mid-gray, and
   text.primary on it read 1.6:1 in the dark theme. Over this underlay, in the dark theme over a band of the opposite
-  tone, it measured 5.2 to 5.3:1 against the ground's median (5.16 on the macOS 27.2.1 screen at size s to 5.31
-  in-process at size m); against the ground's 5 % nearest the ink 4.99:1 by ButtonFloatingPixelTests' sampler and 4.55
-  to 4.62:1 by the #185 experiment's sampler, which takes the ink from the picture. In the light theme and over busy
-  stripes it read more, and 7:1 or more in the high-contrast themes, on macOS 27.2.1 and iOS 26.3 and 27.1. 55 % fell to
-  4.3:1 against the worst 5 % and 50 % to 4.3:1 against the median (#185, decisions/0015, the owner's decision of
-  2026-12-01). One value for every theme: it passed in the high-contrast ones too. Use for: floating secondary button on
-  glass. Avoid: Translucent fills anywhere else: westron's fills are opaque, and a ground with no glass beneath takes
-  its opaque token. A lower value for a lighter look, which the measurement does not cover; and a tint of the glass
-  itself (Glass.tint), which macOS 27 does not draw.
+  tone, it measured on OS 27 5.2 to 5.3:1 against the ground's median (5.16 on the macOS 27.2.1 screen at size s to 5.31
+  in-process at size m), and on iOS 26.3 9.89:1 in-process and 8.11 to 8.16:1 on screen; against the ground's 5 %
+  nearest the ink, in-process on macOS 27.2.1 at size m, 4.99:1 by ButtonFloatingPixelTests' sampler and 4.55 to 4.62:1
+  by the #185 experiment's sampler, which takes the ink from the picture. In the light theme and over busy stripes it
+  read more, and 7:1 or more in the high-contrast themes, on macOS 27.2.1 and iOS 26.3 and 27.1. 55 % fell to 4.3:1
+  against the worst 5 % and 50 % to 4.3:1 against the median (#185, decisions/0015, the owner's decision of 2026-12-01).
+  One value for every theme: it passed in the high-contrast ones too. Use for: floating secondary button on glass.
+  Avoid: Translucent fills anywhere else: westron's fills are opaque, and a ground with no glass beneath takes its
+  opaque token. A lower value for a lighter look, which the measurement does not cover; and a tint of the glass itself
+  (Glass.tint), which macOS 27 does not draw.
