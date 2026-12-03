@@ -158,6 +158,6 @@ was decided, and #185 closed with pull request #233 on 2026-12-02. Issue #36 "Do
 milestone, "Phase 6. Web", as the owner had already said on 2026-11-29 that #36 waits for phase 6. The Design System
 artifact, the design channel, waits for phase 6 as well (the owner's word of 2026-11-24); it has no issue of its own
 yet, and one is opened in phase 6. The coordinating agent made the move under the owner's delegation of 2026-11-28,
-moving the milestone's other open issues out unchanged as follow-ups, and the milestone was closed on 2026-12-02. The
+moving the milestone's other open issues out unchanged as follow-ups, and the milestone was closed on 2026-12-03. The
 consequence "Phase 5 does not close before phase 6 while the Design System artifact and #36 stay in its milestone" is
 met by the move, not withdrawn. The body above is unchanged.
