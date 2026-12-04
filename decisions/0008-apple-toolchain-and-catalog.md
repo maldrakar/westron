@@ -196,20 +196,32 @@ Date: 2026-11-14. Status: accepted.
   minutes, 64 % of the timeout, which is unchanged; the measured times are in the workflow's comment. Two legs rather
   than three, since each pays the setup again. Decided by the coordinating agent under the owner's delegation of
   2026-11-28.
-  2026-12-04: Mac jobs run only for what a change touches; a push to `main` repeats nothing the pull request ran.
-  From 2026-11-14 to 12-04 (403 runs) CI took about 1015 Mac runner-hours and as many hours of jobs queueing, at most
-  5 Mac jobs at once; a green pull request took a median of 51 minutes (p90 139), a pull request that changed only
-  documents still ran `apple` and `snapshots`, and every push to `main` ran both again (about 1 runner-hour, 58 such
-  runs since 11-22) on a tree its pull request had checked. Now a Linux job in `ci.yml`, `mac-scope`, maps the changed
-  paths (a pull request's merge commit against its base, a push against the commit before it) to the Mac work they
-  need, with `tools/apple/ci-scope.sh`: `apple`'s steps select by the rules of the agent's Stop hook
-  (`.claude/hooks/stop-checks.sh --rules`), one set of rules for both, and `snapshots` by what its render, the
-  references and their check read. It fails open: a change to `ci.yml`, the script or the hook, a path no rule places
-  as read by a Mac check or by none, or a failure of `mac-scope` itself runs everything. `apple` runs on pull
-  requests only; `snapshots` also on a push to `main` that changes what it reads, as only there the references' Git
-  LFS cache is saved for pull requests to restore and references that can no longer be compared fail rather than
-  warn. A skipped job reports "skipped", which a required check takes as passed; `main` requires none. Decided by the
-  owner.
+  2026-12-04: Mac jobs run only for what a change touches; a push to `main` does not repeat `apple`, and repeats
+  `snapshots` only for render changes `main` has not yet checked (the owner's "a push to main repeats nothing the pull
+  request ran", but for the snapshot check, for the reasons below). From 2026-11-14 to 12-04 (403 runs) CI took about
+  1015 Mac runner-hours and as many hours of jobs queueing, at most 5 Mac jobs at once; a green pull request took a
+  median of 51 minutes (p90 139), a pull request that changed only documents still ran `apple` and `snapshots`, and
+  every push to `main` ran both again (about 1 runner-hour, 58 such runs since 11-22) on a tree its pull request had
+  checked. Now a Linux job in `ci.yml`, `mac-scope`, maps the changed paths (a pull request's merge commit against its
+  base; a push against the head of the last push run of `ci.yml` on `main` that succeeded,
+  `tools/apple/ci-scope-base.sh`) to the Mac work they need, with `tools/apple/ci-scope.sh`: `apple`'s steps select by
+  the rules of the agent's Stop hook (`.claude/hooks/stop-checks.sh --rules`), one set of rules for both, and
+  `snapshots` by what its render, the references and their check read. It fails open: a change to `ci.yml`, the scripts
+  or the hook, a path no rule places as read by a Mac check or by none, no base for a push (no successful run, a failed
+  lookup, a commit that cannot be fetched), or a failure of `mac-scope` itself runs everything. `apple` runs on pull
+  requests only; `snapshots` also on a push to `main` that changes what it reads, as only there the references' Git LFS
+  cache is saved for pull requests to restore and references that can no longer be compared fail rather than warn. The
+  base of a push is the last successful run, not the commit before the push, because a run that was cancelled (a newer
+  push cancels it; 16 of the 60 push runs before 12-04, three of them followed by a push of documents alone) or failed
+  would otherwise leave its render change unchecked, and a failed check would turn green with the next push of
+  documents; now each push checks again until a run passes. A skipped job reports "skipped", which a required check
+  takes as passed; `main` requires none. Known limits: two pull requests that each passed can merge into a tree no
+  `apple` job built (`main` has no rule that a pull request be up to date), which the next pull request's run catches; a
+  run that fails for the tools job alone makes the next push run `snapshots` again; whole directories that no Mac check
+  reads but through the Stop hook's rules (`spec/`, `tokens/`, `plugins/`, `design-language/`, `.claude/`) are placed as
+  read by none, so a new kind of file there that a Mac check reads and the hook's rules miss runs nothing rather than
+  everything; and when `main`'s Git LFS cache is evicted (GitHub drops caches unused for 7 days), each pull request
+  pulls the references from LFS until a push that changes the render saves it again. Decided by the owner.
 
 ## Consequences
 

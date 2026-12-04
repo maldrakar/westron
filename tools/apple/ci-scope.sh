@@ -4,6 +4,8 @@
 # and in tools/check.sh (step ci-scope, tools/apple/ci-scope-test.sh).
 #
 #   tools/apple/ci-scope.sh < changed-paths.txt
+#   tools/apple/ci-scope.sh --everything < /dev/null   every name true: there is no base to compare with
+#                                                       (tools/apple/ci-scope-base.sh found none)
 #
 # The names, each true when the changes touch what it reads:
 #   format       the step Format of the job `apple` (tools/apple/check.sh format)
@@ -25,11 +27,24 @@
 # own test, which the job runs first. Markdown never changes a render. The other test targets and the lint's plugin,
 # which the macOS render compiles but which draw nothing, are left to `package`.
 #
-# Fails open. Everything is true when a change touches the rules themselves (this script, the hook, ci.yml), or a path
+# Fails open. Everything is true when a change touches the rules themselves (this script, the choice of the base a
+# push is compared with, ci-scope-base.sh, the hook, ci.yml), when there is no base (--everything), or a path
 # that no rule places: every path must be read by a Mac check above or be named below as read by none (documents, the
 # Linux-only data and scripts, the other workflows); a new kind of path runs everything until a rule names it. Each
 # reason goes to stderr. If the script fails (the hook's rules are missing), CI runs every Mac job (ci.yml).
 set -euo pipefail
+
+case "$#:${1:-}" in
+  0:) everything=false ;;
+  1:--everything)
+    echo "ci-scope: no base to compare with, everything runs" >&2
+    everything=true
+    ;;
+  *)
+    echo "usage: ci-scope.sh [--everything] < changed-paths" >&2
+    exit 64
+    ;;
+esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 changed="$(grep -v '^$' | sort -u || true)"
@@ -51,7 +66,7 @@ catalog_rule="$(rule catalog)"
 tools_rule="$(rule 'tools-step tools')"
 
 # CI's own rules.
-rules_themselves='^(\.github/workflows/ci\.yml|tools/apple/ci-scope\.sh|\.claude/hooks/stop-checks\.sh)$'
+rules_themselves='^(\.github/workflows/ci\.yml|tools/apple/ci-scope(-base)?\.sh|\.claude/hooks/stop-checks\.sh)$'
 simulator_scripts='^tools/apple/(simulator|lock)\.sh$'
 snapshot_code='^platforms/apple/(Sources|Snapshots|Catalog|Tests/WestronSnapshotTests)/|^Package\.(swift|resolved)$'
 snapshot_scripts='^tools/apple/(snapshot-matrix\.sh|snapshot-pages(\.swift|-test\.sh)|(lock|simulator|xcode-env)\.sh)$'
@@ -67,7 +82,6 @@ mac_reads_none+="|^(LICENSE|llms\\.txt|\\.gitignore)\$|$other_workflows|$scripts
 
 has() { [ -n "$changed" ] && grep -qE "$1" <<< "$changed"; }
 
-everything=false
 if has "$rules_themselves"; then
   grep -E "$rules_themselves" <<< "$changed" | sed 's/^/ci-scope: the rules change, everything runs: /' >&2
   everything=true

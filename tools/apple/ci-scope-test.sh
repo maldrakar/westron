@@ -12,6 +12,11 @@
 #     (snapshots and nothing else), the snapshot matrix's scripts, the simulator's, check.sh, the toolchain, Git LFS's
 #     settings, the other workflows, and fail open: ci.yml, this scope or the hook's rules, an unknown top-level path or
 #     an unknown file in a known directory, each alone or among documents, run everything;
+#   - --everything (no base) sets every name, and the base script's changes run everything;
+#   - the base of a push (tools/apple/ci-scope-base.sh), with the lookup's answer stubbed: the last successful push
+#     run's head when the checkout has it, and nothing (so everything runs) when there is no such run, the lookup
+#     failed, it answered something that is not a SHA, or the commit cannot be fetched (all transports refused); in a
+#     checkout without git, the cases that need it are skipped;
 #   - ci.yml uses only the names the script prints, and the job `mac-scope` passes each of them on from its step;
 #   - the script fails, rather than selecting nothing, when the hook prints none of the rules it reads.
 set -euo pipefail
@@ -118,11 +123,43 @@ expect "Git LFS's settings" snapshots .lfsconfig .gitattributes
 expect "ci.yml" "$all" .github/workflows/ci.yml
 expect "ci.yml among documents" "$all" AGENTS.md .github/workflows/ci.yml
 expect "this scope" "$all" tools/apple/ci-scope.sh
+expect "the base of a push" "$all" tools/apple/ci-scope-base.sh
 expect "the hook's rules" "$all" .claude/hooks/stop-checks.sh
 expect "an unknown top-level path" "$all" Makefile
 expect "an unknown top-level directory among documents" "$all" AGENTS.md docs/guide.txt
 expect "an unknown file in tools/apple/" "$all" tools/apple/new-tool.sh
 expect "an unknown file under platforms/apple/" "$all" platforms/apple/Brewfile
+
+# No base: everything.
+got="$("$script" --everything < /dev/null 2> /dev/null)" || got="the script failed"
+got="$(awk -F= '$2 == "true" { printf "%s%s", sep, $1; sep = " " }' <<< "$got")"
+if [ "$got" = "$all" ]; then
+  ok "--everything → $all"
+else
+  fail "--everything → \"$got\", expected \"$all\""
+fi
+
+# The base of a push, the lookup stubbed (WESTRON_CI_SCOPE_LAST_GOOD).
+base_script=tools/apple/ci-scope-base.sh
+expect_base() {
+  local label="$1" answer="$2" expected="$3" got
+  if ! got="$(WESTRON_CI_SCOPE_LAST_GOOD="$answer" GIT_ALLOW_PROTOCOL=none "$base_script" 2> /dev/null)"; then
+    fail "base: $label: the script failed"
+  elif [ "$got" = "$expected" ]; then
+    ok "base: $label → ${expected:-nothing, everything runs}"
+  else
+    fail "base: $label → \"$got\", expected \"$expected\""
+  fi
+}
+expect_base "no successful run" "" ""
+expect_base "the lookup failed" error ""
+expect_base "an answer that is not a SHA" "null" ""
+if head="$(git rev-parse --verify --quiet HEAD 2> /dev/null)"; then
+  expect_base "the last successful run's head, in the checkout" "$head" "$head"
+  expect_base "a head that cannot be fetched" 0123456789abcdef0123456789abcdef01234567 ""
+else
+  echo "ci-scope-test: skipped: the base cases that need a git checkout"
+fi
 
 # ci.yml uses only the names the script prints, and the job mac-scope passes each on from its step `scope`.
 names="$(printf '%s\n' AGENTS.md | "$script" | cut -d= -f1)"

@@ -448,8 +448,9 @@ a missing PNG would read as a removed sheet, and `record` would delete its refer
 default (they would be pointers in a clone; `git lfs pull --include "platforms/apple/Snapshots/**" --exclude ""` gets
 them).
 
-**CI.** The job `snapshots` in `ci.yml` renders both platforms on every pull request and push to `main` that changes
-what the render reads (the job `mac-scope`, `tools/apple/ci-scope.sh`), pulls the references through a cache of
+**CI.** The job `snapshots` in `ci.yml` renders both platforms on every pull request that changes what the render
+reads, and on a push to `main` when that changed since the last push run on `main` that succeeded (the job
+`mac-scope`, `tools/apple/ci-scope.sh` and `ci-scope-base.sh`), pulls the references through a cache of
 `.git/lfs`, and checks: a difference fails it and uploads `snapshot-diff`, the report;
 no references, or references from another runner image, pass on a pull request with a warning that they need
 recording, and fail a push to `main`. Every run

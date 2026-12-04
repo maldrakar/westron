@@ -108,12 +108,12 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # contracts, the tokens and the icon registry. The lint api-parity reads WestronUI and WestronContract, the
 # module of the contracts' enums (decisions/0017). The step locks reads only the lock and its test, plain bash; the
 # step audit-scope reads the script, its test and the sources it maps (the catalog, the components of WestronUI and
-# WestronContract, the contracts, the patterns), plain bash too; the step ci-scope reads the scope of CI's Mac jobs
-# and its test (tools/apple/ci-scope.sh, ci-scope-test.sh), this hook, whose rules (--rules) the scope reads, and
-# .github/workflows/ci.yml, whose jobs use its outputs, plain bash too; the step pages reads the snapshot matrix's page
-# builder and its test, which compiles it (macOS only; skipped on Linux). A
-# change of the tools or of the toolchain selects them all the same, as it selects every step, and the hook then runs
-# plain tools/check.sh.
+# WestronContract, the contracts, the patterns), plain bash too; the step ci-scope reads the scope of CI's Mac jobs,
+# the base a push is compared with and their test (tools/apple/ci-scope.sh, ci-scope-base.sh, ci-scope-test.sh), this
+# hook, whose rules (--rules) the scope reads, and .github/workflows/ci.yml, whose jobs use its outputs, plain bash
+# too; the step pages reads the snapshot matrix's page builder and its test, which compiles it (macOS only; skipped on
+# Linux). A change of the tools or of the toolchain selects them all the same, as it selects every step, and the hook
+# then runs plain tools/check.sh.
 tokens='^tokens/.*\.json$'
 spec='^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)'
 generated='^platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Generated/|WestronUI/Generated/|WestronUI/Tokens\.xcassets/|WestronCatalog/Generated/)'
@@ -144,7 +144,7 @@ tools_steps=(
   "api-parity|$westron_ui|$westron_contract|$spec"
   "locks|^tools/apple/lock(-test)?\.sh$"
   "audit-scope|^tools/apple/audit-scope(-test)?\.sh$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
-  "ci-scope|^tools/apple/ci-scope(-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$"
+  "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$"
   "pages|^tools/apple/snapshot-pages(-test\.sh|\.swift)$"
 )
 

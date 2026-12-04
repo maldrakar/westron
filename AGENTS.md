@@ -132,14 +132,15 @@ environment (decisions/0008): locally, render before and after a change and `com
 surface is the CI job `snapshots`: its report of what changed against the references and the full page of the render.
 CI (decisions/0008, notes of 2026-11-20, 2026-11-21 and 2026-12-04): `.github/workflows/ci.yml` on every pull request
 and push to `main`. The tools run on Linux every time; the Mac jobs only for what a change touches, as `mac-scope`
-decides from the changed paths (`tools/apple/ci-scope.sh`, with the Stop hook's rules, `stop-checks.sh --rules`;
-a change to ci.yml, the script, the hook or a path no rule places runs everything): on a pull request the Apple
-package and catalog, each step for its own inputs, and the accessibility audit of the components it changes;
-`snapshots`, which checks the matrix of both platforms against the references, on a pull request or a push to `main`
-that changes what the render reads. Documents alone take no Mac job, the references alone `snapshots` alone, and a
-push to `main` repeats only `snapshots`, for such changes (the job's comment says why); `accessibility-audit.yml`,
-the full audit and the behaviour UI tests on iOS and macOS, every night and by hand (`gh workflow run
-accessibility-audit.yml --ref <branch>`); `snapshot-references.yml` records the references, by the label
+decides from the changed paths (`tools/apple/ci-scope.sh`, with the Stop hook's rules, `stop-checks.sh --rules`; a
+change to ci.yml, the scripts, the hook or a path no rule places runs everything): on a pull request the Apple package
+and catalog, each step for its own inputs, and the accessibility audit of the components it changes; `snapshots`, which
+checks the matrix of both platforms against the references, on a pull request that changes what the render reads, and on
+a push to `main` when it changed since the head of the last push run on `main` that succeeded
+(`tools/apple/ci-scope-base.sh`), so that a cancelled or failed run is checked again. Documents alone take no Mac job,
+the references alone `snapshots` alone, and a push to `main` never repeats `apple` (the jobs' comments say why);
+`accessibility-audit.yml`, the full audit and the behaviour UI tests on iOS and macOS, every night and by hand (`gh
+workflow run accessibility-audit.yml --ref <branch>`); `snapshot-references.yml` records the references, by the label
 `record-snapshots` on a pull request or by hand (`gh workflow run snapshot-references.yml --ref <branch>`), and commits
 them to that branch.
 
