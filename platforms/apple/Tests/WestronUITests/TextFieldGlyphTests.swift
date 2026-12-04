@@ -388,7 +388,7 @@ struct TextFieldGlyphTests {
     @Test(
         "a fitted glyph is drawn within the field, as its own drawing scaled into its frame",
         arguments: [CGFloat(1), 2, 3, 4])
-    func aFittedGlyphIsDrawnWithinItsRoom(displayScale: CGFloat) throws {
+    func aFittedGlyphIsDrawnWithinItsRoom(displayScale: CGFloat) async throws {
         // The anchors the tests above read are the glyph's layout frame; `TextFieldGlyphFit` scales its drawing into
         // that frame in a visual effect, which no anchor sees. So the pixels: each glyph of the registry on an empty
         // inline field of one line, whose room is the field, drawn and laid out at 1, 2, 3 and 4 pixels a point. On
@@ -408,11 +408,11 @@ struct TextFieldGlyphTests {
         var scaled: [Westron.Icon] = []
         for icon in Westron.Icon.allCases {
             // The glyph on its own, as the field draws it: its size and the rows its ink spans, from its top.
-            let own = try Self.draw(
+            let own = try await Self.draw(
                 Icon(icon).imageScale(.medium).textRole(.body.regular).dynamicTypeSize(size), scale: displayScale)
             let ownSize = own.laidOut.size
             let ownInk = try #require(own.ink(fromX: 0, toX: CGFloat(own.width) / displayScale), "\(icon): no ink")
-            let drawn = try Self.draw(
+            let drawn = try await Self.draw(
                 Self.field(.inline, text: "", leading: icon).dynamicTypeSize(size), scale: displayScale)
             #expect(drawn.laidOut.displayScale == displayScale, "\(icon): laid out at \(drawn.laidOut.displayScale)x")
             let frame = try #require(drawn.laidOut.parts[.leading], "\(icon): no glyph")
@@ -469,12 +469,12 @@ struct TextFieldGlyphTests {
         }
     }
 
-    /// Draws `view` at `scale` pixels a point, laid out at that scale too.
-    static func draw(_ view: some View, scale: CGFloat) throws -> Drawn {
+    /// Draws `view` at `scale` pixels a point, laid out at that scale too, until two draws agree (`SettledDraw`): one
+    /// draw on a loaded simulator may come back empty. What it laid out is the last draw's, the one returned.
+    static func draw(_ view: some View, scale: CGFloat) async throws -> Drawn {
         let box = ManyBox(count: 1)
-        let renderer = ImageRenderer(
-            content:
-                view
+        let settled = try await SettledDraw.of(
+            view
                 .fixedSize(horizontal: false, vertical: true)
                 .overlayPreferenceValue(TextFieldGlyphAnchors.self) { anchors in
                     Recorder(box: box, index: 0, anchors: anchors)
@@ -482,18 +482,11 @@ struct TextFieldGlyphTests {
                 .frame(width: 300)
                 .padding(Drawn.margin)
                 .environment(\.colorScheme, .light)
-                .environment(\.displayScale, scale))
-        renderer.scale = scale
-        let image = try #require(renderer.cgImage)
-        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        let context = try #require(
-            CGContext(
-                data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8,
-                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        let alpha = stride(from: 3, to: bytes.count, by: 4).map { bytes[$0] }
-        return Drawn(scale: scale, laidOut: box.values[0], width: image.width, height: image.height, alpha: alpha)
+                .environment(\.displayScale, scale),
+            scale: scale)
+        let alpha = stride(from: 3, to: settled.bytes.count, by: 4).map { settled.bytes[$0] }
+        return Drawn(
+            scale: scale, laidOut: box.values[0], width: settled.width, height: settled.height, alpha: alpha)
     }
 
     @Test(

@@ -356,22 +356,14 @@ struct ListRowTests {
         }
     }
 
-    func draw(_ view: some View) throws -> Drawn {
-        let renderer = ImageRenderer(content: view.environment(\.colorScheme, .light))
-        renderer.scale = Drawn.scale
-        let image = try #require(renderer.cgImage)
-        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
-        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-        let context = try #require(
-            CGContext(
-                data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8,
-                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return Drawn(width: image.width, height: image.height, bytes: bytes)
+    /// Drawn until two draws agree (`SettledDraw`): one draw on a loaded simulator may come back empty.
+    func draw(_ view: some View) async throws -> Drawn {
+        let settled = try await SettledDraw.of(view.environment(\.colorScheme, .light), scale: Drawn.scale)
+        return Drawn(width: settled.width, height: settled.height, bytes: settled.bytes)
     }
 
     @Test("the drop target's ring is drawn over the row's content: where a guide crosses the ring, the ring shows")
-    func ringOverContent() throws {
+    func ringOverContent() async throws {
         func row() -> some View {
             ListRow(level: 2, action: {}) {
                 Text("Inbox")
@@ -387,7 +379,7 @@ struct ListRowTests {
         let frame = try #require(probe["row"])
         let guide = try #require(probe["guide 1"])
         #expect(abs(ring.width - 320) < 0.5)
-        let drawn = try draw(row())
+        let drawn = try await draw(row())
         // The guide's centre, from the row's leading edge, clear of the ring's rounded corners.
         let x = guide.midX - frame.minX
         #expect(x > CGFloat(ListRowMetrics.radius) + 1, "\(guide) \(frame)")
@@ -406,7 +398,7 @@ struct ListRowTests {
     }
 
     @Test("a bottom insertion mark is drawn above the next row's highlight: its half over the next row shows")
-    func markAboveTheNextRow() throws {
+    func markAboveTheNextRow() async throws {
         func rows() -> some View {
             VStack(spacing: 0) {
                 ListRow(action: {}) { Text("Garden") }
@@ -419,7 +411,7 @@ struct ListRowTests {
         let probe = show(rows())
         let row = try #require(probe["row"])
         let mark = try #require(probe["mark"])
-        let drawn = try draw(rows())
+        let drawn = try await draw(rows())
         // Half a point below the edge between the rows, on the selected row's highlight, in the middle of the line.
         let x = mark.midX - row.minX
         let edge = row.height
@@ -444,7 +436,7 @@ struct ListRowTests {
     /// `opacity.disabled` times its enabled one. Measured here and by Core Animation's renderer (DisabledRowPixelTests):
     /// alone 1.0, disabled alone 0.4, in a disabled row 0.4, where the row dimmed it a second time 0.16.
     @Test("a Checkbox at the start of a disabled row is dimmed once: as a disabled Checkbox alone")
-    func disabledRowDimsTheCheckOnce() throws {
+    func disabledRowDimsTheCheckOnce() async throws {
         func check() -> some View {
             Toggle(isOn: .constant(false), accessibilityLabel: "Call the plumber").toggleStyle(.check)
         }
@@ -459,10 +451,10 @@ struct ListRowTests {
         }
         // The check's hit area at the row's start, clear of the title after it.
         let end = CGFloat(ListRowMetrics.paddingHorizontal) + max(CGFloat.size.target.minimum, .size.control.m)
-        let enabledAlone = try draw(check()).maxAlpha()
-        let disabledAlone = try draw(check().disabled(true)).maxAlpha()
-        let enabledRow = try draw(row(disabled: false)).maxAlpha(toX: end)
-        let disabledRow = try draw(row(disabled: true)).maxAlpha(toX: end)
+        let enabledAlone = try await draw(check()).maxAlpha()
+        let disabledAlone = try await draw(check().disabled(true)).maxAlpha()
+        let enabledRow = try await draw(row(disabled: false)).maxAlpha(toX: end)
+        let disabledRow = try await draw(row(disabled: true)).maxAlpha(toX: end)
         print(
             String(
                 format: "MEASURE list-row: check alpha: alone %.3f, alone disabled %.3f, in a row %.3f, "
@@ -482,12 +474,12 @@ struct ListRowTests {
         /// enabled chevron's alpha times `opacity.disabled`. A row disabled alone draws its chevron as the text label's;
         /// a disabled group's row as the disabled group's after the text: dimmed once, never by the row too.
         @Test("the chevron in a disabled row is drawn as after a text label: whole, or dimmed once in a disabled group")
-        func disabledRowDimsTheChevronOnce() throws {
+        func disabledRowDimsTheChevronOnce() async throws {
             let width: CGFloat = 320
             // The cell's place at the row's end; after a text label it stands at the header's end, inside this too.
             let cellStart = width - CGFloat(ListRowMetrics.paddingHorizontal) - DisclosureMetrics.minimumHitSide - 1
-            func chevron(groupDisabled: Bool = false, @ViewBuilder _ label: () -> some View) throws -> Double {
-                try draw(
+            func chevron(groupDisabled: Bool = false, @ViewBuilder _ label: () -> some View) async throws -> Double {
+                try await draw(
                     DisclosureGroup(isExpanded: .constant(false)) {
                         EmptyView()
                     } label: {
@@ -499,12 +491,12 @@ struct ListRowTests {
                 )
                 .maxAlpha(fromX: cellStart)
             }
-            let enabled = try chevron { ListRow(action: {}) { Text("Work") } }
-            let textDisabled = try chevron { Text("Work").disabled(true) }
-            let groupAfterText = try chevron(groupDisabled: true) { Text("Work") }
-            let pressableDisabled = try chevron { ListRow(action: {}) { Text("Work") }.disabled(true) }
-            let staticDisabled = try chevron { ListRow { Text("Work") }.disabled(true) }
-            let groupDisabled = try chevron(groupDisabled: true) { ListRow(action: {}) { Text("Work") } }
+            let enabled = try await chevron { ListRow(action: {}) { Text("Work") } }
+            let textDisabled = try await chevron { Text("Work").disabled(true) }
+            let groupAfterText = try await chevron(groupDisabled: true) { Text("Work") }
+            let pressableDisabled = try await chevron { ListRow(action: {}) { Text("Work") }.disabled(true) }
+            let staticDisabled = try await chevron { ListRow { Text("Work") }.disabled(true) }
+            let groupDisabled = try await chevron(groupDisabled: true) { ListRow(action: {}) { Text("Work") } }
             print(
                 String(
                     format: "MEASURE list-row: chevron alpha: enabled %.3f, after a disabled text label %.3f, a "
