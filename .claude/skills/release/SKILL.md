@@ -33,12 +33,14 @@ with no prefix: `0.2.0`, not `v0.2.0`.
      skips them when the commit was already checked, and that run is green too, so check the jobs of each run listed
      above, newest first, until one has them all green:
      `gh run view <databaseId> --json jobs --jq '[.jobs[] | select(.name != "Accessibility audit — anything new") | .conclusion]'`
-     must be a non-empty list of `success` only (a run whose jobs were skipped shows `skipped`). No such run, or no
+     must be a non-empty list of `success` only (a run whose jobs were skipped shows `skipped`; so does a targeted run,
+     one dispatched with inputs on a branch, whose job "Full run" is skipped: it never counts). No such run, or no
      run listed at all (`none`, or `none found` when the query failed), means not green: the release waits. Say so,
      and offer the human the ways: when a run on this commit failed only for a flaky job (`gh run list --workflow
      accessibility-audit.yml --commit "$(git rev-parse HEAD)"` lists them all), re-run its failed jobs
      (`gh run rerun <databaseId> --failed`, then check that run again: a re-run keeps its id and commit); otherwise run
-     the nightly checks now on `main` (`gh workflow run accessibility-audit.yml --ref main`, an hour or more, then
+     the nightly checks now on `main` (`gh workflow run accessibility-audit.yml --ref main`, with no inputs: the full
+     run, an hour or more, then
      check again), or wait for the nightly run.
 2. **Version.** If the human passed `major|minor|patch` (`$ARGUMENTS`), use that. Otherwise propose one yourself from
    the "Unreleased" section in `CHANGELOG.md` and the commits: before 1.0, a breaking change is a minor bump.

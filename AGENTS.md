@@ -133,8 +133,10 @@ surface is the CI job `snapshots`: its report of what changed against the refere
 CI (decisions/0008, notes of 2026-11-20 and 2026-11-21): `.github/workflows/ci.yml` on every pull request and push to
 `main` (the tools, the Apple package and catalog, `snapshots`, which checks the matrix of both platforms against the
 references, and on a pull request the accessibility audit of the components it changes); `accessibility-audit.yml`,
-the full audit and the behaviour UI tests on iOS and macOS, every night and by hand (`gh workflow run
-accessibility-audit.yml --ref <branch>`); `snapshot-references.yml` records the references, by the label
+the full audit and the behaviour UI tests on iOS and macOS, every night on `main` and by hand with no inputs for a
+release, and on a branch only as a targeted run of what the branch needs, the entries and the classes it names (`gh
+workflow run accessibility-audit.yml --ref <branch> -f entries=chip -f behavior=ios -f classes=ChipBehaviorTests`; the
+inputs are in the workflow's header); `snapshot-references.yml` records the references, by the label
 `record-snapshots` on a pull request or by hand (`gh workflow run snapshot-references.yml --ref <branch>`), and commits
 them to that branch.
 
