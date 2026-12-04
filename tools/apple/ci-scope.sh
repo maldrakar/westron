@@ -103,9 +103,11 @@ tools_macos="$(flag "$tools_rule")"
 platforms="$(flag "$platforms_rule")"
 catalog="$(flag "$catalog_rule")"
 snapshots=false
-# Markdown under what the render reads draws nothing.
-if [ "$everything" = true ] || { [ -n "$changed" ] && grep -E "$snapshot_rule" <<< "$changed" | grep -qvE '\.md$'; }
-then
+# Markdown under what the render reads draws nothing. Filtered into a variable, not piped into `grep -q`: that stops
+# reading at its first match, the grep before it dies of SIGPIPE, and pipefail would fail the pipeline, so a long
+# list (a re-recording of the references) would select nothing. GNU grep stops early with output to /dev/null too.
+render_paths="$(grep -E "$snapshot_rule" <<< "$changed" || true)"
+if [ "$everything" = true ] || { [ -n "$render_paths" ] && grep -qvE '\.md$' <<< "$render_paths"; }; then
   snapshots=true
 fi
 apple=false

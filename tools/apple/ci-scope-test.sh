@@ -9,7 +9,8 @@
 #   - a table of changed path sets and the names the script sets true for them: documents only (no Mac job), one
 #     component's WestronUI file (package, package-ios, platforms, snapshots, and the tools' tests, which read
 #     WestronUI's sources, but not the catalog), its catalog page, its contract, tools/ only, the references only
-#     (snapshots and nothing else), the snapshot matrix's scripts, the simulator's, check.sh, the toolchain, Git LFS's
+#     (snapshots and nothing else), long generated lists of references alone or among documents (snapshots, several
+#     runs each), the snapshot matrix's scripts, the simulator's, check.sh, the toolchain, Git LFS's
 #     settings, the other workflows, and fail open: ci.yml, this scope or the hook's rules, an unknown top-level path or
 #     an unknown file in a known directory, each alone or among documents, run everything;
 #   - --everything (no base) sets every name, and the base script's changes run everything;
@@ -103,6 +104,23 @@ expect "the references only" snapshots \
   platforms/apple/Snapshots/ios/chip.default.light.png platforms/apple/Snapshots/ios/environment.json \
   platforms/apple/Snapshots/macos/chip.default.light.png platforms/apple/Snapshots/macos/environment.json
 expect "the references and documents" snapshots platforms/apple/Snapshots/ios/chip.default.light.png AGENTS.md
+# Long lists, as a re-recording of the references gives (up to about 3400 PNGs): a reader that stops at its first match
+# behind a pipe made the scope fail under pipefail, now and then at 300 paths and every time from 600. Names generated
+# here, several runs each, since the failure was intermittent.
+references() { # references <count> <prefix>: that many reference paths
+  awk -v n="$1" -v p="$2" 'BEGIN { for (i = 1; i <= n; i++) printf "platforms/apple/Snapshots/%s/c%04d.light.png\n", p, i }'
+}
+documents() { # documents <count>: that many Markdown paths, half of them under what the render reads
+  awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) printf "%s/note-%04d.md\n", (i % 2 ? "decisions" : "platforms/apple/Snapshots"), i }'
+}
+for run in 1 2 3; do
+  # shellcheck disable=SC2046 # one path a word: the generated names have no spaces
+  expect "1000 references, run $run" snapshots $(references 1000 ios)
+  # shellcheck disable=SC2046
+  expect "3400 references, run $run" snapshots $(references 1700 ios) $(references 1700 macos)
+  # shellcheck disable=SC2046
+  expect "2000 documents and 1500 references, run $run" snapshots $(documents 2000) $(references 1500 ios)
+done
 
 # The scripts in tools/apple/.
 expect "the snapshot matrix's script" snapshots tools/apple/snapshot-matrix.sh
