@@ -34,11 +34,29 @@ if [ "$(uname -s)" = Darwin ]; then
   source tools/apple/xcode-env.sh
 fi
 
+# The steps below call tools/westron, which would otherwise `swift run` the package on every call, about 3 s each to
+# find nothing to build: once this script has built the package, they run that binary (WESTRON_TOOLS_BINARY, read by
+# tools/westron). It is never taken from outside, and nothing here edits the tools' sources after the build, so no
+# step can run a stale one.
+unset WESTRON_TOOLS_BINARY
+use_built_westron() {
+  WESTRON_TOOLS_BINARY="$(swift build --package-path tools --show-bin-path)/westron"
+  export WESTRON_TOOLS_BINARY
+}
+
 if selected tools; then
   echo "== tools: build and test"
   swift build --package-path tools
+  use_built_westron
   swift test --package-path tools
 fi
+for step in raw-values generate tokens contrast icons spec patterns api-parity; do
+  if [ -z "${WESTRON_TOOLS_BINARY:-}" ] && selected "$step"; then
+    echo "== tools/westron: build"
+    swift build --package-path tools --product westron
+    use_built_westron
+  fi
+done
 if selected raw-values; then
   echo "== raw-values lint"
   tools/westron lint raw-values
