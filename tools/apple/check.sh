@@ -276,24 +276,27 @@ a11y_run() {
 # minutes, median 10.0 and mean 10.4, before the first entry (finding the simulator, the build, starting the test
 # runner; the end of the first test run less the test's own time), and a stall fails its entry 2–3 minutes in. The worst
 # usual case, a stall in the first entry of the slowest leg after the mean 10.4 minutes, fits: with the legs of phase 3
-# (28 entries), a contrast test's single leg, 10.4 + 3 + 90 s + 28 × 38 s = 32.6 minutes (a11y_retry_estimate in
+# (28 entries), a contrast test's single leg then, 10.4 + 3 + 90 s + 28 × 38 s = 32.6 minutes (a11y_retry_estimate in
 # tools/apple/a11y-retry.sh). When the step needed more than about 17.8 minutes before the first entry it does not, and
 # the leg fails rather than run into the timeout. (Before phase 3: legs of 35 minutes, a budget of 30,
 # `testDefaultSettings` 1/2 with 9 entries, 28.4.) These were the legs of the nightly full audit
 # (.github/workflows/accessibility-audit.yml) until 2026-11-29; as the catalog grew to 43 entries they outgrew 45
-# minutes, and its legs now time out at 70 and set a budget of 60 (#153; the workflow has the measured times). A pull
-# request's audit of the entries it changes, all five tests in one leg of at most 3 entries (5 until 2026-11-30, #153),
-# times out at 55 minutes, sets a budget of 50 and a deadline of 51 (WESTRON_A11Y_DEADLINE; .github/workflows/ci.yml
-# has its arithmetic).
+# minutes, and its legs now time out at 70, set a budget of 58 and a deadline of 65 (a budget of 60 and no deadline
+# until 2026-12-05, when each contrast test went from one leg of all the entries to three of 14–15; #153, the workflow
+# has the measured times and its own sum). A pull request's audit of the entries it changes, all five tests in one leg
+# of at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes, sets a budget of 50 and a deadline of 51
+# (WESTRON_A11Y_DEADLINE; .github/workflows/ci.yml has its arithmetic).
 # The budget does not count a restart of the simulator before the retry (restart_simulator, at most
-# WESTRON_SIM_RESTART_LIMIT, 340 s; 300 until 2026-12-05), nor stopping the test daemon after it: it is decided first.
-# What follows it is bounded on a pull request's leg by the deadline, and on a nightly leg, which sets none, by the
-# margin under its timeout of 70 minutes. A retry decided at the budget's edge, its estimate right, ends 60 minutes
-# after the script's start; before it the restart, 340 s and a few seconds of its phases' one-second polls (5.75
-# minutes); after it the test daemon's stop, at most 60 s (WESTRON_STOP_DAEMON_LIMIT, 1); then the output and upload,
-# 15–65 s (1.1); and before the script, about 10 s of setup and checkout (0.15): 60 + 5.75 + 1 + 1.1 + 0.15 = 68.0
-# minutes, 2 under the 70. The restart's limit is held to 340 s for this (with 420 s it came to 69.3; with the 300 s of
-# before, to 67.3). Restarts that worked took 59–231 s on CI (2026-11-30 to 12-04).
+# WESTRON_SIM_RESTART_LIMIT, 340 s; 300 until 2026-12-05), nor stopping the test daemon after it: it is decided first,
+# and the deadline bounds what follows. On a nightly leg a retry decided at the budget's edge, its estimate right, would
+# end 58 minutes after the script's start, but before it comes the restart, 340 s and a few seconds of its phases'
+# one-second polls (5.75 minutes), and after it the test daemon's stop, 2–30 s after a run that passed (0.5), at most
+# 60 s (WESTRON_STOP_DAEMON_LIMIT, 1): 58 + 5.75 + 0.5 = 64.25 minutes, at most 64.75, under the deadline of 65, which
+# stops only a retry that overruns its estimate (the workflow's sum, 64.2, counts the restart as its 340 s alone). The
+# deadline in turn leaves the output and the uploads the rest of the 70 (0.2 + 65 + 0.5 + 1 + 0.3 + 0.5 + 1.5 = 69.0,
+# in the workflow). The restart's limit is held to 340 s for this: with 420 s the same retry would end at 65.6, past
+# the deadline, which would fail a leg whose retry passed. Restarts that worked took 59–231 s on CI (2026-11-30 to
+# 12-04).
 a11y_retry_budget=$((${WESTRON_A11Y_RETRY_BUDGET:-40} * 60))
 
 # WESTRON_A11Y_DEADLINE=<minutes> from the script's start (unset: none), as WESTRON_BEHAVIOR_DEADLINE for behavior: at

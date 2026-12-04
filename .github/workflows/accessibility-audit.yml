@@ -246,12 +246,12 @@ jobs:
     #     the files); the failure upload, logs and result bundles of at most 10 MB, 26–56 s of walk and 10 MB at the
     #     0.33 MB/s measured (177 MB in 9.1 min, run 46730947369), so at most 1.5 min:
     #       0.2 + 65 + 0.5 + 1 + 0.3 + 0.5 + 1.5 = 69.0 min, under the 70;
-    #   - the budget is 58, so that a retry that keeps to its estimate ends before the deadline: it starts only when
-    #     its estimate ends by 58 min, but the restart of the simulator before it is not in the estimate (59–231 s when
-    #     it worked; WESTRON_SIM_RESTART_LIMIT caps it, at 300 s by default, 340 s to come), nor is stopping the test
-    #     daemon after it (2–30 s after a run that passed): 58 + 5.7 (340 s) + 0.5 = 64.2 min, under the 65. With a
-    #     budget of 60 a retry admitted at its edge could pass and end at 66.2, and the deadline would fail the leg.
-    #     So the deadline stops a retry only when it overruns its own estimate;
+    #   - the budget is 58, so that a retry that keeps to its estimate ends before the deadline: it starts only when its
+    #     estimate ends by 58 min, but the restart of the simulator before it is not in the estimate (59–231 s when it
+    #     worked; WESTRON_SIM_RESTART_LIMIT caps it, at 340 s by default, 300 until 2026-12-05), nor is stopping the
+    #     test daemon after it (2–30 s after a run that passed): 58 + 5.7 (340 s) + 0.5 = 64.2 min, under the 65. With a
+    #     budget of 60 a retry admitted at its edge could pass and end at 66.2, and the deadline would fail the leg. So
+    #     the deadline stops a retry only when it overruns its own estimate;
     #   - the step's own `timeout-minutes`, 67, is the backstop if check.sh's stop hangs: unlike the job's timeout it
     #     fails the step ("The action has timed out."), so the uploads still run, after the runner's SIGINT and SIGTERM
     #     (about 10 s, which check.sh traps): 0.2 + 67 + 0.2 + 0.3 + 0.5 + 1.5 = 69.7 min.
@@ -264,12 +264,14 @@ jobs:
         # check.sh audits once more, in a second xcodebuild run, the entries a stalled simulator failed or kept from
         # being audited, and never a run with a finding (#74); each retry shows as a warning on the run. Only the
         # entries left are retried, and only within a time budget of 58 of the job's 70 minutes; the whole shard only
-        # when the test runner failed to start. Since 2026-11-30 the simulator is shut down and booted again after the
-        # failed run, once the budget admits the retry and before it starts (#153; at most 5 min,
-        # WESTRON_SIM_RESTART_LIMIT, its time on the runner not measured yet): a wedged simulator failed the retry of a
-        # pull request's leg. A run whose log gains no line for 5 min (WESTRON_A11Y_STALL_LIMIT) is stopped and
-        # counts as a failure for infrastructure, retried like one. At 65 min the step stops itself, and at 67 the
-        # runner stops it, so that the uploads below run before the job's timeout (the arithmetic is above).
+        # when the test runner failed to start (a full leg names no entries, so that retry is estimated at half the
+        # budget, 29 min; a targeted leg's by its entries). Since 2026-11-30 the simulator is shut down and booted again
+        # after the failed run, once the budget admits the retry and before it starts (#153; at most 340 s,
+        # WESTRON_SIM_RESTART_LIMIT, 59–231 s on the runner when it worked, and a phase that hangs on the runner is
+        # recovered once within it): a wedged simulator failed the retry of a pull request's leg. A run whose log gains
+        # no line for 5 min (WESTRON_A11Y_STALL_LIMIT) is stopped and counts as a failure for infrastructure, retried
+        # like one. At 65 min the step stops itself, and at 67 the runner stops it, so that the uploads below run before
+        # the job's timeout (the arithmetic is above).
         # A targeted leg sets WESTRON_ENTRY and may name no test (all five) or several; a full one names one test and
         # no entries (all of them).
         timeout-minutes: 67

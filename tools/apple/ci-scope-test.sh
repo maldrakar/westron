@@ -10,7 +10,8 @@
 #     component's WestronUI file (package, package-ios, platforms, snapshots, and the tools' tests, which read
 #     WestronUI's sources, but not the catalog), its catalog page, its contract, tools/ only, the references only
 #     (snapshots and nothing else), long generated lists of references alone or among documents (snapshots, several
-#     runs each), the snapshot matrix's scripts, the simulator's, check.sh, the toolchain, Git LFS's
+#     runs each), the snapshot matrix's scripts, the simulator's, check.sh and the audit's retry machinery it sources
+#     (a11y-retry.sh, placed by a rule, not by failing open; its test runs on Linux only), the toolchain, Git LFS's
 #     settings, the other workflows, and fail open: ci.yml, this scope or the hook's rules, an unknown top-level path or
 #     an unknown file in a known directory, each alone or among documents, run everything;
 #   - --everything (no base) sets every name, and the base script's changes run everything;
@@ -67,6 +68,7 @@ expect "the other workflows" nothing \
 expect "Linux-only scripts and their tests" nothing \
   tools/apple/audit-scope.sh tools/apple/audit-scope-test.sh tools/apple/lock-test.sh tools/apple/ci-scope-test.sh \
   tools/apple/catalog-screenshot.sh
+expect "the audit's retry test" nothing tools/apple/a11y-retry-test.sh
 expect "a targeted nightly run's legs and their test" nothing \
   tools/apple/targeted-legs.sh tools/apple/targeted-legs-test.sh
 expect "the generated agent context" nothing \
@@ -129,6 +131,10 @@ expect "the snapshot matrix's script" snapshots tools/apple/snapshot-matrix.sh
 expect "the comparison and its test" snapshots tools/apple/snapshot-pages.swift tools/apple/snapshot-pages-test.sh
 expect "the simulator and the lock" "apple package_ios snapshots" tools/apple/simulator.sh tools/apple/lock.sh
 expect "check.sh" "apple format package package_ios platforms catalog" tools/apple/check.sh
+# Sourced by check.sh: what check.sh runs, by a rule and not by failing open.
+expect "the audit's retry machinery" "apple format package package_ios platforms catalog" tools/apple/a11y-retry.sh
+expect "the audit's retry machinery and its test" "apple format package package_ios platforms catalog" \
+  tools/apple/a11y-retry.sh tools/apple/a11y-retry-test.sh
 expect "the input source tool" "apple format package package_ios" tools/apple/input-source.swift
 expect "the swift-format settings" "apple format" .swift-format
 expect "the lint's settings" "apple package package_ios tools_macos" westron-lint.json

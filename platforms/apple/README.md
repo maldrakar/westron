@@ -582,14 +582,15 @@ goes on to the boot, and a failed boot fails the restart with `its boot failed w
 recovery reaches every simulator of the Mac's user, other runs', other projects' and a person's own Simulator, so on a
 Mac it does not run: the shutdown and the boot share the whole limit, and a phase that hangs fails the restart with a
 line saying the recovery is CI's alone. The limit is held to 340 s by a nightly leg's time: a retry decided at the
-budget's edge ends at 60 minutes, and with the restart (5.75 minutes), stopping the test daemon after the retry (at
-most 1), the output and upload (1.1) and the setup before the step (0.15), the leg ends by 68.0 of its 70
-(`tools/apple/check.sh`, `a11y_retry_budget`). On CI from 2026-11-30 to 12-04, 19 of 26 restarts took 59–231 s, and
-the other 7 reached the limit of 300 s that held then, with no line to tell which phase had hung, and the retry after
-them never ran (`tools/apple/a11y-retry.sh`, `restart_simulator`). On CI a run of all five tests in one xcodebuild failed
-for infrastructure in one test, and each of the four tests after it then failed in its first entry, "Failed to get
-background assertion for target app with pid …: Timed out while acquiring background assertion.": the simulator stayed
-wedged (run 46328355674). A test in a run of its own costs, derived rather than measured, about 40 s more on CI: 38 s
+budget's edge, 58 minutes, with the restart before it (5.75 minutes) and stopping the test daemon after it (0.5 after a
+run that passed, at most 1) ends by 64.25–64.75 minutes, before the leg's deadline of 65, which leaves the output and
+the uploads the rest of its 70 (`tools/apple/check.sh`, `a11y_retry_budget`; the workflow has the sum). On CI from
+2026-11-30 to 12-04, 19 of 26 restarts took 59–231 s, and the other 7 reached the limit of 300 s that held then, with no
+line to tell which phase had hung, and the retry after them never ran (`tools/apple/a11y-retry.sh`,
+`restart_simulator`). On CI a run of all five tests in one xcodebuild failed for infrastructure in one test, and each of
+the four tests after it then failed in its first entry, "Failed to get background assertion for target app with pid …:
+Timed out while acquiring background assertion.": the simulator stayed wedged (run 46328355674). A test in a run of its
+own costs, derived rather than measured, about 40 s more on CI: 38 s
 to start xcodebuild and the test runner (one retry on CI, 2026-11-18) and 4–10 s to stop the test daemon after a run
 that passed (run 46328355674). In exchange, one test's wedge no longer spreads. A run whose log gains no line for
 `WESTRON_A11Y_STALL_LIMIT` seconds (default 300; xcodebuild's `[MT]` messages do not count) is stopped as a behaviour
@@ -815,22 +816,24 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     `a11y: xcodebuild exited with status <n> although every test passed` in its output. A retry that fails again
     fails the leg.
   - A retry must fit a time budget, by default 40 minutes from the start of `check.sh a11y`, its build included
-    (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 58 of its 70, a
-    pull request's audit 50 of its 55 (and a deadline of 51, which also stops a retry that overruns; the restart before
-    a retry comes after the budget's decision and is not in the estimate: on a nightly leg, with no deadline, a retry
-    decided at the budget's edge after a restart of the whole 340 s, with the test daemon's stop after it and the
-    upload, ends by 68.0 minutes, above). A retry is estimated at 90 s plus, for each
+    (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 58 of its 70 and a
+    deadline of 65, a pull request's audit 50 of its 55 and a deadline of 51 (the deadline also stops a retry that
+    overruns; the restart before a retry comes after the budget's decision and is not in the estimate: on a nightly
+    leg a retry decided at the budget's edge after a restart of the whole 340 s, with the test daemon's stop after it,
+    ends by 64.25 minutes, under the deadline, above). A retry is estimated at 90 s plus, for each
     entry to retry, the mean time of the entries the first run finished without a failure and without an audit the
     test retried on the spot (-56), from XCTest's `t = <s>s` activity times in the log; a stalled entry's time is never
     used. When there are none, as with a stall in the first entry, each entry counts at a time measured on CI with a
     margin: 90 s for `testDefaultSettings`,
-    130 s for `testAccessibilityDynamicType`, 38 s for the other three. A whole test, after its runner failed to
-    start, is estimated so for the leg's entry count, from `WESTRON_ENTRY` and `WESTRON_ENTRY_SHARD` (a pull
-    request's leg of 3 entries: 3.4–8 minutes); when the count is not known, with no `WESTRON_ENTRY`, as on the nightly
-    legs, it is retried only in the first half of the budget. Past it, the leg fails with a line that says so. On CI the step spends 6.5–17.1 minutes, median 10.0
-    and mean 10.4, before its first entry, so with the nightly's legs of phase 3 (45 minutes, a budget of 40) a stall in
-    the first entry of the slowest leg, a contrast test's 28 entries, was retried after a build of usual length (about
-    32.6 minutes in all) and after one of up to about 17.8 minutes (`tools/apple/check.sh` has the numbers).
+    130 s for `testAccessibilityDynamicType`, 38 s for the other three. A whole test, after its runner failed to start,
+    is estimated so for the leg's entry count, from `WESTRON_ENTRY` and `WESTRON_ENTRY_SHARD` (a pull request's leg of 3
+    entries: 3.4–8 minutes; a targeted nightly run's legs set `WESTRON_ENTRY` too); when the count is not known, with no
+    `WESTRON_ENTRY`, as on the full nightly run's legs (a contrast shard of 14–15 entries among them), it is retried
+    only in the first half of the budget, 29 minutes there. Past it, the leg fails with a line that says so. On CI the
+    step spends 6.5–17.1 minutes, median 10.0 and mean 10.4, before its first entry, so with the nightly's legs of phase
+    3 (45 minutes, a budget of 40) a stall in the first entry of the slowest leg, a contrast test's 28 entries, was
+    retried after a build of usual length (about 32.6 minutes in all) and after one of up to about 17.8 minutes
+    (`tools/apple/check.sh` has the numbers).
   - What the retry can hide: a catalog page that hangs the app only sometimes, since a hung app also times out UI
     queries.
   - `WESTRON_A11Y_FAIL_ONCE=<id>` is a test hook that fails that entry for infrastructure in the first run that
