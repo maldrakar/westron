@@ -356,9 +356,11 @@ struct ListRowTests {
         }
     }
 
-    /// Drawn until two draws agree (`SettledDraw`): one draw on a loaded simulator may come back empty.
-    func draw(_ view: some View) async throws -> Drawn {
-        let settled = try await SettledDraw.of(view.environment(\.colorScheme, .light), scale: Drawn.scale)
+    /// Drawn until two draws agree (`SettledDraw`): one draw on a loaded simulator may come back empty. `label` names
+    /// the view in what the draw logs, the calling test by default.
+    func draw(_ view: some View, label: String = #function) async throws -> Drawn {
+        let settled = try await SettledDraw.of(
+            view.environment(\.colorScheme, .light), scale: Drawn.scale, label: "ListRowTests.\(label)")
         return Drawn(width: settled.width, height: settled.height, bytes: settled.bytes)
     }
 

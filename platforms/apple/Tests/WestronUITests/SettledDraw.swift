@@ -9,9 +9,13 @@ import Testing
 /// a filled rectangle or a drop target's ring is, a check of alpha 0 between draws of the same check that gave 1.0
 /// (#153). The next run of the same tree passed. So no single draw is trusted: the view is drawn again after a short
 /// wait until two consecutive draws agree pixel for pixel, as `SnapshotRenderer.render` does for the snapshot matrix.
-/// A wholly transparent draw is never taken, since that is what the bad draws were: it starts the agreement anew, and
-/// so does a draw that gave no image. When the draws run out without two that agree, the draw fails with what each
-/// one gave, apart from the test's own expectations, which are left to read only a settled draw.
+/// A wholly transparent draw is not taken while a draw with ink may still come, since that is what the bad draws were:
+/// it starts the agreement anew, and so does a draw that gave no image. A view that is wholly transparent in every draw
+/// from the second to the last, all of one size, draws nothing: the last draw is returned, with a line in the log that
+/// names the view, so that the test's own expectations fail with their own messages ("no ink", the pixel against the
+/// token). The first draw is left out of that, as it is the one seen to differ: an icon made transparent drew its ink
+/// in the first draw at 3x and 4x and none in the five after it. When the draws run out otherwise, without two with
+/// ink that agree, the draw fails with what each one gave and the view's label.
 @MainActor
 struct SettledDraw {
     /// The image of the last of the two draws that agreed.
@@ -29,32 +33,53 @@ struct SettledDraw {
 
     /// Why no draw was taken: what each draw gave, in order.
     struct Unsettled: Error, CustomStringConvertible {
+        let label: String
         let log: [String]
 
+        /// How many draws at the end were wholly transparent.
+        let blankAtTheEnd: Int
+
         var description: String {
-            "ImageRenderer's draws never agreed: no two draws in a row gave the same pixels, with ink, in "
+            "\(label): ImageRenderer's draws never agreed: no two draws in a row gave the same pixels with ink, in "
                 + "\(log.count) draws: " + log.joined(separator: "; ")
+                + (blankAtTheEnd > 1
+                    ? "; the last \(blankAtTheEnd) wholly transparent: the view may draw nothing, or not always" : "")
         }
     }
 
     /// Draws `content` at `scale` pixels a point until two draws in a row give the same pixels, not all transparent,
-    /// and returns the last of them; throws `Unsettled` when none do.
-    static func of(_ content: some View, scale: CGFloat) async throws -> SettledDraw {
+    /// and returns the last of them; returns the last draw when every draw from the second on was wholly transparent,
+    /// of one size; throws `Unsettled` otherwise. `label` names the view in the log and the error.
+    static func of(_ content: some View, scale: CGFloat, label: String) async throws -> SettledDraw {
         var log: [String] = []
         var previous: SettledDraw?
+        // The last draw while every draw from the second on was wholly transparent and of its size; nil once one was
+        // not.
+        var blank: SettledDraw?
+        var blankAtTheEnd = 0
         for attempt in 0...waits.count {
             if attempt > 0 { try await Task.sleep(for: waits[attempt - 1]) }
             let number = attempt + 1
             guard let draw = once(content, scale: scale) else {
                 log.append("#\(number) no image")
                 previous = nil
+                blank = nil
+                blankAtTheEnd = 0
                 continue
             }
             guard stride(from: 3, to: draw.bytes.count, by: 4).contains(where: { draw.bytes[$0] > 0 }) else {
                 log.append("#\(number) wholly transparent (\(draw.width)×\(draw.height) px)")
                 previous = nil
+                blankAtTheEnd += 1
+                if attempt <= 1 || blank.map({ $0.width == draw.width && $0.height == draw.height }) == true {
+                    blank = draw
+                } else {
+                    blank = nil
+                }
                 continue
             }
+            blank = nil
+            blankAtTheEnd = 0
             if let previous, previous.width == draw.width, previous.height == draw.height,
                 previous.bytes == draw.bytes
             {
@@ -66,7 +91,13 @@ struct SettledDraw {
                     : "#\(number) differed from the draw before (\(draw.width)×\(draw.height) px)")
             previous = draw
         }
-        throw Unsettled(log: log)
+        if let blank {
+            print(
+                "SettledDraw: \(label) drew nothing: wholly transparent from the second of \(log.count) draws on, "
+                    + "taken as drawn: " + log.joined(separator: "; "))
+            return blank
+        }
+        throw Unsettled(label: label, log: log, blankAtTheEnd: blankAtTheEnd)
     }
 
     /// One draw by a renderer of its own, read back as 8-bit sRGB; nil when the renderer gave no image.

@@ -409,11 +409,13 @@ struct TextFieldGlyphTests {
         for icon in Westron.Icon.allCases {
             // The glyph on its own, as the field draws it: its size and the rows its ink spans, from its top.
             let own = try await Self.draw(
-                Icon(icon).imageScale(.medium).textRole(.body.regular).dynamicTypeSize(size), scale: displayScale)
+                Icon(icon).imageScale(.medium).textRole(.body.regular).dynamicTypeSize(size), scale: displayScale,
+                label: "\(icon) on its own at \(displayScale)x")
             let ownSize = own.laidOut.size
             let ownInk = try #require(own.ink(fromX: 0, toX: CGFloat(own.width) / displayScale), "\(icon): no ink")
             let drawn = try await Self.draw(
-                Self.field(.inline, text: "", leading: icon).dynamicTypeSize(size), scale: displayScale)
+                Self.field(.inline, text: "", leading: icon).dynamicTypeSize(size), scale: displayScale,
+                label: "\(icon) in a field at \(displayScale)x")
             #expect(drawn.laidOut.displayScale == displayScale, "\(icon): laid out at \(drawn.laidOut.displayScale)x")
             let frame = try #require(drawn.laidOut.parts[.leading], "\(icon): no glyph")
             let field = try #require(drawn.laidOut.parts[.field], "\(icon): no field")
@@ -470,8 +472,9 @@ struct TextFieldGlyphTests {
     }
 
     /// Draws `view` at `scale` pixels a point, laid out at that scale too, until two draws agree (`SettledDraw`): one
-    /// draw on a loaded simulator may come back empty. What it laid out is the last draw's, the one returned.
-    static func draw(_ view: some View, scale: CGFloat) async throws -> Drawn {
+    /// draw on a loaded simulator may come back empty. What it laid out is the last draw's, the one returned. `label`
+    /// names the view in what the draw logs.
+    static func draw(_ view: some View, scale: CGFloat, label: String) async throws -> Drawn {
         let box = ManyBox(count: 1)
         let settled = try await SettledDraw.of(
             view
@@ -483,7 +486,7 @@ struct TextFieldGlyphTests {
                 .padding(Drawn.margin)
                 .environment(\.colorScheme, .light)
                 .environment(\.displayScale, scale),
-            scale: scale)
+            scale: scale, label: label)
         let alpha = stride(from: 3, to: settled.bytes.count, by: 4).map { settled.bytes[$0] }
         return Drawn(
             scale: scale, laidOut: box.values[0], width: settled.width, height: settled.height, alpha: alpha)

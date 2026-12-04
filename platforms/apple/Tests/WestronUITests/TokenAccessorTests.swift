@@ -89,13 +89,14 @@ struct TokenAccessorTests {
     }
 
     /// The color of the middle pixel of a view drawn in a theme, in 8-bit sRGB, from a draw that two draws in a row
-    /// agreed on (`SettledDraw`): one draw on a loaded simulator may come back empty.
-    static func pixel(of view: some View, theme: Westron.Theme) async throws -> Color.Resolved? {
+    /// agreed on (`SettledDraw`): one draw on a loaded simulator may come back empty. `label` names the view in what
+    /// the draw logs.
+    static func pixel(of view: some View, theme: Westron.Theme, label: String) async throws -> Color.Resolved? {
         let image = try await SettledDraw.of(
             view.frame(width: 4, height: 4)
                 .environment(\.colorScheme, theme.isDark ? .dark : .light)
                 .environment(\._colorSchemeContrast, theme.isHighContrast ? .increased : .standard),
-            scale: 1
+            scale: 1, label: label
         ).image
         guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         var bytes = [UInt8](repeating: 0, count: 4)
@@ -124,7 +125,7 @@ struct TokenAccessorTests {
         ]
         let expected = Self.resolved(token[theme])
         for (name, view) in views {
-            let drawn = try await Self.pixel(of: view, theme: theme)
+            let drawn = try await Self.pixel(of: view, theme: theme, label: "\(name) in \(theme.rawValue)")
             let pixel = try #require(drawn, "\(name) drew nothing")
             let step: Float = 2 / 255
             #expect(
