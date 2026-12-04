@@ -600,7 +600,7 @@ of at most 3 entries as a pull request's are (`-f tests=testDarkAppearance` for 
 starts, and a targeted run never counts for the release (its job "Full run" is skipped). `tools/apple/targeted-legs.sh`
 builds the legs; with `--jobs` and the four inputs (`--jobs chip '' ios ChipBehaviorTests`) it prints the jobs a run
 would start. The full audit runs in its own workflow, `.github/workflows/accessibility-audit.yml`: sixteen legs side by
-side (`fail-fast: false`, 70 minutes each, with a retry budget of 60 and a deadline of 65, after which the step stops
+side (`fail-fast: false`, 70 minutes each, with a retry budget of 58 and a deadline of 65, after which the step stops
 itself so that its logs upload) for the catalog's 44 entries, `testDefaultSettings` in three shards
 (`WESTRON_ENTRY_SHARD`), `testAccessibilityDynamicType` in four, and each of the three contrast tests in three, since
 2026-12-05: in one leg each they took a mean 61.5 minutes and were red 19 times in 21, mostly cancelled at the timeout
@@ -796,7 +796,7 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     `a11y: xcodebuild exited with status <n> although every test passed` in its output. A retry that fails again
     fails the leg.
   - A retry must fit a time budget, by default 40 minutes from the start of `check.sh a11y`, its build included
-    (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 60 of its 70, a
+    (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 58 of its 70, a
     pull request's audit 50 of its 55 (and a deadline of 51, which also stops a retry that overruns; the restart before
     a retry comes after the budget's decision and is not in the estimate). A retry is estimated at 90 s plus, for each
     entry to retry, the mean time of the entries the first run finished without a failure and without an audit the

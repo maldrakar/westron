@@ -202,20 +202,20 @@ jobs:
       #                        20.0 (the entries before the stall and the retry's after it make one pass)
       #                                                                              = 50.9 min, 73 % of 70
       # The retry is decided after 19.5 + 5 + 1 = 25.5 min and estimated at 1.5 + 15 × 38 s = 11.0
-      # (a11y_retry_estimate), 36.5 in all, well inside the budget of 60. Four shards would bring the slow night to
+      # (a11y_retry_estimate), 36.5 in all, well inside the budget of 58. Four shards would bring the slow night to
       # 19.5 + 10.1 (the first 11 entries) = 29.6 min, for three more legs of 15 min of setup every night.
       # The night (derived, legs at the median of their jobs that passed since 11-30, the new ones as above): 19 Mac
       # jobs, 553 Mac minutes; with at most 5 at once the last of them waits about 95 min for a runner and the run
       # ends after about 2.0 h (each leg's timeout counts from its own start, not from its time in the queue). The red
-      # nights before, contrast legs as they ran: 13 jobs, about 524 Mac minutes, 2.5 h (run 47259854918). Not yet
-      # re-sharded, and past 60 % of the timeout when they pass: testDefaultSettings 1/3 and 3/3
-      # (median 47.5 and 48.6 min, at most 54.4) and testAccessibilityDynamicType 3/4 (at most 52.6); the deadline
-      # below keeps their logs when they overrun.
+      # nights before, contrast legs as they ran: 13 jobs, 621 Mac minutes (528 of them the 10 audit legs), 2.5 h
+      # (run 47259854918). Not yet re-sharded, and past 60 % of the timeout when they pass: testDefaultSettings 1/3
+      # and 3/3 (median 47.5 and 48.6 min, at most 54.4) and testAccessibilityDynamicType 3/4 (at most 52.6); the
+      # deadline below keeps their logs when they overrun.
       #
       # The full run's legs are the fallback literal below, one leg a line (tools/apple/targeted-legs.sh reads it so,
-      # for its --jobs, and tools/apple/targeted-legs-test.sh holds each test's shards to 1..n once each, so that
-      # every entry is audited once in each test: CatalogShard, every n-th entry from the i-th); a targeted run's come
-      # from `audit-needed`.
+      # for its --jobs, and tools/apple/targeted-legs-test.sh holds each test's shards to 1..n once each, and each
+      # leg to the fields test, shard and shards, none that narrows it, so that every entry is audited once in each
+      # test: CatalogShard, every n-th entry from the i-th); a targeted run's come from `audit-needed`.
       matrix:
         include: >-
           ${{ fromJSON(needs.audit-needed.outputs.audit-legs || '[
@@ -236,7 +236,7 @@ jobs:
           {"test": "testDarkIncreasedContrast", "shard": 2, "shards": 3},
           {"test": "testDarkIncreasedContrast", "shard": 3, "shards": 3}
           ]') }}
-    # The retry's budget, WESTRON_A11Y_RETRY_BUDGET below, is 60 of these 70 min: a leg the timeout kills uploads no
+    # The retry's budget, WESTRON_A11Y_RETRY_BUDGET below, is 58 of these 70 min: a leg the timeout kills uploads no
     # logs, since a job's timeout cancels it and then neither `failure()` nor `!cancelled()` holds. So the audit step
     # ends itself first (2026-12-05, #153; before, 12 contrast legs since 11-30 were killed so and left nothing):
     #   - check.sh stops at WESTRON_A11Y_DEADLINE, 65 min from its start: xcodebuild stopped (killed after 30 s), the
@@ -246,9 +246,12 @@ jobs:
     #     the files); the failure upload, logs and result bundles of at most 10 MB, 26–56 s of walk and 10 MB at the
     #     0.33 MB/s measured (177 MB in 9.1 min, run 46730947369), so at most 1.5 min:
     #       0.2 + 65 + 0.5 + 1 + 0.3 + 0.5 + 1.5 = 69.0 min, under the 70;
-    #   - the budget stays 60: a retry starts only when its estimate ends by then, and the restart of the simulator
-    #     before it is not in the estimate (59–231 s when it worked, WESTRON_SIM_RESTART_LIMIT its cap): with the
-    #     slowest seen, a retry ends by its estimate at 63.9 min, before the deadline, which stops only what overruns;
+    #   - the budget is 58, so that a retry that keeps to its estimate ends before the deadline: it starts only when
+    #     its estimate ends by 58 min, but the restart of the simulator before it is not in the estimate (59–231 s when
+    #     it worked; WESTRON_SIM_RESTART_LIMIT caps it, at 300 s by default, 340 s to come), nor is stopping the test
+    #     daemon after it (2–30 s after a run that passed): 58 + 5.7 (340 s) + 0.5 = 64.2 min, under the 65. With a
+    #     budget of 60 a retry admitted at its edge could pass and end at 66.2, and the deadline would fail the leg.
+    #     So the deadline stops a retry only when it overruns its own estimate;
     #   - the step's own `timeout-minutes`, 67, is the backstop if check.sh's stop hangs: unlike the job's timeout it
     #     fails the step ("The action has timed out."), so the uploads still run, after the runner's SIGINT and SIGTERM
     #     (about 10 s, which check.sh traps): 0.2 + 67 + 0.2 + 0.3 + 0.5 + 1.5 = 69.7 min.
@@ -260,7 +263,7 @@ jobs:
       - name: Audit (iOS)
         # check.sh audits once more, in a second xcodebuild run, the entries a stalled simulator failed or kept from
         # being audited, and never a run with a finding (#74); each retry shows as a warning on the run. Only the
-        # entries left are retried, and only within a time budget of 60 of the job's 70 minutes; the whole shard only
+        # entries left are retried, and only within a time budget of 58 of the job's 70 minutes; the whole shard only
         # when the test runner failed to start. Since 2026-11-30 the simulator is shut down and booted again after the
         # failed run, once the budget admits the retry and before it starts (#153; at most 5 min,
         # WESTRON_SIM_RESTART_LIMIT, its time on the runner not measured yet): a wedged simulator failed the retry of a
@@ -273,7 +276,7 @@ jobs:
         env:
           WESTRON_ENTRY: ${{ matrix.entries }}
           WESTRON_ENTRY_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shards) || '' }}
-          WESTRON_A11Y_RETRY_BUDGET: 60
+          WESTRON_A11Y_RETRY_BUDGET: 58
           WESTRON_A11Y_DEADLINE: 65
           TESTS: ${{ matrix.test }}
         # $TESTS unquoted on purpose: none, one or several test names, which `audit-needed` checked.

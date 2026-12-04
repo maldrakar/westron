@@ -11,7 +11,8 @@
 #     behaviour legs, read from the workflow's fallback literals, and the job "Full run" that the release's check needs;
 #   - the full run audits every entry once in each of the five tests: each test has one leg with no shard, or shards
 #     1/n to n/n, each once, with n no more than the entries (CatalogShard deals every n-th entry from the i-th, so
-#     such shards hold each entry exactly once; CatalogShardTests); the check is shown to fail on broken matrices;
+#     such shards hold each entry exactly once; CatalogShardTests), and no leg has a field but test, shard and shards
+#     (`entries` would narrow it, unseen in the jobs' names); the check is shown to fail on broken matrices;
 #   - the audit: one entry, one leg with no shard; 4 entries, two shards; every registered entry, one shard per 3; the
 #     tests named go into each leg; `none` and no entries in a targeted run, no audit;
 #   - the behaviour tests: classes, one leg a platform; a platform with no classes, its legs of the full run; both;
@@ -142,22 +143,47 @@ cover_problems() {
     }' <<< "$1"
 }
 
+# What is wrong with the fields of the full run's audit legs <legs> (its fallback literal, one JSON object a line), one
+# line for each leg with a field but test, shard and shards, the ones the full run's legs have: any other (`entries`, a
+# `label`, a `slug`) narrows or renames the leg, which its job's name need not show ({"test": "testDarkAppearance",
+# "entries": "chip", "shard": 3, "shards": 3} is the job "testDarkAppearance (3/3)" and audits at most one entry).
+leg_field_problems() {
+  perl -ne 'chomp; my @bad = grep { !/^(test|shard|shards)$/ } /"([^"]+)"\s*:/g;
+    print "a leg of the full run with a field but test, shard and shards (", join(", ", @bad), "): $_\n" if @bad' \
+    <<< "$1"
+}
+
 # The full run's audit legs cover every entry once in each test; and the check says so of broken matrices.
+workflow_legs="$(sed -n "/outputs\\.audit-legs || '\\[\$/,/^ *\\]') }}\$/p" .github/workflows/accessibility-audit.yml |
+  grep -E '^ *\{' | sed -E 's/^ *//; s/,$//')" || workflow_legs=""
 audit_tests="$(sed -nE 's/^ *func (test[A-Za-z0-9_]*)\(.*/\1/p' \
   platforms/apple/Catalog/CatalogUITests/CatalogAccessibilityAuditTests.swift | paste -sd' ' -)"
 entry_count="$(tools/apple/audit-scope.sh --registry | wc -l | tr -d ' ')"
 if ! jobs_now="$("$script" --jobs "" "" "" "" 2> /dev/null)"; then
   fail "--jobs of the full run failed"
-elif problems="$(cover_problems "$jobs_now" "$entry_count" "$audit_tests")" && [ -z "$problems" ]; then
-  ok "the full run's audit legs hold each of the $entry_count entries once in each test ($audit_tests)"
+elif [ -z "$workflow_legs" ]; then
+  fail "no audit leg read from the full run's matrix in .github/workflows/accessibility-audit.yml"
+elif problems="$(
+  cover_problems "$jobs_now" "$entry_count" "$audit_tests"
+  leg_field_problems "$workflow_legs"
+)" && [ -z "$problems" ]; then
+  ok "the full run's audit legs hold each of the $entry_count entries once in each test ($audit_tests)," \
+    "with no field that narrows a leg"
 else
   fail "the full run's audit legs do not hold each entry once in each test:"$'\n'"$problems"
 fi
-# <pattern> the problem expected of the jobs <jobs>: broken copies of the full run's expected above, not of the
-# workflow's, so that these cases say the same whatever the workflow holds.
+# <pattern> the problem expected of the jobs <jobs> and the legs <legs> (by default the full run's): broken copies of
+# the full run's expected above (its legs as the jobs name them), not of the workflow's, so that these cases say the
+# same whatever the workflow holds.
+full_legs="$(sed -nE \
+  's|^mac Accessibility audit — (test[A-Za-z]+) \(([0-9]+)/([0-9]+)\)$|{"test": "\1", "shard": \2, "shards": \3}|p' \
+  <<< "$full_jobs")"
 expect_cover_problem() {
   local pattern="$1" problems
-  problems="$(cover_problems "$2" "$entry_count" "$audit_tests")"
+  problems="$(
+    cover_problems "$2" "$entry_count" "$audit_tests"
+    leg_field_problems "${3:-$full_legs}"
+  )"
   if grep -qE "$pattern" <<< "$problems"; then
     ok "a broken matrix is caught: $(grep -E "$pattern" <<< "$problems" | head -1)"
   else
@@ -177,6 +203,11 @@ expect_cover_problem "testIncreasedContrast: $((entry_count + 1)) shards for $en
     $(seq 1 $((entry_count + 1)) | sed "s|\$|/$((entry_count + 1))|"))"
 expect_cover_problem 'a leg of no audit test: testDarkContrast \(1/3\)' \
   "$(sed 's|testDarkAppearance (1/3)|testDarkContrast (1/3)|' <<< "$full_jobs")"
+# A leg whose job keeps its name but audits at most one entry.
+expect_cover_problem \
+  'field but test, shard and shards \(entries\): \{"test": "testDarkAppearance", "entries": "chip", "shard": 3' \
+  "$full_jobs" "$(sed 's|"testDarkAppearance", "shard": 3|"testDarkAppearance", "entries": "chip", "shard": 3|' \
+    <<< "$full_legs")"
 
 # The audit.
 chip='{"test":"","entries":"chip","label":"chip","slug":"entries"}'
