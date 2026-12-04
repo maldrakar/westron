@@ -564,8 +564,23 @@ run takes about 28 minutes with the Button entries (1689 s on 2026-11-17, iPhone
 run).
 
 After a test run that failed, for whatever reason, the script shuts the simulator down and boots it again before the
-next run on it, the next test's or a retry, within `WESTRON_SIM_RESTART_LIMIT` seconds (default 300); a simulator that
-does not come back fails the audit with the tests left named. On CI a run of all five tests in one xcodebuild failed
+next run on it, the next test's or a retry, within `WESTRON_SIM_RESTART_LIMIT` seconds (default 340; 300 until
+2026-12-05); a simulator that does not come back fails the audit with the tests left named. Each phase prints its time
+(`== restart: the shutdown took 4 s`, `… the boot took 5 s`). On a CI runner (`GITHUB_ACTIONS` set) the shutdown has
+120 s and the boot what is left less 40 s (300 s less the shutdown's time, as before), and the first phase that runs
+out of its time is recovered once rather than ending the restart: every simulator is shut down (`simctl shutdown all`,
+at most 10 s), CoreSimulatorService is ended, which launchd starts afresh at the next `simctl` call, and the simulator
+boots again with the time left, 210 s after a hung shutdown, about 30 s after a hung boot (a last chance that may be
+too short). A phase that fails rather than hangs is not recovered: a failed shutdown (a simulator already shut down)
+goes on to the boot, and a failed boot fails the restart with `its boot failed with status <n>`, not a timeout. The
+recovery reaches every simulator of the Mac's user, other runs', other projects' and a person's own Simulator, so on a
+Mac it does not run: the shutdown and the boot share the whole limit, and a phase that hangs fails the restart with a
+line saying the recovery is CI's alone. The limit is held to 340 s by a nightly leg's time: a retry decided at the
+budget's edge ends at 60 minutes, and with the restart (5.75 minutes), stopping the test daemon after the retry (at
+most 1), the output and upload (1.1) and the setup before the step (0.15), the leg ends by 68.0 of its 70
+(`tools/apple/check.sh`, `a11y_retry_budget`). On CI from 2026-11-30 to 12-04, 19 of 26 restarts took 59–231 s, and
+the other 7 reached the limit of 300 s that held then, with no line to tell which phase had hung, and the retry after
+them never ran (`tools/apple/a11y-retry.sh`, `restart_simulator`). On CI a run of all five tests in one xcodebuild failed
 for infrastructure in one test, and each of the four tests after it then failed in its first entry, "Failed to get
 background assertion for target app with pid …: Timed out while acquiring background assertion.": the simulator stayed
 wedged (run 46328355674). A test in a run of its own costs, derived rather than measured, about 40 s more on CI: 38 s
@@ -763,7 +778,8 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
   a drag and a screenshot, "Timed out while synthesizing event", "… requesting screenshot"), the audit ("Audit
   failed to complete in time", -56, which the test runs once more on the spot and then with the page moved, above)
   or the entry not rendering within 30 s. XCTest stops the test method at a failed terminate, launch, query or drag,
-  so the rest of the shard went unaudited and the leg failed.
+  so the rest of the shard went unaudited and the leg failed. The simulator's SpringBoard crashing under the test,
+  "Critical process SpringBoard crashed in …" (run 46469632310), counts as the machinery's too.
   - The test prints which entries it audits, when each starts and finishes, and each failure with its kind:
     `infrastructure` when its message starts as one of those (`CatalogAccessibilityAuditTests.isInfrastructure`;
     never by text further in, where a page's labels can appear), `finding` otherwise.
@@ -775,8 +791,9 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
   - Not retried, so the leg fails: a test with a finding (no entry is audited twice after a finding, so a finding
     that shows once in two runs still fails), a failure outside an entry, a test that did not start (but for the
     test runner failing to start, the one case where the whole test is run again: "Failed to install or launch the
-    test runner", or "Early unexpected exit, operation never finished bootstrapping" when it crashed while preparing
-    to run tests, run 44444325775), a run where XCTest reports more failures than the test classified, and a run
+    test runner", "Early unexpected exit, operation never finished bootstrapping" when it crashed while preparing
+    to run tests, run 44444325775, or "The test runner failed to initialize for UI testing" when it timed out waiting
+    for the accessibility system, runs 46509379134 and 46730947369), a run where XCTest reports more failures than the test classified, and a run
     where `xcodebuild` exits non-zero although
     every test passed (the runner died, or the result bundle was not written, after the last test), with
     `a11y: xcodebuild exited with status <n> although every test passed` in its output. A retry that fails again
@@ -784,13 +801,17 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
   - A retry must fit a time budget, by default 40 minutes from the start of `check.sh a11y`, its build included
     (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 60 of its 70, a
     pull request's audit 50 of its 55 (and a deadline of 51, which also stops a retry that overruns; the restart before
-    a retry comes after the budget's decision and is not in the estimate). A retry is estimated at 90 s plus, for each
+    a retry comes after the budget's decision and is not in the estimate: on a nightly leg, with no deadline, a retry
+    decided at the budget's edge after a restart of the whole 340 s, with the test daemon's stop after it and the
+    upload, ends by 68.0 minutes, above). A retry is estimated at 90 s plus, for each
     entry to retry, the mean time of the entries the first run finished without a failure and without an audit the
     test retried on the spot (-56), from XCTest's `t = <s>s` activity times in the log; a stalled entry's time is never
     used. When there are none, as with a stall in the first entry, each entry counts at a time measured on CI with a
     margin: 90 s for `testDefaultSettings`,
-    130 s for `testAccessibilityDynamicType`, 38 s for the other three. A whole test is retried only in the first half
-    of the budget. Past it, the leg fails with a line that says so. On CI the step spends 6.5–17.1 minutes, median 10.0
+    130 s for `testAccessibilityDynamicType`, 38 s for the other three. A whole test, after its runner failed to
+    start, is estimated so for the leg's entry count, from `WESTRON_ENTRY` and `WESTRON_ENTRY_SHARD` (a pull
+    request's leg of 3 entries: 3.4–8 minutes); when the count is not known, with no `WESTRON_ENTRY`, as on the nightly
+    legs, it is retried only in the first half of the budget. Past it, the leg fails with a line that says so. On CI the step spends 6.5–17.1 minutes, median 10.0
     and mean 10.4, before its first entry, so with the nightly's legs of phase 3 (45 minutes, a budget of 40) a stall in
     the first entry of the slowest leg, a contrast test's 28 entries, was retried after a build of usual length (about
     32.6 minutes in all) and after one of up to about 17.8 minutes (`tools/apple/check.sh` has the numbers).
