@@ -196,6 +196,20 @@ Date: 2026-11-14. Status: accepted.
   minutes, 64 % of the timeout, which is unchanged; the measured times are in the workflow's comment. Two legs rather
   than three, since each pays the setup again. Decided by the coordinating agent under the owner's delegation of
   2026-11-28.
+  2026-12-04: Mac jobs run only for what a change touches; a push to `main` repeats nothing the pull request ran.
+  From 2026-11-14 to 12-04 (403 runs) CI took about 1015 Mac runner-hours and as many hours of jobs queueing, at most
+  5 Mac jobs at once; a green pull request took a median of 51 minutes (p90 139), a pull request that changed only
+  documents still ran `apple` and `snapshots`, and every push to `main` ran both again (about 1 runner-hour, 58 such
+  runs since 11-22) on a tree its pull request had checked. Now a Linux job in `ci.yml`, `mac-scope`, maps the changed
+  paths (a pull request's merge commit against its base, a push against the commit before it) to the Mac work they
+  need, with `tools/apple/ci-scope.sh`: `apple`'s steps select by the rules of the agent's Stop hook
+  (`.claude/hooks/stop-checks.sh --rules`), one set of rules for both, and `snapshots` by what its render, the
+  references and their check read. It fails open: a change to `ci.yml`, the script or the hook, a path no rule places
+  as read by a Mac check or by none, or a failure of `mac-scope` itself runs everything. `apple` runs on pull
+  requests only; `snapshots` also on a push to `main` that changes what it reads, as only there the references' Git
+  LFS cache is saved for pull requests to restore and references that can no longer be compared fail rather than
+  warn. A skipped job reports "skipped", which a required check takes as passed; `main` requires none. Decided by the
+  owner.
 
 ## Consequences
 

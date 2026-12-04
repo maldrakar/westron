@@ -91,7 +91,7 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh  # the catalog ent
 
 tools/check.sh                    # build and test tools/, then the checks below (CI runs it on Linux)
 tools/check.sh spec api-parity    # some of its steps: tools raw-values generate tokens contrast icons spec patterns
-                                  # api-parity locks audit-scope pages
+                                  # api-parity locks audit-scope ci-scope pages
 tools/westron lint raw-values     # no raw values in what westron-lint.json lists (WestronUI); files given: those the
                                   # list covers; prints the files checked and the exceptions; exit 2: a usage or
                                   # configuration error
@@ -130,9 +130,14 @@ the catalog, not generated (`platforms/apple/README.md`, "Snapshot matrix"). Com
 environment (decisions/0008): locally, render before and after a change and `compare` them. The references in
 `platforms/apple/Snapshots/` are the CI runner's and are recorded only there. The second approval gate's review
 surface is the CI job `snapshots`: its report of what changed against the references and the full page of the render.
-CI (decisions/0008, notes of 2026-11-20 and 2026-11-21): `.github/workflows/ci.yml` on every pull request and push to
-`main` (the tools, the Apple package and catalog, `snapshots`, which checks the matrix of both platforms against the
-references, and on a pull request the accessibility audit of the components it changes); `accessibility-audit.yml`,
+CI (decisions/0008, notes of 2026-11-20, 2026-11-21 and 2026-12-04): `.github/workflows/ci.yml` on every pull request
+and push to `main`. The tools run on Linux every time; the Mac jobs only for what a change touches, as `mac-scope`
+decides from the changed paths (`tools/apple/ci-scope.sh`, with the Stop hook's rules, `stop-checks.sh --rules`;
+a change to ci.yml, the script, the hook or a path no rule places runs everything): on a pull request the Apple
+package and catalog, each step for its own inputs, and the accessibility audit of the components it changes;
+`snapshots`, which checks the matrix of both platforms against the references, on a pull request or a push to `main`
+that changes what the render reads. Documents alone take no Mac job, the references alone `snapshots` alone, and a
+push to `main` repeats only `snapshots`, for such changes (the job's comment says why); `accessibility-audit.yml`,
 the full audit and the behaviour UI tests on iOS and macOS, every night and by hand (`gh workflow run
 accessibility-audit.yml --ref <branch>`); `snapshot-references.yml` records the references, by the label
 `record-snapshots` on a pull request or by hand (`gh workflow run snapshot-references.yml --ref <branch>`), and commits

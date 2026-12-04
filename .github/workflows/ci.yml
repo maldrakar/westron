@@ -10,20 +10,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Capacity (2026-11-20, phase 3: 28 catalog entries). Every job below but the two on Linux (tools, audit-scope) runs
-  # on a Mac (`xcode-27`), and at most 5 run at once on this repository (runs 44339047592, 44360219942, 44364265656
-  # and 44386153527). Until 2026-11-19 every pull request and push to main also ran the full accessibility audit (10
-  # legs) and the snapshot matrix (4 legs and a page job): 17 Mac jobs, about 6–7.7 runner-hours, 85–150 min. By the
-  # owner's decision of 2026-11-20 the full audit runs once a night (accessibility-audit.yml). Since 2026-11-21 (#92)
-  # the snapshot matrix is rendered in-process and checked against references in `snapshots`, which replaced the job
-  # "Catalog screenshots" and the on-demand snapshot-matrix.yml. Per run now, estimated from the times in the job
-  # comments:
-  #   a pull request: apple (about 25 min) and snapshots (about 30), and when it changes a component, an audit of that
-  #     component's entries in legs of at most 3, a Mac job each (`tools/apple/audit-scope.sh --legs`, since
-  #     2026-11-30), each leg 10.4 min before its first entry and 5.6 min an entry: Rule's one entry one leg of about
-  #     16 min, Button's five two legs of about 27 and 22; so 3 Mac jobs for 1–3 entries and one more for each further
-  #     3, as long as its slowest job when the runners are free;
-  #   a push to main: apple and snapshots, about 55 runner-minutes.
+  # Capacity. Every job below but the three on Linux (tools, mac-scope, audit-scope) runs on a Mac (`xcode-27`), and at
+  # most 5 run at once on this repository (runs 44339047592, 44360219942, 44364265656 and 44386153527): a Mac job that
+  # checks nothing delays the others. Until 2026-11-19 every pull request and push to main also ran the full
+  # accessibility audit (10 legs) and the snapshot matrix (4 legs and a page job): 17 Mac jobs, about 6–7.7
+  # runner-hours, 85–150 min; by the owner's decision of 2026-11-20 the full audit runs once a night
+  # (accessibility-audit.yml). From 2026-11-14 to 12-04 (403 runs) CI still took about 1015 Mac runner-hours and as
+  # many hours of jobs queueing, a green pull request a median of 51 min (p90 139), and every push to main ran apple
+  # and snapshots again, about 1 runner-hour, on a tree its pull request had checked. By the owner's decision of
+  # 2026-12-04 (decisions/0008) Mac jobs run only for what a change touches, and a push to main repeats nothing the
+  # pull request ran: `mac-scope` maps the changed paths to the Mac work they need (tools/apple/ci-scope.sh, with the
+  # rules of the agent's Stop hook), and each Mac job and step below runs only when it is needed. Per run now:
+  #   a pull request: apple's steps that its changes touch (the job about 32 min with all of them, step medians: the
+  #     iOS package tests 13.6 min, the macOS build and tests 6.2, the tools' tests 5.4, the catalog 4.5, iOS and
+  #     watchOS 2.0), snapshots (about 40 min) when it changes what the render reads, and when it changes a component
+  #     an audit of that component's entries in legs of at most 3, a Mac job each (`tools/apple/audit-scope.sh --legs`,
+  #     since 2026-11-30), each leg 10.4 min before its first entry and 5.6 min an entry: Rule's one entry one leg of
+  #     about 16 min, Button's five two legs of about 27 and 22. Documents alone take no Mac job; the references alone
+  #     (the commit snapshot-references.yml makes) take snapshots alone;
+  #   a push to main: no apple; snapshots only when the push changes what the render reads (its comment says why).
+  # A job skipped by its `if:` reports "skipped", which a required status check takes as passed; on 2026-12-04 main
+  # had no branch protection and its one ruleset requires no status check, so nothing waits for a skipped job either
+  # way (only a skipped matrix job is a trap, see accessibility-audit).
   tools:
     name: Tools (Swift on Linux)
     runs-on: ubuntu-24.04
@@ -34,12 +42,67 @@ jobs:
       - name: "Tools: build, test and every check in tools/check.sh"
         run: tools/check.sh
 
+  mac-scope:
+    name: Mac jobs — scope
+    # Which Mac work this change needs: `tools/apple/ci-scope.sh` reads the changed paths and prints, for apple's steps
+    # and for snapshots, whether the change touches what each reads (the rules are the agent's Stop hook's,
+    # `.claude/hooks/stop-checks.sh --rules`, and the script's own for what the hook never runs). It fails open: a
+    # change to ci.yml, the script or the hook, or a path no rule places, runs everything, and so does a failure of this
+    # job (each Mac job's `if:` runs when the result is not success). On a pull request the changes are its merge commit
+    # against its first parent, the base it merges into, as in audit-scope; on a push to main, the pushed commits
+    # against the commit main was at before (`github.event.before`, fetched alone).
+    runs-on: ubuntu-24.04
+    outputs:
+      apple: ${{ steps.scope.outputs.apple }}
+      format: ${{ steps.scope.outputs.format }}
+      package: ${{ steps.scope.outputs.package }}
+      package_ios: ${{ steps.scope.outputs.package_ios }}
+      tools_macos: ${{ steps.scope.outputs.tools_macos }}
+      platforms: ${{ steps.scope.outputs.platforms }}
+      catalog: ${{ steps.scope.outputs.catalog }}
+      snapshots: ${{ steps.scope.outputs.snapshots }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Changed paths and the Mac work they need
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # Only a merge commit has a second parent.
+            git rev-parse --verify --quiet HEAD^2 > /dev/null
+            base=HEAD^1
+          else
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            base="$BEFORE"
+          fi
+          # Without rename detection, a moved file is listed under both its names.
+          git diff --name-only --no-renames "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/changed.txt" | tr -d ' ') changed paths"
+          tools/apple/ci-scope.sh < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+
   apple:
     name: Apple — package and catalog
-    # The same image and Xcode as the todo-app pilot (decisions/0008).
+    # The same image and Xcode as the todo-app pilot (decisions/0008). Only on a pull request, which checks its merge
+    # commit, the tree a push to main then brings; and only when its changes touch what one of the steps reads
+    # (mac-scope), each step for its own inputs. "Xcode and Swift" runs whenever the job does.
+    needs: mac-scope
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request'
+      && (needs.mac-scope.result != 'success' || needs.mac-scope.outputs.apple == 'true') }}
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      # Each "true" or "false"; every step runs when mac-scope did not succeed.
+      RUN_FORMAT: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.format == 'true' }}
+      RUN_PACKAGE: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.package == 'true' }}
+      RUN_PACKAGE_IOS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.package_ios == 'true' }}
+      RUN_TOOLS_MACOS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.tools_macos == 'true' }}
+      RUN_PLATFORMS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.platforms == 'true' }}
+      RUN_CATALOG: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.catalog == 'true' }}
     steps:
       - uses: actions/checkout@v7
       - name: Xcode and Swift
@@ -48,20 +111,26 @@ jobs:
           xcodebuild -version
           swift --version
       - name: Format
+        if: env.RUN_FORMAT == 'true'
         run: tools/apple/check.sh format
       - name: Build and tests (macOS), the lint's command plugin, input-source.swift type-checked
+        if: env.RUN_PACKAGE == 'true'
         run: tools/apple/check.sh package
       - name: Package tests on the iOS simulator
         # The same unit tests through xcodebuild, where they take the iOS branches of the code (#73). This job's only
         # simulator; the jobs that boot one already run their own UI tests on it.
+        if: env.RUN_PACKAGE_IOS == 'true'
         run: tools/apple/check.sh package-ios
       - name: Tools tests on macOS (the SwiftUI type list is not stale)
+        if: env.RUN_TOOLS_MACOS == 'true'
         run: |
           source tools/apple/xcode-env.sh
           swift test --package-path tools
       - name: Compile for iOS and watchOS
+        if: env.RUN_PLATFORMS == 'true'
         run: tools/apple/check.sh platforms
       - name: Catalog and UI tests
+        if: env.RUN_CATALOG == 'true'
         run: tools/apple/check.sh catalog
 
   audit-scope:
@@ -246,6 +315,18 @@ jobs:
     # Every run uploads the full review page of each platform, `snapshot-matrix` (the second gate's surface,
     # decisions/0005): about 77 MB of PNGs (60 iOS, 17 macOS, measured locally), kept 14 days.
     #
+    # When it runs (mac-scope, since 2026-12-04): on a pull request or a push to main whose changes touch what the job
+    # reads (tools/apple/ci-scope.sh: the package's sources and manifest, the snapshot tests, the catalog app that hosts
+    # them on iOS, the references, the scripts of the render, the comparison and the simulator, the pinned Xcode, Git
+    # LFS's settings), or when mac-scope did not succeed. A push to main runs it again for those changes, though its
+    # pull request ran it, because two things hold only on main: the LFS cache of the references below must be saved on
+    # main for pull requests to restore it (a cache saved on a pull request's ref serves no other pull request), which
+    # a push that changes the references does; and references that can no longer be compared (missing, or recorded on
+    # another runner image) fail only on a push to main, where a pull request just warns, so the first merge that
+    # changes the render turns main red. A push that changes nothing the render reads has nothing to compare anew, so it
+    # skips the job. A nightly run in accessibility-audit.yml would catch a changed runner image sooner, at about 40
+    # Mac minutes a night; not done, as a pull request that changes the render warns of it first.
+    #
     # The references are in Git LFS. The checkout leaves them as pointers (`.lfsconfig` excludes them), and the
     # renders do not need them; before the check they come from the cache of `.git/lfs`, keyed by their object ids, and
     # `git lfs pull` fetches only what the cache lacks, so an unchanged set costs no LFS bandwidth (a cache made on
@@ -264,8 +345,10 @@ jobs:
     # the slowest step's build and images come within about two thirds of its timeout, raise it. The renders have step
     # timeouts of their own, 40 min for macOS (about 2200 images after its build) and 45 for iOS, so a hung step leaves
     # time for the uploads; the job's 100 min are the two (85) plus 15 for the checkout, the LFS pull, the check and
-    # the uploads, so a step's own timeout fires before the job's. Cost: one Mac job of about 30 min on every pull
-    # request and push to main.
+    # the uploads, so a step's own timeout fires before the job's. Cost: one Mac job of about 40 min on each pull
+    # request and push to main that changes what it reads.
+    needs: mac-scope
+    if: ${{ !cancelled() && (needs.mac-scope.result != 'success' || needs.mac-scope.outputs.snapshots == 'true') }}
     runs-on: xcode-27
     timeout-minutes: 100
     env:

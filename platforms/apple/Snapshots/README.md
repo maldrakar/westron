@@ -17,9 +17,11 @@ check on the runner.
   glass on iOS, while its size holds; in another environment only the same pixels keep one) and commits them to the
   branch. CI does not start for that commit, since
   a workflow pushed it: close and reopen the pull request, or push any commit, to run the checks again.
-- **Check:** the job `snapshots` in `ci.yml` renders both platforms on every pull request and push to `main` and runs
+- **Check:** the job `snapshots` in `ci.yml` renders both platforms on every pull request and push to `main` that
+  changes what the render reads (the job `mac-scope`, `tools/apple/ci-scope.sh`) and runs
   `tools/apple/snapshot-matrix.sh check`; a difference fails it, and its artifact holds the report and the render.
-  With no references, or with references from another runner image, it passes with a warning: record them again.
+  With no references, or with references from another runner image, it passes with a warning on a pull request and
+  fails a push to `main`: record them again.
 
 Until the first recording, each `environment.json` says `"recorded": false` and the check reports that there is
 nothing to compare with.

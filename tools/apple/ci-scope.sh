@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Which Mac work a change needs in CI (.github/workflows/ci.yml, the job `mac-scope`): reads changed paths on stdin, one
+# per line, and prints `<name>=true|false` lines for $GITHUB_OUTPUT. Plain bash and grep, so it runs on the Linux runner
+# and in tools/check.sh (step ci-scope, tools/apple/ci-scope-test.sh).
+#
+#   tools/apple/ci-scope.sh < changed-paths.txt
+#
+# The names, each true when the changes touch what it reads:
+#   format       the step Format of the job `apple` (tools/apple/check.sh format)
+#   package      Build and tests (macOS) (check.sh package)
+#   package_ios  Package tests on the iOS simulator (check.sh package-ios): what package reads, and the simulator and
+#                the lock it takes (tools/apple/simulator.sh, lock.sh)
+#   tools_macos  Tools tests on macOS (swift test --package-path tools)
+#   platforms    Compile for iOS and watchOS (check.sh platforms)
+#   catalog      Catalog and UI tests (check.sh catalog)
+#   apple        any of the six above: the job `apple` runs at all
+#   snapshots    the job `snapshots`
+#
+# One source of the rules: format, package, platforms, catalog and the tools' tests (the step `tools` of
+# tools/check.sh) select exactly as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
+# --rules). Only what the hook never runs is ruled here: the simulator's scripts of package-ios, and the snapshot
+# matrix's render and check, which reads everything its two renders build or read (tools/apple/snapshot-matrix.sh:
+# `swift build --build-tests` and `swift test --filter WestronSnapshotTests` on macOS, the catalog app's
+# build-for-testing and CatalogSnapshotTests on iOS), the references and how Git LFS fetches them, and the comparison's
+# own test, which the job runs first. Markdown never changes a render. The other test targets and the lint's plugin,
+# which the macOS render compiles but which draw nothing, are left to `package`.
+#
+# Fails open. Everything is true when a change touches the rules themselves (this script, the hook, ci.yml), or a path
+# that no rule places: every path must be read by a Mac check above or be named below as read by none (documents, the
+# Linux-only data and scripts, the other workflows); a new kind of path runs everything until a rule names it. Each
+# reason goes to stderr. If the script fails (the hook's rules are missing), CI runs every Mac job (ci.yml).
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+changed="$(grep -v '^$' | sort -u || true)"
+
+rules="$("$root/.claude/hooks/stop-checks.sh" --rules)"
+rule() {
+  local found
+  found="$(awk -F '\t' -v name="$1" '$1 == name { print $2 }' <<< "$rules")"
+  if [ -z "$found" ]; then
+    echo "ci-scope: the hook prints no rule \"$1\" (.claude/hooks/stop-checks.sh --rules)" >&2
+    exit 1
+  fi
+  printf '%s' "$found"
+}
+format_rule="$(rule format)"
+package_rule="$(rule package)"
+platforms_rule="$(rule platforms)"
+catalog_rule="$(rule catalog)"
+tools_rule="$(rule 'tools-step tools')"
+
+# CI's own rules.
+rules_themselves='^(\.github/workflows/ci\.yml|tools/apple/ci-scope\.sh|\.claude/hooks/stop-checks\.sh)$'
+simulator_scripts='^tools/apple/(simulator|lock)\.sh$'
+snapshot_code='^platforms/apple/(Sources|Snapshots|Catalog|Tests/WestronSnapshotTests)/|^Package\.(swift|resolved)$'
+snapshot_scripts='^tools/apple/(snapshot-matrix\.sh|snapshot-pages(\.swift|-test\.sh)|(lock|simulator|xcode-env)\.sh)$'
+snapshot_rule="$snapshot_code|$snapshot_scripts|^(\.xcode-version|\.lfsconfig|\.gitattributes)$"
+# Read by no Mac check but through the hook's rules above (which place what they read under spec/, tokens/, plugins/
+# and design-language/ first): Markdown, the decisions, reports and notes, the agent's and the plugin's files, the
+# Linux-only checks' data, the scripts no Mac job runs (the audit's scope and the lock's test, run on Linux, and the
+# agent's screenshots), the generated agent context, the other workflows.
+other_workflows='^\.github/workflows/(accessibility-audit|snapshot-references)\.yml$'
+scripts_no_mac_job_runs='^tools/apple/(audit-scope|audit-scope-test|lock-test|catalog-screenshot|ci-scope-test)\.sh$'
+mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|tokens|plugins)/|^\\.claude(-plugin)?/"
+mac_reads_none+="|^(LICENSE|llms\\.txt|\\.gitignore)\$|$other_workflows|$scripts_no_mac_job_runs"
+
+has() { [ -n "$changed" ] && grep -qE "$1" <<< "$changed"; }
+
+everything=false
+if has "$rules_themselves"; then
+  grep -E "$rules_themselves" <<< "$changed" | sed 's/^/ci-scope: the rules change, everything runs: /' >&2
+  everything=true
+fi
+placed="$format_rule|$package_rule|$platforms_rule|$catalog_rule|$tools_rule|$simulator_scripts|$snapshot_rule"
+unplaced="$(grep -vE "$placed|$mac_reads_none" <<< "$changed" || true)"
+if [ -n "$unplaced" ]; then
+  sed 's/^/ci-scope: no rule places it, everything runs: /' <<< "$unplaced" >&2
+  everything=true
+fi
+
+flag() {
+  if [ "$everything" = true ] || has "$1"; then echo true; else echo false; fi
+}
+format="$(flag "$format_rule")"
+package="$(flag "$package_rule")"
+package_ios="$(flag "$package_rule|$simulator_scripts")"
+tools_macos="$(flag "$tools_rule")"
+platforms="$(flag "$platforms_rule")"
+catalog="$(flag "$catalog_rule")"
+snapshots=false
+# Markdown under what the render reads draws nothing.
+if [ "$everything" = true ] || { [ -n "$changed" ] && grep -E "$snapshot_rule" <<< "$changed" | grep -qvE '\.md$'; }
+then
+  snapshots=true
+fi
+apple=false
+case "$format$package$package_ios$tools_macos$platforms$catalog" in *true*) apple=true ;; esac
+
+printf '%s\n' "apple=$apple" "format=$format" "package=$package" "package_ios=$package_ios" \
+  "tools_macos=$tools_macos" "platforms=$platforms" "catalog=$catalog" "snapshots=$snapshots"
