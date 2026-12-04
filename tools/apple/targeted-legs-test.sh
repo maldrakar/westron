@@ -7,8 +7,11 @@
 #   tools/apple/targeted-legs-test.sh
 #
 # Cases:
-#   - no input: both matrices empty, so the workflow takes its own, and the jobs of the full run: 10 audit legs and 3
+#   - no input: both matrices empty, so the workflow takes its own, and the jobs of the full run: 16 audit legs and 3
 #     behaviour legs, read from the workflow's fallback literals, and the job "Full run" that the release's check needs;
+#   - the full run audits every entry once in each of the five tests: each test has one leg with no shard, or shards
+#     1/n to n/n, each once, with n no more than the entries (CatalogShard deals every n-th entry from the i-th, so
+#     such shards hold each entry exactly once; CatalogShardTests); the check is shown to fail on broken matrices;
 #   - the audit: one entry, one leg with no shard; 4 entries, two shards; every registered entry, one shard per 3; the
 #     tests named go into each leg; `none` and no entries in a targeted run, no audit;
 #   - the behaviour tests: classes, one leg a platform; a platform with no classes, its legs of the full run; both;
@@ -83,14 +86,97 @@ mac Accessibility audit — testAccessibilityDynamicType (1/4)
 mac Accessibility audit — testAccessibilityDynamicType (2/4)
 mac Accessibility audit — testAccessibilityDynamicType (3/4)
 mac Accessibility audit — testAccessibilityDynamicType (4/4)
-mac Accessibility audit — testIncreasedContrast
-mac Accessibility audit — testDarkAppearance
-mac Accessibility audit — testDarkIncreasedContrast
+mac Accessibility audit — testIncreasedContrast (1/3)
+mac Accessibility audit — testIncreasedContrast (2/3)
+mac Accessibility audit — testIncreasedContrast (3/3)
+mac Accessibility audit — testDarkAppearance (1/3)
+mac Accessibility audit — testDarkAppearance (2/3)
+mac Accessibility audit — testDarkAppearance (3/3)
+mac Accessibility audit — testDarkIncreasedContrast (1/3)
+mac Accessibility audit — testDarkIncreasedContrast (2/3)
+mac Accessibility audit — testDarkIncreasedContrast (3/3)
 mac Behaviour UI tests (ios 1/2)
 mac Behaviour UI tests (ios 2/2)
 mac Behaviour UI tests (macos)
-mac jobs: 13"
+mac jobs: 19"
 expect_jobs "$full_jobs" "" "" "" ""
+
+# What is wrong with the audit legs in <jobs> (the output of --jobs) for <entries> entries and the tests <tests>, one
+# line each; nothing when each test has one leg with no shard, or shards 1/n to n/n, each once, of one n ≤ <entries>.
+# The legs are read from the jobs' names, as GitHub gives them: "testX" or "testX (i/n)".
+cover_problems() {
+  awk -v entries="$2" -v tests="$3" '
+    BEGIN { count = split(tests, list, " "); for (k = 1; k <= count; k++) known[list[k]] = 1 }
+    /^mac Accessibility audit — / {
+      name = $0
+      sub(/^mac Accessibility audit — /, "", name)
+      test = name
+      shard = ""
+      if (match(name, / \([0-9]+\/[0-9]+\)$/)) {
+        test = substr(name, 1, RSTART - 1)
+        shard = substr(name, RSTART + 2, RLENGTH - 3)
+      }
+      if (!(test in known)) { print "a leg of no audit test: " name; next }
+      legs[test]++
+      if (shard == "") { whole[test]++; next }
+      split(shard, part, "/")
+      i = part[1] + 0
+      n = part[2] + 0
+      if ((test in of) && of[test] != n) print test ": shards of " of[test] " and of " n
+      of[test] = n
+      seen[test, i]++
+      if (i < 1 || i > n) print test ": shard " shard " is not one of 1/" n " to " n "/" n
+    }
+    END {
+      for (k = 1; k <= count; k++) {
+        t = list[k]
+        if (!(t in legs)) { print t ": no leg"; continue }
+        if (t in whole) {
+          if (legs[t] > 1) print t ": a leg of every entry and " legs[t] - 1 " more"
+          continue
+        }
+        n = of[t]
+        if (n > entries) print t ": " n " shards for " entries " entries, so a shard with none"
+        for (i = 1; i <= n; i++) if (seen[t, i] != 1) print t ": shard " i "/" n " " (seen[t, i] + 0) " times, not once"
+      }
+    }' <<< "$1"
+}
+
+# The full run's audit legs cover every entry once in each test; and the check says so of broken matrices.
+audit_tests="$(sed -nE 's/^ *func (test[A-Za-z0-9_]*)\(.*/\1/p' \
+  platforms/apple/Catalog/CatalogUITests/CatalogAccessibilityAuditTests.swift | paste -sd' ' -)"
+entry_count="$(tools/apple/audit-scope.sh --registry | wc -l | tr -d ' ')"
+if ! jobs_now="$("$script" --jobs "" "" "" "" 2> /dev/null)"; then
+  fail "--jobs of the full run failed"
+elif problems="$(cover_problems "$jobs_now" "$entry_count" "$audit_tests")" && [ -z "$problems" ]; then
+  ok "the full run's audit legs hold each of the $entry_count entries once in each test ($audit_tests)"
+else
+  fail "the full run's audit legs do not hold each entry once in each test:"$'\n'"$problems"
+fi
+# <pattern> the problem expected of the jobs <jobs>: broken copies of the full run's expected above, not of the
+# workflow's, so that these cases say the same whatever the workflow holds.
+expect_cover_problem() {
+  local pattern="$1" problems
+  problems="$(cover_problems "$2" "$entry_count" "$audit_tests")"
+  if grep -qE "$pattern" <<< "$problems"; then
+    ok "a broken matrix is caught: $(grep -E "$pattern" <<< "$problems" | head -1)"
+  else
+    fail "a broken matrix was not caught (expected /$pattern/), the check said: ${problems:-nothing}"
+  fi
+}
+expect_cover_problem 'testDarkAppearance: shard 2/3 0 times' "$(grep -v 'testDarkAppearance (2/3)' <<< "$full_jobs")"
+expect_cover_problem 'testIncreasedContrast: shard 1/3 2 times' \
+  "$(sed 's|testIncreasedContrast (3/3)|testIncreasedContrast (1/3)|' <<< "$full_jobs")"
+expect_cover_problem 'testDarkIncreasedContrast: shards of 3 and of 4' \
+  "$(sed 's|testDarkIncreasedContrast (3/3)|testDarkIncreasedContrast (3/4)|' <<< "$full_jobs")"
+expect_cover_problem 'testDarkAppearance: a leg of every entry and 3 more' \
+  "$(printf '%s\nmac Accessibility audit — testDarkAppearance\n' "$full_jobs")"
+expect_cover_problem 'testDefaultSettings: no leg' "$(grep -v 'testDefaultSettings' <<< "$full_jobs")"
+expect_cover_problem "testIncreasedContrast: $((entry_count + 1)) shards for $entry_count entries" \
+  "$(printf 'mac Accessibility audit — testIncreasedContrast (%s)\n' \
+    $(seq 1 $((entry_count + 1)) | sed "s|\$|/$((entry_count + 1))|"))"
+expect_cover_problem 'a leg of no audit test: testDarkContrast \(1/3\)' \
+  "$(sed 's|testDarkAppearance (1/3)|testDarkContrast (1/3)|' <<< "$full_jobs")"
 
 # The audit.
 chip='{"test":"","entries":"chip","label":"chip","slug":"entries"}'

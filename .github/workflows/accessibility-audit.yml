@@ -2,12 +2,13 @@ name: Nightly — accessibility audit and behaviour tests
 
 # The nightly checks too slow for every pull request (the owner's decisions of 2026-11-20):
 #   - the full accessibility audit: every catalog entry in the five configurations of CatalogAccessibilityAuditTests,
-#     in ten legs, about 4.5–5.0 Mac runner-hours (2026-11-26 to 11-29). A pull request audits only the entries of the
-#     components it changes (`accessibility-audit` in ci.yml); what that leaves out (tokens, the shared files of
-#     WestronUI, the catalog's host and shared pages, the scripts) this run covers;
+#     in sixteen legs, about 7.7 Mac runner-hours (derived on 2026-12-05 from the runs since 11-30; the arithmetic is
+#     at the job's matrix). A pull request audits only the entries of the components it changes
+#     (`accessibility-audit` in ci.yml); what that leaves out (tokens, the shared files of WestronUI, the catalog's
+#     host and shared pages, the scripts) this run covers;
 #   - the catalog's behaviour UI tests (`tools/apple/check.sh behavior`), on iOS in two legs and on macOS in one,
 #     which nothing else runs.
-# Two kinds of run (the owner's decision of 2026-12-04). The full run, all thirteen Mac jobs: once a night on main,
+# Two kinds of run (the owner's decision of 2026-12-04). The full run, all nineteen Mac jobs: once a night on main,
 # and by hand with no inputs for a release (`gh workflow run accessibility-audit.yml --ref main`); the release needs one
 # on the release commit with every job green (.claude/skills/release/SKILL.md). A targeted run, by hand on a branch
 # with the inputs below, starts only the legs it names, so that a branch's check does not hold the 5 Mac jobs that run
@@ -135,7 +136,7 @@ jobs:
   accessibility-audit:
     name: >-
       Accessibility audit — ${{ matrix.label || matrix.test }}${{ matrix.shard && format(' ({0}/{1})', matrix.shard, matrix.shards) || '' }}
-    # In a full run, ten parallel jobs, each with its own catalog build. In a targeted run, the legs `audit-needed`
+    # In a full run, sixteen parallel jobs, each with its own catalog build. In a targeted run, the legs `audit-needed`
     # builds for the entries named, as a pull request's (ci.yml): at most 3 entries a leg, each with the tests named
     # or all five, named after the entries (`label`), their artifacts `a11y[-retried]-entries[-shard<i>of<n>]`
     # (`slug`); none when no entries are named. When this `if:` is false, GitHub reports one skipped check under the
@@ -186,8 +187,35 @@ jobs:
       # the minutes before its first entry again, and at most 5 Mac jobs run at once (decisions/0008), so the run would
       # end no sooner.
       #
+      # 2026-12-05 (#153): the contrast tests outgrew one leg each. With 44 entries, 19 of their 21 legs since
+      # 2026-11-30 16:41 were red, 12 cancelled at the timeout with no logs and 7 failed when a retry no longer fitted
+      # the budget; their 30 jobs since 11-30 took a mean 61.5 min. Measured in the job logs of 12 of those legs (runs
+      # 46367706321 to 47007785963): before and after the test run the step spends 7.3–19.5 min, median 14.8; a run of
+      # all 44 entries that passed took 14.0–46.2 min of tests, median 26.8 (36.5 s an entry); on a slow night the
+      # run slows as it goes (run 46730947369: its first 11 entries took 605 s, its first 15 1202 s, its 18th, chip,
+      # alone 409 s), and the two such runs read had reached entry 18–19 of 44 after 35.6 and 39.3 min. So each
+      # contrast test in three shards of 14–15 entries:
+      #   a usual night        14.8 + 15 × 36.5 s                                      = 23.9 min
+      #   a slow night         19.5 + 20.0 (run 46730947369's first 15 entries)        = 39.5 min, 56 % of 70
+      #   with a retry         19.5 + 5 (a stall, WESTRON_A11Y_STALL_LIMIT) + 1 (stopping the test daemon) + 3.9 (the
+      #                        restart, the slowest of the 19 seen that worked) + 1.5 (xcodebuild and the runner) +
+      #                        20.0 (the entries before the stall and the retry's after it make one pass)
+      #                                                                              = 50.9 min, 73 % of 70
+      # The retry is decided after 19.5 + 5 + 1 = 25.5 min and estimated at 1.5 + 15 × 38 s = 11.0
+      # (a11y_retry_estimate), 36.5 in all, well inside the budget of 60. Four shards would bring the slow night to
+      # 19.5 + 10.1 (the first 11 entries) = 29.6 min, for three more legs of 15 min of setup every night.
+      # The night (derived, legs at the median of their jobs that passed since 11-30, the new ones as above): 19 Mac
+      # jobs, 553 Mac minutes; with at most 5 at once the last of them waits about 95 min for a runner and the run
+      # ends after about 2.0 h (each leg's timeout counts from its own start, not from its time in the queue). The red
+      # nights before, contrast legs as they ran: 13 jobs, about 524 Mac minutes, 2.5 h (run 47259854918). Not yet
+      # re-sharded, and past 60 % of the timeout when they pass: testDefaultSettings 1/3 and 3/3
+      # (median 47.5 and 48.6 min, at most 54.4) and testAccessibilityDynamicType 3/4 (at most 52.6); the deadline
+      # below keeps their logs when they overrun.
+      #
       # The full run's legs are the fallback literal below, one leg a line (tools/apple/targeted-legs.sh reads it so,
-      # for its --jobs); a targeted run's come from `audit-needed`.
+      # for its --jobs, and tools/apple/targeted-legs-test.sh holds each test's shards to 1..n once each, so that
+      # every entry is audited once in each test: CatalogShard, every n-th entry from the i-th); a targeted run's come
+      # from `audit-needed`.
       matrix:
         include: >-
           ${{ fromJSON(needs.audit-needed.outputs.audit-legs || '[
@@ -198,12 +226,34 @@ jobs:
           {"test": "testAccessibilityDynamicType", "shard": 2, "shards": 4},
           {"test": "testAccessibilityDynamicType", "shard": 3, "shards": 4},
           {"test": "testAccessibilityDynamicType", "shard": 4, "shards": 4},
-          {"test": "testIncreasedContrast"},
-          {"test": "testDarkAppearance"},
-          {"test": "testDarkIncreasedContrast"}
+          {"test": "testIncreasedContrast", "shard": 1, "shards": 3},
+          {"test": "testIncreasedContrast", "shard": 2, "shards": 3},
+          {"test": "testIncreasedContrast", "shard": 3, "shards": 3},
+          {"test": "testDarkAppearance", "shard": 1, "shards": 3},
+          {"test": "testDarkAppearance", "shard": 2, "shards": 3},
+          {"test": "testDarkAppearance", "shard": 3, "shards": 3},
+          {"test": "testDarkIncreasedContrast", "shard": 1, "shards": 3},
+          {"test": "testDarkIncreasedContrast", "shard": 2, "shards": 3},
+          {"test": "testDarkIncreasedContrast", "shard": 3, "shards": 3}
           ]') }}
     # The retry's budget, WESTRON_A11Y_RETRY_BUDGET below, is 60 of these 70 min: a leg the timeout kills uploads no
-    # logs.
+    # logs, since a job's timeout cancels it and then neither `failure()` nor `!cancelled()` holds. So the audit step
+    # ends itself first (2026-12-05, #153; before, 12 contrast legs since 11-30 were killed so and left nothing):
+    #   - check.sh stops at WESTRON_A11Y_DEADLINE, 65 min from its start: xcodebuild stopped (killed after 30 s), the
+    #     test daemon stopped (at most 60 s), a line in the output and the log, exit 1, so `failure()` holds and the
+    #     uploads run. The step starts 5–11 s after the job (runs 46730947369, 47007785963). After the step: the shell
+    #     step below, 4–16 s; the retry logs' upload, about 0.5 min (26 s of it the action's start and its walk of
+    #     the files); the failure upload, logs and result bundles of at most 10 MB, 26–56 s of walk and 10 MB at the
+    #     0.33 MB/s measured (177 MB in 9.1 min, run 46730947369), so at most 1.5 min:
+    #       0.2 + 65 + 0.5 + 1 + 0.3 + 0.5 + 1.5 = 69.0 min, under the 70;
+    #   - the budget stays 60: a retry starts only when its estimate ends by then, and the restart of the simulator
+    #     before it is not in the estimate (59–231 s when it worked, WESTRON_SIM_RESTART_LIMIT its cap): with the
+    #     slowest seen, a retry ends by its estimate at 63.9 min, before the deadline, which stops only what overruns;
+    #   - the step's own `timeout-minutes`, 67, is the backstop if check.sh's stop hangs: unlike the job's timeout it
+    #     fails the step ("The action has timed out."), so the uploads still run, after the runner's SIGINT and SIGTERM
+    #     (about 10 s, which check.sh traps): 0.2 + 67 + 0.2 + 0.3 + 0.5 + 1.5 = 69.7 min.
+    # A targeted leg (3 entries, all five tests) takes the same deadline; a pull request's legs, in ci.yml, have their
+    # own (51 of 55).
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v7
@@ -215,30 +265,53 @@ jobs:
         # failed run, once the budget admits the retry and before it starts (#153; at most 5 min,
         # WESTRON_SIM_RESTART_LIMIT, its time on the runner not measured yet): a wedged simulator failed the retry of a
         # pull request's leg. A run whose log gains no line for 5 min (WESTRON_A11Y_STALL_LIMIT) is stopped and
-        # counts as a failure for infrastructure, retried like one. Unlike the pull request's legs, these set no
-        # deadline (WESTRON_A11Y_DEADLINE).
+        # counts as a failure for infrastructure, retried like one. At 65 min the step stops itself, and at 67 the
+        # runner stops it, so that the uploads below run before the job's timeout (the arithmetic is above).
         # A targeted leg sets WESTRON_ENTRY and may name no test (all five) or several; a full one names one test and
         # no entries (all of them).
+        timeout-minutes: 67
         env:
           WESTRON_ENTRY: ${{ matrix.entries }}
           WESTRON_ENTRY_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shards) || '' }}
           WESTRON_A11Y_RETRY_BUDGET: 60
+          WESTRON_A11Y_DEADLINE: 65
           TESTS: ${{ matrix.test }}
         # $TESTS unquoted on purpose: none, one or several test names, which `audit-needed` checked.
         run: tools/apple/check.sh a11y ios $TESTS
       # A leg that retried keeps its logs, the first run's and the retry's, even when the retry passed: the flakiness
-      # stays visible. Logs only, a few MB; the result bundles go up with a failure below. Whether there is a retry's
-      # log is a shell step's output: `hashFiles()` in the upload's `if:` hashes the whole workspace's matches and once
-      # failed the leg after a passed audit, "couldn't finish within 120 seconds" (run 44364265656).
-      - name: Retry logs
-        id: retried
+      # stays visible. Logs only, a few MB. Whether there is a retry's log is a shell step's output: `hashFiles()` in
+      # the upload's `if:` hashes the whole workspace's matches and once failed the leg after a passed audit,
+      # "couldn't finish within 120 seconds" (run 44364265656).
+      # A failed leg uploads its logs always, and a result bundle only when it is at most 10 MB (2026-12-05, #153):
+      # on the runner an upload moves about 0.33 MB/s, and the bundle of a contrast run that audited 18–19 entries
+      # was 175–178 MB and took 9.1–10.1 min to upload (runs 46730947369, 47007785963), minutes the job's timeout
+      # counts too;
+      # the bundle of a run that never reached its entries (the test runner did not start) was 0.2 MB, and it is then
+      # the one record of why. 10 MB is 30 s of upload, which the deadline's arithmetic above allows; a larger bundle
+      # is named in a notice and left out, its findings and failures being in the log (check.sh prints them).
+      - name: Logs and result bundles to upload
+        id: artifacts
         if: ${{ !cancelled() }}
+        env:
+          BUNDLE_LIMIT_MB: 10
         run: |
           if ls .build/logs/a11y-*-retry-*.log > /dev/null 2>&1; then
-            echo "logs=true" >> "$GITHUB_OUTPUT"
+            echo "retried=true" >> "$GITHUB_OUTPUT"
           fi
+          bundles=""
+          for bundle in .build/xcode/results/a11y-*.xcresult; do
+            [ -e "$bundle" ] || continue
+            kb="$(du -sk "$bundle" | cut -f1)"
+            if [ "$kb" -le $((BUNDLE_LIMIT_MB * 1024)) ]; then
+              bundles+="$bundle"$'\n'
+            else
+              echo "::notice title=Accessibility audit::$bundle is $((kb / 1024)) MB, over $BUNDLE_LIMIT_MB MB:" \
+                "not uploaded (about 0.33 MB/s on the runner). Its log is, with the findings and failures."
+            fi
+          done
+          { echo "bundles<<BUNDLES"; printf '%s' "$bundles"; echo "BUNDLES"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.retried.outputs.logs == 'true' }}
+        if: ${{ !cancelled() && steps.artifacts.outputs.retried == 'true' }}
         with:
           name: a11y-retried-${{ matrix.slug || matrix.test }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
           path: .build/logs/a11y-*.log
@@ -249,7 +322,7 @@ jobs:
           name: a11y-${{ matrix.slug || matrix.test }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
           path: |
             .build/logs/a11y-*.log
-            .build/xcode/results/a11y-*.xcresult
+            ${{ steps.artifacts.outputs.bundles }}
           if-no-files-found: ignore
 
   behavior:
@@ -275,7 +348,7 @@ jobs:
     # the cheap remedy: a re-run is a new attempt of the same run, with its id, commit and event, and once it passes the
     # run counts as successful both for `audit-needed` and for the release skill's check, which reads the latest
     # attempt's jobs, the ones not re-run carried over as they were (seen on CI run 44461921450, attempt 2).
-    # `gh workflow run` with no inputs instead starts all thirteen Mac jobs again; on a branch, a targeted run of the
+    # `gh workflow run` with no inputs instead starts all nineteen Mac jobs again; on a branch, a targeted run of the
     # failed class (`-f behavior=ios -f classes=<Class>`) starts one.
     #
     # A targeted run (the header) gives the legs of the platforms it names: with classes, one leg a platform running
