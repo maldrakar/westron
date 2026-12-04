@@ -521,7 +521,11 @@ failure; a leg that retried uploads its logs, the first run's and the retry's, e
 A failed test fails the whole nightly run, so the next night runs every job again on the same commit, and a release
 of that commit waits (`.claude/skills/release/SKILL.md`). For a flaky failure, "Re-run failed jobs" on that run (`gh
 run rerun <id> --failed`) is the cheap remedy: the new attempt keeps the run's id and commit, and once it passes the
-run counts as successful for both (seen with CI run 44461921450); `gh workflow run` starts all thirteen Mac jobs again.
+run counts as successful for both (seen with CI run 44461921450); `gh workflow run` with no inputs starts all thirteen
+Mac jobs again. On a branch, run only the classes the branch needs, a targeted run (the full run is for `main` and the
+release): `gh workflow run accessibility-audit.yml --ref <branch> -f behavior=ios -f classes=ChipBehaviorTests`
+starts one Mac job, one leg a platform (`-f behavior=macos`, `both`; with no classes, the platform's usual legs);
+`tools/apple/targeted-legs.sh --jobs '' '' ios ChipBehaviorTests` prints the jobs a run would start.
 On macOS `CheckboxBehaviorTests.testKeyboardFocusAndSpace` skips itself when the system's keyboard navigation is off,
 as it likely is on the runner: a green macOS leg may not have run it, and its output shows the skip. The macOS leg had
 not run on CI when it was added.
@@ -587,8 +591,15 @@ WESTRON_ENTRY=controls,icons tools/apple/check.sh a11y     # those entries only
 WESTRON_ENTRY_SHARD=2/3 tools/apple/check.sh a11y          # every third entry, from the second (after WESTRON_ENTRY)
 ```
 
-CI runs the full audit once a night on `main`, and by hand on any branch (`gh workflow run accessibility-audit.yml
---ref <branch>`), in its own workflow, `.github/workflows/accessibility-audit.yml`: ten legs side by side
+CI runs the full audit once a night on `main`, and by hand with no inputs for a release (`gh workflow run
+accessibility-audit.yml --ref main`). On a branch, run it only targeted at the entries the branch needs (the owner's
+decision of 2026-12-04: full runs started on branches held the 5 Mac jobs that run at once for hours): `gh workflow
+run accessibility-audit.yml --ref <branch> -f entries=chip,list-row` audits those entries in all five tests, in legs
+of at most 3 entries as a pull request's are (`-f tests=testDarkAppearance` for some tests only; add `-f behavior=ios
+-f classes=ChipBehaviorTests` for behaviour tests, below); a wrong name fails the run's Linux job before any Mac job
+starts, and a targeted run never counts for the release (its job "Full run" is skipped). `tools/apple/targeted-legs.sh`
+builds the legs; with `--jobs` and the four inputs (`--jobs chip '' ios ChipBehaviorTests`) it prints the jobs a run
+would start. The full audit runs in its own workflow, `.github/workflows/accessibility-audit.yml`: ten legs side by side
 (`fail-fast: false`, 70 minutes each, with a retry budget of 60) for the catalog's 43 entries, `testDefaultSettings`
 in three shards (`WESTRON_ENTRY_SHARD`), `testAccessibilityDynamicType` in four, and each of the three contrast tests
 in one leg, a median 25 minutes each and at most about 41 without a retry, its build included (2026-11-20 to 11-29,

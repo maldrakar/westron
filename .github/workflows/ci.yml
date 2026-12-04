@@ -71,8 +71,9 @@ jobs:
     # page, its contract) and of the Foundations pages that share nothing with others. Shared paths (tokens, the shared
     # files of WestronUI, the catalog's host and shared pages, the audit test, tools/apple/, Package.swift, the
     # workflows) give nothing here: they touch every entry, and the nightly full audit (accessibility-audit.yml) covers
-    # them on main after the merge; to audit them before, run it by hand on the branch (`gh workflow run
-    # accessibility-audit.yml --ref <branch>`). A push to main is not audited here at all: the nightly run covers it.
+    # them on main after the merge; to audit them before, run it by hand on the branch, targeted at the entries the
+    # change touches (`gh workflow run accessibility-audit.yml --ref <branch> -f entries=chip,list-row`; the full run
+    # is for main and the release). A push to main is not audited here at all: the nightly run covers it.
     # If this job fails (no merge commit, a component the script cannot place), no audit runs and the failure shows.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04

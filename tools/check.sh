@@ -9,8 +9,9 @@
 #                             parity lint (api-parity, after spec check, since it reads the contracts), the test of the
 #                             lock the Apple scripts queue on (locks: tools/apple/lock-test.sh, plain bash, so CI keeps
 #                             it alive on Linux),
-#                             the test of the pull request audit's scope (audit-scope: tools/apple/audit-scope-test.sh,
-#                             plain bash over the catalog's sources), the test of the snapshot matrix's comparison
+#                             the test of the pull request audit's scope and of a targeted nightly run's legs
+#                             (audit-scope: tools/apple/audit-scope-test.sh and targeted-legs-test.sh, plain bash over the
+#                             catalog's sources), the test of the snapshot matrix's comparison
 #                             (pages: tools/apple/snapshot-pages-test.sh, macOS only, as it reads PNGs with ImageIO;
 #                             skipped on Linux, and CI's job `snapshots` runs it on the Mac)
 #   tools/check.sh STEP …     those steps only, still in that order: the Stop hook runs the ones the changes touch
@@ -76,8 +77,10 @@ if selected locks; then
   tools/apple/lock-test.sh
 fi
 if selected audit-scope; then
-  echo "== audit-scope: the pull request audit's entries (tools/apple/audit-scope-test.sh)"
+  echo "== audit-scope: the pull request audit's entries and a targeted nightly run's legs" \
+    "(tools/apple/audit-scope-test.sh, targeted-legs-test.sh)"
   tools/apple/audit-scope-test.sh
+  tools/apple/targeted-legs-test.sh
 fi
 if selected pages; then
   if [ "$(uname -s)" = Darwin ]; then

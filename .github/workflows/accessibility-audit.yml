@@ -2,22 +2,60 @@ name: Nightly — accessibility audit and behaviour tests
 
 # The nightly checks too slow for every pull request (the owner's decisions of 2026-11-20):
 #   - the full accessibility audit: every catalog entry in the five configurations of CatalogAccessibilityAuditTests,
-#     in ten legs, about 4.5–5.0 Mac runner-hours (2026-11-26 to 11-29). A pull request audits only the entries of the components it changes
-#     (`accessibility-audit` in ci.yml); what that leaves out (tokens, the shared files of WestronUI, the catalog's
-#     host and shared pages, the scripts) this run covers;
+#     in ten legs, about 4.5–5.0 Mac runner-hours (2026-11-26 to 11-29). A pull request audits only the entries of the
+#     components it changes (`accessibility-audit` in ci.yml); what that leaves out (tokens, the shared files of
+#     WestronUI, the catalog's host and shared pages, the scripts) this run covers;
 #   - the catalog's behaviour UI tests (`tools/apple/check.sh behavior`), on iOS in two legs and on macOS in one,
 #     which nothing else runs.
-# Once a night on main, and by hand on any branch: `gh workflow run accessibility-audit.yml --ref <branch>`, or "Run
-# workflow" on the Actions tab. The file keeps its name, which the release skill and the docs use; the release needs a
-# run of it on the release commit with every job green (.claude/skills/release/SKILL.md). GitHub mails a failed
+# Two kinds of run (the owner's decision of 2026-12-04). The full run, all thirteen Mac jobs: once a night on main,
+# and by hand with no inputs for a release (`gh workflow run accessibility-audit.yml --ref main`); the release needs one
+# on the release commit with every job green (.claude/skills/release/SKILL.md). A targeted run, by hand on a branch
+# with the inputs below, starts only the legs it names, so that a branch's check does not hold the 5 Mac jobs that run
+# at once for hours (on 2026-11-29 to 12-01 full runs started by hand on branches took 204 Mac runner-hours):
+#   gh workflow run accessibility-audit.yml --ref <branch> -f entries=chip -f behavior=ios -f classes=ChipBehaviorTests
+#   gh workflow run accessibility-audit.yml --ref <branch> -f behavior=macos -f classes=ChipBehaviorTests
+# Any input makes the run targeted, and what it does not name does not run; `audit-needed` checks the inputs and
+# builds the legs (tools/apple/targeted-legs.sh), so a wrong name fails there, on Linux, before any Mac job starts.
+# A targeted run skips the job "Full run", so the release's check, which wants every job but `audit-needed` green,
+# never takes it for a full one; its title on the Actions tab starts "Targeted run". "Run workflow" on the Actions tab
+# offers the same inputs. The file keeps its name, which the release skill and the docs use. GitHub mails a failed
 # scheduled run to whoever last changed the `schedule` below, and turns the schedule off after 60 days without
 # activity in a public repository.
+run-name: >-
+  ${{ (inputs.entries || inputs.tests || inputs.behavior || inputs.classes) && format('Targeted run — entries: {0};
+  tests: {1}; behaviour: {2}; classes: {3}', inputs.entries || '-', inputs.tests || 'all', inputs.behavior || '-',
+  inputs.classes || 'all') || github.workflow }}
 on:
   schedule:
     # 02:37 UTC, 03:37 in Central Europe in winter and 04:37 in summer. Off the top of the hour, when GitHub's
     # scheduler is busiest and delays or drops runs.
     - cron: '37 2 * * *'
+  # With no input, the full run; with any, a targeted one (above; tools/apple/targeted-legs.sh says it in full).
   workflow_dispatch:
+    inputs:
+      entries:
+        description: >-
+          Audit these catalog entries only, ids separated by commas (chip,list-row; as WESTRON_ENTRY), in legs of at
+          most 3; none, or empty in a targeted run: no audit
+        type: string
+        default: ''
+      tests:
+        description: >-
+          With entries: only these of the audit's five tests (testDefaultSettings testAccessibilityDynamicType
+          testIncreasedContrast testDarkAppearance testDarkIncreasedContrast); empty: all five
+        type: string
+        default: ''
+      behavior:
+        description: >-
+          Behaviour UI tests on ios, macos or both; none, or empty in a targeted run: none
+        type: string
+        default: ''
+      classes:
+        description: >-
+          With behavior: only these test classes (ChipBehaviorTests FormTests), one leg a platform; empty: every class
+          in the platform's usual legs
+        type: string
+        default: ''
 
 concurrency:
   group: accessibility-audit-${{ github.ref }}
@@ -34,11 +72,16 @@ jobs:
     # On schedule, whether main's head is a commit the last successful scheduled run did not audit already; a night
     # with no merge then costs a minute of Linux and no Mac. By hand, always. A successful scheduled run that skipped the
     # legs ran on the same commit as the one before it, so the last success always names an audited commit. Fails open:
-    # if the question fails, or this job does, the audit runs. It gates the behaviour tests the same way. (Its name
-    # stays as it is: the release skill tells the Mac jobs from it by that name.)
+    # if the question fails, or this job does, the audit runs. It gates the behaviour tests the same way. In a targeted
+    # run it also checks the inputs and builds both matrices (tools/apple/targeted-legs.sh): a name it does not know
+    # fails it, and then no Mac job starts, since a targeted run does not fail open. In a full run it gives no matrix,
+    # and the Mac jobs take their own, the fallbacks below. (Its name stays as it is: the release skill tells the Mac
+    # jobs from it by that name.)
     runs-on: ubuntu-24.04
     outputs:
       audit: ${{ steps.last.outputs.audit }}
+      audit-legs: ${{ steps.targeted.outputs.audit-legs }}
+      behavior-legs: ${{ steps.targeted.outputs.behavior-legs }}
     steps:
       - name: The commit the last successful scheduled run audited
         id: last
@@ -65,15 +108,44 @@ jobs:
           else
             echo "audit=true" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/checkout@v7
+        if: ${{ inputs.entries || inputs.tests || inputs.behavior || inputs.classes }}
+      - name: The legs of a targeted run
+        id: targeted
+        if: ${{ inputs.entries || inputs.tests || inputs.behavior || inputs.classes }}
+        env:
+          ENTRIES: ${{ inputs.entries }}
+          TESTS: ${{ inputs.tests }}
+          BEHAVIOR: ${{ inputs.behavior }}
+          CLASSES: ${{ inputs.classes }}
+        run: |
+          set -euo pipefail
+          tools/apple/targeted-legs.sh "$ENTRIES" "$TESTS" "$BEHAVIOR" "$CLASSES" | tee -a "$GITHUB_OUTPUT"
+
+  full-run:
+    name: Full run
+    # Runs, and passes, only in a full run: the scheduled one and one started by hand with no inputs. A targeted run
+    # skips it, so its jobs are never all green, and the release skill's check (every job but `audit-needed` a success)
+    # cannot take it for a full run. Do not rename or remove it without that check.
+    if: ${{ !(inputs.entries || inputs.tests || inputs.behavior || inputs.classes) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "A full run, every leg; a targeted run skips this job."
 
   accessibility-audit:
     name: >-
-      Accessibility audit — ${{ matrix.test }}${{ matrix.shard && format(' ({0}/{1})', matrix.shard, matrix.shards) || '' }}
-    # Ten parallel jobs, each with its own catalog build. When this `if:` is false, GitHub reports one skipped check
-    # under the unexpanded matrix name, so the legs must never be required checks.
+      Accessibility audit — ${{ matrix.label || matrix.test }}${{ matrix.shard && format(' ({0}/{1})', matrix.shard, matrix.shards) || '' }}
+    # In a full run, ten parallel jobs, each with its own catalog build. In a targeted run, the legs `audit-needed`
+    # builds for the entries named, as a pull request's (ci.yml): at most 3 entries a leg, each with the tests named
+    # or all five, named after the entries (`label`), their artifacts `a11y[-retried]-entries[-shard<i>of<n>]`
+    # (`slug`); none when no entries are named. When this `if:` is false, GitHub reports one skipped check under the
+    # unexpanded matrix name, so the legs must never be required checks. A full run fails open (`audit-needed` failed:
+    # its fallback matrix below); a targeted one does not.
     needs: audit-needed
     if: >-
-      !cancelled() && (needs.audit-needed.result != 'success' || needs.audit-needed.outputs.audit != 'false')
+      !cancelled() && ((needs.audit-needed.result == 'success' && needs.audit-needed.outputs.audit != 'false'
+      && needs.audit-needed.outputs.audit-legs != '[]') || (needs.audit-needed.result != 'success'
+      && !(inputs.entries || inputs.tests || inputs.behavior || inputs.classes)))
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
@@ -113,18 +185,23 @@ jobs:
       # a leg the timeout kills there is red either way and only loses its logs. More shards would buy less: each pays
       # the minutes before its first entry again, and at most 5 Mac jobs run at once (decisions/0008), so the run would
       # end no sooner.
+      #
+      # The full run's legs are the fallback literal below, one leg a line (tools/apple/targeted-legs.sh reads it so,
+      # for its --jobs); a targeted run's come from `audit-needed`.
       matrix:
-        include:
-          - {test: testDefaultSettings, shard: 1, shards: 3}
-          - {test: testDefaultSettings, shard: 2, shards: 3}
-          - {test: testDefaultSettings, shard: 3, shards: 3}
-          - {test: testAccessibilityDynamicType, shard: 1, shards: 4}
-          - {test: testAccessibilityDynamicType, shard: 2, shards: 4}
-          - {test: testAccessibilityDynamicType, shard: 3, shards: 4}
-          - {test: testAccessibilityDynamicType, shard: 4, shards: 4}
-          - {test: testIncreasedContrast}
-          - {test: testDarkAppearance}
-          - {test: testDarkIncreasedContrast}
+        include: >-
+          ${{ fromJSON(needs.audit-needed.outputs.audit-legs || '[
+          {"test": "testDefaultSettings", "shard": 1, "shards": 3},
+          {"test": "testDefaultSettings", "shard": 2, "shards": 3},
+          {"test": "testDefaultSettings", "shard": 3, "shards": 3},
+          {"test": "testAccessibilityDynamicType", "shard": 1, "shards": 4},
+          {"test": "testAccessibilityDynamicType", "shard": 2, "shards": 4},
+          {"test": "testAccessibilityDynamicType", "shard": 3, "shards": 4},
+          {"test": "testAccessibilityDynamicType", "shard": 4, "shards": 4},
+          {"test": "testIncreasedContrast"},
+          {"test": "testDarkAppearance"},
+          {"test": "testDarkIncreasedContrast"}
+          ]') }}
     # The retry's budget, WESTRON_A11Y_RETRY_BUDGET below, is 60 of these 70 min: a leg the timeout kills uploads no
     # logs.
     timeout-minutes: 70
@@ -140,10 +217,15 @@ jobs:
         # pull request's leg. A run whose log gains no line for 5 min (WESTRON_A11Y_STALL_LIMIT) is stopped and
         # counts as a failure for infrastructure, retried like one. Unlike the pull request's legs, these set no
         # deadline (WESTRON_A11Y_DEADLINE).
+        # A targeted leg sets WESTRON_ENTRY and may name no test (all five) or several; a full one names one test and
+        # no entries (all of them).
         env:
+          WESTRON_ENTRY: ${{ matrix.entries }}
           WESTRON_ENTRY_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shards) || '' }}
           WESTRON_A11Y_RETRY_BUDGET: 60
-        run: tools/apple/check.sh a11y ios ${{ matrix.test }}
+          TESTS: ${{ matrix.test }}
+        # $TESTS unquoted on purpose: none, one or several test names, which `audit-needed` checked.
+        run: tools/apple/check.sh a11y ios $TESTS
       # A leg that retried keeps its logs, the first run's and the retry's, even when the retry passed: the flakiness
       # stays visible. Logs only, a few MB; the result bundles go up with a failure below. Whether there is a retry's
       # log is a shell step's output: `hashFiles()` in the upload's `if:` hashes the whole workspace's matches and once
@@ -158,13 +240,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.retried.outputs.logs == 'true' }}
         with:
-          name: a11y-retried-${{ matrix.test }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
+          name: a11y-retried-${{ matrix.slug || matrix.test }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
           path: .build/logs/a11y-*.log
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: a11y-${{ matrix.test }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
+          name: a11y-${{ matrix.slug || matrix.test }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
           path: |
             .build/logs/a11y-*.log
             .build/xcode/results/a11y-*.xcresult
@@ -172,7 +254,7 @@ jobs:
 
   behavior:
     name: >-
-      Behaviour UI tests (${{ matrix.platform }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shards) || '' }})
+      Behaviour UI tests (${{ matrix.platform }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shards) || '' }}${{ matrix.classes && format(': {0}', matrix.classes) || '' }})
     # The catalog's behaviour UI tests (`tools/apple/check.sh behavior`): every test class in
     # platforms/apple/Catalog/CatalogUITests but the audit's and the screenshots', which check.sh reads from the
     # sources, so that a class added there runs here with no list to keep (`check.sh behavior ios --list` prints them).
@@ -193,7 +275,12 @@ jobs:
     # the cheap remedy: a re-run is a new attempt of the same run, with its id, commit and event, and once it passes the
     # run counts as successful both for `audit-needed` and for the release skill's check, which reads the latest
     # attempt's jobs, the ones not re-run carried over as they were (seen on CI run 44461921450, attempt 2).
-    # `gh workflow run` instead starts all thirteen Mac jobs again.
+    # `gh workflow run` with no inputs instead starts all thirteen Mac jobs again; on a branch, a targeted run of the
+    # failed class (`-f behavior=ios -f classes=<Class>`) starts one.
+    #
+    # A targeted run (the header) gives the legs of the platforms it names: with classes, one leg a platform running
+    # them (`matrix.classes`, in the job's name), no shards; without, that platform's legs of the fallback literal
+    # below; none when it names no platform. A full run fails open, as the audit does; a targeted one does not.
     #
     # Measured (#230). Each leg is a job on a runner of its own, so each builds the catalog and its UI tests, finds the
     # simulator and starts the test runner before its first test; the split shares no build. From the step's start to
@@ -228,17 +315,22 @@ jobs:
     # likely is on the runner, so a green macOS leg may not have run it: the step's output shows the skip.
     needs: audit-needed
     if: >-
-      !cancelled() && (needs.audit-needed.result != 'success' || needs.audit-needed.outputs.audit != 'false')
+      !cancelled() && ((needs.audit-needed.result == 'success' && needs.audit-needed.outputs.audit != 'false'
+      && needs.audit-needed.outputs.behavior-legs != '[]') || (needs.audit-needed.result != 'success'
+      && !(inputs.entries || inputs.tests || inputs.behavior || inputs.classes)))
     runs-on: xcode-27
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
     strategy:
       fail-fast: false
+      # The full run's legs, one a line, as the audit's; a targeted run's come from `audit-needed`.
       matrix:
-        include:
-          - {platform: ios, shard: 1, shards: 2}
-          - {platform: ios, shard: 2, shards: 2}
-          - {platform: macos}
+        include: >-
+          ${{ fromJSON(needs.audit-needed.outputs.behavior-legs || '[
+          {"platform": "ios", "shard": 1, "shards": 2},
+          {"platform": "ios", "shard": 2, "shards": 2},
+          {"platform": "macos"}
+          ]') }}
     timeout-minutes: 58
     steps:
       - uses: actions/checkout@v7
@@ -247,7 +339,11 @@ jobs:
           # 3 minutes before the job's timeout, in minutes from the step's start: the failure upload below still runs.
           WESTRON_BEHAVIOR_DEADLINE: 55
           WESTRON_BEHAVIOR_SHARD: ${{ matrix.shard && format('{0}/{1}', matrix.shard, matrix.shards) || '' }}
-        run: tools/apple/check.sh behavior ${{ matrix.platform }}
+          PLATFORM: ${{ matrix.platform }}
+          # A targeted leg's classes, which `audit-needed` checked; none: every class (of the shard).
+          CLASSES: ${{ matrix.classes }}
+        # $CLASSES unquoted on purpose: none, one or several class names.
+        run: tools/apple/check.sh behavior "$PLATFORM" $CLASSES
       # As the audit's legs: a leg that retried keeps its logs, the first run's and the retry's, even when the retry
       # passed; whether there is a retry's log is a shell step's output, not `hashFiles()`.
       - name: Retry logs
