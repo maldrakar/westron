@@ -65,12 +65,15 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
     ///   <request>: ", a request XCTest could not finish because the simulator's SpringBoard did not answer in time:
     ///   the simulator's, named in the review of phase 5. No run of ci.yml or accessibility-audit.yml from 2026-11-21
     ///   to 2026-12-01 holds it (their job logs and artifacts searched); "springboard" is matched only inside the
-    ///   sentence XCTest starts the message with, where no page's label stands.
+    ///   sentence XCTest starts the message with, where no page's label stands;
+    /// - "Critical process SpringBoard crashed in …", the simulator's SpringBoard dying under the test: the CI runner,
+    ///   run 46469632310 (#215), in `button-states`, where it was taken for a finding and failed the leg unretried.
     /// Every other failure is a finding. A message joins only with evidence that it is the machinery's.
     static func isInfrastructure(_ description: String) -> Bool {
         description.hasPrefix(infrastructurePrefix) || description.hasPrefix("failed - " + infrastructurePrefix)
             || description.hasPrefix("Failed to terminate dev.westron.catalog:")
             || description.hasPrefix("Application 'dev.westron.catalog' does not have a process ID")
+            || description.hasPrefix("Critical process SpringBoard crashed")
             || description.prefixMatch(of: #/Failed to [a-z ]+: Timed out while /#) != nil
             || description.prefixMatch(
                 of: #/Failed to get background assertion for target app with pid [0-9]+: Timed out while acquiring /#)
