@@ -523,7 +523,7 @@ failure; a leg that retried uploads its logs, the first run's and the retry's, e
 A failed test fails the whole nightly run, so the next night runs every job again on the same commit, and a release
 of that commit waits (`.claude/skills/release/SKILL.md`). For a flaky failure, "Re-run failed jobs" on that run (`gh
 run rerun <id> --failed`) is the cheap remedy: the new attempt keeps the run's id and commit, and once it passes the
-run counts as successful for both (seen with CI run 44461921450); `gh workflow run` with no inputs starts all thirteen
+run counts as successful for both (seen with CI run 44461921450); `gh workflow run` with no inputs starts all nineteen
 Mac jobs again. On a branch, run only the classes the branch needs, a targeted run (the full run is for `main` and the
 release): `gh workflow run accessibility-audit.yml --ref <branch> -f behavior=ios -f classes=ChipBehaviorTests`
 starts one Mac job, one leg a platform (`-f behavior=macos`, `both`; with no classes, the platform's usual legs);
@@ -601,15 +601,18 @@ of at most 3 entries as a pull request's are (`-f tests=testDarkAppearance` for 
 -f classes=ChipBehaviorTests` for behaviour tests, below); a wrong name fails the run's Linux job before any Mac job
 starts, and a targeted run never counts for the release (its job "Full run" is skipped). `tools/apple/targeted-legs.sh`
 builds the legs; with `--jobs` and the four inputs (`--jobs chip '' ios ChipBehaviorTests`) it prints the jobs a run
-would start. The full audit runs in its own workflow, `.github/workflows/accessibility-audit.yml`: ten legs side by side
-(`fail-fast: false`, 70 minutes each, with a retry budget of 60) for the catalog's 43 entries, `testDefaultSettings`
-in three shards (`WESTRON_ENTRY_SHARD`), `testAccessibilityDynamicType` in four, and each of the three contrast tests
-in one leg, a median 25 minutes each and at most about 41 without a retry, its build included (2026-11-20 to 11-29,
-#153; the arithmetic is in the workflow). Each leg pays 11–17 minutes of build and setup before its first entry, and
-at most 5 Mac jobs run at once, so fewer, longer legs finish the run sooner. The runner is about 3 times slower than a
+would start. The full audit runs in its own workflow, `.github/workflows/accessibility-audit.yml`: sixteen legs side by
+side (`fail-fast: false`, 70 minutes each, with a retry budget of 58 and a deadline of 65, after which the step stops
+itself so that its logs upload) for the catalog's 44 entries, `testDefaultSettings` in three shards
+(`WESTRON_ENTRY_SHARD`), `testAccessibilityDynamicType` in four, and each of the three contrast tests in three, since
+2026-12-05: in one leg each they took a mean 61.5 minutes and were red 19 times in 21, mostly cancelled at the timeout
+with no logs (#153). A contrast shard of 14–15 entries is expected to take about 24 minutes, its build included, and
+about 40 on a slow night without a retry; the other legs took a median 27–49 minutes since 2026-11-30 (the arithmetic
+is in the workflow). Each leg pays 7–20 minutes of build and setup before and after its test run, and at most 5 Mac
+jobs run at once, so a shard is added only where a leg outgrows its timeout. The runner is about 3 times slower than a
 local Mac: with the Button entries (PR #66, 2026-11-17) it took over 36.6 minutes for `testAccessibilityDynamicType`,
 past the timeout then, 32.4 minutes for `testDefaultSettings`, and 16–19 minutes for each of the others, against
-627 s, 476 s and 194–196 s locally. The cost is ten parallel jobs, about 4.5–5 runner-hours per run, so a scheduled
+627 s, 476 s and 194–196 s locally. The cost is sixteen parallel jobs, about 7.7 runner-hours per run, so a scheduled
 run skips them when `main`'s head is the commit the last successful scheduled run already audited. A leg whose passing
 runs reach about 42 minutes, 60 % of its 70, as pages are added gets another shard or more time, so that a retry
 still fits.
@@ -795,7 +798,7 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     `a11y: xcodebuild exited with status <n> although every test passed` in its output. A retry that fails again
     fails the leg.
   - A retry must fit a time budget, by default 40 minutes from the start of `check.sh a11y`, its build included
-    (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 60 of its 70, a
+    (`WESTRON_A11Y_RETRY_BUDGET`), since a leg the timeout kills uploads no logs: a nightly leg sets 58 of its 70, a
     pull request's audit 50 of its 55 (and a deadline of 51, which also stops a retry that overruns; the restart before
     a retry comes after the budget's decision and is not in the estimate). A retry is estimated at 90 s plus, for each
     entry to retry, the mean time of the entries the first run finished without a failure and without an audit the
