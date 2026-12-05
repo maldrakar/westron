@@ -32,14 +32,28 @@ coordinator works in a worktree of its own). There a failure fails every time; t
 
 Per-platform rules live in `.claude/rules/` and load when the work is in the matching paths.
 
-Commits and pushes only when the human asks. Work happens in a branch, with one pull request per issue, unless the
-owner ships a phase as one pull request (decisions/0005, revision of 2026-11-18).
+Commits and pushes only when the human asks, or by the coordinator under the standing permissions below. Work happens
+in a branch, with one pull request per issue, unless the owner ships a phase as one pull request (decisions/0005,
+revision of 2026-11-18).
 
 Standing permission (the owner, 2026-12-04), for the work on CI and the local checks (workflows, check scripts, hooks,
 agent instructions; no component, contract, token or snapshot-reference change): the coordinator may commit, push
 branches, file issues, open pull requests, and merge a pull request once its review has passed and its CI checks are
-green. It may quarantine a test that fails for the runner's reasons: skipped on CI, with an open issue. Any other pull
-request is merged by the owner (the second gate), and `/release` stays the human's.
+green. It may quarantine a test that fails for the runner's reasons: skipped on CI, with an open issue. A pull request
+outside this permission and the next one is merged by the owner (the second gate), and `/release` stays the human's.
+
+Standing permission (the owner, 2026-12-06), for the work of a phase, phase 6 and the phases after it. The owner's
+words: "Давай переходить к фазе 6. Ты можешь самостоятельно ее вести, мержить PR-ы по готовности. Утром покажи что
+получилось." ("Let's move on to phase 6. You may lead it on your own and merge the pull requests when they are ready.
+In the morning, show me what came of it."), and, asked whether to record it here: "разрешаю. Только запиши
+разрешение не только для этой фазы, а в целом я разрешаю и для будущих фаз тоже" ("I allow it. Only record the
+permission not for this phase alone: I allow it in general, for future phases too."). The coordinator may lead a phase
+by itself: commit, push branches, file issues, open pull requests, and merge a pull request of the phase once its
+review has passed and its CI checks are green, without waiting for the owner. The gates of decisions/0005 under it: a
+contract change (gate 1) and a snapshot matrix (gate 2) that the coordinator accepts are recorded as approved under
+this delegation, pending the owner's confirmation, and when the owner returns, the coordinator shows them what it
+merged and what it decided (the owner's "show me in the morning"). `/release` (gate 3) stays the human's alone. The
+permission holds until the owner changes it.
 
 How agents use the checks and CI (decisions/0005, note of 2026-12-05). Most of the waiting in the weeks before was not
 the checks themselves but how agents used them:
