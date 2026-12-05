@@ -10,8 +10,10 @@ import Foundation
 ///   `light-dark(<light>, <dark>)`. High contrast switches through `prefers-contrast: more`, which re-declares the
 ///   colors high contrast changes. `data-theme` on any element picks one of the four themes for it and what it holds,
 ///   over both media features.
-/// - Platforms resolve at build time to the `web` context. Density switches nothing yet: a value that differs by
-///   density fails generation until a token needs `[data-density]`.
+/// - Platforms resolve at build time. The `platform` modifier has no `web` context, so a token that differs by platform
+///   takes the `macos` value, for a fine pointer, and the `ios` value under `@media (pointer: coarse)`
+///   (decisions/0020, point 2.8); if a `web` context is ever added, it alone is read. Density switches nothing yet: a
+///   value that differs by density fails generation until a token needs `[data-density]`.
 public struct WebTokens: Generator {
     public let name = "tokens-web"
     /// The resolver, relative to the repository root.

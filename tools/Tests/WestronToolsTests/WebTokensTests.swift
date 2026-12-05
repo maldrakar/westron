@@ -236,6 +236,20 @@ struct WebTokensTests {
         #"{ "size": { "$type": "dimension", "control": { "$value": { "value": \#(value), "unit": "px" } } } }"#
     }
 
+    @Test("a spring the web cannot draw, a bounce of 1 or -1, fails generation, naming the token")
+    func unsupportedSprings() {
+        for bounce in [1.0, -1.0] {
+            let semantic = AppleFixture.semantic.replacingOccurrences(
+                of: #""duration": 0.45, "bounce": 0 }"#,
+                with: #""duration": 0.45, "bounce": \#(WebTokensCSS.number(bounce)) }"#)
+            #expect(semantic != AppleFixture.semantic)
+            let problems = WebFixture.problems(["semantic.tokens.json": semantic])
+            let problem = SpringCurve(duration: 0.45, bounce: bounce).problem
+            #expect(problem != nil)
+            #expect(problems == ["motion.pop: dev.westron.spring: " + (problem ?? "")])
+        }
+    }
+
     @Test("platforms: without a web context, macOS's values for a fine pointer and iOS's under pointer: coarse")
     func platforms() throws {
         // A token no platform file sets but that takes a platform's value switches with the pointer too.
@@ -560,6 +574,54 @@ struct SpringCurveTests {
         }
         // Critically damped, 1 − e^(−x)(1 + x) reaches 0.999 at x ≈ 9.2335, x = 2πt / 0.15.
         #expect(SpringCurve(duration: 0.15, bounce: 0).settlingMilliseconds == 221)
+    }
+
+    @Test("a bounce of 1 or -1, or a spring that does not settle within 600 s, is a problem; the others are not")
+    func ends() {
+        for (duration, bounce) in Self.springs {
+            #expect(SpringCurve(duration: duration, bounce: bounce).problem == nil, "\(duration), \(bounce)")
+        }
+        #expect(
+            SpringCurve(duration: 0.3, bounce: 1).problem
+                == "a spring of duration 0.3 s and bounce 1 is undamped and never settles; the web draws a spring as a "
+                + "linear() easing over the time it takes to settle, so its bounce must be below 1")
+        #expect(
+            SpringCurve(duration: 0.3, bounce: -1).problem
+                == "a spring of duration 0.3 s and bounce -1 has an infinite damping ratio and never moves; the web "
+                + "draws a spring as a linear() easing over the time it takes to settle, so its bounce must be above -1"
+        )
+        // Just inside the ends the maths holds, but the spring takes hours to settle: with ζ = 10⁻⁴ the envelope
+        // decays over ln(1000) / ζω ≈ 11,000 s, and with ζ = 10⁴ the spring creeps at about ω / 2ζ, ≈ 22,000 s.
+        for bounce in [0.9999, -0.9999] {
+            let curve = SpringCurve(duration: 1, bounce: bounce)
+            #expect(curve.settling == nil)
+            #expect(
+                curve.problem
+                    == "a spring of duration 1 s and bounce \(bounce) does not settle within 0.1 % of its target in "
+                    + "600 s; the web draws a spring as a linear() easing over the time it takes to settle")
+            #expect((0...1000).allSatisfy { curve.position(at: Double($0)).isFinite })
+        }
+    }
+
+    @Test("an overdamped spring is the closed form, and stays finite however large its damping ratio")
+    func overdamped() {
+        // ζ = 1 / 0.7: the textbook form, 1 − e^(−ζωt)(cosh(at) + ζω/a·sinh(at)) with a = ω√(ζ² − 1).
+        let curve = SpringCurve(duration: 0.4, bounce: -0.3)
+        let zeta = 1 / 0.7
+        let omega = 2 * Double.pi / 0.4
+        let rate = omega * (zeta * zeta - 1).squareRoot()
+        for millisecond in stride(from: 0, through: 2000, by: 7) {
+            let time = Double(millisecond) / 1000
+            let expected =
+                1 - exp(-zeta * omega * time) * (cosh(rate * time) + zeta * omega / rate * sinh(rate * time))
+            #expect(abs(curve.position(at: time) - expected) < 1e-12)
+        }
+        // ζ = 100: the textbook form gives NaN once cosh overflows; this one creeps up to the target.
+        let stiff = SpringCurve(duration: 0.1, bounce: -0.99)
+        let positions = (0...20_000).map { stiff.position(at: Double($0) / 1000) }
+        #expect(positions.allSatisfy { $0.isFinite && $0 >= 0 && $0 < 1 })
+        #expect(zip(positions, positions.dropFirst()).allSatisfy { $0 <= $1 })
+        #expect(stiff.problem == nil)
     }
 
     @Test("the linear() easing stays within 1 % of the spring at every millisecond; the token springs take 41 points")

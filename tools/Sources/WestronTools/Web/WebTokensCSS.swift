@@ -118,6 +118,9 @@ enum WebTokensCSS {
             var timing = cubicBezier(transition.timingFunction)
             if let spring = token.westron.spring {
                 let curve = SpringCurve(spring)
+                if let problem = curve.problem {
+                    throw WebTokenModel.Problem(path: token.path, "dev.westron.spring: " + problem)
+                }
                 duration = "\(curve.settlingMilliseconds)ms"
                 timing = curve.linearFunction
             }

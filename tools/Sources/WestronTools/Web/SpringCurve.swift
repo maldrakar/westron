@@ -8,6 +8,10 @@ import Foundation
 /// CSS transition stops at its duration, so the web's duration is the settling time, when the spring stays within
 /// `epsilon` of its target, as SwiftUI's `settlingDuration` measures it, and the `linear()` easing holds the spring's
 /// position at evenly spaced times across it.
+///
+/// The token check takes a bounce from −1 to 1, as Apple does, but CSS draws only a spring that settles: a bounce of 1
+/// is undamped and never settles, one of −1 has an infinite damping ratio and never moves, and a spring that takes
+/// longer than `maximumMilliseconds` to settle is not drawn either. `problem` says which; generation fails on it.
 public struct SpringCurve: Equatable, Sendable {
     /// The perceptual duration in seconds: SwiftUI's `duration`.
     public let duration: Double
@@ -20,6 +24,8 @@ public struct SpringCurve: Equatable, Sendable {
     /// `tolerance` of the spring at every millisecond.
     public static let minimumSegments = 40
     public static let tolerance = 0.01
+    /// The longest settling time drawn: 600 s, past any motion a person waits for.
+    public static let maximumMilliseconds = 600_000
 
     public init(duration: Double, bounce: Double) {
         self.duration = duration
@@ -48,13 +54,45 @@ public struct SpringCurve: Equatable, Sendable {
             let damped = omega * (1 - zeta * zeta).squareRoot()
             return 1 - decay * (cos(damped * time) + zeta * omega / damped * sin(damped * time))
         }
-        let rate = omega * (zeta * zeta - 1).squareRoot()
-        return 1 - decay * (cosh(rate * time) + zeta * omega / rate * sinh(rate * time))
+        // Overdamped: 1 − (r₂e^(r₁t) − r₁e^(r₂t)) / (r₂ − r₁), with both roots negative, so that no term overflows
+        // however large ζ is (a product of cosh and a vanishing decay would turn into NaN). The slow root is written as
+        // ω / (ζ + √(ζ² − 1)), not ω(ζ − √(ζ² − 1)), which loses its digits to cancellation.
+        let root = (zeta * zeta - 1).squareRoot()
+        let slow = -omega / (zeta + root)
+        let fast = -omega * (zeta + root)
+        return 1 - (fast * exp(slow * time) - slow * exp(fast * time)) / (fast - slow)
+    }
+
+    /// Why CSS cannot draw this spring, or nil when it can: a bounce of 1 or −1, or a spring that does not settle
+    /// within `maximumMilliseconds`.
+    public var problem: String? {
+        let spring =
+            "a spring of duration \(WebTokensCSS.number(duration)) s and bounce \(WebTokensCSS.number(bounce))"
+        if bounce >= 1 {
+            return spring + " is undamped and never settles; the web draws a spring as a linear() easing over the time "
+                + "it takes to settle, so its bounce must be below 1"
+        }
+        if bounce <= -1 {
+            return spring + " has an infinite damping ratio and never moves; the web draws a spring as a linear() "
+                + "easing over the time it takes to settle, so its bounce must be above -1"
+        }
+        if settling == nil {
+            return spring + " does not settle within 0.1 % of its target in \(Self.maximumMilliseconds / 1000) s; "
+                + "the web draws a spring as a linear() easing over the time it takes to settle"
+        }
+        return nil
     }
 
     /// The settling time in whole milliseconds: one past the last millisecond at which the spring is more than
-    /// `epsilon` from its target.
+    /// `epsilon` from its target. Only for a spring without a `problem`.
     public var settlingMilliseconds: Int {
+        guard let settling else { preconditionFailure(problem ?? "a spring the web can draw") }
+        return settling
+    }
+
+    /// The settling time, or nil for a bounce of 1 or −1 or a spring not shown to settle within `maximumMilliseconds`.
+    var settling: Int? {
+        guard bounce > -1 && bounce < 1 else { return nil }
         let zeta = dampingRatio
         // Past this time the envelope of an underdamped spring, e^(−ζωt) / √(1 − ζ²), is within epsilon, so no later
         // millisecond can be farther; a spring that does not overshoot approaches the target without crossing it, so
@@ -63,18 +101,16 @@ public struct SpringCurve: Equatable, Sendable {
             zeta < 1 && abs(zeta - 1) >= 1e-9
             ? log(1 / (Self.epsilon * (1 - zeta * zeta).squareRoot())) / (zeta * omega) : nil
         var last = 0
-        var millisecond = 1
-        while millisecond < 600_000 {
+        for millisecond in 1..<Self.maximumMilliseconds {
             let time = Double(millisecond) / 1000
             if abs(1 - position(at: time)) > Self.epsilon {
                 last = millisecond
             } else if envelope == nil {
-                break
+                return last + 1
             }
-            if let envelope, time > envelope { break }
-            millisecond += 1
+            if let envelope, time > envelope { return last + 1 }
         }
-        return last + 1
+        return nil
     }
 
     /// The positions at `segments + 1` evenly spaced times from 0 to the settling time: the first 0, the last 1.

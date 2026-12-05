@@ -1,15 +1,17 @@
 # westron on the web
 
-Phase 6 brings westron to the web: plain CSS on native HTML elements. This directory holds what the web reads:
-hand-written sources in `src/` and generated files in `generated/`; for now that is the tokens (#39). The components
-(#41, #42) come next.
+Phase 6 brings westron to the web: plain CSS on native HTML elements (decisions/0020, the shape of the library, its
+names, themes, layers and files). Today this directory holds this README and `generated/tokens.css`, the tokens (#39).
+The rest of the layout decisions/0020 gives (point 3.2) arrives with Button (#41) and the other components (#42): the
+hand-written sources in `src/`, the icons in `generated/icons.css`, `dist/`, which a product takes, the catalog and
+the tests.
 
 ## `generated/tokens.css`
 
 westron's semantic tokens as CSS custom properties, generated from `tokens/` and `tokens/westron.resolver.json` by
 `tools/westron generate` (`tools/Sources/WestronTools/Web/`). Do not edit it: change the tokens and generate again;
-`tools/westron generate --check` fails when the file and the tokens disagree. A page links it once, before any other
-westron stylesheet:
+`tools/westron generate --check` fails when the file and the tokens disagree. Until `dist/westron.css`, which will hold
+it (decisions/0020, point 3.1), a page links it once, before any other westron stylesheet:
 
 ```html
 <link rel="stylesheet" href="westron/generated/tokens.css">
@@ -33,22 +35,28 @@ A token is `--westron-` and its path joined with dashes:
   (decisions/0010); each property holds its resolved value, not a `var()` of a primitive.
 - **Sizes by input.** The `platform` modifier has no `web` context, and a page meets a mouse and a finger. A token
   that differs by platform takes `macos`'s value, for a fine pointer, and `ios`'s under `@media (pointer: coarse)`,
-  for a finger (decisions/0010, chapter 06: the input decides them). Today that is `size.control.s`, `-m`, `-l`
+  for a finger (decisions/0020, point 2.8, which departs from decisions/0010 here; chapter 06: the input decides
+  them). Today that is `size.control.s`, `-m`, `-l`
   (24, 32, 40 px; 28, 36, 50 px for a finger) and `size.target.minimum` (28 px; 44 px). `watchos` is not read. Only
   a value the same in every theme may differ by platform; a color that did would fail generation. If the web ever
   needs values of its own, a `web` context in the resolver gives them, and then it alone is read.
 
 ### Cascade layers
 
-The file declares the order of westron's layers once, then puts every property in the first:
+The file declares the order of westron's layers once, then puts every property in the first (decisions/0020, point
+2.6):
 
 ```css
 @layer westron.tokens, westron.base, westron.components;
 ```
 
-`westron.base` (element defaults) and `westron.components` (the components) come with #41. Styles a product writes
-outside a layer win over all three, whatever their specificity, so a product overrides a token by declaring it again
-in its own stylesheet.
+All three are sublayers of one layer, `westron`, so a product with layers of its own places westron whole in its
+order, `@layer reset, westron, product;`. `westron.base` (element defaults) and `westron.components` (the components)
+come with #41. Styles a product writes outside a layer win over all three, whatever their specificity, so a product
+overrides a token by declaring it again in its own stylesheet. Two limits: a `:root` override of a color that high
+contrast changes does not reach an island, an element inside the page with `data-theme`, which declares that color
+again on itself, so declare it on `[data-theme]` too; and a color written as a plain value stops switching between
+light and dark, unless it is written as `light-dark(<light>, <dark>)`.
 
 ### Themes
 
