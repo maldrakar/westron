@@ -135,12 +135,15 @@ struct GenerateTests {
         }
     }
 
-    @Test("the registry holds the palette, the Apple token, icon, API and matrix generators, then the agent context")
+    @Test(
+        "the registry: the palette, the Apple token, icon, API and matrix generators, the web tokens, the agent context"
+    )
     func registry() {
         #expect(Generate.sourceGenerators.map(\.name) == ["tokens-palette"])
         #expect(
             Generate.generators.map(\.name) == [
-                "tokens-palette", "tokens-apple", "icons-apple", "components-apple", "matrix-apple", "agent-context",
+                "tokens-palette", "tokens-apple", "icons-apple", "components-apple", "matrix-apple", "tokens-web",
+                "agent-context",
             ])
     }
 }

@@ -27,6 +27,9 @@ platform/<platform>.tokens.json     only what differs by platform: the control h
 | `density` | `regular`, `compact` | `regular` | at runtime, through the environment |
 | `platform` | `ios`, `macos`, `watchos` | none: each generator names its own | at build time |
 
+The web has no `platform` context: a page takes `macos`'s values for a mouse and `ios`'s under
+`@media (pointer: coarse)` for a finger (`platforms/web/README.md`).
+
 The resolver merges the `primitive` set, the `semantic` set, then each modifier's context, in that order. No two
 modifiers set the same token, so their order never changes a result; the check fails otherwise.
 
