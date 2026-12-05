@@ -254,7 +254,9 @@ Date: 2026-11-14. Status: accepted.
   contracts and the icon registry, the manifest, `check.sh` and the toolchain. A skip within the target, of its slow
   suites when other folders of WestronUI change, was not taken: WestronUI is one module, so no folder of it can be shown
   not to reach another's tests. The representative icon sweep was not taken either: measured, the sweep's time is its
-  windows' (234, each settling for at least 0.15 s), not its icons', and 9 icons of 36 took 54 s against 64. CI runs
+  windows' (234, each settling for at least 0.15 s), not its icons', and 9 icons of 36 took 54 s against 64. Instead
+  the sweep lays each of its nine cases out in one window, with the same checks over the same combinations and icons
+  (#264): 17 s, and the three shards, rebalanced, about 32 s. CI runs
   every test whatever the variable says, and a pass without the target is remembered under a key of its own, its lines
   naming what it left out.
 

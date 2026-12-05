@@ -78,6 +78,7 @@ min_watchos="$(sed -n 's/.*\.watchOS(\.v\([0-9]*\)).*/\1/p' Package.swift).0"
 # in three side by side (decisions/0008, note of 2026-12-05). Every suite of WestronUITests is @MainActor, so in one
 # process they run one after another: 129 s on this Mac (2026-12-05, an M-series Mac with 14 cores), of which 99 s
 # were TextFieldGlyphTests and 64 s of those its sweep of every icon, aGlyphStaysInItsRoom. In three they took 60 s.
+# The sweep then laid each case out in one window instead of 26 (#264): about 17 s.
 #
 # The shards are a partition by first match: package_shard_patterns holds n-1 regexes; shard i < n runs the tests
 # that match the i-th (`--filter`) and none of those before it (`--skip`), and shard n the tests that match none of
@@ -87,11 +88,10 @@ min_watchos="$(sed -n 's/.*\.watchOS(\.v\([0-9]*\)).*/\1/p' Package.swift).0"
 # xUnit reports (`--xunit-output`, a skipped test included) and XCTest's from their logs (package_ran_ids), must be the
 # ids it lists, each once; otherwise the check fails, with the difference. The regexes
 # match a test's id, `<Target>.<Suite>/<function>(<labels>)`; a regex that matches a suite's id takes all its tests.
-# The longest shard comes first: the sweep alone, then the rest of TextFieldGlyphTests with the snapshot tests, then
-# the rest.
+# The shards are about even: the sweep with the snapshot tests, the rest of TextFieldGlyphTests, then the rest.
 package_shard_patterns=(
-  '^WestronUITests\.TextFieldGlyphTests/aGlyphStaysInItsRoom\('
-  '^WestronUITests\.TextFieldGlyphTests/|^WestronSnapshotTests\.'
+  '^WestronUITests\.TextFieldGlyphTests/aGlyphStaysInItsRoom\(|^WestronSnapshotTests\.'
+  '^WestronUITests\.TextFieldGlyphTests/'
 )
 #
 # Shards or one process: one on CI (GITHUB_ACTIONS or CI set), whose runner is a virtual M1 with 3 cores and 7 GB
