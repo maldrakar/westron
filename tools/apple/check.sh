@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Checks for the Swift part of westron. CI runs the checks of `all`, and a11y and behavior in jobs of their own; the
-# agent's Stop hook runs format, package, platforms and catalog, each only when the changes touch what it checks.
+# Checks for the Swift part of westron. CI runs the checks of `all` that a change touches (tools/apple/ci-scope.sh), and
+# a11y and behavior in jobs of their own; the agent's Stop hook runs format, package, platforms and catalog, each only
+# when the changes touch what it checks.
 #
 #   tools/apple/check.sh package     swift build + swift test (macOS), swift package westron-lint, and a type-check of
 #                                    tools/apple/input-source.swift

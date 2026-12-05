@@ -115,9 +115,11 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # module of the contracts' enums (decisions/0017). The step locks reads only the lock and its test, plain bash; the
 # step audit-scope reads the two scripts, their tests and the sources they map (the catalog, the components of WestronUI
 # and WestronContract, the contracts, the patterns, the UI tests' classes and the nightly workflow's matrices), plain
-# bash too; the step ci-scope reads the scope of CI's Mac jobs, the base a push is compared with and their test
-# (tools/apple/ci-scope.sh, ci-scope-base.sh, ci-scope-test.sh), this hook, whose rules (--rules) the scope reads, and
-# .github/workflows/ci.yml, whose jobs use its outputs, plain bash too; the step a11y-retry reads only the audit's retry
+# bash too, and tools/apple/check.sh, whose `behavior ios --list` targeted-legs-test.sh compares its own class reader
+# with (on macOS only), so that a change of check.sh that drops a behaviour class fails here (#257); the step ci-scope
+# reads the scope of CI's Mac jobs, the base a push is compared with and their test (tools/apple/ci-scope.sh,
+# ci-scope-base.sh, ci-scope-test.sh), this hook, whose rules (--rules) the scope reads, and .github/workflows/ci.yml,
+# whose jobs use its outputs, plain bash too; the step a11y-retry reads only the audit's retry
 # machinery and its test, plain bash with xcrun stubbed; the step check-cache reads only the record of passes and its
 # test, plain bash and git; the step pages reads the snapshot matrix's page builder and
 # its test, which compiles it (macOS only; skipped on Linux). A change of the tools or of the toolchain selects them all
@@ -151,7 +153,7 @@ tools_steps=(
   "patterns|^spec/patterns/|$spec|$tokens"
   "api-parity|$westron_ui|$westron_contract|$spec"
   "locks|^tools/apple/lock(-test)?\.sh$"
-  "audit-scope|^tools/apple/(audit-scope|targeted-legs)(-test)?\.sh$|^platforms/apple/Catalog/CatalogUITests/|^\.github/workflows/accessibility-audit\.yml$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
+  "audit-scope|^tools/apple/(audit-scope|targeted-legs)(-test)?\.sh$|$apple_script|^platforms/apple/Catalog/CatalogUITests/|^\.github/workflows/accessibility-audit\.yml$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
   "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$"
   "a11y-retry|^tools/apple/a11y-retry(-test)?\.sh$"
   "check-cache|^tools/apple/check-cache(-test)?\.sh$"
