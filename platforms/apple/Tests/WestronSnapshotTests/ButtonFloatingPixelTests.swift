@@ -34,10 +34,10 @@
             }
         }
 
-        /// The pauses before each draw of `settledDraw`: the first lets the main queue run once; short while draws
-        /// agree, longer after one that did not. Seven draws in all, over 3.5 s at most (`SnapshotRenderer.pause` waits
-        /// on the main queue and then turns the run loop, each as long), where a fixed pause of 0.5 s, 1 s in all,
-        /// stood before the one draw.
+        /// The pauses before each draw of `settledDraw`: the first lets the main queue run once, the next are short, as
+        /// two draws almost always agree at once, and they grow, so that a loaded machine has time to catch up. Seven
+        /// draws in all, over 3.7 s of pauses at most (`SnapshotRenderer.pause` waits on the main queue and then turns
+        /// the run loop, each as long), where a fixed pause of 0.5 s, 1 s in all, stood before the one draw.
         static let pauses: [TimeInterval] = [0, 0.01, 0.05, 0.1, 0.2, 0.5, 1]
 
         /// Draws `window` as the matrix does (`SnapshotRenderer.draw`) until two draws in a row give the same pixels,
