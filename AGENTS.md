@@ -71,6 +71,9 @@ tools/apple/check.sh behavior     # the behaviour UI tests (Button, Checkbox, Te
                                   # iOS in two shards)
 tools/apple/check.sh format       # swift format lint; to fix: tools/apple/check.sh fix-format
 tools/apple/check.sh all          # everything at once but a11y and behavior (package-ios included: boots the simulator)
+tools/apple/check.sh forget       # forget the remembered passes: a check that passed in any worktree here on the same
+                                  # files, arguments, toolchain and WESTRON_* settings is not run again, and one line
+                                  # says when and where it passed; WESTRON_CHECK_CACHE=0 runs it anyway; never on CI
 
 tools/apple/catalog-screenshot.sh ios   --entry environment --appearance dark   # prints the path to the PNG
 tools/apple/catalog-screenshot.sh macos --entry environment                     # the same on macOS
@@ -91,7 +94,7 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh  # the catalog ent
 
 tools/check.sh                    # build and test tools/, then the checks below (CI runs it on Linux)
 tools/check.sh spec api-parity    # some of its steps: tools raw-values generate tokens contrast icons spec patterns
-                                  # api-parity locks audit-scope ci-scope a11y-retry pages
+                                  # api-parity locks audit-scope ci-scope a11y-retry check-cache pages
 tools/westron lint raw-values     # no raw values in what westron-lint.json lists (WestronUI); files given: those the
                                   # list covers; prints the files checked and the exceptions; exit 2: a usage or
                                   # configuration error
@@ -111,7 +114,9 @@ The scripts that use the iOS simulator or the Mac's screen (`check.sh package-io
 `catalog-screenshot.sh`, the iOS render of `snapshot-matrix.sh`) queue for it across every worktree on this Mac: a
 second run prints once whom it waits for and waits, at most `WESTRON_LOCK_TIMEOUT` seconds (default 5400), then fails
 saying so. Start them and let them queue; add no sleeps, retries or checks for other runs of your own
-(`platforms/apple/README.md`, "One run at a time").
+(`platforms/apple/README.md`, "One run at a time"). A check of `tools/apple/check.sh` that already passed on identical
+files does not queue or run again: it prints `check.sh: <check>: not run; it passed on these same files …`, a
+remembered pass, not fresh evidence; for a real run set `WESTRON_CHECK_CACHE=0` (README, "Remembered passes").
 
 A screenshot is how you see your work: open the PNG and look at it before you say "done".
 Parameters: `--entry <id>` (default `environment`), `--appearance light|dark`, `--contrast standard|high`,

@@ -48,8 +48,9 @@ esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # The scripts tools/apple/check.sh sources and the hook's rules do not place under its targets count as check.sh
-# itself, since every Mac job that runs check.sh loads them: the audit's retry machinery (a11y-retry.sh).
-sourced_by_check='^tools/apple/a11y-retry\.sh$'
+# itself, since every Mac job that runs check.sh loads them: the audit's retry machinery (a11y-retry.sh) and the record
+# of passes (check-cache.sh), which CI never uses but which every check goes through.
+sourced_by_check='^tools/apple/(a11y-retry|check-cache)\.sh$'
 changed="$(grep -v '^$' | sed -E "s#$sourced_by_check#tools/apple/check.sh#" | sort -u || true)"
 
 rules="$("$root/.claude/hooks/stop-checks.sh" --rules)"
@@ -77,11 +78,12 @@ snapshot_rule="$snapshot_code|$snapshot_scripts|^(\.xcode-version|\.lfsconfig|\.
 # Read by no Mac check but through the hook's rules above (which place what they read under spec/, tokens/, plugins/
 # and design-language/ first): Markdown, the decisions, reports and notes, the agent's and the plugin's files, the
 # Linux-only checks' data, the scripts no Mac job runs (the audit's scope, a targeted nightly run's legs, the lock's
-# test and the audit's retry test, run on Linux, and the agent's screenshots), the generated agent context, the other
+# test, the audit's retry test and the record of passes' test, run on Linux, and the agent's screenshots), the
+# generated agent context, the other
 # workflows.
 other_workflows='^\.github/workflows/(accessibility-audit|snapshot-references)\.yml$'
 scripts_no_mac_job_runs='^tools/apple/(audit-scope|audit-scope-test|targeted-legs|targeted-legs-test|lock-test'
-scripts_no_mac_job_runs+='|a11y-retry-test|catalog-screenshot|ci-scope-test)\.sh$'
+scripts_no_mac_job_runs+='|a11y-retry-test|check-cache-test|catalog-screenshot|ci-scope-test)\.sh$'
 mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|tokens|plugins)/|^\\.claude(-plugin)?/"
 mac_reads_none+="|^(LICENSE|llms\\.txt|\\.gitignore)\$|$other_workflows|$scripts_no_mac_job_runs"
 

@@ -33,10 +33,15 @@
 #   tools/apple/check.sh format      swift format lint without changes, tools/ included
 #   tools/apple/check.sh fix-format  swift format that rewrites the files, tools/ included
 #   tools/apple/check.sh all         everything except fix-format, a11y and behavior (package-ios included)
+#   tools/apple/check.sh forget      forget every remembered pass (below)
 #
 # package-ios, a11y and behavior queue for the iOS simulator, and on macOS for the Mac's screen, while another run
 # anywhere on this Mac uses it: they say whom they wait for and wait, at most WESTRON_LOCK_TIMEOUT seconds (default
 # 5400; tools/apple/lock.sh).
+#
+# A pass is remembered (tools/apple/check-cache.sh): a check that passed in any worktree of this repository on this
+# Mac, over the same files, with the same arguments, toolchain and WESTRON_* settings, is not run again; one line says
+# when and where it passed. Not on CI. WESTRON_CHECK_CACHE=0 runs it anyway; `all` uses its parts' records.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -49,6 +54,9 @@ source tools/apple/lock.sh
 # a11y_retry_estimate, restart_simulator, bounded and what they use.
 # shellcheck source=tools/apple/a11y-retry.sh
 source tools/apple/a11y-retry.sh
+# The record of passes: check_cache_run, check_cache_forget.
+# shellcheck source=tools/apple/check-cache.sh
+source tools/apple/check-cache.sh
 
 # WESTRON_STOP_DAEMON_LIMIT=<seconds> (stop_test_daemon) is checked here, before anything runs, rather than when the
 # first test run ends.
@@ -812,8 +820,11 @@ input_source_becomes() {
 # and changes no setting but the current source; with none enabled, or when the selection does not take, it says so
 # and the tests that type skip themselves
 # (CatalogUITests/KeyboardInputSource.swift). When input-source.swift does not compile it fails, returning 1, rather
-# than letting those tests skip themselves under a layout that cannot type Latin text.
+# than letting those tests skip themselves under a layout that cannot type Latin text. Whenever it says so, the run's
+# pass is not remembered (check-cache.sh): the key holds no input source, and the same files would be a hit after one
+# that types Latin text is enabled.
 behavior_input_source=""
+behavior_no_latin="the tests that type Latin text may have skipped themselves (the keyboard input source, above)"
 behavior_select_input_source() {
   local current target status=0 exit_trap
   current="$(input_source current)" || status=$?
@@ -824,6 +835,7 @@ behavior_select_input_source() {
   elif [ "$status" -ne 0 ]; then
     echo "check.sh: behavior: cannot read the keyboard input source; the tests that type Latin text skip themselves" \
       "if it cannot type it" >&2
+    check_cache_not_remembered="$behavior_no_latin"
     return 0
   fi
   target="$(input_source ascii 2> /dev/null)" || status=$?
@@ -831,10 +843,12 @@ behavior_select_input_source() {
     echo "check.sh: behavior: the keyboard input source $current cannot type Latin text and no ASCII-capable one is" \
       "enabled, so the tests that type it skip themselves; to run them, add ABC or U.S. in System Settings >" \
       "Keyboard > Input Sources" >&2
+    check_cache_not_remembered="$behavior_no_latin"
     return 0
   elif [ "$status" -ne 0 ]; then
     echo "check.sh: behavior: cannot tell which input source types Latin text; the tests that type it skip" \
       "themselves if $current cannot" >&2
+    check_cache_not_remembered="$behavior_no_latin"
     return 0
   fi
   if [ "$target" = "$current" ]; then
@@ -861,6 +875,7 @@ behavior_select_input_source() {
   else
     echo "check.sh: behavior: selecting the keyboard input source $target in place of $current did not take; the" \
       "tests that type Latin text skip themselves" >&2
+    check_cache_not_remembered="$behavior_no_latin"
   fi
 }
 
@@ -882,6 +897,22 @@ behavior_restore_input_source() {
     echo "check.sh: behavior: could not select the keyboard input source $saved again (the current one is" \
       "${now:-unknown}); select it in the input menu of the menu bar" >&2
   fi
+}
+
+# A pass on macOS where a test skipped itself for a setting of this Mac (the keyboard input source, the system's
+# keyboard navigation, the test runner's trust for accessibility, a focus this Mac did not give) is not remembered
+# (check-cache.sh): the key holds none of them, and the same files would be a hit after the setting changed. The
+# reasons are the tests' own XCTSkip messages, as the logs <log>… print them.
+behavior_note_machine_skips() {
+  local reason
+  [ "$behavior_platform" = macos ] || return 0
+  # One grep, no pipe: a reader that stops early would fail the pipeline under pipefail. A missing log fails it too
+  # (status 2) with the other's lines printed, so the lines decide.
+  reason="$(grep -h -o -E 'Test skipped - .*(keyboard input source|on this Mac|not trusted for accessibility).*' \
+    "$@" 2> /dev/null)" || true
+  [ -n "$reason" ] || return 0
+  reason="${reason%%$'\n'*}"
+  check_cache_not_remembered="a test skipped itself for a setting of this Mac: ${reason#Test skipped - }"
 }
 
 behavior() {
@@ -950,7 +981,10 @@ behavior() {
   ui_test_lock "$udid" || return 1
   if [ "$platform" = macos ]; then behavior_select_input_source || return 1; fi
   behavior_run test-without-building "$log" "$results" "$destination" "$udid" "${only[@]}" || status=$?
-  [ "$status" -ne 0 ] || return 0
+  if [ "$status" -eq 0 ]; then
+    behavior_note_machine_skips "$log"
+    return 0
+  fi
 
   # The run failed. What has not passed runs once more only when infrastructure explains the failure (behavior_plan).
   local plan skipped skip=() count=0 estimate why retry_log retry_results
@@ -1006,6 +1040,7 @@ behavior() {
     echo "check.sh: behaviour UI tests failed ($platform), the first run's log: $log, result: $results" >&2
     return 1
   fi
+  behavior_note_machine_skips "$log" "$retry_log"
   echo "behavior: passed after a retry; the first run's log: $log"
 }
 
@@ -1017,15 +1052,59 @@ fix_format() {
   swift format format --in-place --recursive --parallel "${swift_sources[@]}"
 }
 
+# The toolchain in a remembered pass's key (check-cache.sh) for the check <label> <argument>…: the Xcode (its path,
+# version and build, so one replaced in place by another build differs), the `swift` on the PATH and its version (a
+# swiftly toolchain selected there), the macOS build; for a run on the iOS simulator also the device, its UDIDs by
+# runtime, and every iOS runtime with its build, so an updated runtime differs. The simulator's boot state is left
+# out: it changes nothing a pass means.
+check_cache_toolchain() {
+  local label="$1" plist="$DEVELOPER_DIR/../version.plist" version build swift macos simulator=""
+  shift
+  version="$(plutil -extract CFBundleShortVersionString raw "$plist")" || return 1
+  build="$(plutil -extract ProductBuildVersion raw "$plist")" || return 1
+  swift="$(command -v swift)" || return 1
+  macos="$(sw_vers -productVersion) $(sw_vers -buildVersion) $(uname -m)" || return 1
+  echo "xcode: $DEVELOPER_DIR $version $build"
+  echo "swift: $swift $(swift --version 2>&1 | tr '\n' ' ')"
+  echo "macos: $macos"
+  case "$label" in
+    package-ios) simulator=1 ;;
+    a11y | behavior) [ "${1:-}" = macos ] || simulator=1 ;;
+  esac
+  [ -n "$simulator" ] || return 0
+  local device="${WESTRON_SIM_DEVICE:-iPhone 17}" devices runtimes
+  devices="$(xcrun simctl list devices available -j)" || return 1
+  runtimes="$(xcrun simctl list runtimes -j)" || return 1
+  echo "simulator: $device"
+  jq -c --arg device "$device" '[.devices | to_entries[]
+    | {runtime: .key, udids: [.value[] | select(.name == $device) | .udid]} | select(.udids != [])]' <<< "$devices" \
+    || return 1
+  jq -c '[.runtimes[] | select(.identifier | test("SimRuntime\\.iOS-")) | {identifier, version, buildversion}]' \
+    <<< "$runtimes" || return 1
+}
+
+# Each check through check_cache_run, with the logs a pass's record names. a11y and behavior are cached like the
+# others: only CI reads their result bundles and logs after a run, and CI never uses the cache; a hit names the passing
+# run's logs while they are unchanged. behavior --list runs no test and prints what a caller reads: never cached.
 case "${1:-}" in
-  package) package ;;
-  package-ios) package_ios ;;
-  platforms) platforms ;;
-  catalog) catalog ;;
-  a11y) shift; a11y "$@" ;;
-  behavior) shift; behavior "$@" ;;
-  format) format ;;
+  package) check_cache_run - package package ;;
+  package-ios) check_cache_run package-ios.log package-ios package_ios ;;
+  platforms) check_cache_run - platforms platforms ;;
+  catalog) check_cache_run catalog-build.log catalog catalog ;;
+  a11y) shift; check_cache_run 'a11y-*.log' a11y a11y "$@" ;;
+  behavior)
+    shift
+    if [[ " $* " == *" --list "* ]]; then behavior "$@"; else check_cache_run 'behavior-*.log' behavior behavior "$@"; fi
+    ;;
+  format) check_cache_run - format format ;;
   fix-format) fix_format ;;
-  all) format; package; package_ios; platforms; catalog ;;
+  forget) check_cache_forget ;;
+  all)
+    check_cache_run - format format
+    check_cache_run - package package
+    check_cache_run package-ios.log package-ios package_ios
+    check_cache_run - platforms platforms
+    check_cache_run catalog-build.log catalog catalog
+    ;;
   *) sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
