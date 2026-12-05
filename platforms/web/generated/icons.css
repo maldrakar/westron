@@ -11,6 +11,14 @@
  *   columns, chevronLeft, checkCircleFill, exclamationTriangleFill, infoCircleFill
  */
 
+/*!
+ * westron's web glyphs are third-party (spec/icons/web/sources.json):
+ *   bullets: Lucide 1.88.0 (lucide-static), "list", https://lucide.dev, ISC
+ *   check: Lucide 1.88.0 (lucide-static), "check", https://lucide.dev, ISC; derived from Feather, MIT
+ *   xmarkCircleFill: Tabler Icons 3.55.0 (@tabler/icons), "circle-x, filled", https://tabler.io/icons, MIT
+ * Their license texts travel with dist/westron.css: dist/licenses/LICENSE-lucide.txt, LICENSE-tabler.txt
+ */
+
 @layer westron.components {
   :root {
     --westron-glyph-bullets: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 19h.01'/%3E%3Cpath d='M8 5h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 19h13'/%3E%3C/svg%3E");
@@ -23,12 +31,12 @@
     flex: none;
     inline-size: 1em;
     block-size: 1em;
-    background-color: currentColor;
-    mask: var(--_westron-icon-glyph) center / contain no-repeat;
   }
 
   .westron-icon[data-glyph] {
     --_westron-icon-glyph: var(--westron-glyph-bullets);
+    background-color: currentColor;
+    mask: var(--_westron-icon-glyph) center / contain no-repeat;
   }
 
   .westron-icon[data-glyph="check"] {
@@ -40,7 +48,7 @@
   }
 
   @media (forced-colors: active) {
-    .westron-icon {
+    .westron-icon[data-glyph] {
       forced-color-adjust: none;
       background-color: CanvasText;
     }

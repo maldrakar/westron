@@ -3,6 +3,10 @@
 //   render: into WESTRON_MATRIX_OUT/<browser>/<component>.<sheet>.<theme>[.<text size>].png, for compare;
 //   check:  against Snapshots/<browser>/, on the CI runner only;
 //   record: Snapshots/<browser>/ written again, on the CI runner only.
+// Each picture is its section alone: the page's other elements are taken out of the layout for it, so the section
+// stands at whole pixels and nothing of a neighbour, its canvas or a shadow, reaches the picture; every picture's edges
+// are held to its own canvas.
+import { mkdirSync, writeFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { matrix, pages } from "./support.mjs";
 
@@ -11,6 +15,50 @@ const out = process.env.WESTRON_MATRIX_OUT;
 
 test.skip(!mode, "the matrix runs through ./check.sh render, check or record");
 test.skip(({ browserName }) => browserName === "firefox", "references in Chromium and WebKit only (decisions/0020)");
+
+/** Shows the section of one theme alone and returns its box in whole CSS pixels, and its canvas color. */
+function isolate(theme) {
+  const target = document.querySelector(`section[data-theme="${theme}"]`);
+  for (const element of document.querySelectorAll("body *")) {
+    const keep = element === target || element.contains(target) || target.contains(element);
+    element.style.display = keep ? "" : "none";
+  }
+  const box = target.getBoundingClientRect();
+  const left = Math.ceil(box.left + window.scrollX);
+  const top = Math.ceil(box.top + window.scrollY);
+  return {
+    clip: { x: left, y: top, width: Math.floor(box.right + window.scrollX) - left, height: Math.floor(box.bottom + window.scrollY) - top },
+    canvas: getComputedStyle(target).backgroundColor,
+  };
+}
+
+/** Runs in the page: the rows and columns of a PNG's edges, two device pixels deep, that are not the canvas color. */
+async function strayEdges({ data, canvas }) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${data}`;
+  await image.decode();
+  const surface = document.createElement("canvas");
+  surface.width = image.width;
+  surface.height = image.height;
+  const context = surface.getContext("2d");
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, image.width, image.height).data;
+  const expected = canvas.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  const stray = new Set();
+  const at = (x, y, edge) => {
+    const index = (y * image.width + x) * 4;
+    if (expected.some((value, channel) => Math.abs(pixels[index + channel] - value) > 2)) stray.add(edge);
+  };
+  for (let x = 0; x < image.width; x++) {
+    for (const y of [0, 1]) at(x, y, "top");
+    for (const y of [image.height - 2, image.height - 1]) at(x, y, "bottom");
+  }
+  for (let y = 0; y < image.height; y++) {
+    for (const x of [0, 1]) at(x, y, "left");
+    for (const x of [image.width - 2, image.width - 1]) at(x, y, "right");
+  }
+  return [...stray];
+}
 
 for (const sheet of pages) {
   test(`${sheet.component}.${sheet.sheet}`, async ({ page }, testInfo) => {
@@ -24,15 +72,16 @@ for (const sheet of pages) {
       await page.evaluate((root) => {
         document.documentElement.style.fontSize = root ?? "";
       }, picture.root);
-      const section = page.locator(`section[data-theme="${picture.theme}"]`);
+      const { clip, canvas } = await page.evaluate(isolate, picture.theme);
+      const options = { clip, fullPage: true, animations: "disabled", caret: "hide" };
+      const png = await page.screenshot(options);
+      const stray = await page.evaluate(strayEdges, { data: png.toString("base64"), canvas });
+      expect.soft(stray, `${picture.name}: edges that are not the section's canvas, ${canvas}`).toEqual([]);
       if (mode === "render") {
-        await section.screenshot({
-          path: `${out}/${testInfo.project.name}/${picture.name}.png`,
-          animations: "disabled",
-          caret: "hide",
-        });
+        mkdirSync(`${out}/${testInfo.project.name}`, { recursive: true });
+        writeFileSync(`${out}/${testInfo.project.name}/${picture.name}.png`, png);
       } else {
-        await expect.soft(section).toHaveScreenshot(`${picture.name}.png`);
+        await expect.soft(page).toHaveScreenshot(`${picture.name}.png`, options);
       }
     }
   });

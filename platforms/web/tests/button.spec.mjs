@@ -201,25 +201,179 @@ test("loading refuses the pointer, Space, Return and implicit submission, and ke
   expect(await page.evaluate(() => [window.clicks.save, window.submits])).toEqual([1, 1]);
 });
 
-test("forced colors keep every button's edge", async ({ page, browserName }) => {
+// A page of westron's stylesheet with the given buttons alone.
+async function mount(page, html) {
+  await open(page, "catalog/index.html");
+  await page.evaluate((html) => {
+    document.body.innerHTML = `<main>${html}</main>`;
+  }, html);
+}
+
+const styles = (page, selector, properties) =>
+  page.locator(selector).evaluate(
+    (element, properties) => properties.map((name) => `${name}: ${getComputedStyle(element).getPropertyValue(name)}`),
+    properties,
+  );
+const drawn = ["background-color", "box-shadow", "color", "padding-left", "min-height", "border-top-left-radius", "inline-size", "block-size"];
+const icon = '<span class="westron-button__icon"><span class="westron-icon" data-glyph="check" aria-hidden="true"></span></span>';
+
+test("a button with no data-variant draws only westron.base's reset, and an icon with no data-glyph nothing", async ({ page }) => {
+  await mount(
+    page,
+    `<button id="plain" type="button" class="westron-button" data-size="l" data-floating aria-busy="true">${icon}<span class="westron-button__label">Plain</span></button>
+     <span id="bare" class="westron-icon"></span>`,
+  );
+  const button = await page.locator("#plain").evaluate((button) => {
+    const style = getComputedStyle(button);
+    return {
+      display: style.display,
+      padding: [style.paddingTop, style.paddingLeft],
+      radius: style.borderTopLeftRadius,
+      shadow: style.boxShadow,
+      background: style.backgroundColor,
+      minHeight: style.minHeight,
+      spinner: getComputedStyle(button.querySelector(".westron-button__icon"), "::after").content,
+      glyph: getComputedStyle(button.querySelector(".westron-icon")).visibility,
+    };
+  });
+  expect(button).toEqual({
+    display: "inline-block",
+    padding: ["0px", "0px"],
+    radius: "0px",
+    shadow: "none",
+    background: "rgba(0, 0, 0, 0)",
+    minHeight: "0px",
+    spinner: "none",
+    glyph: "visible",
+  });
+  expect(await computed(page, "#bare", "background-color")).toBe("rgba(0, 0, 0, 0)");
+  expect(await computed(page, "#bare", "mask-image")).toBe("none");
+});
+
+test("what the constraints forbid draws the button that does not float, and false written out is the default", async ({ page }) => {
+  const pairs = [
+    ['data-variant="tertiary" data-floating', 'data-variant="tertiary"'],
+    ['data-variant="secondary" data-role="destructive" data-floating', 'data-variant="secondary" data-role="destructive"'],
+    ['data-variant="primary" data-floating="false"', 'data-variant="primary"'],
+    ['data-variant="secondary" data-floating="false"', 'data-variant="secondary"'],
+    ['data-variant="primary" data-icon-only="false"', 'data-variant="primary"'],
+  ];
+  await mount(
+    page,
+    pairs
+      .flatMap(([a, b], index) => [
+        `<button id="a${index}" type="button" class="westron-button" ${a}>${icon}<span class="westron-button__label">Same</span></button>`,
+        `<button id="b${index}" type="button" class="westron-button" ${b}>${icon}<span class="westron-button__label">Same</span></button>`,
+      ])
+      .join(""),
+  );
+  for (const index of pairs.keys()) {
+    expect(await styles(page, `#a${index}`, drawn), pairs[index][0]).toEqual(await styles(page, `#b${index}`, drawn));
+  }
+  // And the floating ones do float, so the comparison can tell.
+  await page.evaluate(() => document.querySelector("#b0").setAttribute("data-variant", "primary"));
+  await page.evaluate(() => document.querySelector("#a2").setAttribute("data-floating", ""));
+  expect(await computed(page, "#a2", "box-shadow")).not.toBe(await computed(page, "#b2", "box-shadow"));
+});
+
+test("a wrapped label grows the button by its lines alone, the icon on its first line", async ({ page }) => {
+  await mount(
+    page,
+    `<div style="inline-size: 9em">
+       <button id="wrapped" type="button" class="westron-button" data-variant="primary">${icon}<span class="westron-button__label">Save every change of this long list</span></button>
+       <button id="spinning" type="button" class="westron-button" data-variant="secondary" aria-busy="true"><span class="westron-button__label">Save every change of this long list</span></button>
+     </div>`,
+  );
+  for (const id of ["wrapped", "spinning"]) {
+    const sizes = await page.locator(`#${id}`).evaluate((button) => {
+      const label = button.querySelector(".westron-button__label");
+      const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+      const labelBox = label.getBoundingClientRect();
+      const slot = button.querySelector(".westron-button__icon");
+      const glyph = slot ? slot.firstElementChild.getBoundingClientRect() : null;
+      return {
+        button: button.getBoundingClientRect().height,
+        label: labelBox.height,
+        lines: Math.round(labelBox.height / lineHeight),
+        lineHeight,
+        glyphBottom: glyph ? glyph.bottom - labelBox.top : null,
+        spinner: slot ? null : getComputedStyle(button, "::before").content,
+      };
+    });
+    expect(sizes.lines, id).toBeGreaterThan(2);
+    expect(Math.abs(sizes.button - sizes.label), id).toBeLessThanOrEqual(1);
+    if (sizes.glyphBottom !== null) {
+      expect(sizes.glyphBottom, id).toBeGreaterThan(0);
+      expect(sizes.glyphBottom, id).toBeLessThanOrEqual(sizes.lineHeight);
+    } else {
+      expect(sizes.spinner, id).not.toBe("none");
+    }
+  }
+});
+
+test("forced colors keep every button's edge in the same box, the glyph and the spinner in the button's text color", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Playwright emulates forced colors in Chromium only");
+  const html = `
+    <button id="text" type="button" class="westron-button" data-variant="tertiary"><span class="westron-button__label">Text</span></button>
+    <button id="glyph" type="button" class="westron-button" data-variant="primary">${icon}<span class="westron-button__label">Glyph</span></button>
+    <button id="round" type="button" class="westron-button" data-variant="secondary" data-icon-only>${icon}<span class="westron-button__label">Round</span></button>
+    <button id="dim" type="button" class="westron-button" data-variant="primary" disabled>${icon}<span class="westron-button__label">Dim</span></button>
+    <button id="busy" type="button" class="westron-button" data-variant="primary" aria-busy="true">${icon}<span class="westron-button__label">Busy</span></button>
+    <button id="bare" type="button" class="westron-button" data-variant="secondary" aria-busy="true"><span class="westron-button__label">Bare</span></button>
+    <button id="dimbusy" type="button" class="westron-button" data-variant="secondary" aria-busy="true" disabled><span class="westron-button__label">Dim busy</span></button>
+    <span id="buttontext" style="forced-color-adjust: none; color: ButtonText"></span>
+    <span id="graytext" style="forced-color-adjust: none; color: GrayText"></span>`;
+  const ids = ["text", "glyph", "round", "dim", "busy", "bare"];
+  const boxes = (page) =>
+    page.evaluate((ids) => ids.map((id) => {
+      const box = document.getElementById(id).getBoundingClientRect();
+      return `${id} ${box.width}×${box.height}`;
+    }), ids);
+  await mount(page, html);
+  const normal = await boxes(page);
   await page.emulateMedia({ forcedColors: "active" });
-  await behaviour(page);
-  expect(await computed(page, "#last", "border-top-style")).toBe("solid");
-  expect(await computed(page, "#last", "border-top-width")).toBe("1px");
+  expect(await boxes(page)).toEqual(normal);
+  expect(await computed(page, "#text", "border-top-style")).toBe("solid");
+  expect(await computed(page, "#text", "border-top-width")).toBe("1px");
+  const buttonText = await computed(page, "#buttontext", "color");
+  const grayText = await computed(page, "#graytext", "color");
+  expect(buttonText).not.toBe(grayText);
+  const paint = (selector, pseudo) =>
+    page.locator(selector).evaluate((element, pseudo) => getComputedStyle(element, pseudo).backgroundColor, pseudo);
+  expect(await paint("#glyph .westron-icon")).toBe(buttonText);
+  expect(await paint("#dim .westron-icon")).toBe(grayText);
+  expect(await paint("#busy .westron-button__icon", "::after")).toBe(buttonText);
+  expect(await paint("#bare", "::before")).toBe(buttonText);
+  expect(await paint("#dimbusy", "::before")).toBe(grayText);
 });
 
 test.describe("under a finger", () => {
   test.use({ hasTouch: true, isMobile: true });
-  test("the hit area reaches size.target.minimum around a smaller button", async ({ page, browserName }) => {
+  test("a tap just inside a button's edge runs that button, with a neighbour 4 px away", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Playwright emulates a mobile pointer in Chromium only");
-    await behaviour(page);
-    await page.locator("#other").evaluate((button) => button.setAttribute("data-size", "s"));
-    const sizes = await page.locator("#other").evaluate((button) => {
-      const area = getComputedStyle(button, "::after");
-      return { height: button.offsetHeight, top: parseFloat(area.top), bottom: parseFloat(area.bottom) };
+    await mount(
+      page,
+      `<div style="display: flex; gap: 4px; padding: 20px">
+         <button id="left" type="button" class="westron-button" data-variant="secondary" data-size="s"><span class="westron-button__label">Left</span></button>
+         <button id="right" type="button" class="westron-button" data-variant="secondary" data-size="s"><span class="westron-button__label">Right</span></button>
+       </div>`,
+    );
+    await page.evaluate(() => {
+      window.clicks = { left: 0, right: 0 };
+      for (const id of ["left", "right"]) document.getElementById(id).addEventListener("click", () => window.clicks[id]++);
     });
-    expect(sizes.height).toBe(28);
-    expect(sizes.height - sizes.top - sizes.bottom).toBe(44);
+    const left = await page.locator("#left").boundingBox();
+    const right = await page.locator("#right").boundingBox();
+    // Under a coarse pointer the button is its drawn area, at iOS's height for s.
+    expect(left.height).toBe(28);
+    expect(Math.round(right.x - (left.x + left.width))).toBe(4);
+    const middle = left.y + left.height / 2;
+    await page.touchscreen.tap(left.x + left.width - 1, middle);
+    expect(await page.evaluate(() => window.clicks)).toEqual({ left: 1, right: 0 });
+    await page.touchscreen.tap(right.x + 1, middle);
+    expect(await page.evaluate(() => window.clicks)).toEqual({ left: 1, right: 1 });
+    await page.touchscreen.tap(left.x + left.width / 2, left.y + 1);
+    await page.touchscreen.tap(right.x + right.width / 2, right.y + right.height - 1);
+    expect(await page.evaluate(() => window.clicks)).toEqual({ left: 2, right: 2 });
   });
 });

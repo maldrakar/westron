@@ -16,6 +16,15 @@ export const themedSections = themes.map((theme) => ({ selector: `section[data-t
  */
 export function measureButtons({ cells, sections, checkMotion, reducedMotion }) {
   const problems = [];
+  // The bindings this measure holds; a binding the contract gains fails here until the measure holds it too.
+  const known = new Set([
+    "container.height", "container.shape", "container.paddingHorizontal", "container.gap", "container.background",
+    "container.opacity", "container.shadow", "container.pressMotion", "container.hoverMotion",
+    "label.font", "label.color", "icon.font", "icon.color", "progress.color", "focusRing.color", "focusRing.width",
+  ]);
+  for (const name of new Set(cells.flatMap((cell) => Object.keys(cell.tokens ?? {})))) {
+    if (!known.has(name)) problems.push(`the binding ${name} is not held by measureButtons`);
+  }
   const property = (path, part) => `--westron-${path.replaceAll(".", "-")}${part ? `-${part}` : ""}`;
   const v = (path, part) => `var(${property(path, part)})`;
   const layers = (value) => value.split(/,(?![^()]*\))/).map((layer) => layer.trim());
@@ -135,7 +144,13 @@ export function measureButtons({ cells, sections, checkMotion, reducedMotion }) 
       const spinner = slot ? getComputedStyle(slot, "::after") : getComputedStyle(button, "::before");
       if (cell.state === "loading") {
         if (spinner.content === "none") problems.push(`${where}: loading draws no progress indicator`);
-        check("progress.color", spinner.color, probe({ color: v(tokens["progress.color"]) }, "color"));
+        // What the spinner draws: its spokes' gradient, from a quarter of progress.color to all of it.
+        const progress = v(tokens["progress.color"]);
+        check(
+          "progress.color",
+          spinner.backgroundImage,
+          probe({ "background-image": `conic-gradient(color-mix(in srgb, ${progress} 25%, transparent), ${progress})` }, "background-image"),
+        );
       } else if (spinner.content !== "none" && spinner.content !== "normal") {
         problems.push(`${where}: a progress indicator outside loading`);
       }

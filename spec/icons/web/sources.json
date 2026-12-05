@@ -1,0 +1,23 @@
+{
+  "sets": {
+    "lucide": {
+      "title": "Lucide",
+      "version": "1.88.0 (lucide-static)",
+      "url": "https://lucide.dev",
+      "license": "ISC",
+      "file": "LICENSE-lucide.txt"
+    },
+    "tabler": {
+      "title": "Tabler Icons",
+      "version": "3.55.0 (@tabler/icons)",
+      "url": "https://tabler.io/icons",
+      "license": "MIT",
+      "file": "LICENSE-tabler.txt"
+    }
+  },
+  "glyphs": {
+    "bullets": { "set": "lucide", "name": "list" },
+    "check": { "set": "lucide", "name": "check", "note": "derived from Feather, MIT" },
+    "xmarkCircleFill": { "set": "tabler", "name": "circle-x, filled" }
+  }
+}

@@ -46,9 +46,16 @@ h3 {
   letter-spacing: var(--westron-typography-heading-small-letter-spacing);
 }
 
+/*
+ * A section is a picture of its own: nothing inside paints outside it, and below the last row there is room for
+ * the whole of shadow.overlay, which a floating button casts 44 px down.
+ */
 .catalog-sheet {
   display: flow-root;
   padding: var(--westron-space-300);
+  padding-block-end: var(--westron-space-600);
+  isolation: isolate;
+  overflow: clip;
 }
 
 .catalog-sheet h2 {

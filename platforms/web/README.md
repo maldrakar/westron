@@ -33,6 +33,7 @@ that commit from a CDN that serves GitHub files, never `main`. `dist/` needs no 
 | `dist/westron.css` | generated: the layer order, then the tokens, the base, the components and the icons, concatenated |
 | `dist/westron.js` | generated: a copy of `src/westron.js` |
 | `dist/fonts/` | Onest SemiBold and Bold, Geist Mono Regular and SemiBold, as WOFF2 subsets, with their OFL licenses |
+| `dist/licenses/` | generated: the licenses of the third-party glyphs `dist/westron.css` holds, copied from `spec/icons/web/` |
 | `catalog/` | generated: the static catalog, `index.html` and one page per sheet of each contract's snapshot matrix |
 | `tests/` | the Playwright tests; `tests/generated/matrix.json`, the matrix's cells and the tokens each binds, generated |
 | `check.sh` | the checks' one entry (below) |
@@ -67,8 +68,11 @@ stays under forced colors.
 `<button class="westron-button">`, its options as `data-variant`, `data-size`, `data-role`, `data-icon-only` and
 `data-floating`, absent meaning the default, its slots `westron-button__icon` and `westron-button__label`, disabled the
 native `disabled`, loading `aria-busy="true"`. Its contract's `platforms.web` block,
-`spec/components/button/button.spec.yaml`, says what the web does and where it differs from Apple. An icon-only button
-keeps its label, which the CSS hides visually and which stays its accessible name:
+`spec/components/button/button.spec.yaml`, says what the web does and where it differs from Apple. `data-variant` has
+no default: a button without one of its three values draws only `westron.base`'s reset. The label's lines and the icon
+sit in a grid, the icon on the label's first baseline, so a label that wraps grows the button by its lines alone. Under
+a coarse pointer the button is its drawn area, at iOS's heights, and the browser's own touch adjustment does the rest.
+An icon-only button keeps its label, which the CSS hides visually and which stays its accessible name:
 
 ```html
 <button type="button" class="westron-button" data-variant="secondary" data-icon-only>
@@ -114,10 +118,18 @@ converted.
 
 `generated/icons.css` draws Icon, `<span class="westron-icon" data-glyph="<name>" aria-hidden="true"></span>`, or with
 `role="img"` and `aria-label` when it has a label, as the glyph's SVG masked over `currentColor`, at 1 em, and in
-`CanvasText` under forced colors. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name, from Lucide
-(ISC) and Tabler (MIT), whose licenses lie beside them; today `check`, `bullets` (the registry's default) and
-`xmarkCircleFill`, the ones Button's catalog draws. Every other name draws the default, and the file's header lists
-those names for #42, which gives the web its whole set.
+`CanvasText` under forced colors (`ButtonText` inside a Button, `GrayText` in a disabled one). An Icon without
+`data-glyph` draws nothing. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name; today `check`,
+`bullets` (the registry's default) and `xmarkCircleFill`, the ones Button's catalog draws. Every other name draws the
+default, and the file's header lists those names for #42, which gives the web its whole set.
+
+The glyphs are third-party, and `dist/westron.css` carries them as data URIs: `check` and `bullets` (Lucide's `check`
+and `list`) under Lucide's ISC license, `check` deriving from Feather (MIT), and `xmarkCircleFill` (Tabler's filled
+`circle-x`) under Tabler's MIT license. `spec/icons/web/sources.json` names each glyph's set, version, name there and
+license, and the generator fails on a glyph it does not list. It writes the notice where the glyphs travel, a `/*!`
+comment, which minifiers keep, in `icons.css` and at the head of `dist/westron.css`, and copies the license texts into
+`dist/licenses/`. So `dist/` holds third-party material of two kinds: those glyphs, with `dist/licenses/`, and the
+fonts, with their OFL licenses in `dist/fonts/`. A product that ships `dist/` ships those files with it.
 
 ## Catalog
 
@@ -257,8 +269,8 @@ the same byte. There is no `@media (color-gamut: p3)` fallback either: a browser
   would leave the easing more than 1 % from the spring at any millisecond (`SpringCurve`). A bounce overshoots on the
   web by the same amount as on Apple.
 - Reduce Motion (decisions/0013: a spring loses its bounce) is the components': the file has no
-  `prefers-reduced-motion` block. Button drops its press scale and stops its spinner under `prefers-reduced-motion:
-  reduce`, and keeps the fill's fades, as on Apple.
+  `prefers-reduced-motion` block. Under `prefers-reduced-motion: reduce` Button drops its press scale, as Apple's
+  does, keeps the fill's fades, and stops its spinner, which then stands still with its spokes drawn.
 
 ### Density
 
@@ -298,8 +310,8 @@ npx playwright install chromium webkit firefox    # the browsers this Playwright
 
 | Command | What it does |
 |---|---|
-| `platforms/web/check.sh test` | Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, the focus ring, disabled and the loading refusal; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
-| `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s; prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
+| `platforms/web/check.sh test` | Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
+| `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels, and its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it; prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
 | `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
 | `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |
 | `platforms/web/check.sh record` | writes `Snapshots/` and its `environment.json` again; refuses outside CI |

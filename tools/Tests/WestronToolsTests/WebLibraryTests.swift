@@ -29,25 +29,44 @@ struct WebLibraryTests {
     func iconsStylesheet() throws {
         let css = try WebIcons.stylesheet(
             names: ["bullets", "check", "trash"], fallback: "bullets",
-            glyphs: ["bullets": "<svg/>", "check": "<svg/>"], sources: ("icons.yaml", "web"))
+            glyphs: ["bullets": "<svg/>", "check": "<svg/>"], notice: ["notice line"], sources: ("icons.yaml", "web"))
+        #expect(css.contains("/*!\n * notice line\n */"))
         #expect(css.contains("QUESTION FOR #42"))
         #expect(css.contains(" *   trash\n"))
         #expect(css.contains("--westron-glyph-check: url(\"data:image/svg+xml,%3Csvg/%3E\");"))
         #expect(css.contains(".westron-icon[data-glyph] {\n    --_westron-icon-glyph: var(--westron-glyph-bullets);"))
         #expect(css.contains(".westron-icon[data-glyph=\"check\"]"))
         #expect(!css.contains("data-glyph=\"trash\""))
+        #expect(
+            css.contains(
+                ".westron-icon {\n    display: inline-block;\n    flex: none;\n    inline-size: 1em;\n    block-size: 1em;\n  }"
+            ))
+        #expect(css.contains("    background-color: currentColor;\n    mask:"))
         #expect(css.contains("background-color: CanvasText;"))
         #expect(throws: WebIcons.Failure.self) {
-            try WebIcons.stylesheet(names: ["check"], fallback: "bullets", glyphs: [:], sources: ("a", "b"))
+            try WebIcons.stylesheet(
+                names: ["check"], fallback: "bullets", glyphs: [:], notice: [], sources: ("a", "b"))
         }
     }
 
-    @Test("reads the repository's glyphs; a glyph no registry icon names fails")
+    @Test("reads the repository's glyphs and their sources; a glyph no registry icon names, or with no source, fails")
     func iconsRun() throws {
         let files = try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: path("spec/icons/web"))
             .run()
         #expect(files.map(\.path) == [WebIcons.cssFile])
         #expect(files[0].contents.contains("--westron-glyph-xmark-circle-fill"))
+        #expect(files[0].contents.contains("  check: Lucide "))
+        #expect(files[0].contents.contains("  xmarkCircleFill: Tabler Icons "))
+        #expect(files[0].contents.contains("dist/licenses/LICENSE-lucide.txt, LICENSE-tabler.txt"))
+        let unsourced = FileManager.default.temporaryDirectory.appendingPathComponent("westron-web-icons-\(UUID())")
+        try FileManager.default.createDirectory(at: unsourced, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: unsourced) }
+        try "<svg/>".write(to: unsourced.appendingPathComponent("bullets.svg"), atomically: true, encoding: .utf8)
+        try #"{"sets": {}, "glyphs": {}}"#.write(
+            to: unsourced.appendingPathComponent(WebIcons.sourcesFile), atomically: true, encoding: .utf8)
+        #expect(throws: WebIcons.Failure.self) {
+            try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: unsourced.path).run()
+        }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("westron-web-icons-\(UUID())")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -60,8 +79,14 @@ struct WebLibraryTests {
 
     @Test("puts the layer order first, then each part under its path")
     func libraryStylesheet() {
-        let css = WebLibrary.stylesheet([("a.css", "a {}"), ("b.css", "b {}\n")])
-        let afterHeader = try! #require(css.range(of: " */\n\n"))
+        let css = WebLibrary.stylesheet(
+            [("a.css", "a {}"), ("b.css", "b {}\n")], licenses: [("Lucide", "LICENSE-lucide.txt")])
+        #expect(css.contains("/*!\n * westron's stylesheet contains third-party material"))
+        #expect(css.contains("licenses/LICENSE-lucide.txt"))
+        let afterHeader = try! #require(
+            css.range(
+                of: " */\n\n", options: .backwards,
+                range: css.startIndex..<css.range(of: WebLibrary.layerOrder)!.lowerBound))
         #expect(
             css[afterHeader.upperBound...] == "\(WebLibrary.layerOrder)\n\n/* a.css */\n\na {}\n\n/* b.css */\n\nb {}\n"
         )
