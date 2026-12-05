@@ -239,9 +239,10 @@ check-cache`, so CI runs it on Linux).
 
 ## Catalog
 
-Open in Xcode 27.1: `platforms/apple/Catalog/Catalog.xcodeproj`. Without arguments, the catalog shows navigation
-across all entries: the components', the patterns' (a pattern's Apple example, `spec/patterns/<id>.md`, run as an entry
-of the same id from `Sources/WestronCatalog/Patterns/`, decisions/0018), the foundations' and the utilities'. With
+Open in the Xcode from `.xcode-version` (27.2): `platforms/apple/Catalog/Catalog.xcodeproj`. Without arguments, the
+catalog shows navigation across all entries: the components', the patterns' (a pattern's Apple example,
+`spec/patterns/<id>.md`, run as an entry of the same id from `Sources/WestronCatalog/Patterns/`, decisions/0018), the
+foundations' and the utilities'. With
 `-WestronEntry <id>`, it shows one entry full screen; this is how
 `tools/apple/catalog-screenshot.sh` captures it. `-WestronAppearance light|dark`, `-WestronContrast standard|high` and
 `-WestronDynamicType <size>` set the conditions, and `-WestronLegibilityWeight regular|bold` the system's Bold Text;

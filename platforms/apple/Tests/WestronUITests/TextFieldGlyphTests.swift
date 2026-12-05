@@ -284,7 +284,9 @@ struct TextFieldGlyphTests {
                 }, displayScale: displayScale)
         let natural = laidOut[..<icons.count]
         let line = laidOut[icons.count]
-        #expect(laidOut.count == icons.count + 1 + combinations.count * icons.count)
+        // Every view reached its recorder: one the window never laid out keeps a size of zero.
+        let notLaidOut = laidOut.indices.filter { laidOut[$0].size.width <= 0 || laidOut[$0].size.height <= 0 }
+        #expect(notLaidOut.isEmpty, "views not laid out, by index: \(notLaidOut)")
         #if os(macOS)
             let centred = false
         #else
@@ -526,7 +528,7 @@ struct TextFieldGlyphTests {
     /// Lays each view out in one window, each offered a width of 300, and returns its size, its first baseline, its
     /// glyphs and its field; at `displayScale` pixels a point where one is given, the window's otherwise. The views
     /// stand one over another at the window's top leading corner, each offered the same, so none depends on another:
-    /// the 7776 measurements of `aGlyphStaysInItsRoom` were the same with a window of 900 views for each case as with
+    /// the 7776 measurements of `aGlyphStaysInItsRoom` were the same with a window of 901 views for each case as with
     /// one of 36 for each field combination, but for the last bit of some at three pixels a point (#264).
     static func layOutAll(_ views: [AnyView], displayScale: CGFloat? = nil) -> [Laidout] {
         let box = ManyBox(count: views.count)

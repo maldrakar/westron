@@ -88,7 +88,9 @@ list and maps every family of the module).
 ## Consequences
 
 - westron's minimum OS versions equal the pilot's (decisions/0008).
-- westron's toolchain equals the pilot's: Xcode 27.1, Swift 6.4.
+- westron's toolchain equals the pilot's: Xcode 27.1, Swift 6.4. 2026-12-05: westron moved to Xcode 27.2 (Swift 6.4.2)
+  by the owner's decision while the pilot stays on 27.1 (decisions/0008, the note of 2026-12-05 under "Versions and
+  toolchain").
 - The `consumers` field in a component contract refers to a pilot screen: `todo-app/lists-screen` or
   `todo-app/list-screen`.
 - The phase 4 component list (issue #32) is drawn up from the inventory above: decisions/0014 (revision of
