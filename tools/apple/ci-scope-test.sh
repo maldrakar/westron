@@ -12,9 +12,10 @@
 #     (snapshots and nothing else), long generated lists of references alone or among documents (snapshots, several
 #     runs each), the snapshot matrix's scripts, the simulator's, check.sh and what it sources, the audit's retry
 #     machinery and the record of passes (a11y-retry.sh, check-cache.sh, placed by a rule, not by failing open; their
-#     tests run on Linux only), the toolchain, Git LFS's
-#     settings, the other workflows, and fail open: ci.yml, this scope or the hook's rules, an unknown top-level path or
-#     an unknown file in a known directory, each alone or among documents, run everything;
+#     tests run on Linux only), the toolchain, Git LFS's settings, the other workflows, the web (platforms/web/: its
+#     generated tokens and its README take nothing, and a Swift path beside them what it takes alone), and fail open:
+#     ci.yml, this scope or the hook's rules, an unknown top-level path or an unknown file in a known directory, each
+#     alone or among documents, run everything;
 #   - --everything (no base) sets every name, and the base script's changes run everything;
 #   - the base of a push (tools/apple/ci-scope-base.sh), with the lookup's answer stubbed: the last successful push
 #     run's head when the checkout has it, and nothing (so everything runs) when there is no such run, the lookup
@@ -25,8 +26,9 @@
 #   - the local gate's choice of `package` (the hook's dry run, --branch, in a scratch repository): every test for what
 #     the test target WestronUITests reads (WestronUI, WestronTokens, WestronContract, its tests, the contracts, the
 #     manifest, check.sh, the toolchain), without that target for the other package inputs alone (the catalog, the
-#     snapshot and catalog tests, a pattern, the lint), and the step audit-scope of tools/check.sh for check.sh; and in
-#     the Stop hook's own mode (`git status`), a staged rename out of WestronUI counted under its old name too;
+#     snapshot and catalog tests, a pattern, the lint), none for the web, whose generated tokens select the step
+#     generate alone, and the step audit-scope of tools/check.sh for check.sh; and in the Stop hook's own mode
+#     (`git status`), a staged rename out of WestronUI counted under its old name too;
 #   - every repository file a test of WestronUITests reads at run time is placed by that target's rule, and no test of
 #     it reads one in another way a grep can see (#filePath with no path literal, contentsOfFile, FileManager, a
 #     relative fileURLWithPath:);
@@ -85,6 +87,11 @@ expect "a targeted nightly run's legs and their test" nothing \
 expect "the generated agent context" nothing \
   plugins/westron/skills/westron/context/tokens.md llms.txt
 expect "nothing changed" nothing ""
+# The web (phase 6): its generated tokens are the Linux step generate's, the rest no Mac check's.
+expect "the web's generated tokens" nothing platforms/web/generated/tokens.css
+expect "the web's README" nothing platforms/web/README.md
+expect "a web path and a WestronUI file" "apple format package package_ios tools_macos platforms snapshots" \
+  platforms/web/generated/tokens.css "$ui/Chip/ChipStyles.swift"
 
 # One component.
 expect "a component's WestronUI file" "apple format package package_ios tools_macos platforms snapshots" \
@@ -294,11 +301,23 @@ if command -v git > /dev/null 2>&1; then
     platforms/apple/Plugins/WestronLintPlugin/WestronLintPlugin.swift westron-lint.json
   expect_package "the input source tool" skip tools/apple/input-source.swift
   expect_package "documents" none AGENTS.md
+  expect_package "the web" none platforms/web/generated/tokens.css platforms/web/README.md
   # The Stop hook's own mode reads `git status`: a staged rename counts under both names.
   expect_package "a staged rename out of WestronUI (Stop hook)" full \
     --stop-rename "$ui/Chip/Moved.swift" "$catalog/Components/Moved.swift"
   expect_package "a staged rename within the catalog (Stop hook)" skip \
     --stop-rename "$catalog/Components/Moved.swift" "$catalog/Components/Renamed.swift"
+  web_checks="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2>&1)" || true
+  if [ "$web_checks" = "tools/check.sh generate" ]; then
+    ok "the hook: the web's generated tokens select the step generate alone"
+  else
+    fail "the hook: the web's paths select \"$(tr '\n' ' ' <<< "$web_checks")\", expected \"tools/check.sh generate\""
+  fi
+  if [ -z "$(hook_checks platforms/web/README.md 2>&1)" ]; then
+    ok "the hook: the web's README selects no check"
+  else
+    fail "the hook: the web's README selects \"$(hook_checks platforms/web/README.md 2>&1 | tr '\n' ' ')\""
+  fi
   if grep -qE '^tools/check\.sh .*audit-scope' <<< "$(hook_checks tools/apple/check.sh)"; then
     ok "the hook: check.sh selects the step audit-scope"
   else
