@@ -44,12 +44,21 @@
 # that the run wrote, with its hash: a hit names the log only while it is unchanged. Records older than check_cache_days
 # are dropped whenever the cache is read.
 #
+# A caller whose setting makes a check do less than its name says names it in check_cache_variant (and the setting in
+# check_cache_variant_env) before check_cache_run, and every line of that run says so: `check.sh: package (without the
+# tests of WestronUITests): not run; …`.
+#
 # WESTRON_CHECK_CACHE=0 runs the check whatever is remembered: it forgets the record of its key first, and a pass
 # records it again. check_cache_forget drops every record (tools/apple/check.sh forget).
 
 check_cache_days=7
 # Set by a check that passed on terms its key does not hold, to the reason its pass is not remembered (the header).
 check_cache_not_remembered=""
+# Set by the caller before check_cache_run, for that run alone, when a setting in the key makes the check do less than
+# its name says: what it leaves out, named after the check in each line ("package (without the tests of
+# WestronUITests)"), and the setting, put before the command a hit gives to run it anyway.
+check_cache_variant=""
+check_cache_variant_env=""
 # 2: records of version 1 may name a tree that was not on disk (the copied index lost its mtime) and are never read.
 check_cache_version=2
 
@@ -143,7 +152,7 @@ check_cache_duration() {
 
 # Prints the line of a remembered pass of <what> from the record <file> and returns 0, or returns 1 when there is none.
 check_cache_recall() {
-  local file="$1" what="$2" record when where seconds line hash path logs="" changed=""
+  local file="$1" what="$2" shown="$3" rerun="$4" record when where seconds line hash path logs="" changed=""
   record="$(cat "$file" 2> /dev/null)" || return 1
   [ "$(sed -n 's/^check=//p' <<< "$record")" = "$what" ] || return 1
   when="$(sed -n 's/^when=//p' <<< "$record")"
@@ -161,8 +170,8 @@ check_cache_recall() {
   local about=""
   [ -z "$logs" ] || about+="; its log: $logs"
   [ -z "$changed" ] || about+="; its log has been replaced or removed since: $changed"
-  echo "check.sh: $what: not run; it passed on these same files, arguments and toolchain on $when in $where," \
-    "in $(check_cache_duration "$seconds")$about. To run it anyway: WESTRON_CHECK_CACHE=0 tools/apple/check.sh $what"
+  echo "check.sh: $shown: not run; it passed on these same files, arguments and toolchain on $when in $where," \
+    "in $(check_cache_duration "$seconds")$about. To run it anyway: $rerun"
 }
 
 # Mtime of <file> in seconds since the epoch: GNU stat first, as BSD's -f means something else to GNU's.
@@ -173,14 +182,14 @@ check_cache_mtime() {
 # Records the pass of <what> under <key> in <dir>, if the files are still <tree>: it took <seconds>, began at <epoch>,
 # and wrote the logs matching <logs>.
 check_cache_remember() {
-  local dir="$1" key="$2" what="$3" tree="$4" seconds="$5" began="$6" logs="$7" after record log mtime
+  local dir="$1" key="$2" what="$3" tree="$4" seconds="$5" began="$6" logs="$7" shown="$8" after record log mtime
   after="$(check_cache_tree)" || after=""
   if [ "$after" != "$tree" ]; then
-    echo "check.sh: $what passed, not remembered: the files changed while it ran"
+    echo "check.sh: $shown passed, not remembered: the files changed while it ran"
     return 0
   fi
   if [ -n "$check_cache_not_remembered" ]; then
-    echo "check.sh: $what passed, not remembered: $check_cache_not_remembered"
+    echo "check.sh: $shown passed, not remembered: $check_cache_not_remembered"
     return 0
   fi
   mkdir -p "$dir" || return 1
@@ -203,16 +212,20 @@ check_cache_remember() {
     rm -f "$record"
     return 1
   }
-  echo "check.sh: $what passed; remembered for these files, arguments and toolchain" \
+  echo "check.sh: $shown passed; remembered for these files, arguments and toolchain" \
     "(WESTRON_CHECK_CACHE=0 runs it anyway)"
 }
 
 # Runs the check (the header). The function runs as a plain command, not in a condition, so that `set -e` holds in it
 # as it did before the cache: a failure ends the script there.
 check_cache_run() {
-  local logs="$1" label="$2" what dir="" tree="" toolchain key="" began started
+  local logs="$1" label="$2" what dir="" tree="" toolchain key="" began started shown rerun
   shift 2
   what="$label${2+ ${*:2}}"
+  # The caller's variant of this run, taken for this check alone (the header).
+  shown="$what${check_cache_variant:+ ($check_cache_variant)}"
+  rerun="WESTRON_CHECK_CACHE=0 ${check_cache_variant_env:+$check_cache_variant_env }tools/apple/check.sh $what"
+  check_cache_variant="" check_cache_variant_env=""
   check_cache_not_remembered=""
   if check_cache_on && dir="$(check_cache_dir)" && tree="$(check_cache_tree)" \
     && toolchain="$(check_cache_toolchain "$label" "${@:2}" 2> /dev/null)"; then
@@ -222,7 +235,7 @@ check_cache_run() {
     check_cache_prune "$dir"
     if [ "${WESTRON_CHECK_CACHE:-}" = 0 ]; then
       rm -f "$dir/$key"
-    elif check_cache_recall "$dir/$key" "$what"; then
+    elif check_cache_recall "$dir/$key" "$what" "$shown" "$rerun"; then
       return 0
     fi
   fi
@@ -231,8 +244,8 @@ check_cache_run() {
   local status=$?
   [ "$status" -eq 0 ] || return "$status"
   [ -n "$key" ] || return 0
-  check_cache_remember "$dir" "$key" "$what" "$tree" $((SECONDS - started)) "$began" "$logs" \
-    || echo "check.sh: $what passed, but the pass could not be remembered in $dir" >&2
+  check_cache_remember "$dir" "$key" "$what" "$tree" $((SECONDS - started)) "$began" "$logs" "$shown" \
+    || echo "check.sh: $shown passed, but the pass could not be remembered in $dir" >&2
 }
 
 # Drops every record.

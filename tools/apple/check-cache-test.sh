@@ -8,7 +8,7 @@
 # Cases: a pass is remembered and the next run is a hit, with its line; a failure and an interrupted run are not
 # remembered; these change the key: an edited tracked file, a new untracked file, a deleted file, another argument,
 # another WESTRON_ENTRY, a WESTRON_ variable no list names, the local gate's skip of a test target
-# (WESTRON_PACKAGE_SKIP), another toolchain; these do not: a commit of the same
+# (WESTRON_PACKAGE_SKIP), whose lines name what it left out (check_cache_variant), another toolchain; these do not: a commit of the same
 # content, another worktree with the same content, a touched file with the same content, a change of an ignored file,
 # WESTRON_LOCK_TIMEOUT; a file rewritten at its size in the second git added it, a "racy" index entry, changes the key;
 # a hit names the passing run's log only while it is unchanged; files that change during the run leave no record, nor
@@ -74,6 +74,11 @@ stub() {
 }
 cd "$1"
 shift
+# As check.sh's package_cached names the local gate's skip.
+if [ -n "${WESTRON_PACKAGE_SKIP:-}" ]; then
+  check_cache_variant="without the tests of $WESTRON_PACKAGE_SKIP"
+  check_cache_variant_env="WESTRON_PACKAGE_SKIP=$WESTRON_PACKAGE_SKIP"
+fi
 check_cache_run 'stub*.log' stub stub "$@"
 EOF
 
@@ -152,7 +157,22 @@ WESTRON_ENTRY=chip expect "that WESTRON_ENTRY again" hit "$a"
 WESTRON_SOMETHING_NEW=1 expect "a WESTRON_ variable no list names" ran "$a"
 # The local gate's skip of a test target: its pass never answers for a full run, nor a full pass for it.
 WESTRON_PACKAGE_SKIP=WestronUITests expect "a run without WestronUITests, after a full pass" ran "$a"
+# Its lines name what it left out, when the pass is recorded and when it answers, and the setting to run it anyway.
+if grep -q "^check.sh: stub (without the tests of WestronUITests) passed; remembered for these files" <<< "$out"; then
+  ok "the record's line names what the run left out"
+else
+  fail "the record's line of a run without WestronUITests does not say so"
+  sed 's/^/    /' <<< "$out" >&2
+fi
 WESTRON_PACKAGE_SKIP=WestronUITests expect "that run again" hit "$a"
+if grep -q "^check.sh: stub (without the tests of WestronUITests): not run; it passed on these same files.*To run it anyway: WESTRON_CHECK_CACHE=0 WESTRON_PACKAGE_SKIP=WestronUITests tools/apple/check.sh stub$" <<< "$out"; then
+  ok "the hit's line names what the run left out, and the setting to run it anyway"
+else
+  fail "the hit's line of a run without WestronUITests does not say so"
+  sed 's/^/    /' <<< "$out" >&2
+fi
+expect "the full check after it" hit "$a"
+if grep -q "^check.sh: stub: not run" <<< "$out"; then ok "the full check's hit names no variant"; else fail "the full check's hit names a variant"; fi
 TEST_RUNNER_WESTRON_SCROLL_ANCHOR=0.5 expect "a TEST_RUNNER_ variable" ran "$a"
 STUB_TOOLCHAIN=two expect "another toolchain" ran "$a"
 expect "none of them" hit "$a"
