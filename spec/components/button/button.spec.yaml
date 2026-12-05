@@ -306,7 +306,8 @@ platforms:
     description: >-
       A native <button class="westron-button"> with westron's CSS (decisions/0020): the options are data-variant,
       data-size and data-role, absent meaning the default, and data-icon-only and data-floating, true when present and
-      empty or "true"; without one of data-variant's three values only westron.base's reset draws. The slots are
+      empty or "true"; without one of data-variant's three values only westron.base draws, its reset and its focus
+      ring. The slots are
       children, <span class="westron-button__icon"> holding an Icon, <span class="westron-icon" data-glyph="…"
       aria-hidden="true">, and <span class="westron-button__label">. Hover is :hover under (hover: hover), pressed is
       :active, focus is :focus-visible, and data-westron-state="hover pressed focus" forces them for the catalog and
@@ -333,8 +334,10 @@ platforms:
       3.5 px above it at m), and its weight does not follow icon.font; both are #42's. The press scale, 98 %, is
       dropped under prefers-reduced-motion, as on Apple. On release from pressed the fill returns in motion.fade, not
       motion.press: a CSS transition takes the state it goes to, which cannot tell a release from a hover. Under forced
-      colors every button keeps a transparent border of stroke.thin, which the system draws, inside the same box, the
-      inline padding giving up its width; the glyph and the spinner take ButtonText, and GrayText when disabled.
+      colors every button keeps a transparent border of stroke.thin, which the system draws, inside the same box at
+      every size: the inline padding gives up its width, and the slots overlap it by as much (an icon-only button's
+      slot at its sides too), so a button its content makes larger does not grow by it; the glyph and the spinner
+      take ButtonText, and GrayText when disabled.
       floating draws the bindings, the surface and the shadow, opaque on every browser, with no backdrop-filter: the
       web has no system glass, and a translucent fill would need prefers-reduced-transparency, which is not Baseline
       (decisions/0020, point 2.7), so a floating secondary is the look Apple draws before OS 26.

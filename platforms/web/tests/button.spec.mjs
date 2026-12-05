@@ -217,7 +217,7 @@ const styles = (page, selector, properties) =>
 const drawn = ["background-color", "box-shadow", "color", "padding-left", "min-height", "border-top-left-radius", "inline-size", "block-size"];
 const icon = '<span class="westron-button__icon"><span class="westron-icon" data-glyph="check" aria-hidden="true"></span></span>';
 
-test("a button with no data-variant draws only westron.base's reset, and an icon with no data-glyph nothing", async ({ page }) => {
+test("a button with no data-variant draws only westron.base, its reset and its focus ring, and an icon with no data-glyph nothing", async ({ page }) => {
   await mount(
     page,
     `<button id="plain" type="button" class="westron-button" data-size="l" data-floating aria-busy="true">${icon}<span class="westron-button__label">Plain</span></button>
@@ -297,7 +297,6 @@ test("a wrapped label grows the button by its lines alone, the icon on its first
         lines: Math.round(labelBox.height / lineHeight),
         lineHeight,
         glyphBottom: glyph ? glyph.bottom - labelBox.top : null,
-        spinner: slot ? null : getComputedStyle(button, "::before").content,
       };
     });
     expect(sizes.lines, id).toBeGreaterThan(2);
@@ -305,34 +304,90 @@ test("a wrapped label grows the button by its lines alone, the icon on its first
     if (sizes.glyphBottom !== null) {
       expect(sizes.glyphBottom, id).toBeGreaterThan(0);
       expect(sizes.glyphBottom, id).toBeLessThanOrEqual(sizes.lineHeight);
-    } else {
-      expect(sizes.spinner, id).not.toBe("none");
     }
   }
+  // With no icon the spinner sits at the label's vertical middle, as Apple's does. A pseudo-element has no box, so its
+  // rows are the ones that change in a picture of the button when it is hidden; the frame is the same in both pictures.
+  const spinning = page.locator("#spinning");
+  const pictures = [];
+  for (const visibility of ["visible", "hidden"]) {
+    await page.addStyleTag({ content: `#spinning::before { visibility: ${visibility} !important; }` });
+    pictures.push((await spinning.screenshot({ animations: "disabled" })).toString("base64"));
+  }
+  const middles = await spinning.evaluate(async (button, pictures) => {
+    const pixels = [];
+    let width = 0;
+    let height = 0;
+    for (const data of pictures) {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      width = image.naturalWidth;
+      height = image.naturalHeight;
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      pixels.push(context.getImageData(0, 0, width, height).data);
+    }
+    const rows = [];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const at = (y * width + x) * 4;
+        if ([0, 1, 2, 3].some((channel) => pixels[0][at + channel] !== pixels[1][at + channel])) {
+          rows.push(y);
+          break;
+        }
+      }
+    }
+    const box = button.getBoundingClientRect();
+    const label = button.querySelector(".westron-button__label").getBoundingClientRect();
+    const scale = height / box.height;
+    return {
+      spinner: rows.length ? (rows[0] + rows[rows.length - 1] + 1) / 2 / scale : null,
+      label: (label.top + label.bottom) / 2 - box.top,
+    };
+  }, pictures);
+  expect(middles.spinner, "the spinner draws").not.toBeNull();
+  expect(Math.abs(middles.spinner - middles.label), JSON.stringify(middles)).toBeLessThanOrEqual(1);
 });
 
 test("forced colors keep every button's edge in the same box, the glyph and the spinner in the button's text color", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Playwright emulates forced colors in Chromium only");
   const html = `
+    <div style="inline-size: 9em"><button id="long" type="button" class="westron-button" data-variant="secondary">${icon}<span class="westron-button__label">Save every change of this long list</span></button></div>
     <button id="text" type="button" class="westron-button" data-variant="tertiary"><span class="westron-button__label">Text</span></button>
     <button id="glyph" type="button" class="westron-button" data-variant="primary">${icon}<span class="westron-button__label">Glyph</span></button>
     <button id="round" type="button" class="westron-button" data-variant="secondary" data-icon-only>${icon}<span class="westron-button__label">Round</span></button>
+    <button id="small" type="button" class="westron-button" data-variant="secondary" data-size="s" data-icon-only>${icon}<span class="westron-button__label">Small</span></button>
     <button id="dim" type="button" class="westron-button" data-variant="primary" disabled>${icon}<span class="westron-button__label">Dim</span></button>
     <button id="busy" type="button" class="westron-button" data-variant="primary" aria-busy="true">${icon}<span class="westron-button__label">Busy</span></button>
     <button id="bare" type="button" class="westron-button" data-variant="secondary" aria-busy="true"><span class="westron-button__label">Bare</span></button>
     <button id="dimbusy" type="button" class="westron-button" data-variant="secondary" aria-busy="true" disabled><span class="westron-button__label">Dim busy</span></button>
     <span id="buttontext" style="forced-color-adjust: none; color: ButtonText"></span>
     <span id="graytext" style="forced-color-adjust: none; color: GrayText"></span>`;
-  const ids = ["text", "glyph", "round", "dim", "busy", "bare"];
+  const ids = ["long", "text", "glyph", "round", "small", "dim", "busy", "bare"];
   const boxes = (page) =>
     page.evaluate((ids) => ids.map((id) => {
       const box = document.getElementById(id).getBoundingClientRect();
       return `${id} ${box.width}×${box.height}`;
     }), ids);
+  // How much taller than its minimum height a button's content makes it.
+  const grown = (id) =>
+    page.locator(`#${id}`).evaluate((button) => button.getBoundingClientRect().height - parseFloat(getComputedStyle(button).minHeight));
   await mount(page, html);
-  const normal = await boxes(page);
-  await page.emulateMedia({ forcedColors: "active" });
-  expect(await boxes(page)).toEqual(normal);
+  // At the default root font size, and at 48 px, where the content makes even an icon-only button taller.
+  for (const rootSize of ["", "48px"]) {
+    await page.emulateMedia({ forcedColors: "none" });
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), rootSize);
+    const normal = await boxes(page);
+    await page.emulateMedia({ forcedColors: "active" });
+    expect(await boxes(page), rootSize || "the default root font size").toEqual(normal);
+    expect(await grown("long")).toBeGreaterThan(2);
+    if (rootSize) for (const id of ["round", "small"]) expect(await grown(id), id).toBeGreaterThan(0);
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
   expect(await computed(page, "#text", "border-top-style")).toBe("solid");
   expect(await computed(page, "#text", "border-top-width")).toBe("1px");
   const buttonText = await computed(page, "#buttontext", "color");

@@ -69,10 +69,11 @@ stays under forced colors.
 `data-floating`, absent meaning the default, its slots `westron-button__icon` and `westron-button__label`, disabled the
 native `disabled`, loading `aria-busy="true"`. Its contract's `platforms.web` block,
 `spec/components/button/button.spec.yaml`, says what the web does and where it differs from Apple. `data-variant` has
-no default: a button without one of its three values draws only `westron.base`'s reset. The label's lines and the icon
-sit in a grid, the icon on the label's first baseline, so a label that wraps grows the button by its lines alone. Under
-a coarse pointer the button is its drawn area, at iOS's heights, and the browser's own touch adjustment does the rest.
-An icon-only button keeps its label, which the CSS hides visually and which stays its accessible name:
+no default: a button without one of its three values draws only `westron.base`, its reset and its focus ring. The
+label's lines and the icon sit in a grid, the icon on the label's first baseline, so a label that wraps grows the
+button by its lines alone. Under a coarse pointer the button is its drawn area, at iOS's heights, and the browser's own
+touch adjustment does the rest. An icon-only button keeps its label, which the CSS hides visually and which stays its
+accessible name:
 
 ```html
 <button type="button" class="westron-button" data-variant="secondary" data-icon-only>

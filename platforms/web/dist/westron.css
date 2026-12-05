@@ -1805,7 +1805,8 @@
  *   </button>
  *
  * Options are data attributes (decisions/0020, point 2.2): data-variant (no default: without one of its three values
- * only westron.base's reset draws, so every rule that draws is under VARIANT below), data-size (m when absent),
+ * only westron.base draws, its reset and its focus ring, so every rule that draws is under VARIANT below), data-size
+ * (m when absent),
  * data-role="destructive", and the bools data-icon-only and data-floating, true when present and empty or "true".
  * States: :hover under a pointer that hovers, :active, :focus-visible (westron.base draws the ring), the native
  * disabled, aria-busy="true" for loading; data-westron-state="hover pressed focus" forces them. Each rule names the
@@ -2046,9 +2047,9 @@
   }
 
   /*
-   * loading: the progress indicator in the icon's place, so the width stays; with no icon, before the label, on its
-   * first baseline as an icon would be, and the button widens by it and the gap. The label stays and the button does
-   * not dim. The spinner draws in progress.color.
+   * loading: the progress indicator in the icon's place, so the width stays; with no icon, before the label, centered
+   * on its height as Apple's is, and the button widens by it and the gap. The label stays and the button does not dim.
+   * The spinner draws in progress.color.
    */
   .westron-button:where([data-variant="primary"], [data-variant="secondary"], [data-variant="tertiary"])[aria-busy="true"]
     .westron-button__icon
@@ -2070,6 +2071,12 @@
       repeating-conic-gradient(from -9deg, #000 0deg 18deg, transparent 18deg 45deg), /* westron-lint: allow the spinner's eight spokes, which no token names */
       radial-gradient(closest-side, transparent 45%, #000 46% 99%, transparent 100%); /* westron-lint: allow the spokes' inner and outer ends, which no token names */
     mask-composite: intersect;
+  }
+
+  .westron-button:where([data-variant="primary"], [data-variant="secondary"], [data-variant="tertiary"])[aria-busy="true"]:not(
+      :has(.westron-button__icon)
+    )::before {
+    align-self: center;
   }
 
   .westron-button:where([data-variant="primary"], [data-variant="secondary"], [data-variant="tertiary"])[aria-busy="true"]
@@ -2097,7 +2104,8 @@
 
   /*
    * Forced colors: a transparent border keeps every button's edge, the system drawing it in its own color, inside the
-   * same box (the padding gives up its width); the glyph and the spinner take the button's text color, ButtonText, or
+   * same box at every size: the padding gives up its width, and the slots overlap it by as much, so a button its
+   * content makes larger does not grow by it. The glyph and the spinner take the button's text color, ButtonText, or
    * GrayText when disabled.
    */
   @media (forced-colors: active) {
@@ -2106,11 +2114,25 @@
       padding-inline: calc(var(--_button-padding) - var(--westron-stroke-thin));
     }
 
+    .westron-button:where([data-variant="primary"], [data-variant="secondary"], [data-variant="tertiary"])
+      > :is(.westron-button__icon, .westron-button__label) {
+      margin-block: calc(-1 * var(--westron-stroke-thin));
+    }
+
     .westron-button:where([data-variant="primary"], [data-variant="secondary"], [data-variant="tertiary"]):is(
         [data-icon-only=""],
         [data-icon-only="true"]
       ) {
       padding: 0;
+    }
+
+    /* With no padding to give up, an icon-only button's slot overlaps the border at its sides too. */
+    .westron-button:where([data-variant="primary"], [data-variant="secondary"], [data-variant="tertiary"]):is(
+        [data-icon-only=""],
+        [data-icon-only="true"]
+      )
+      > .westron-button__icon {
+      margin-inline: calc(-1 * var(--westron-stroke-thin));
     }
 
     .westron-button:where([data-variant="primary"], [data-variant="secondary"], [data-variant="tertiary"])
