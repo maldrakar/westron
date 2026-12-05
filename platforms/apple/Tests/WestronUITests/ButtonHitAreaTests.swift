@@ -12,14 +12,18 @@
     @Suite("Button hit area on macOS")
     @MainActor
     struct ButtonHitAreaTests {
-        /// Counts the actions a button runs, and keeps the button's frame in the hosting view.
+        /// Counts the actions a button runs, and keeps the button's frame in the hosting view; the same of the
+        /// sentinel, the button a click to know the events before it were handled goes to (`clickMisses`).
         @MainActor
         final class Presses {
             var count = 0
             var frame = CGRect.zero
+            var sentinelCount = 0
+            var sentinelFrame = CGRect.zero
         }
 
-        /// The button in the middle of a window larger than it.
+        /// The button in the middle of a window larger than it, and a sentinel button in the window's top leading
+        /// corner, far from it.
         struct Sample: View {
             static let space = "host"
             let presses: Presses
@@ -43,25 +47,102 @@
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .topLeading) {
+                    Button {
+                        presses.sentinelCount += 1
+                    } label: {
+                        Text("Sentinel")
+                    }
+                    .buttonStyle(.secondary, size: .s)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear.onAppear { presses.sentinelFrame = proxy.frame(in: .named(Self.space)) }
+                        }
+                    }
+                }
                 // The hosting view's own space: `.global` starts above it, at the window's title bar.
                 .coordinateSpace(name: Self.space)
             }
         }
 
-        /// Clicks `point`, in the window's coordinates (origin bottom left), and returns whether the button ran.
-        private func click(_ window: NSWindow, at point: NSPoint, presses: Presses) -> Bool {
-            let before = presses.count
+        /// How long a condition the checks wait on may take to become true: far longer than it takes (a few
+        /// milliseconds locally), so that a loaded runner still passes, and longer than the fixed waits it replaces,
+        /// 0.1 s for the layout and 0.12 s for a click.
+        static let limit: TimeInterval = 2
+
+        /// The limit of a sample's waits once one of them has timed out: a broken hit area makes every click that
+        /// should reach the button wait, and at `limit` each the suite took 338 s to fail with the interaction shape
+        /// inset by 3 pt; with this, 118 s, with the same 168 issues. A sample's first wait keeps `limit`, so a slow
+        /// runner still has it; after a timeout the sample is failing already, and its other clicks are still sent
+        /// and their expectations recorded, sooner. Still longer than the fixed wait of 0.12 s for a click that this
+        /// replaces.
+        static let limitAfterTimeout: TimeInterval = 0.25
+
+        /// A sample's limit for its waits: `limit` until one times out, `limitAfterTimeout` after.
+        @MainActor
+        final class Waits {
+            private(set) var limit = ButtonHitAreaTests.limit
+
+            /// Turns the run loop until `condition` holds, within the current limit; returns whether it held, and
+            /// shortens the limit when it did not.
+            func turnRunLoop(until condition: () -> Bool) -> Bool {
+                let held = ButtonHitAreaTests.turnRunLoop(within: limit, until: condition)
+                if !held { limit = ButtonHitAreaTests.limitAfterTimeout }
+                return held
+            }
+        }
+
+        /// Turns the main run loop in short steps until `condition` holds, at most `limit` seconds; returns whether it
+        /// held. What AppKit and SwiftUI scheduled there (a layout, a button's action) runs on these turns.
+        static func turnRunLoop(within limit: TimeInterval, until condition: () -> Bool) -> Bool {
+            let deadline = Date().addingTimeInterval(limit)
+            while !condition() {
+                guard Date() < deadline else { return condition() }
+                RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+            }
+            return true
+        }
+
+        /// Sends a click at `point`, in the window's coordinates (origin bottom left): a mouse down, then up.
+        private func send(_ window: NSWindow, clickAt point: NSPoint) {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 guard
                     let event = NSEvent.mouseEvent(
                         with: type, location: point, modifierFlags: [],
                         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                         context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-                else { return false }
+                else {
+                    Issue.record("no mouse event \(type) at \(point)")
+                    return
+                }
                 window.sendEvent(event)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.02))
             }
-            RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+        }
+
+        /// Clicks `point`, which should reach the button, and returns whether the button ran within the sample's limit.
+        private func clickReaches(_ window: NSWindow, at point: NSPoint, presses: Presses, waits: Waits) -> Bool {
+            let before = presses.count
+            send(window, clickAt: point)
+            return waits.turnRunLoop { presses.count > before }
+        }
+
+        /// Clicks `point`, which should miss the button, and returns whether the button ran. A miss gives nothing to
+        /// wait for, so a click on the sentinel follows it: the window handles its events in the order they are sent,
+        /// so once the sentinel has run, the button has run too if the first click reached it.
+        private func clickMisses(
+            _ window: NSWindow, at point: NSPoint, sentinel: NSPoint, presses: Presses, waits: Waits, name: String
+        ) -> Bool {
+            let before = presses.count
+            let sentinelBefore = presses.sentinelCount
+            send(window, clickAt: point)
+            send(window, clickAt: sentinel)
+            let limit = waits.limit
+            if !waits.turnRunLoop(until: { presses.sentinelCount > sentinelBefore }) {
+                let why =
+                    "\(name): the click on the sentinel, sent after the one at \(point) to know it was handled, never "
+                    + "ran the sentinel in \(limit) s"
+                Issue.record("\(why)")
+            }
             return presses.count > before
         }
 
@@ -101,15 +182,31 @@
                 window.contentView = host
                 window.makeKeyAndOrderFront(nil)
                 host.layoutSubtreeIfNeeded()
-                RunLoop.main.run(until: Date().addingTimeInterval(0.1))
                 defer { window.orderOut(nil) }
+                let name =
+                    "\(variant), size \(size), iconOnly \(iconOnly)"
+                    + (sample.floating ? ", floating\(sample.withoutGlass ? " without glass" : "")" : "")
+
+                let waits = Waits()
+                // Laid out: both frames reported, each with an area. `onAppear` writes each once, so there is no
+                // later frame to wait for.
+                let laidOut = waits.turnRunLoop {
+                    presses.frame.width > 0 && presses.frame.height > 0 && presses.sentinelFrame.width > 0
+                        && presses.sentinelFrame.height > 0
+                }
+                let notLaidOut =
+                    "\(name): the button's and the sentinel's frames were not both reported with an area within "
+                    + "\(Self.limit) s: \(presses.frame), \(presses.sentinelFrame)"
+                #expect(laidOut, "\(notLaidOut)")
 
                 // The hosting view is flipped, so the conversion turns its top-left frame into the window's.
                 let button = host.convert(presses.frame, to: nil)
                 #expect(button.width > 0, "the button's frame was not reported")
-                let name =
-                    "\(variant), size \(size), iconOnly \(iconOnly)"
-                    + (sample.floating ? ", floating\(sample.withoutGlass ? " without glass" : "")" : "")
+                let sentinelFrame = host.convert(presses.sentinelFrame, to: nil)
+                let sentinel = NSPoint(x: sentinelFrame.midX, y: sentinelFrame.midY)
+                #expect(
+                    !sentinelFrame.insetBy(dx: -4, dy: -4).intersects(button),
+                    "\(name): the sentinel \(sentinelFrame) stands near the button \(button)")
                 // 1.5 pt in from each edge, at its middle: off the label, which a click on an unfilled button
                 // must not need.
                 let inside = [
@@ -120,7 +217,8 @@
                 ]
                 for (edge, point) in inside {
                     #expect(
-                        click(window, at: point, presses: presses), "\(name): 1.5 pt inside the \(edge) edge missed")
+                        clickReaches(window, at: point, presses: presses, waits: waits),
+                        "\(name): 1.5 pt inside the \(edge) edge missed")
                 }
                 let outside = [
                     ("bottom", NSPoint(x: button.midX, y: button.minY - 1.5)),
@@ -128,7 +226,8 @@
                 ]
                 for (edge, point) in outside {
                     #expect(
-                        !click(window, at: point, presses: presses), "\(name): 1.5 pt past the \(edge) edge reached it")
+                        !clickMisses(window, at: point, sentinel: sentinel, presses: presses, waits: waits, name: name),
+                        "\(name): 1.5 pt past the \(edge) edge reached it")
                 }
                 // The capsule's corners (#85): the hit area is the drawn capsule, so the corner of its frame outside
                 // the capsule takes no click, where the rounded rectangle of radius.control took one before. A click
@@ -140,12 +239,12 @@
                     hypot(corner.x - (button.minX + radius), corner.y - button.midY) > radius,
                     "\(name): the corner point is not outside the capsule")
                 #expect(
-                    !click(window, at: corner, presses: presses),
+                    !clickMisses(window, at: corner, sentinel: sentinel, presses: presses, waits: waits, name: name),
                     "\(name): a click 3 pt in from the left and bottom edges, outside the capsule, reached it")
                 let reach = radius * 0.8 / 2.squareRoot()
                 let insideEnd = NSPoint(x: button.minX + radius - reach, y: button.midY - reach)
                 #expect(
-                    click(window, at: insideEnd, presses: presses),
+                    clickReaches(window, at: insideEnd, presses: presses, waits: waits),
                     "\(name): a click inside the capsule's end, off its frame's corner, missed")
             }
         }

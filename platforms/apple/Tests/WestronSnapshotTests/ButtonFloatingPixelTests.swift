@@ -34,17 +34,69 @@
             }
         }
 
+        /// The pauses before each draw of `settledDraw`: the first lets the main queue run once, the next are short, as
+        /// two draws almost always agree at once, and they grow, so that a loaded machine has time to catch up. Seven
+        /// draws in all, over 3.7 s of pauses at most (`SnapshotRenderer.pause` waits on the main queue and then turns
+        /// the run loop, each as long), where a fixed pause of 0.5 s, 1 s in all, stood before the one draw.
+        static let pauses: [TimeInterval] = [0, 0.01, 0.05, 0.1, 0.2, 0.5, 1]
+
+        /// Draws `window` as the matrix does (`SnapshotRenderer.draw`) until two draws in a row give the same pixels
+        /// within one level a channel, with more than the canvas, while `ready` holds, and returns the later of them;
+        /// throws with `label` and what each draw gave when they never agree. Measured on macOS 27.2.1: the fixed pause
+        /// of 0.5 s before one draw was no wait for an animation or for glass that comes late (the glass is drawn as
+        /// soon as it is laid out), since a draw taken later is the settled draw to the pixel; the first draw after
+        /// `show` is usually that draw already, and sometimes not (once it differed in 53 pixels), so the pause was a
+        /// wait for the sheet to settle, which two agreeing draws show directly.
+        ///
+        /// Agreement allows the matrix's own compare tolerance, one level a channel (`differingPixels`), and not
+        /// exact equality: under heavy CPU load one pixel of the dark icon-only floating sheet flips one channel
+        /// between 146 and 147 from draw to draw, and in about one of 30 loaded runs it took until the sixth draw of
+        /// seven to agree exactly, so a busy runner could fail a correct button with no two equal draws.
+        static func settledDraw(
+            _ window: NSWindow, probe: MatrixSheetProbe, label: String, ready: () -> Bool = { true }
+        ) async throws -> SnapshotDraw {
+            var log: [String] = []
+            var previous: SnapshotDraw?
+            for (index, pause) in pauses.enumerated() {
+                await SnapshotRenderer.pause(pause)
+                let number = index + 1
+                let result = try SnapshotRenderer.draw(window, probe: probe)
+                guard case .success(let draw) = result else {
+                    log.append("#\(number) \(result)")
+                    previous = nil
+                    continue
+                }
+                guard ready() else {
+                    log.append("#\(number) drawn before the view was laid out")
+                    previous = nil
+                    continue
+                }
+                let colors = SnapshotRenderer.colorCount(draw.image, upTo: 3)
+                guard colors >= 3 else {
+                    log.append("#\(number) blank (\(colors) colors)")
+                    previous = nil
+                    continue
+                }
+                if let previous, SnapshotRenderer.differingPixels(previous.image, draw.image, tolerance: 1) == 0 {
+                    return draw
+                }
+                log.append(
+                    previous == nil
+                        ? "#\(number) drawn" : "#\(number) differed from the draw before by more than a level")
+                previous = draw
+            }
+            throw SnapshotRenderError.noImage(
+                "\(label): no two draws in a row gave the same pixels within a level, in \(log.count) draws: "
+                    + log.joined(separator: "; "))
+        }
+
         static func draw(_ key: String, theme: ComponentMatrix.Theme) async throws -> Drawn {
             let probe = MatrixSheetProbe()
             let capture = ComponentMatrix.Capture(theme: theme, textSize: .large)
             let window = try SnapshotRenderer.show(
                 try SnapshotRenderer.view(key: key, capture: capture, probe: probe), dark: theme.isDark)
             defer { SnapshotRenderer.hide(window) }
-            await SnapshotRenderer.pause(0.5)
-            let result = try SnapshotRenderer.draw(window, probe: probe)
-            guard case .success(let draw) = result else {
-                throw SnapshotRenderError.noImage("\(key), \(theme.rawValue): \(result)")
-            }
+            let draw = try await settledDraw(window, probe: probe, label: "\(key), \(theme.rawValue)")
             let image = draw.image
             let scale = CGFloat(image.width) / draw.size.width
             // The picture starts at the sheet's top: the cells' frames are in the window's points.
@@ -227,13 +279,11 @@
                     .environment(\._colorSchemeContrast, theme.rawValue.hasSuffix("-hc") ? .increased : .standard),
                 dark: theme.isDark)
             defer { SnapshotRenderer.hide(window) }
-            await SnapshotRenderer.pause(0.5)
             let probe = MatrixSheetProbe()
             probe.sheet = CGRect(origin: .zero, size: CatalogScene.windowSize)
-            let result = try SnapshotRenderer.draw(window, probe: probe)
-            guard case .success(let draw) = result else {
-                throw SnapshotRenderError.noImage("the underlay's sample, \(theme.rawValue): \(result)")
-            }
+            let draw = try await Self.settledDraw(
+                window, probe: probe, label: "the underlay's sample, \(theme.rawValue)",
+                ready: { frames.button.width > 0 && frames.glass.width > 0 })
             let image = draw.image
             let scale = CGFloat(image.width) / draw.size.width
             let context = try #require(SnapshotRenderer.context(width: image.width, height: image.height, alpha: true))
