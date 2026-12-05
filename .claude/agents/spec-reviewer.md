@@ -36,7 +36,10 @@ List the contract's requirements and, for each one, find the place in the code t
 - the tests cover the requirements, not only "renders without crashing".
 
 Run the checks yourself and attach the output: `tools/apple/check.sh package` and `tools/check.sh`
-(build and tests of the tools, the raw-values lint, generate --check).
+(build and tests of the tools, the raw-values lint, generate --check). When `tools/apple/check.sh` answers `not run;
+it passed on these same files …`, the implementer's run passed on exactly these files: attach that line as a
+remembered pass, with its log where the line names one, not as your run. Run it for real (`WESTRON_CHECK_CACHE=0`)
+only when you doubt the result (CLAUDE.md, "How agents use the checks and CI").
 
 ## Report
 

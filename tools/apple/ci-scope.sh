@@ -19,8 +19,11 @@
 #   snapshots    the job `snapshots`
 #
 # One source of the rules: format, package, platforms, catalog and the tools' tests (the step `tools` of
-# tools/check.sh) select exactly as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
-# --rules). Only what the hook never runs is ruled here: the simulator's scripts of package-ios, and the snapshot
+# tools/check.sh) select as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
+# --rules), but for two scripts tools/apple/check.sh sources, a11y-retry.sh and check-cache.sh (since #250 and #254):
+# a change to either selects here what a change to check.sh selects (sourced_by_check below), since every Mac job that
+# runs check.sh loads them, while the hook runs for them only `bash -n` and their own test steps (a11y-retry,
+# check-cache). Only what the hook never runs is ruled here: the simulator's scripts of package-ios, and the snapshot
 # matrix's render and check, which reads everything its two renders build or read (tools/apple/snapshot-matrix.sh:
 # `swift build --build-tests` and `swift test --filter WestronSnapshotTests` on macOS, the catalog app's
 # build-for-testing and CatalogSnapshotTests on iOS), the references and how Git LFS fetches them, and the comparison's

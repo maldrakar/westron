@@ -58,8 +58,13 @@ on:
         type: string
         default: ''
 
+# One group for each ref and set of inputs, so that a new run cancels only a run that does the same: two targeted runs
+# on one branch that name other entries or classes, or a targeted run on main while the nightly runs, both go on. A
+# scheduled run has no inputs, and an input it has not reads as '' (GitHub casts null to an empty string), as does an
+# input left empty by hand, so the nightly and a full run by hand on main share one group, as before (the newer cancels
+# the older). Names that differ only in case are one group (GitHub compares group names case-insensitively).
 concurrency:
-  group: accessibility-audit-${{ github.ref }}
+  group: accessibility-audit-${{ github.ref }}-${{ inputs.entries }}|${{ inputs.tests }}|${{ inputs.behavior }}|${{ inputs.classes }}
   cancel-in-progress: true
 
 permissions:
