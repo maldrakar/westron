@@ -40,12 +40,12 @@ again. On 2026-11-18 the owner decided that phase 3 ships as one pull request:
 ## Note of 2026-12-05: how agents use the checks
 
 Since 2026-12-04 a pull request runs only the Mac jobs its changes need (decisions/0008, note of 2026-12-04): one of
-documents alone is green in about 3 minutes, one that touches Swift sources or the scripts waits 30–50 minutes. A look
-at the weeks before found that most of the waiting was not the checks themselves but how agents used them: implementers
-that waited for CI, a push for each fix, the same check run again by each agent, a red test investigated by every agent
-that met it, the whole audit started where a part of it would do. The revision above still holds, but every push that
-touches Swift or the scripts runs the Mac jobs again and cancels the running ones, so agents now work by these rules,
-each written down once where its reader looks:
+documents alone is green in about 3 minutes, one that touches Swift sources or the scripts a Mac check runs waits
+30–50 minutes. A look at the weeks before found that most of the waiting was not the checks themselves but how agents
+used them: implementers that waited for CI, a push for each fix, the same check run again by each agent, a red test
+investigated by every agent that met it, the whole audit started where a part of it would do. The revision above still
+holds, but every push that touches Swift or the scripts a Mac check runs starts the Mac jobs again and cancels the
+running ones, so agents now work by these rules, each written down once where its reader looks:
 
 - an implementer subagent runs the local checks its change needs, commits in its own worktree and reports; a session
   that implements a piece commits only when the human asks; neither waits for CI as part of its piece or polls it, and
