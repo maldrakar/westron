@@ -70,9 +70,31 @@
         /// 0.1 s for the layout and 0.12 s for a click.
         static let limit: TimeInterval = 2
 
+        /// The limit of a sample's waits once one of them has timed out: a broken hit area makes every click that
+        /// should reach the button wait, and at `limit` each the suite took 338 s to fail with the interaction shape
+        /// inset by 3 pt; with this, 118 s, with the same 168 issues. A sample's first wait keeps `limit`, so a slow
+        /// runner still has it; after a timeout the sample is failing already, and its other clicks are still sent
+        /// and their expectations recorded, sooner. Still longer than the fixed wait of 0.12 s for a click that this
+        /// replaces.
+        static let limitAfterTimeout: TimeInterval = 0.25
+
+        /// A sample's limit for its waits: `limit` until one times out, `limitAfterTimeout` after.
+        @MainActor
+        final class Waits {
+            private(set) var limit = ButtonHitAreaTests.limit
+
+            /// Turns the run loop until `condition` holds, within the current limit; returns whether it held, and
+            /// shortens the limit when it did not.
+            func turnRunLoop(until condition: () -> Bool) -> Bool {
+                let held = ButtonHitAreaTests.turnRunLoop(within: limit, until: condition)
+                if !held { limit = ButtonHitAreaTests.limitAfterTimeout }
+                return held
+            }
+        }
+
         /// Turns the main run loop in short steps until `condition` holds, at most `limit` seconds; returns whether it
         /// held. What AppKit and SwiftUI scheduled there (a layout, a button's action) runs on these turns.
-        static func turnRunLoop(until condition: () -> Bool) -> Bool {
+        static func turnRunLoop(within limit: TimeInterval, until condition: () -> Bool) -> Bool {
             let deadline = Date().addingTimeInterval(limit)
             while !condition() {
                 guard Date() < deadline else { return condition() }
@@ -97,27 +119,28 @@
             }
         }
 
-        /// Clicks `point`, which should reach the button, and returns whether the button ran within `limit`.
-        private func clickReaches(_ window: NSWindow, at point: NSPoint, presses: Presses) -> Bool {
+        /// Clicks `point`, which should reach the button, and returns whether the button ran within the sample's limit.
+        private func clickReaches(_ window: NSWindow, at point: NSPoint, presses: Presses, waits: Waits) -> Bool {
             let before = presses.count
             send(window, clickAt: point)
-            return Self.turnRunLoop { presses.count > before }
+            return waits.turnRunLoop { presses.count > before }
         }
 
         /// Clicks `point`, which should miss the button, and returns whether the button ran. A miss gives nothing to
         /// wait for, so a click on the sentinel follows it: the window handles its events in the order they are sent,
         /// so once the sentinel has run, the button has run too if the first click reached it.
         private func clickMisses(
-            _ window: NSWindow, at point: NSPoint, sentinel: NSPoint, presses: Presses, name: String
+            _ window: NSWindow, at point: NSPoint, sentinel: NSPoint, presses: Presses, waits: Waits, name: String
         ) -> Bool {
             let before = presses.count
             let sentinelBefore = presses.sentinelCount
             send(window, clickAt: point)
             send(window, clickAt: sentinel)
-            if !Self.turnRunLoop(until: { presses.sentinelCount > sentinelBefore }) {
+            let limit = waits.limit
+            if !waits.turnRunLoop(until: { presses.sentinelCount > sentinelBefore }) {
                 let why =
                     "\(name): the click on the sentinel, sent after the one at \(point) to know it was handled, never "
-                    + "ran the sentinel in \(Self.limit) s"
+                    + "ran the sentinel in \(limit) s"
                 Issue.record("\(why)")
             }
             return presses.count > before
@@ -164,16 +187,15 @@
                     "\(variant), size \(size), iconOnly \(iconOnly)"
                     + (sample.floating ? ", floating\(sample.withoutGlass ? " without glass" : "")" : "")
 
-                // Laid out: both frames reported, with an area, and the same at two looks a turn of the run loop apart.
-                var looked: (CGRect, CGRect)?
-                let laidOut = Self.turnRunLoop {
-                    let now = (presses.frame, presses.sentinelFrame)
-                    defer { looked = now }
-                    return now.0.width > 0 && now.0.height > 0 && now.1.width > 0 && now.1.height > 0
-                        && looked.map { $0 == now } == true
+                let waits = Waits()
+                // Laid out: both frames reported, each with an area. `onAppear` writes each once, so there is no
+                // later frame to wait for.
+                let laidOut = waits.turnRunLoop {
+                    presses.frame.width > 0 && presses.frame.height > 0 && presses.sentinelFrame.width > 0
+                        && presses.sentinelFrame.height > 0
                 }
                 let notLaidOut =
-                    "\(name): the button's and the sentinel's frames were not both reported and steady within "
+                    "\(name): the button's and the sentinel's frames were not both reported with an area within "
                     + "\(Self.limit) s: \(presses.frame), \(presses.sentinelFrame)"
                 #expect(laidOut, "\(notLaidOut)")
 
@@ -195,7 +217,7 @@
                 ]
                 for (edge, point) in inside {
                     #expect(
-                        clickReaches(window, at: point, presses: presses),
+                        clickReaches(window, at: point, presses: presses, waits: waits),
                         "\(name): 1.5 pt inside the \(edge) edge missed")
                 }
                 let outside = [
@@ -204,7 +226,7 @@
                 ]
                 for (edge, point) in outside {
                     #expect(
-                        !clickMisses(window, at: point, sentinel: sentinel, presses: presses, name: name),
+                        !clickMisses(window, at: point, sentinel: sentinel, presses: presses, waits: waits, name: name),
                         "\(name): 1.5 pt past the \(edge) edge reached it")
                 }
                 // The capsule's corners (#85): the hit area is the drawn capsule, so the corner of its frame outside
@@ -217,12 +239,12 @@
                     hypot(corner.x - (button.minX + radius), corner.y - button.midY) > radius,
                     "\(name): the corner point is not outside the capsule")
                 #expect(
-                    !clickMisses(window, at: corner, sentinel: sentinel, presses: presses, name: name),
+                    !clickMisses(window, at: corner, sentinel: sentinel, presses: presses, waits: waits, name: name),
                     "\(name): a click 3 pt in from the left and bottom edges, outside the capsule, reached it")
                 let reach = radius * 0.8 / 2.squareRoot()
                 let insideEnd = NSPoint(x: button.minX + radius - reach, y: button.midY - reach)
                 #expect(
-                    clickReaches(window, at: insideEnd, presses: presses),
+                    clickReaches(window, at: insideEnd, presses: presses, waits: waits),
                     "\(name): a click inside the capsule's end, off its frame's corner, missed")
             }
         }

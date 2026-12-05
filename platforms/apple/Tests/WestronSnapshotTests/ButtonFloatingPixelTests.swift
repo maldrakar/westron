@@ -40,12 +40,18 @@
         /// the run loop, each as long), where a fixed pause of 0.5 s, 1 s in all, stood before the one draw.
         static let pauses: [TimeInterval] = [0, 0.01, 0.05, 0.1, 0.2, 0.5, 1]
 
-        /// Draws `window` as the matrix does (`SnapshotRenderer.draw`) until two draws in a row give the same pixels,
-        /// with more than the canvas, while `ready` holds, and returns the last of them; throws with `label` and what
-        /// each draw gave when they never agree. The sheets settle from the second draw on: measured on macOS 27.2.1,
-        /// the first draw after `show` differs from a draw 2 s later in every pixel, and every draw after it, from
-        /// 0 to 2.2 s, is that draw to the pixel, glass included (the glass is drawn as soon as it is laid out, with no
-        /// animation in), so the fixed pause of 0.5 s before one draw was a wait for the sheet to settle.
+        /// Draws `window` as the matrix does (`SnapshotRenderer.draw`) until two draws in a row give the same pixels
+        /// within one level a channel, with more than the canvas, while `ready` holds, and returns the later of them;
+        /// throws with `label` and what each draw gave when they never agree. Measured on macOS 27.2.1: the fixed pause
+        /// of 0.5 s before one draw was no wait for an animation or for glass that comes late (the glass is drawn as
+        /// soon as it is laid out), since a draw taken later is the settled draw to the pixel; the first draw after
+        /// `show` is usually that draw already, and sometimes not (once it differed in 53 pixels), so the pause was a
+        /// wait for the sheet to settle, which two agreeing draws show directly.
+        ///
+        /// Agreement allows the matrix's own compare tolerance, one level a channel (`differingPixels`), and not
+        /// exact equality: under heavy CPU load one pixel of the dark icon-only floating sheet flips one channel
+        /// between 146 and 147 from draw to draw, and in about one of 30 loaded runs it took until the sixth draw of
+        /// seven to agree exactly, so a busy runner could fail a correct button with no two equal draws.
         static func settledDraw(
             _ window: NSWindow, probe: MatrixSheetProbe, label: String, ready: () -> Bool = { true }
         ) async throws -> SnapshotDraw {
@@ -71,15 +77,16 @@
                     previous = nil
                     continue
                 }
-                if let previous, SnapshotRenderer.pixels(of: previous.image) == SnapshotRenderer.pixels(of: draw.image)
-                {
+                if let previous, SnapshotRenderer.differingPixels(previous.image, draw.image, tolerance: 1) == 0 {
                     return draw
                 }
-                log.append(previous == nil ? "#\(number) drawn" : "#\(number) differed from the draw before")
+                log.append(
+                    previous == nil
+                        ? "#\(number) drawn" : "#\(number) differed from the draw before by more than a level")
                 previous = draw
             }
             throw SnapshotRenderError.noImage(
-                "\(label): no two draws in a row gave the same pixels, in \(log.count) draws: "
+                "\(label): no two draws in a row gave the same pixels within a level, in \(log.count) draws: "
                     + log.joined(separator: "; "))
         }
 
