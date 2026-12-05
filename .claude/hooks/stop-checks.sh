@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Stop: does not let the agent finish its work until the checks of the affected parts pass.
 #
-# Affected means uncommitted changes and new files, and each check runs only when they touch what it reads (below).
+# Affected means uncommitted changes and new files, a renamed file under both names, and each check runs only when
+# they touch what it reads (below).
 # The result is remembered by a fingerprint of the changes (.build/agent/): after a success, stopping again without
 # new edits reruns nothing. If a check failed and the agent stops again without changing anything, it is let go: it
 # could not fix the failure and must explain the reason to the human. Exit code 2 returns the failed check and the tail
@@ -57,7 +58,10 @@ elif [ "$mode" = stop ]; then
   cd "$root" || exit 0
   cat > /dev/null # the input JSON is not needed: a repeat without edits is recognized by the fingerprint
 
-  changed="$(git -c core.quotePath=false status --porcelain --untracked-files=all | cut -c4- | sed 's/.* -> //')"
+  # --no-renames: a staged rename is listed under both names (a delete and an add), as in --branch, so that a file
+  # moved out of what a check reads still selects it; a copy (status.renames=copies) as the file it adds, its source
+  # unchanged.
+  changed="$(git -c core.quotePath=false status --porcelain --no-renames --untracked-files=all | cut -c4-)"
 fi
 [ "$mode" = rules ] || [ -n "$changed" ] || exit 0
 

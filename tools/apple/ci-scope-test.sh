@@ -25,7 +25,8 @@
 #   - the local gate's choice of `package` (the hook's dry run, --branch, in a scratch repository): every test for what
 #     the test target WestronUITests reads (WestronUI, WestronTokens, WestronContract, its tests, the contracts, the
 #     manifest, check.sh, the toolchain), without that target for the other package inputs alone (the catalog, the
-#     snapshot and catalog tests, a pattern, the lint), and the step audit-scope of tools/check.sh for check.sh;
+#     snapshot and catalog tests, a pattern, the lint), and the step audit-scope of tools/check.sh for check.sh; and in
+#     the Stop hook's own mode (`git status`), a staged rename out of WestronUI counted under its old name too;
 #   - every repository file a test of WestronUITests reads at run time is placed by that target's rule;
 #   - check.sh's package_skip: nothing by default, WestronUITests off CI only, another value fails.
 set -euo pipefail
@@ -231,6 +232,8 @@ fi
 # The local gate's choice of `package` (.claude/hooks/stop-checks.sh --branch, dry run) in a scratch repository: with
 # WestronUITests skipped only for package inputs that target does not read, and the step audit-scope for check.sh.
 # The scratch repository's git sees no configuration of the person's or the system's (commit signing would stop it).
+# hook_checks --stop-rename <old> <new>: the checks the Stop hook (its own mode, `git status`) would run after `git mv`
+# of a committed file, staged.
 hook_checks() { # hook_checks <path>…: the checks the hook would run for a branch that adds these files, one a line
   (
     repo="$scratch/repo"
@@ -239,6 +242,16 @@ hook_checks() { # hook_checks <path>…: the checks the hook would run for a bra
     mkdir -p "$repo"
     git -C "$repo" -c init.defaultBranch=main init -q
     git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -q --allow-empty -m base
+    if [ "$1" = --stop-rename ]; then
+      mkdir -p "$repo/$(dirname "$2")" "$repo/$(dirname "$3")"
+      echo "struct Moved {}" > "$repo/$2"
+      git -C "$repo" add -A
+      git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -q -m file
+      git -C "$repo" mv "$2" "$3"
+      git -C "$repo" status --porcelain | grep -q '^R ' || echo "the scratch repository shows no rename" >&2
+      cd "$repo" && CLAUDE_PROJECT_DIR="$repo" WESTRON_STOP_CHECKS_DRY_RUN=1 "$root/.claude/hooks/stop-checks.sh" < /dev/null
+      return
+    fi
     for path in "$@"; do
       mkdir -p "$repo/$(dirname "$path")"
       : > "$repo/$path"
@@ -279,6 +292,11 @@ if command -v git > /dev/null 2>&1; then
     platforms/apple/Plugins/WestronLintPlugin/WestronLintPlugin.swift westron-lint.json
   expect_package "the input source tool" skip tools/apple/input-source.swift
   expect_package "documents" none AGENTS.md
+  # The Stop hook's own mode reads `git status`: a staged rename counts under both names.
+  expect_package "a staged rename out of WestronUI (Stop hook)" full \
+    --stop-rename "$ui/Chip/Moved.swift" "$catalog/Components/Moved.swift"
+  expect_package "a staged rename within the catalog (Stop hook)" skip \
+    --stop-rename "$catalog/Components/Moved.swift" "$catalog/Components/Renamed.swift"
   if grep -qE '^tools/check\.sh .*audit-scope' <<< "$(hook_checks tools/apple/check.sh)"; then
     ok "the hook: check.sh selects the step audit-scope"
   else
