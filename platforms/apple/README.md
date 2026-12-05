@@ -117,9 +117,10 @@ tools/apple/check.sh package-ios   # the same tests through xcodebuild on the iO
 
 On macOS every suite of `WestronUITests` is `@MainActor`, so in one `swift test` they run one after another: 129 s on
 an M-series Mac with 14 cores (2026-12-05), 64 s of them the sweep of every icon in `TextFieldGlyphTests`
-(`aGlyphStaysInItsRoom`). So locally `package` builds once (`swift build --build-tests`) and runs the tests in three
-`swift test --skip-build` processes side by side, about 60 s: the sweep; the rest of `TextFieldGlyphTests` with
-`WestronSnapshotTests`; and every other test (`package_shard_patterns` in `check.sh`). A shard runs the tests its regex
+(`aGlyphStaysInItsRoom`), and about 83 s once the sweep laid each of its cases out in one window instead of 26, 17 s
+(#264). So locally `package` builds once (`swift build --build-tests`) and runs the tests in three
+`swift test --skip-build` processes side by side, about 32 s: the sweep with `WestronSnapshotTests`; the rest of
+`TextFieldGlyphTests`; and every other test (`package_shard_patterns` in `check.sh`). A shard runs the tests its regex
 matches and none an earlier one matches, the last one what none matches, so a new test lands in exactly one shard; and
 as a check of the whole, `swift test list` runs beside them, and the ids of the tests the shards ran must be the ids it
 lists, each once, or the check fails with the difference: Swift Testing's from the shards' xUnit reports, XCTest's from
@@ -129,9 +130,9 @@ when the log names no failed test (a test that ended its process), the exit and 
 that started and never ended, and the log's last lines:
 
 ```
-check.sh: package: shard 1 of 3: ^WestronUITests\.TextFieldGlyphTests/aGlyphStaysInItsRoom\(: 1 tests, 58 s, passed
-check.sh: package: shard 2 of 3: ^WestronUITests\.TextFieldGlyphTests/|^WestronSnapshotTests\.: 34 tests, 42 s, passed
-check.sh: package: shard 3 of 3: the rest: 212 tests, 25 s, passed
+check.sh: package: shard 1 of 3: ^WestronUITests\.TextFieldGlyphTests/aGlyphStaysInItsRoom\(|^WestronSnapshotTests\.: 24 tests, 32 s, passed
+check.sh: package: shard 2 of 3: ^WestronUITests\.TextFieldGlyphTests/: 11 tests, 31 s, passed
+check.sh: package: shard 3 of 3: the rest: 212 tests, 26 s, passed
 ```
 
 The shards pass SwiftPM's hidden `--ignore-lock`: SwiftPM locks `.build`, and a second `swift test` in one checkout

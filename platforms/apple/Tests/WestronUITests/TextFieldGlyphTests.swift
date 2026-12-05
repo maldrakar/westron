@@ -253,15 +253,38 @@ struct TextFieldGlyphTests {
         "a glyph stands where it would within a pixel of its room, and is moved or fitted to it otherwise, at each scale",
         arguments: [DynamicTypeSize.large, .xxxLarge, .accessibility5], displayScales)
     func aGlyphStaysInItsRoom(size: DynamicTypeSize, displayScale: CGFloat) throws {
-        // Every glyph of the registry at the size it is drawn at, at most xxxLarge, on its own: its size and baseline.
+        let icons = Westron.Icon.allCases
+        // Every field: framed and inline at each size, filled and empty with the field's placeholder, on one line and
+        // on several.
+        let combinations = [TextFieldVariant.framed, .inline].flatMap { variant in
+            TextFieldSize.allCases.flatMap { fieldSize in
+                [(Axis.horizontal, "Groceries"), (.horizontal, ""), (.vertical, "Milk\nApples"), (.vertical, "")].map {
+                    (variant: variant, size: fieldSize, axis: $0.0, text: $0.1)
+                }
+            }
+        }
+        // One window holds them all, each laid out on its own (`layOutAll`): every glyph of the registry at the size it
+        // is drawn at, at most xxxLarge, on its own, for its size and baseline; a line of the fields' text role,
+        // body.regular, framed's and inline's context here, at the text's size; then each combination's field with
+        // each glyph at its start and its end. A window of its own for each combination took 26 windows a case, each
+        // settling for at least 0.15 s: 60 s for the nine cases (#264).
         let glyphSize = min(size, TextFieldGlyph.largestTextSize)
-        let natural = Self.layOutAll(
-            Westron.Icon.allCases.map {
-                AnyView(Icon($0).imageScale(.medium).textRole(.body.regular).dynamicTypeSize(glyphSize))
-            }, displayScale: displayScale)
-        // A line of the fields' text role, body.regular, framed's and inline's context here, at the text's size.
-        let line = Self.layOut(
-            Text(verbatim: "A").textRole(.body.regular).dynamicTypeSize(size), displayScale: displayScale)
+        let laidOut = Self.layOutAll(
+            icons.map { AnyView(Icon($0).imageScale(.medium).textRole(.body.regular).dynamicTypeSize(glyphSize)) }
+                + [AnyView(Text(verbatim: "A").textRole(.body.regular).dynamicTypeSize(size))]
+                + combinations.flatMap { combination in
+                    icons.map {
+                        AnyView(
+                            Self.field(
+                                combination.variant, size: combination.size, axis: combination.axis,
+                                text: combination.text, leading: $0, trailing: $0
+                            )
+                            .dynamicTypeSize(size))
+                    }
+                }, displayScale: displayScale)
+        let natural = laidOut[..<icons.count]
+        let line = laidOut[icons.count]
+        #expect(laidOut.count == icons.count + 1 + combinations.count * icons.count)
         #if os(macOS)
             let centred = false
         #else
@@ -270,70 +293,59 @@ struct TextFieldGlyphTests {
         // A pixel and the margin: the layout snaps each edge of a glyph's frame to the pixel, half a pixel at most, which
         // the glyph's own size measured on its own is not; and what the rule allows past each edge of the room.
         let slack = TextFieldGlyphFitting.slack(displayScale: displayScale)
-        for variant in [TextFieldVariant.framed, .inline] {
-            for fieldSize in TextFieldSize.allCases {
-                // Filled, and empty with the field's placeholder, on one line and on several.
-                for (axis, text) in [
-                    (Axis.horizontal, "Groceries"), (.horizontal, ""), (.vertical, "Milk\nApples"), (.vertical, ""),
-                ] {
-                    // The field's minimum height and vertical padding, which do not scale with the text.
-                    let metrics = TextFieldMetrics(variant: variant, size: fieldSize, axis: axis)
-                    let padding = metrics.paddingVertical.map(CGFloat.init) ?? .zero
-                    let minimumHeight = metrics.height.map(CGFloat.init) ?? .zero
-                    let fields = Self.layOutAll(
-                        Westron.Icon.allCases.map {
-                            AnyView(
-                                Self.field(variant, size: fieldSize, axis: axis, text: text, leading: $0, trailing: $0)
-                                    .dynamicTypeSize(size))
-                        }, displayScale: displayScale)
-                    for (index, icon) in Westron.Icon.allCases.enumerated() {
-                        let field = fields[index]
-                        let glyph = natural[index]
-                        let name =
-                            "\(icon) on \(variant) \(fieldSize) \(axis) \(text.isEmpty ? "empty" : "filled") at \(size), "
-                            + "\(displayScale)x: the fill \(CGRect(origin: .zero, size: field.size)), a line "
-                            + "\(line.size.height) pt, the glyph's own size \(glyph.size)"
-                        #expect(field.displayScale == displayScale, "\(name): laid out at \(field.displayScale)x")
-                        // The row is the system field's height: a glyph adds none. (A field beside two glyphs may wrap
-                        // to more lines than one without, at the accessibility sizes: that is its text, not a glyph.)
-                        let system = try #require(field.parts[.field], "\(name): no field")
-                        #expect(
-                            abs(field.size.height - max(minimumHeight, system.height + 2 * padding)) < Self.tolerance,
-                            "\(name): \(field.size), the system field \(system)")
-                        // The room: a framed field's fill, its frame; an inline field's first line, a line of its text
-                        // role on the field's first baseline (never above a line's at its top, as an empty field of
-                        // several lines gives on iOS), within the frame.
-                        let fill = CGRect(origin: .zero, size: field.size)
-                        let baseline = max(field.baseline, system.minY + line.baseline)
-                        let firstLine = CGRect(
-                            x: .zero, y: baseline - line.baseline, width: fill.width, height: line.size.height)
-                        let room = variant == .framed ? fill : firstLine.intersection(fill)
-                        // Where the glyph would stand: on the first baseline, or at the accessibility sizes centred on
-                        // the first line, on the pixel.
-                        let top =
-                            centred
-                            ? ((firstLine.midY - glyph.size.height / 2) * displayScale).rounded() / displayScale
-                            : baseline - glyph.baseline
-                        let standing = CGRect(x: .zero, y: top, width: glyph.size.width, height: glyph.size.height)
-                        let (expected, fitted) = TextFieldGlyphFitting.place(
-                            natural: standing, room: room, displayScale: displayScale)
-                        for part in [TextFieldGlyphAnchors.Part.leading, .trailing] {
-                            let frame = try #require(field.parts[part], "\(name): no \(part) glyph")
-                            let what =
-                                "\(name), the room \(room): the \(part) glyph at \(frame), standing at \(standing), "
-                                + "placed at \(expected), fitted: \(fitted)"
-                            // Where the rule places it, from where it would stand.
-                            #expect(
-                                abs(frame.minY - expected.minY) <= slack
-                                    && abs(frame.height - expected.height) <= slack,
-                                "\(what)")
-                            // Never past its room by more than a pixel at an edge: a framed field's fill, an inline
-                            // field's first line, on several lines too.
-                            #expect(frame.minY >= room.minY - slack && frame.maxY <= room.maxY + slack, "\(what)")
-                            // Its width is its own, so the field's text keeps its place.
-                            #expect(abs(frame.width - glyph.size.width) <= slack, "\(what)")
-                        }
-                    }
+        for (number, (variant, fieldSize, axis, text)) in combinations.enumerated() {
+            // The field's minimum height and vertical padding, which do not scale with the text.
+            let metrics = TextFieldMetrics(variant: variant, size: fieldSize, axis: axis)
+            let padding = metrics.paddingVertical.map(CGFloat.init) ?? .zero
+            let minimumHeight = metrics.height.map(CGFloat.init) ?? .zero
+            // The combination's fields, one for each glyph, after the glyphs on their own and the line.
+            let first = icons.count + 1 + number * icons.count
+            for (index, icon) in icons.enumerated() {
+                let field = laidOut[first + index]
+                let glyph = natural[index]
+                let name =
+                    "\(icon) on \(variant) \(fieldSize) \(axis) \(text.isEmpty ? "empty" : "filled") at \(size), "
+                    + "\(displayScale)x: the fill \(CGRect(origin: .zero, size: field.size)), a line "
+                    + "\(line.size.height) pt, the glyph's own size \(glyph.size)"
+                #expect(field.displayScale == displayScale, "\(name): laid out at \(field.displayScale)x")
+                // The row is the system field's height: a glyph adds none. (A field beside two glyphs may wrap
+                // to more lines than one without, at the accessibility sizes: that is its text, not a glyph.)
+                let system = try #require(field.parts[.field], "\(name): no field")
+                #expect(
+                    abs(field.size.height - max(minimumHeight, system.height + 2 * padding)) < Self.tolerance,
+                    "\(name): \(field.size), the system field \(system)")
+                // The room: a framed field's fill, its frame; an inline field's first line, a line of its text
+                // role on the field's first baseline (never above a line's at its top, as an empty field of
+                // several lines gives on iOS), within the frame.
+                let fill = CGRect(origin: .zero, size: field.size)
+                let baseline = max(field.baseline, system.minY + line.baseline)
+                let firstLine = CGRect(
+                    x: .zero, y: baseline - line.baseline, width: fill.width, height: line.size.height)
+                let room = variant == .framed ? fill : firstLine.intersection(fill)
+                // Where the glyph would stand: on the first baseline, or at the accessibility sizes centred on
+                // the first line, on the pixel.
+                let top =
+                    centred
+                    ? ((firstLine.midY - glyph.size.height / 2) * displayScale).rounded() / displayScale
+                    : baseline - glyph.baseline
+                let standing = CGRect(x: .zero, y: top, width: glyph.size.width, height: glyph.size.height)
+                let (expected, fitted) = TextFieldGlyphFitting.place(
+                    natural: standing, room: room, displayScale: displayScale)
+                for part in [TextFieldGlyphAnchors.Part.leading, .trailing] {
+                    let frame = try #require(field.parts[part], "\(name): no \(part) glyph")
+                    let what =
+                        "\(name), the room \(room): the \(part) glyph at \(frame), standing at \(standing), "
+                        + "placed at \(expected), fitted: \(fitted)"
+                    // Where the rule places it, from where it would stand.
+                    #expect(
+                        abs(frame.minY - expected.minY) <= slack
+                            && abs(frame.height - expected.height) <= slack,
+                        "\(what)")
+                    // Never past its room by more than a pixel at an edge: a framed field's fill, an inline
+                    // field's first line, on several lines too.
+                    #expect(frame.minY >= room.minY - slack && frame.maxY <= room.maxY + slack, "\(what)")
+                    // Its width is its own, so the field's text keeps its place.
+                    #expect(abs(frame.width - glyph.size.width) <= slack, "\(what)")
                 }
             }
         }
@@ -512,7 +524,10 @@ struct TextFieldGlyphTests {
     }
 
     /// Lays each view out in one window, each offered a width of 300, and returns its size, its first baseline, its
-    /// glyphs and its field; at `displayScale` pixels a point where one is given, the window's otherwise.
+    /// glyphs and its field; at `displayScale` pixels a point where one is given, the window's otherwise. The views
+    /// stand one over another at the window's top leading corner, each offered the same, so none depends on another:
+    /// the 7776 measurements of `aGlyphStaysInItsRoom` were the same with a window of 900 views for each case as with
+    /// one of 36 for each field combination, but for the last bit of some at three pixels a point (#264).
     static func layOutAll(_ views: [AnyView], displayScale: CGFloat? = nil) -> [Laidout] {
         let box = ManyBox(count: views.count)
         TextFieldStyleTests.show(
