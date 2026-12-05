@@ -322,10 +322,11 @@ package_tests() {
         read -r result ended 2> /dev/null < "${logs[i - 1]}.status" || result=1
         echo "  no failed test in the log; swift test ended with $(package_exit "$result")" >&2
         # An XCTest case that started and never ended took its process with it.
+        local xctest_case="^Test Case '-\[([^]]+)\]'"
         LC_ALL=C comm -23 \
-          <(LC_ALL=C sed -nE "s/^Test Case '-\[([^]]+)\]' started\.\$/\1/p" "${logs[i - 1]}" 2> /dev/null | LC_ALL=C sort) \
-          <(LC_ALL=C sed -nE "s/^Test Case '-\[([^]]+)\]' (passed|failed|skipped) .*/\1/p" "${logs[i - 1]}" 2> /dev/null |
-            LC_ALL=C sort) 2> /dev/null | sed 's/^/  started and never ended: /' >&2 || true
+          <(LC_ALL=C sed -nE "s/$xctest_case started\.\$/\1/p" "${logs[i - 1]}" 2> /dev/null | LC_ALL=C sort) \
+          <(LC_ALL=C sed -nE "s/$xctest_case (passed|failed|skipped) .*/\1/p" "${logs[i - 1]}" 2> /dev/null | LC_ALL=C sort) \
+          2> /dev/null | sed 's/^/  started and never ended: /' >&2 || true
         echo "  the log's last lines:" >&2
         LC_ALL=C tail -15 "${logs[i - 1]}" 2> /dev/null | sed 's/^/  | /' >&2 || echo "  (no log)" >&2
       fi
