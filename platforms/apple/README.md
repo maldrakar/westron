@@ -712,8 +712,8 @@ it base (2026-11-24); and Button's implementation and page, until the pattern `e
 implementation's to 6 and the owner declared Button base (2026-11-27). `tools/apple/audit-scope-test.sh` pins
 every count; `tools/apple/audit-scope.sh --uses` prints them with the units each entry reaches the change through. Everything else gives nothing: shared paths (tokens, the shared files
 of WestronUI, the catalog's host, the audit test, the scripts) touch every entry and wait for the nightly run, or for
-a run by hand on the branch. The audit is skipped when there is nothing to audit, and on a push to `main`. The script
-reads the registry, `Catalog.entries` in `Catalog.swift`, from its array literals and its `append(.<name>)` lines (an
+a targeted run by hand on the branch of the entries the change needs (above). The audit is skipped when there is
+nothing to audit, and on a push to `main`. The script reads the registry, `Catalog.entries` in `Catalog.swift`, from its array literals and its `append(.<name>)` lines (an
 entry some OS lacks); a registry it reads nothing from fails the job, and `tools/check.sh audit-scope`
 (`tools/apple/audit-scope-test.sh`) checks that it reads every entry the catalog declares.
 
@@ -865,7 +865,8 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     deadline of 65, a pull request's audit 50 of its 55 and a deadline of 51 (the deadline also stops a retry that
     overruns; the restart before a retry comes after the budget's decision and is not in the estimate: on a nightly
     leg a retry decided at the budget's edge after a restart of the whole 340 s, with the test daemon's stop after it,
-    ends by 64.25 minutes, under the deadline, above). A retry is estimated at 90 s plus, for each
+    ends by 64.25 minutes, 64.75 when that stop takes its whole limit, under the deadline, above). A retry is estimated
+    at 90 s plus, for each
     entry to retry, the mean time of the entries the first run finished without a failure and without an audit the
     test retried on the spot (-56), from XCTest's `t = <s>s` activity times in the log; a stalled entry's time is never
     used. When there are none, as with a stall in the first entry, each entry counts at a time measured on CI with a

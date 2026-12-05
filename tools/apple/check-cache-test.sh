@@ -27,6 +27,8 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/westron-check-cache-test.XXXXXX")"
 work="$(cd "$work" && pwd)"
 background=()
 failures=0
+# Cases a slow machine cannot set up (the racy-git one): not failures, but named in the last line.
+left_out=0
 cleanup() {
   local pid
   for pid in ${background[@]+"${background[@]}"}; do kill -9 "$pid" 2> /dev/null || true; done
@@ -208,6 +210,7 @@ if [ -n "$racy" ]; then
   fi
 else
   echo "check-cache-test: left out: the setup's writes did not fall in one second in ten tries"
+  left_out=$((left_out + 1))
 fi
 cd "$a"
 
@@ -296,4 +299,8 @@ if [ "$failures" -ne 0 ]; then
   echo "check-cache-test: $failures failed" >&2
   exit 1
 fi
-echo "check-cache-test: all passed"
+if [ "$left_out" -ne 0 ]; then
+  echo "check-cache-test: all passed, $left_out left out"
+else
+  echo "check-cache-test: all passed"
+fi

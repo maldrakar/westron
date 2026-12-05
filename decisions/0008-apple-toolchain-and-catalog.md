@@ -222,6 +222,22 @@ Date: 2026-11-14. Status: accepted.
   read by none, so a new kind of file there that a Mac check reads and the hook's rules miss runs nothing rather than
   everything; and when `main`'s Git LFS cache is evicted (GitHub drops caches unused for 7 days), each pull request
   pulls the references from LFS until a push that changes the render saves it again. Decided by the owner.
+  2026-12-05: what changed in the nightly workflow and in the choice of Mac work since the notes above, which describe
+  the practice of their day and stay as they are. On a branch, `accessibility-audit.yml` runs only as a targeted run of
+  the entries, tests and behaviour classes the branch needs (`-f entries=… -f tests=… -f behavior=… -f classes=…`,
+  `tools/apple/targeted-legs.sh`, #241, the owner's decision of 2026-12-04): full runs started by hand on branches had
+  taken 204 Mac runner-hours from 11-29 to 12-01. So the note of 2026-11-20's run "by hand on any branch" and its audit
+  "by hand on the branch before" a merge are now targeted runs; a full run by hand is for `main` and the release. The
+  three contrast tests, one leg each over every entry since 2026-11-19, run in three shards each, sixteen audit legs,
+  with a deadline of 65 minutes and a retry budget of 58 in the job's 70 (#248): with 44 entries a contrast leg had
+  taken a mean 61.5 minutes and was red 19 times in 21, mostly cancelled at the timeout with no logs. The simulator's
+  restart before a retry has a limit of 340 s, not 300, with one recovery of a phase that hangs on the runner
+  (`tools/apple/a11y-retry.sh`, #250); the workflow and `tools/apple/check.sh` have the arithmetic. And the note of
+  2026-12-04's "one set of rules for both" holds but for two scripts that `tools/apple/check.sh` sources,
+  `a11y-retry.sh` (#250) and `check-cache.sh` (#254): a change to either runs in CI what a change to `check.sh` runs,
+  since every Mac job that runs `check.sh` loads them, while the Stop hook runs for them only `bash -n` and their own
+  test steps (`tools/apple/ci-scope.sh`, `sourced_by_check`): the hook keeps an agent's wait short, and CI does not let
+  a change to them reach `main` without a Mac job that loads them.
 
 ## Consequences
 

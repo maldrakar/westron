@@ -25,7 +25,8 @@
 #     CatalogEntry) → those entries;
 #   - anything else → nothing. Shared paths (tokens, the shared files of WestronUI, the catalog's host and its shared
 #     pages, the audit test, tools/apple/, Package.swift, the workflows) touch every entry: the nightly full audit
-#     (.github/workflows/accessibility-audit.yml) covers them, and it can be run by hand on a branch.
+#     (.github/workflows/accessibility-audit.yml) covers them, and on a branch it can be run by hand, targeted at the
+#     entries the change needs (`-f entries=…`; its header).
 # The entry ids come from the sources: `static let <name> = CatalogEntry(id: "<id>", …)` in the pages, and the
 # registry, `Catalog.entries` and the arrays it is built from in Catalog.swift, from its `static let entries` to its
 # first function: each `.<name>,` line of an array literal and each `append(.<name>)` (an entry some OS lacks, appended
