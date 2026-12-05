@@ -47,8 +47,9 @@ that met it, the whole audit started where a part of it would do. The revision a
 touches Swift or the scripts runs the Mac jobs again and cancels the running ones, so agents now work by these rules,
 each written down once where its reader looks:
 
-- an implementer runs the local checks its change needs, commits and reports, and does not wait for CI; whoever
-  coordinates waits for the pull request's checks once (`CLAUDE.md`);
+- an implementer subagent runs the local checks its change needs, commits in its own worktree and reports; a session
+  that implements a piece commits only when the human asks; neither waits for CI as part of its piece or polls it, and
+  whoever coordinates waits for the pull request's checks once (`CLAUDE.md`);
 - one push per review round (`CLAUDE.md`);
 - before a push, the agent knows which Mac jobs it starts, and documents that can go apart from code do (`AGENTS.md`,
   the paragraph on CI);

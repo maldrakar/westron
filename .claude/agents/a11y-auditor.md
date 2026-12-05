@@ -38,10 +38,15 @@ tools/apple/catalog-screenshot.sh macos --entry <id>
 ```
 
 The catalog has a UI test with `performAccessibilityAudit` (issue #25): run it for the component's entries, not the
-whole catalog, and attach the output: `WESTRON_ENTRY=<id>,… tools/apple/check.sh a11y`, the entries from
-`git diff --name-only main...HEAD | tools/apple/audit-scope.sh` (AGENTS.md, the simulator's queue). A line `not run;
-it passed on these same files …` is the implementer's remembered pass: attach it as that, with the log it names, and
-run for real (`WESTRON_CHECK_CACHE=0`) only when you doubt it (CLAUDE.md, "How agents use the checks and CI").
+whole catalog, and attach the output: `WESTRON_ENTRY=<id>,… tools/apple/check.sh a11y` (AGENTS.md, the simulator's
+queue). The component's entries are those its page `WestronCatalog/Components/<Name>Pages.swift` declares (Button has
+ten, `button` to `button-floating-before-26`), and `echo spec/components/<id>/<id>.spec.yaml |
+tools/apple/audit-scope.sh` prints them from the files on disk, uncommitted work included, with the entries that draw
+the component when it is not a base one. `git diff --name-only main...HEAD | tools/apple/audit-scope.sh` names what a
+pull request's audit takes, but reads commits only: before the first commit it prints an empty line. Never run with
+an empty `WESTRON_ENTRY`: `check.sh a11y` then audits every entry. A line `not run; it passed on these same files …`
+is the implementer's remembered pass: attach it as that, with its log where the line names one, and run for real
+(`WESTRON_CHECK_CACHE=0`) only when you doubt it (CLAUDE.md, "How agents use the checks and CI").
 
 ## Report
 

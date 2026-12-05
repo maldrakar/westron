@@ -156,10 +156,11 @@ by the label `record-snapshots` on a pull request or by hand (`gh workflow run s
 <branch>`), and commits them to that branch.
 Before you push, know what the push will cost: `git fetch origin main && git diff --name-only --no-renames
 origin/main...HEAD | tools/apple/ci-scope.sh` prints the Mac jobs a pull request of the branch's commits starts
-(`apple` and its steps, `snapshots`; why, on stderr), as `mac-scope` decides on CI, and the same paths into
-`tools/apple/audit-scope.sh` the entries its audit takes. Documents alone are green in about 3 minutes; a change to
-Swift sources or the scripts waits 30–50 minutes for Mac jobs. So documents that can go apart from code go in a pull
-request of their own, rather than wait for the code's Mac jobs.
+(`apple` and its steps, `snapshots`; on stderr, why everything runs, when the rules change, a path no rule places or
+there is no base), as `mac-scope` decides on CI, and the same paths into `tools/apple/audit-scope.sh` the entries its
+audit takes. Documents alone are green in about 3 minutes; a change to Swift sources or the scripts waits 30–50 minutes
+for Mac jobs. So documents that can go apart from code go in a pull request of their own, rather than wait for the
+code's Mac jobs.
 
 ## Rules
 
