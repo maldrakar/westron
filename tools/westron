@@ -12,6 +12,10 @@
 #
 # Runs from the repository root, so paths are relative to it. On macOS it uses the Xcode from .xcode-version,
 # on Linux the swift on PATH.
+#
+# `swift run` spends about 3 s on each call making sure the binary is fresh, even when it is. tools/check.sh builds the
+# package once and then sets WESTRON_TOOLS_BINARY to the binary it built, for its own steps only: with it set, this
+# runs that binary directly. Do not set it yourself; with it unset, as in any shell, every call builds what changed.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,5 +23,8 @@ cd "$root"
 if [ "$(uname -s)" = Darwin ]; then
   # shellcheck source=tools/apple/xcode-env.sh
   source tools/apple/xcode-env.sh
+fi
+if [ -n "${WESTRON_TOOLS_BINARY:-}" ]; then
+  exec "$WESTRON_TOOLS_BINARY" "$@"
 fi
 exec swift run --quiet --package-path tools westron "$@"
