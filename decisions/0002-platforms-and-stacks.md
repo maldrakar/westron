@@ -25,8 +25,9 @@ Risk: the contract may quietly take on SwiftUI assumptions. To catch this early,
 
 ## Note of 2026-12-06
 
-The web row is settled by decisions/0020 (#40), accepted by the coordinating agent under the owner's delegation of
-2026-12-06, pending the owner's confirmation. The status line now reads: accepted for Apple, Linux and web;
-provisional for Android. The web row now reads: CSS custom properties `--westron-…` in cascade layers, and westron's
-styles on native HTML elements in the light DOM, with one small optional script for the behaviour HTML lacks; Web
-Components in Lit, and custom elements of any kind, are rejected. Its status: accepted, implemented in phase 6.
+The web row is settled by decisions/0020 (#40), accepted by the coordinating agent under the owner's standing
+permission of 2026-12-06 (CLAUDE.md), pending the owner's confirmation. The status line and the table above are
+unchanged; they are now read as follows. The status line: accepted for Apple, Linux and web; provisional for Android.
+The web row: CSS custom properties `--westron-…` in cascade layers, and westron's styles on native HTML elements in
+the light DOM, with one small optional script for the behaviour HTML lacks; Web Components in Lit, and custom
+elements of any kind, are rejected. Its status: accepted, implemented in phase 6.

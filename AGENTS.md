@@ -17,8 +17,9 @@ UI reads and runs (decisions/0016): the Claude Code plugin `westron` in `plugins
 generated from the sources (#37), with `llms.txt` for other agents; five patterns in `spec/patterns/` (#35,
 decisions/0018); `WestronContract`, the contracts' option enums for a product's shared code (#162, decisions/0017); and
 the rules for consumer repositories (#38, decisions/0019): `WestronLint` and its package plugin, `swift package
-westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 (web) is next; documentation (#36) and the Design
-System artifact come after it (decisions/0016, point 4).
+westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 (web) is next: the web library, then the design
+channel built on it, the Design System artifact and prototypes for a platform agent, then documentation (#36)
+(decisions/0020).
 Order matters more than speed:
 tokens (phase 1), then the contract schema, API generation, the parity lint, the snapshot matrix and the end-to-end
 Button slice on Apple (phase 2), before a second component (`reports/`, section "Work plan").

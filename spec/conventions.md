@@ -36,8 +36,10 @@ decisions/0003 rejected.
   take on SwiftUI assumptions. They are confirmed in phase 6 (web), phase 7 (GTK) and phase 8 (Compose), and
   checked first by the Button prototype on web and GTK (#26). Until then, a provisional cell is a direction, not a
   rule. The shape of the web library is decided (#40, decisions/0020: styles on native elements, no custom
-  elements); until #41 and #42 rewrite the web column, a web cell that names a custom element or a choice "decided
-  in #40" is read through that decision's point 2.2.
+  elements); until #41 and #42 rewrite the web column, every web cell that differs from that decision's point 2.2
+  is read through it: a cell that names a custom element or a choice "decided in #40", the size row's "a `size`
+  attribute (`size="m"`) or a class" (a `data-size` attribute there) and the bool row's "an absent attribute is
+  `false`" (absent is the contract's default there) among them.
 - **Two cases on every platform** (decisions/0003, chapter 09): when the platform has a system control, westron
   gives it a style and extensions; when it has none, westron builds its own component, named as in the contract with
   no prefix. A cell covers both cases where they differ. A system view that takes no style, such as SwiftUI's

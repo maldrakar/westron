@@ -161,3 +161,13 @@ yet, and one is opened in phase 6. The coordinating agent made the move under th
 moving the milestone's other open issues out unchanged as follow-ups, and the milestone was closed on 2026-12-03. The
 consequence "Phase 5 does not close before phase 6 while the Design System artifact and #36 stay in its milestone" is
 met by the move, not withdrawn. The body above is unchanged.
+
+## Note of 2026-12-06: the design channel moves into phase 6
+
+decisions/0020 (#40) changes two points of this decision. Point 2's "The design channel, after phase 6" becomes part
+of phase 6: on 2026-12-06 the owner asked for mockups and prototypes that an agent can implement on westron's
+platforms, and the channel is built on the web library in two new issues of phase 6, the Design System artifact
+generated from the web library and the prototypes with their handoff (decisions/0020, point 5). Point 4's order "Then
+phase 6, the web. Then the Design System artifact and #36" becomes: the web library (#40, #39, #41, #42), then the
+Design System artifact and the prototypes, within phase 6, then #36 (decisions/0020, point 6.1). The body above is
+unchanged.
