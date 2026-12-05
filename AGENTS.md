@@ -17,8 +17,9 @@ UI reads and runs (decisions/0016): the Claude Code plugin `westron` in `plugins
 generated from the sources (#37), with `llms.txt` for other agents; five patterns in `spec/patterns/` (#35,
 decisions/0018); `WestronContract`, the contracts' option enums for a product's shared code (#162, decisions/0017); and
 the rules for consumer repositories (#38, decisions/0019): `WestronLint` and its package plugin, `swift package
-westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 (web) is next; documentation (#36) and the Design
-System artifact come after it (decisions/0016, point 4).
+westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 (web) is next: the web library, then the design
+channel built on it, the Design System artifact and prototypes for a platform agent, then documentation (#36)
+(decisions/0020).
 Order matters more than speed:
 tokens (phase 1), then the contract schema, API generation, the parity lint, the snapshot matrix and the end-to-end
 Button slice on Apple (phase 2), before a second component (`reports/`, section "Work plan").
@@ -210,5 +211,6 @@ than wait for the code's Mac jobs.
 - [0017](decisions/0017-westron-contract.md) WestronContract: the contracts' option enums, no imports, for shared code
 - [0018](decisions/0018-patterns.md) patterns: compositions of components for one job, written as sources in `spec/patterns/`
 - [0019](decisions/0019-rules-for-consumer-repositories.md) rules for consumer repositories: a block for a product's AGENTS.md, the raw-values lint as a package plugin
+- [0020](decisions/0020-web-library-and-design-channel.md) the web library: styles on native elements, no custom elements; the design channel built on it, the Design System artifact, prototypes and their handoff
 
 The final research report, with sources: `reports/`.
