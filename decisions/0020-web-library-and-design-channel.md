@@ -1,0 +1,482 @@
+# 0020. The web library: styles on native elements; and the design channel built on it
+
+Date: 2026-12-06. Status: accepted on 2026-12-06 by the coordinating agent, to whom the owner delegated leading phase 6
+on 2026-12-06 ("you can lead it yourself, merge PRs when ready; show me in the morning"), pending the owner's
+confirmation on the morning of 2026-12-07. Proposed by the coordinating agent's implementer the same day, from the
+coordinator's position; where the implementer's reading of the sources changed that position, the point says so and
+why.
+
+## Context
+
+Phase 6, "Web", starts. Its first issue, #40 "Decide the shape of the web library", asks: "Web Components on Lit, or
+styles on top of native elements. Take into account the difficulties of forms inside shadow DOM." decisions/0002 left
+the web row open ("CSS custom properties; Web Components in Lit or styles on top of native elements. To be settled in
+the web phase"), and decisions/0003 already leaned one way ("by the same logic, a native `<button>` with westron styles
+is preferred"). The phase's other issues wait for this one: #39 (the CSS token generator, "Custom properties with
+`light-dark()`, cascade layers", implemented in parallel with these names), #41 (Button on the web and Playwright
+snapshots), #42 (the other components), #156 (no focus ring tokens for the web) and #36 (documentation).
+
+On 2026-12-06 the owner widened the phase (translated): "not just an implementation for the Web, but, as we discussed
+earlier, the ability to make mockups and prototypes, by analogy with Claude Design, which can then be handed to an
+agent for implementation on our platforms". decisions/0016, point 2, had put that channel "after phase 6": an artifact
+of the "Design System" type in Claude, which Claude's Design and Slides artifacts read, whose previews are HTML and so
+wait for the web library. It is now part of phase 6.
+
+What is already known:
+
+- **The Button prototype on the web** (#26, commit `ae57b04`, pull request #64): a native `<button>` with CSS, no
+  framework and no build step, rendered and probed in WebKit; its findings are
+  [spec/components/button/decisions/0002-portability-to-web-and-gtk.md](../spec/components/button/decisions/0002-portability-to-web-and-gtk.md)
+  and its files [spec/components/button/prototypes/](../spec/components/button/prototypes/README.md). What it showed
+  that this decision rests on:
+  - options carry over as attributes (`data-variant`, `data-size`, `data-icon-only`), and the option `role` cannot be
+    an attribute named `role`, which is ARIA's (`data-role` was verified);
+  - every state draws from native pseudo-classes and ARIA attributes in four themes, two of them forced by
+    `data-theme`, with a forced-state attribute for a static capture (`data-state`);
+  - a native element draws the browser's own look until westron resets it, so "no value" in a binding has to mean
+    "nothing drawn" (its C10);
+  - a loading button is still an enabled `<button>`: WebKit dispatched clicks, Space and Return to it, and only a
+    capture-phase listener in the page refused them, implicit form submission included. "Presses are not accepted"
+    is behaviour, and CSS cannot refuse a press;
+  - the slots need a fixed inner structure (an icon wrapper, a label wrapper), not free content;
+  - the focus ring drawn without an offset measured 1.13–1.48:1 against a primary fill, so it needs one (its C1).
+  The prototype counted the last three as arguments for a custom element in #40. This decision weighs them below and
+  answers them without one.
+- **The eleven contracts' `platforms.web` blocks**, all provisional "until phase 6 (#40)": Button, Checkbox, Chip,
+  Disclosure and TextField name a native element (`button`, `input`) as their base; Icon, IconTile, ListRow, Rule,
+  Surface and Text are `planned`. Disclosure's says "Not `<details>` and `<summary>`: a summary toggles on the whole
+  header, while only the chevron toggles here" (its decisions/0001, Q1). Checkbox has no `mixed` state (its
+  decisions/0001, P5), so no indeterminate property is needed.
+- **The web column of [spec/conventions.md](../spec/conventions.md)** is provisional and names a custom element for an
+  own component, with its namespace, a heading's level and several attribute names "decided in #40".
+- **The facts of the Design System artifact type**, from the type's own instructions as of 2026-12-06, given in the
+  brief of this decision and treated as the contract for its generator (point 5.1).
+- **The research** ([research_notes/westron-design-system-research/ai_agent_workflow.md](../research_notes/westron-design-system-research/ai_agent_workflow.md),
+  section 3): for a developer-led, agent-implemented system the evidence favours code-first truth, with a canvas as
+  "an exploration and review surface, not the canonical source"; Claude Design "hands off to Claude Code" and has "no
+  version history yet", and explorations "feed decisions back as spec edits, never as the canonical source".
+
+## Decision
+
+### 1. The shape: styles on native HTML elements, no Lit, no shadow DOM
+
+1. **westron on the web is a stylesheet over native elements.** A product writes the HTML element the platform has
+   for the job, `<button>`, `<input>`, `<textarea>`, `<hr>`, `<h2>`, `<ul>`, and puts westron's class on it; westron
+   draws it. An own component (decisions/0003, point 2: Surface, Rule, Text, Icon, IconTile, ListRow) is a class on the
+   element the product chooses, not a custom element, so the conventions' "a custom element, whose name must contain
+   a hyphen" does not apply. Reasons:
+   - *decisions/0003.* On the web the native element is the system control: it keeps its role, its keyboard
+     behaviour, its focus, its form value and its next browser release, as SwiftUI's `Button` does on Apple. A custom
+     element that wraps it is the `WButton` decisions/0003 rejects.
+   - *Forms and accessibility work as the platform gives them.* An `<input>` inside a shadow root is not in the
+     page's form: a custom element takes part in a form only through `ElementInternals` and `formAssociated`, which
+     is Baseline widely available only since 2025-09-27, Safari since 16.4
+     ([web-features: form-associated custom elements](https://web-platform-dx.github.io/web-features-explorer/features/form-associated-custom-elements/),
+     read 2026-12-06), and which re-implements validity, labels and reset by hand. ID references do not cross a
+     shadow boundary: `<label for>` and `aria-labelledby` from the page cannot name an element inside a component.
+     The fix, Reference Target, had an intent to ship in Chrome 151 on 2026-06-23, with Gecko positive and "WebKit: No
+     signal" ([blink-dev, Intent to Ship: Reference Target](https://groups.google.com/a/chromium.org/g/blink-dev/c/eBx3sXIfJnw),
+     read 2026-12-06): not in every engine, so not something westron can rest on. TextField's label, Checkbox's
+     hidden label (`aria-label` with no `<label>`), Disclosure's `aria-labelledby` and `aria-controls` and ListRow's
+     control beside its button all reference across elements; in the light DOM they simply work.
+   - *Nothing to run and nothing to build.* A product links one CSS file. It needs no JavaScript runtime, no bundler
+     and no framework, and the same classes serve a static page, a server-rendered one and any framework.
+   - *Its first consumers are HTML documents.* The Design System artifact's previews are small HTML documents that
+     preload a stylesheet (point 5.1), and a Design artifact or a prototype in Claude Code is HTML and CSS, which is
+     what a designing agent writes most reliably; markup with classes and attributes is also what the handoff reads
+     (point 5.3). A custom element would make each of them depend on a script loading before anything draws.
+2. **Where a contract asks for behaviour HTML lacks, one small script, `westron.js`.** It is a classic script with no
+   dependencies and no custom elements, which attaches delegated listeners to the light DOM and holds no state of its
+   own beyond the attributes. Each contract records in its `platforms.web` block what the script does for it. The
+   contracts were checked one by one:
+   - *Button, loading* (the contract: "presses are not accepted"): needs it. A capture-phase `click` listener on
+     `window` refuses a click on a `button[aria-busy="true"]` (`preventDefault` and `stopImmediatePropagation`), which
+     the prototype verified for pointer, Space, Return and implicit submission. The capture phase starts at `Window`
+     ([DOM Standard, dispatching events](https://dom.spec.whatwg.org/#concept-event-dispatch), read 2026-12-06), so it
+     runs before any handler a framework attaches to its root or to the element, and only ever refuses. westron on
+     Apple refuses the press itself too
+     (`platforms/apple/Sources/WestronUI/Button/ButtonVariantStyle.swift`), so leaving it to each product would be a parity
+     gap (rule 5).
+   - *Disclosure*: needs it where the page holds no state of its own. The contract's web pattern, a `<button>` with
+     `aria-expanded` and `aria-controls`, kept here (its Q1 rules out `<details>`; the coordinator's position had
+     `<details>`/`<summary>`, which the contract contradicts), draws expanded and collapsed from the attribute, the
+     content hidden by CSS while collapsed; but a button flips nothing by itself. On Apple a `DisclosureGroup` either
+     takes the product's binding or keeps its own state; on the web the same two: a product with state binds
+     `aria-expanded` from it, and a chevron button marked `data-westron-toggle` is flipped by `westron.js`, the group's
+     own state. The mark is opt-in, so that a framework that renders `aria-expanded` from its state never meets a
+     second writer of it.
+   - *Chip, selectable*: the same as Disclosure if its form stays a `<button aria-pressed>`; none if #42 makes it an
+     `<input type="checkbox">`, whose state, keyboard and form value are native (open point 1).
+   - *Checkbox* (a native `<input type="checkbox">`, no `mixed`), *TextField* (an `<input>` or `<textarea>`, a field
+     with glyphs an element around it, drawn on `:focus-within`), *ListRow* (a native `<button>` or `<a>` over the
+     row's words, its hit area stretched over the row by CSS, the control at its start a sibling above it; selected,
+     chosen and dropTarget set by the product, which knows the selection and the drag), *Rule*, *Surface*, *Text*,
+     *Icon* and *IconTile*: none.
+   The script stays optional for a page that uses neither loading nor a self-held disclosure, and is safe to load on
+   any page, a framework's included: it refuses, and it writes only where markup asks it to.
+3. **What a product with a framework does.** It writes the same elements and classes from its components (React's
+   `className`, Vue's `class`) and binds the state attributes (`aria-expanded`, `aria-pressed`, `aria-busy`,
+   `aria-current`) from its own state, as a SwiftUI product passes `isExpanded:` or `.loading(_:)`. Wrappers for a
+   framework, a `<Button variant="primary">` in React, are not westron's until a product needs them (rule 6), and
+   would then be thin: markup with westron's classes, no look of their own.
+4. **Rejected.**
+   - *Web Components on Lit with shadow DOM.* The form and cross-root problems above; a runtime every page loads
+     before it draws; server rendering needs Declarative Shadow DOM; and the styles inside a shadow root are out of a
+     product's reach except through parts and custom properties.
+   - *Custom elements in the light DOM* (Lit can render without a shadow root). It keeps forms and ARIA working but
+     still needs a script to draw, for components that need none: of eleven contracts, one needs a refusal and two an
+     optional toggle (point 1.2).
+   - *A component library for one framework* (React). It serves one framework's products, not a static page, a
+     prototype or the artifact's previews, and decisions/0001 keeps a shared contract, not a shared UI library.
+   - *Utility classes* (Tailwind and the like). A screen written in utilities says which values it uses, not which
+     component it is, so the handoff (point 5.3) could not read a component from it; and it would be a second
+     vocabulary beside the tokens.
+
+### 2. Names, tokens, themes and layers
+
+1. **Where it lives: `platforms/web/`.** The tools stay Swift (decisions/0009): `tools/westron generate` writes every
+   generated web file, with no Node build step (point 4.2 names what Node is for).
+2. **The names come from the contracts** (rule 4), by one mapping that the generator, the parity check, the catalog
+   and the handoff share:
+
+   | Contract | On the web | Button | ListRow |
+   |---|---|---|---|
+   | The component id | the class `westron-<id>` | `class="westron-button"` | `class="westron-list-row"` |
+   | An enum or tokens option | `data-<option in kebab-case>="<value as written>"` | `data-variant="primary" data-size="m" data-role="destructive"` | |
+   | A bool option | `data-<option>`, `true` when present and empty or `"true"`, `"false"` written out; absent is the contract's default | `data-icon-only` | `data-guides="false"` |
+   | An integer option | `data-<option>="<n>"`, and the custom property `--westron-<id>-<option>` the CSS computes with, until a typed `attr()` is Baseline | | `data-level="2" style="--westron-list-row-level: 2"` |
+   | A slot, or a part the CSS needs | a child with the class `westron-<id>__<slot>` | `westron-button__icon`, `westron-button__label` | `westron-list-row__title`, `__subtitle`, `__leading`, `__trailing` |
+   | A state the element has | its pseudo-class: `:hover`, `:active`, `:focus-visible`, `:disabled`, `:checked` | | |
+   | A state ARIA names | the ARIA attribute: loading `aria-busy`, expanded `aria-expanded`, a selectable chip's checked `aria-pressed`, selected `aria-current`, chosen `aria-selected` or `aria-checked` (#42) | `aria-busy="true"` | `aria-current="true"` |
+   | Any other state | `data-<state in kebab-case>` | | `data-drop-target` |
+   | Context a style reads (`reads`) | `data-<name>` on any ancestor | (Chip, Checkbox and IconTile read `category`) | `data-category="blue"` on the list |
+   | Context a component sets (`context`) | `data-<id>-<name>` on the container | | `data-disclosure-aligns-leaves` |
+   | A mark (`marks`) | `data-<id>-<mark>="<first parameter>"`, its other parameters `data-<id>-<mark>-<parameter>` | | `data-list-row-insertion="bottom" data-list-row-insertion-level="1"` |
+
+   Options become data attributes rather than classes so that the option's name and its value survive as written: a
+   handoff reads `data-size="m"` as `size: .m` with no parsing, and the browser's `dataset` maps `data-icon-only` to
+   `iconOnly`, the contract's name. A bool attribute can say `"false"`, which answers the conventions' open question 1
+   for the web without forcing every bool option's default to `false`. Data attributes are not prefixed with
+   `westron-`: they mean something only on an element with a westron class, and the short form is what agents write
+   most reliably; a check knows each component's options, so a misspelt one is reported (point 5.3). A heading's level
+   is the product's: a labelled Rule, or a ListRow's title that is one, is the native `<h2>`…`<h6>` the product
+   chooses, with westron's class, and westron's CSS does not depend on the level (the conventions' "level decided in
+   #40").
+3. **Annotations westron's CSS ignores are `data-westron-*`:** `data-westron-toggle` (point 1.2), a forced state for
+   the catalog, the snapshot matrix and a mockup's still frame, `data-westron-state="hover pressed"`, matched wherever
+   the CSS matches the pseudo-class, as the prototype's `data-state` was; and the handoff's annotations (point 5.3).
+4. **Tokens are CSS custom properties `--westron-<token path joined with dashes>`**: `color.text.secondary` is
+   `--westron-color-text-secondary`, `space.within-group` is `--westron-space-within-group`. Semantic tokens only:
+   the primitives, the color ramps among them, are left out, as every platform generator leaves them (decisions/0010).
+   They come from the same resolver; #39 writes them.
+5. **Themes: the four of decisions/0010, by preference and by attribute.**
+   - With no attribute, the person's settings choose: `color-scheme: light dark` and `light-dark()` for light and
+     dark, and `@media (prefers-contrast: more)` for the high-contrast values.
+   - `data-theme="light|dark|light-hc|dark-hc"` on any element sets both, for it and everything inside it: its
+     `color-scheme`, which `light-dark()` follows, and its contrast set, so that an explicit theme overrides both
+     preferences. The catalog, the snapshot matrix, the prototypes and the artifact's preview frame, which sets
+     `<html data-theme="<first theme id>">` (point 5.1), all need it. The attribute is `data-theme`, unprefixed,
+     because the artifact's frame writes exactly that name with the theme ids westron gives it.
+   - Shadows switch with the theme as colors do (decisions/0013).
+   - The forced colors of Windows draw the system's colors: westron keeps a transparent border where a fill marks an
+     edge, so that every control keeps an outline there (the prototype's practice), and its focus ring is an outline,
+     never a shadow (design-language/04, "Shadows").
+6. **Cascade layers: `@layer westron.tokens, westron.base, westron.components;`**, sublayers of one layer `westron`.
+   A product's unlayered styles win over every westron rule whatever their specificity, and a product with layers of
+   its own places westron whole in its order, `@layer reset, westron, product;`. `westron.base` resets the native looks
+   westron replaces (a button's fill, border and font, an input's `appearance`, an `<hr>`'s border), so "no value" in a
+   binding draws nothing (the prototype's C10), and draws the focus ring (point 6.4).
+7. **The browser baseline: Baseline widely available on the day of a release.** Baseline is a feature supported by
+   the core browsers, Chrome, Edge, Firefox and Safari on desktop and mobile, and "widely available" is "30 months have
+   passed since the newly interoperable date" ([web.dev/baseline](https://web.dev/baseline), read 2026-12-06). What
+   westron uses, as of 2026-12-06 (the web-features explorer, each page read 2026-12-06):
+
+   | Feature | Widely available since | First versions |
+   |---|---|---|
+   | [`light-dark()`](https://web-platform-dx.github.io/web-features-explorer/features/light-dark/) | 2026-11-13 | Chrome and Edge 123, Firefox 120, Safari and iOS Safari 17.5 |
+   | [`:has()`](https://web-platform-dx.github.io/web-features-explorer/features/has/) | 2026-06-19 | Chrome and Edge 105, Firefox 121, Safari 15.4 |
+   | [`linear()` easing](https://web-platform-dx.github.io/web-features-explorer/features/linear-easing/) | 2026-06-11 | Chrome 113, Firefox 112, Safari 17.2 |
+   | [Masks](https://web-platform-dx.github.io/web-features-explorer/features/masks/) (`mask-image`) | 2026-06-07 | Chrome and Edge 120, Firefox 53, Safari 15.4 |
+   | [`prefers-contrast`](https://web-platform-dx.github.io/web-features-explorer/features/prefers-contrast/) | 2024-11-30 | Chrome 96, Firefox 101, Safari 14.1 |
+   | [Cascade layers](https://web-platform-dx.github.io/web-features-explorer/features/cascade-layers/) | 2024-09-14 | Chrome 99, Firefox 97, Safari 15.4 |
+
+   So the floor today is Chrome and Edge 123, Firefox 121 and Safari 17.5, set by `light-dark()`. **How it relates to
+   rule 8.** Rule 8 names Apple's OSes for SwiftUI; the web's floor is browsers. Safari 17.5 covers macOS 14 and
+   iOS 17 from 17.5: Safari on iOS 17.0–17.4 has no `light-dark()`, and a color held in it would be invalid at its use,
+   drawing no fill and the inherited text color. #39 therefore also writes a fallback for a browser without it, the
+   light theme's values under `@supports not (color: light-dark(#000, #fff))`, so such a Safari draws westron in light
+   rather than not at all; this costs one generated block and asks for no other feature. A feature that is not widely
+   available, such as `prefers-reduced-transparency` (Chrome 119 only;
+   [web-features](https://web-platform-dx.github.io/web-features-explorer/features/prefers-reduced-transparency/),
+   read 2026-12-06), is used only as an enhancement whose absence still meets the contract, and the contract's
+   `platforms.web` block says so.
+8. **Two token questions for #39**, which the prototype raised and this decision answers as a proposal for #39 to
+   take or change:
+   - *Control heights by input* (the prototype's C8). The `platform` modifier has no `web` context, and a web page meets
+     a mouse and a finger. The web output takes `size.control.*` and `size.target.minimum` from the `macos` context, a
+     fine pointer, and the `ios` values under `@media (pointer: coarse)`, reading the two contexts that exist; a
+     `web` context is added only when a web value differs from both (decisions/0010, "Adding a platform adds a
+     context").
+   - *Text sizes in `rem`* of 16 px, so that text follows the person's font size setting, the web's nearest to Dynamic
+     Type (the prototype's practice, design-language/08); other lengths in `px`.
+
+### 3. Distribution and files
+
+1. **The stylesheets are files committed in the repository**, hand-written or generated, with the generated ones held
+   by `tools/westron generate --check` as all generated code is. No npm package is published until a web product needs
+   one (rule 6). Today a product copies `platforms/web/dist/` at a pinned commit, or links it at that commit from a
+   CDN that serves GitHub files: jsDelivr serves "any GitHub release, commit, or branch", caches a commit's file for
+   good and a branch's for 12 hours ([jsDelivr README](https://raw.githubusercontent.com/jsdelivr/jsdelivr/master/README.md),
+   read 2026-12-06), so a product links a commit, never `main`.
+2. **The layout of `platforms/web/`** (a proposal; #39 and #41 settle the paths as they land, and this list follows
+   them):
+
+   ```
+   platforms/web/
+     README.md                      how to use the library, run its checks, record its references
+     src/base.css                   hand-written: the resets, the focus ring, the forced-state hooks
+     src/components/<id>.css        hand-written, one file per contract
+     src/westron.js                 hand-written: the behaviour of point 1.2
+     generated/tokens.css           tokens/ through the resolver (#39); not edited by hand
+     generated/icons.css            the icon registry's glyphs as masks (#42, Icon)
+     dist/westron.css               generated: the layer order, then tokens, base, components and icons, concatenated
+     dist/westron.js                generated: a copy of src/westron.js
+     dist/fonts/                    Onest and Geist Mono as WOFF2, with their licenses (decisions/0011)
+     catalog/                       the static catalog: index.html and one page per entry
+     tests/                         Playwright: the snapshot matrix, the accessibility checks, the behaviour tests;
+                                    the matrix's axes and cells generated from the contracts
+     Snapshots/                     the matrix's references, PNGs in Git LFS, and the environment they were made in
+     design-system/project/         the Design System artifact, generated (point 5.1)
+     package.json, package-lock.json, .nvmrc   the test toolchain (point 4.2), never a dependency of dist/
+   ```
+
+   `dist/` is what a product takes. The fonts are converted from the static instances already cut for Apple
+   (`platforms/apple/Sources/WestronUI/Fonts`, decisions/0011) to subset WOFF2 by a documented one-off command, as the
+   instances were, and committed, not regenerated on each build.
+3. **Icons as masks over `currentColor`** (#42 decides; recommended here). A glyph is `<span class="westron-icon"
+   data-icon="tray" aria-hidden="true"></span>`, or with `role="img"` and `aria-label` when it has a label, drawn by
+   `icons.css` as a `mask-image` of the glyph's SVG in a data URI over `background-color: currentColor`, at 1 em. The
+   markup names the glyph as SwiftUI's `Icon(.tray)` does, so a prototype and a handoff carry the registry's name,
+   not a copied path; it works in a self-contained file and in the artifact's `bundle.css`. Under forced colors the
+   glyph takes `CanvasText`. The contracts' provisional "inline SVG" changes with #42. The glyphs themselves are
+   westron's own set, from Lucide (ISC) with Tabler (MIT) for its gaps, since the web has no platform set
+   (decisions/0011, "Consequences"); the registry, `spec/icons/icons.yaml`, gains the web glyph of each name with #42.
+
+### 4. Checks, and the second gate for the web
+
+1. **What is checked.** Issue #41 builds these with Button; #42 extends them per component.
+   - *A static catalog:* one HTML page per catalog entry, with the entry ids of the Apple catalog where an entry
+     exists on both, so that the same id opens the same thing on every platform; a theme switch through `data-theme`.
+   - *A snapshot matrix generated from the contracts:* the generator writes each contract's axes and cells, with the
+     same combinations, sheets and sheet names as Apple's generated matrix (forbidden combinations left out, the
+     supplements hand-written), and a hand-written cell per component draws one cell's markup, as Apple's
+     `<Component>MatrixCell` does. It is rendered in the four themes and at a small and a large text size (the root
+     font size, point 2.8), states forced through `data-westron-state`.
+   - *Accessibility per catalog entry:* axe-core through `@axe-core/playwright` for the rules automation can check,
+     which Playwright's own guide recommends while saying "automated testing cannot detect all types of WCAG
+     violations" ([Playwright, accessibility testing](https://playwright.dev/docs/accessibility-testing), read
+     2026-12-06); and the contract's accessibility block held by ARIA snapshots, `toMatchAriaSnapshot()`, which record
+     roles, names and states such as `expanded`, `pressed`, `checked` and `level`
+     ([Playwright, ARIA snapshots](https://playwright.dev/docs/aria-snapshots), read 2026-12-06), as Apple's behaviour
+     tests hold its traits. Each runs in the four themes; `page.emulateMedia` sets `colorScheme`, `contrast` (since
+     1.51), `reducedMotion` and `forcedColors`
+     ([Playwright, page.emulateMedia](https://playwright.dev/docs/api/class-page#page-emulate-media), read 2026-12-06).
+     The contrast of token pairs stays `tools/westron tokens contrast`'s.
+   - *Behaviour:* keyboard and pointer tests per component, the loading refusal and the toggles of `westron.js`
+     among them.
+   - *The raw-values lint for CSS* (decisions/0019, point 2.7): a rule set for `.css` in `WestronLint`, raw hex, `px`
+     and `rem` outside `var(--westron-…)`, with the marker `/* westron-lint: allow <reason> */`; westron's
+     `westron-lint.json` lists `platforms/web/src`. Rule 2 then holds on the web as on Apple.
+2. **The toolchain for the tests: Node and Playwright, pinned, for development only.** Node is for running the tests
+   and nothing else: `platforms/web/package.json` is private, has only `devDependencies` at exact versions
+   (`@playwright/test`, `@axe-core/playwright`), with its `package-lock.json`, and `.nvmrc` names the Node line.
+   `dist/` never needs Node. The line is an LTS one: on 2026-12-06 Node 26 is the latest LTS and Node 25 is end of
+   life since 2026-03-31 ([Node.js releases](https://nodejs.org/en/about/previous-releases), read 2026-12-06), so the
+   v25.2.1 on this Mac is not the pinned line, and #41 pins Node 26. #41 pins the Playwright release current then
+   (the Docker page showed `v1.64.1` on 2026-12-06; a third-party tracker reports 1.65.0 of 2026-11-05, to be checked
+   on npm). AGENTS.md's "Toolchain: Xcode from `.xcode-version`; nothing else" becomes, with #41, "and for the web's
+   tests, Node from `platforms/web/.nvmrc` with the locked packages"; decisions/0009's "Node has no reason left to be
+   in the repository" stays true of the tools, which remain Swift. Installing Node, the packages and Playwright's
+   browsers on a machine is a step of #41's README, done by the person, not by an agent's check.
+3. **Where references are recorded: on the CI runner only**, as on Apple (decisions/0008: compare only renders from
+   one environment). The web job runs on Linux, in Playwright's container image pinned to the same version as the
+   package, `mcr.microsoft.com/playwright:v<version>-noble`; Playwright says to "always pin your Docker image to a
+   specific version" and the image holds "the Playwright browsers and browser system dependencies"
+   ([Playwright, Docker](https://playwright.dev/docs/docker), read 2026-12-06). The references are PNGs in Git LFS
+   under `platforms/web/Snapshots/`, beside the environment they were made in (the image, Playwright's version and
+   its browsers' builds), as `platforms/apple/Snapshots/` holds them, and recorded by the same workflow,
+   `snapshot-references.yml`, through a web leg. Locally a person or an agent renders before and after a change and
+   compares the two, as on Apple; a local render is never compared with the references.
+4. **Browsers: references in Chromium and WebKit; Firefox runs the functional checks.**
+   - *Chromium* is the engine of Chrome, Edge and most Android browsers.
+   - *WebKit* is Safari's and, by App Store guideline 2.5.6, every iOS browser's, except where an entitlement allows
+     another engine in the EU and Japan ([App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/),
+     read 2026-12-06): the pilot's people are on Apple's devices first. Playwright's WebKit is "derived from the
+     latest WebKit main branch sources" and is not Safari, and its Linux build differs from the Mac's
+     ([Playwright, browsers](https://playwright.dev/docs/browsers), read 2026-12-06), so the references show the
+     engine, not Safari; a release is looked at in Safari on the Mac by hand.
+   - *Firefox* runs the accessibility, ARIA snapshot and behaviour tests, which catch an engine's differences in
+     behaviour, with no picture references: each engine's references are re-recorded with every Playwright update,
+     whose browsers change, and a third set would add a third column of pictures to every review for the engine with
+     the smallest share. If a Firefox-only look bug reaches a product, its references are added then.
+5. **The second gate for the web** (decisions/0005): the CI job `snapshots` gains a web leg beside macOS and iOS,
+   with the same report, what changed against the references and the full page of the render, as the artifacts
+   `snapshot-diff-web` and `snapshot-matrix-web` and the job summary; the catalog is uploaded as a static site beside
+   them, so the owner can open the pages in his own browser. The owner reviews that matrix for each component, as for
+   Apple.
+
+### 5. The design channel
+
+decisions/0016, point 2, names it; the owner's word of 2026-12-06 moves it into phase 6. One library serves both of
+its parts: the Design System artifact and the prototypes draw with the same `westron.css`.
+
+1. **The Design System artifact in Claude, generated from the sources.** `tools/westron generate` writes
+   `platforms/web/design-system/project/` in the artifact type's file format, and the coordinating agent or the owner
+   publishes it, private to the owner at first. Facts about the type as of 2026-12-06, from its instructions, which
+   the generator takes as its contract:
+   - *`project/README.md`*, the brand book, which every reading agent reads first. It is generated from a hand-written
+     source beside the generator, as `SKILL.md` stands over the generated context, with names held to the sources as
+     `product-agents.md`'s are (decisions/0019, point 1.3). It says: use westron's classes and tokens only, never a
+     look of the page's own for something a westron component draws; component names are the contract ids
+     (`westron-list-row`), options and states as point 2.2 maps them; tokens by their `--westron-` names; the patterns
+     and when each applies; and how a prototype is handed off (point 5.3).
+   - *Further `*.md` sections*, at most 24: the design-language chapters 00–09, the five patterns of `spec/patterns/`,
+     the handoff contract and the icon table, 17 in all today; the generator fails past 24.
+   - *`tokens.json`*, not DTCG: the browsable table, generated from the same resolution as `tokens.css`. Its names
+     are westron's CSS names without the two dashes, `westron-color-text-secondary`, so that the page's own compiled
+     `tokens.css`, which defines `--<name>`, defines exactly westron's properties with the same values, and an agent
+     that copies a name from the table writes the name a product has. Today's semantic tokens fit its limits: 162
+     colors in four themes (at most 600 and 8 themes), 18 spacing, 13 radius, 4 stroke, 2 opacity, 3 shadow and 4
+     size tokens (at most 60 a family, 12 families), the 17 text roles as `type.groups`, and the longest name, 46
+     characters, under the 64 allowed; the generator checks the limits and the name pattern. The type has no motion
+     family, so the eight motion tokens live in `bundle.css` and in a section of their own. The page's `tokens.css`
+     is unlayered and so wins over westron's `westron.tokens` layer, which is harmless only because the values are
+     identical; a test holds them identical.
+   - *`components/bundle.css`*, at most 2 MB: `dist/westron.css` as it is, westron's `tokens.css` included, following
+     the same `[data-theme]` switch the frame sets. *`components/bundle.js`*: `dist/westron.js`, one classic script,
+     so that a preview's disclosure folds.
+   - *`components/<Comp>/README.md` and `preview.html`*, one per component, `<Comp>` the contract id in UpperCamelCase,
+     an ASCII identifier (`ListRow`, `TextField`, `IconTile`); the README's first sentence is the contract's summary,
+     then its options, states, accessibility and its web markup, from the same source as the plugin's card. The
+     preview's first line is `<!-- @dsCard group="<group>" height=<n> -->`, then a small document rendering the
+     component in a few states, its markup taken from the web catalog's page for the component, not written again, so
+     that what the preview shows is what the snapshot matrix checks (decisions/0016, point 3, rejected a second
+     rendering). Proposed groups: Actions (Button, Chip), Inputs (TextField, Checkbox), Lists (ListRow, Disclosure),
+     Content (Text, Icon, IconTile, Rule, Surface); `components/Cover/preview.html` is the cover.
+   - *`fonts/<file>`* the WOFF2 files of point 3.2, listed in `tokens.json`'s `type.fonts`; *`assets/Icons/<name>.svg`*
+     the glyphs.
+   - *`design-system.json`*, the index, written last, with its marker `createdOnFiles`.
+   - *Held true* by `tools/westron generate --check`, and its previews rendered in the four themes by the web tests,
+     so that a broken preview fails CI before it is published.
+2. **Prototypes and mockups.** Two ways, one library:
+   - *In Claude*, a Design artifact that reads the Design System artifact, which the person starts there.
+   - *In Claude Code*, a skill of the plugin `plugins/westron/` that writes a prototype as one self-contained HTML file
+     with westron's stylesheet, script and the fonts it uses inlined, which opens in any browser and can be published
+     as an artifact. The plugin copies `dist/` into the skill's directory, since an installed plugin is its directory
+     copied (decisions/0016, open point 1 as built).
+   A prototype is an exploration and a reference, not a source of truth: it has no version history, and what it
+   decides is captured back in the repository, as a contract, a pattern or a product's own decision (the research,
+   section 3).
+3. **The handoff to an agent that implements on a platform.** Because the web library's names are the contracts' ids,
+   option names and values (point 2.2), a prototype's markup is a machine-readable statement of which westron
+   components, options, states, tokens and patterns a screen uses. A prototype can be handed off when:
+   - every component in it is westron's, written as point 2.2 maps it: class `westron-<id>`, options as data
+     attributes, states as pseudo-classes, ARIA or `data-<state>`, slots as `westron-<id>__<slot>`; nothing redraws or
+     imitates a westron component;
+   - every value in its own CSS, the layout around the components, is a token, `var(--westron-…)`, and a deliberate
+     raw value carries `/* westron-lint: allow <reason> */`, the marker of decisions/0019;
+   - it is annotated with `data-westron-*` attributes, which the stylesheet ignores:
+     - `data-westron-screen="<name>"` on each screen's root, one section per screen and per state of a screen
+       (`data-westron-screen-state="empty|loading|error"`);
+     - `data-westron-to="<screen>"` on a link or a button that navigates, the target screen's root saying how it is
+       presented;
+     - `data-westron-system="navigation-bar|toolbar|tab-bar|sidebar|sheet|popover|alert|menu|context-menu|search|swipe-actions"`
+       on what the platform's system draws, which the prototype draws as a plain stand-in and the platform agent
+       writes as the system's container (decisions/0014; the skill's rule 4);
+     - `data-westron-pattern="<pattern id>"` on the root of a pattern's instance;
+     - `data-westron-product="<name>"` on a composition of the product's own, built inside from westron's components
+       (decisions/0014);
+     - `data-westron-gap="<what is missing>"` where westron lacks something, which becomes an issue draft, as the
+       skill's "When westron lacks something" says;
+   - what markup cannot say, a gesture, an animation's intent, data rules, is written in `<aside data-westron-notes>`.
+   Annotations are data attributes rather than classes because they describe and draw nothing; the components are
+   written with the classes that draw them, so the statement and the picture cannot drift apart. The implementing
+   agent, with the westron skill, reads the prototype screen by screen: each `westron-<id>` to its card,
+   `context/components/<id>.md`, and the call its platform gives (`data-variant="primary" data-size="m"` to
+   `.buttonStyle(.primary, size: .m)`, `aria-busy="true"` to `.loading(true)`); each token to its accessor; each
+   pattern to `context/patterns/<id>.md`; each system part to the platform's container; each product part to a
+   product view composed from westron; each gap to an issue draft; anything it cannot map, said in its answer. It
+   then runs the platform's own checks and compares a screenshot with the prototype's render by eye, not by pixels.
+   What the generated context gains for this, as work items of the second new issue (point 6): a web section in each
+   card with its markup, and a table from each web attribute to the platform's argument, generated from the contract;
+   the `--westron-` name beside each token in the token pages; a handoff section in `SKILL.md`, or a skill of its own,
+   with the steps above; and a check of a prototype against the contracts (open point 6).
+4. **Rejected.**
+   - *Figma or another canvas as the source.* The research (section 3) favours code-first truth for a team without a
+     designer; Code Connect is upkeep for one person, and the platform agents would read a second vocabulary.
+   - *The standalone Claude Design project through `/design-sync`.* It closes by 2026-12-14 (decisions/0016,
+     "Context"); Claude Design lives in Claude, where the Design System artifact is what it reads.
+   - *An MCP server* for the design channel: decisions/0016, point 1, holds; files serve it.
+
+### 6. Order of the phase, focus rings, and the issues
+
+1. **Order.** #40, this decision; #39, the tokens; #41, Button, the catalog, the snapshot matrix and CI, with the
+   glyph mechanism of point 3.3 for the glyphs Button's catalog draws; #42, the other ten components, with #156; then
+   two new issues, "Design System artifact generated from the web library" and "Prototypes and the handoff to a
+   platform agent"; then #36, documentation, whose site takes the web catalog's pages. One pull request per issue
+   (decisions/0005). Each contract's `platforms.web` block is rewritten with its component and approved by the
+   coordinating agent under the delegation, pending the owner's confirmation; the snapshot matrix of each passes the
+   second gate in the web leg (point 4.5).
+2. **The focus ring on the web is westron's, from tokens of its own** (#156). The browser's own ring differs between
+   engines and the contracts already bind westron's on the web; the prototype measured the ring without an offset at
+   1.13–1.48:1 against a primary fill. So the ring becomes one set of three semantic tokens, which every focusable
+   westron element draws from one rule in `westron.base`, `:focus-visible` with `outline` and `outline-offset`:
+   - `color.border.focus`, which exists;
+   - `stroke.focus`, the ring's width, an alias of `stroke.thick` (2 px);
+   - `space.focus-offset`, the gap between the control's edge and the ring, an alias of `space.25`, as the prototype's
+     offset of `stroke.thick`'s 2 px put it on the canvas.
+   A contract binds a ring only where its own differs, as TextField's framed field whose ring touches its edge at
+   offset 0; ListRow, which binds none, takes the shared one, which answers #156. The two new tokens are a token change
+   of #156's pull request; on Apple the system draws its rings and nothing changes.
+
+### Open points
+
+1. **The selectable Chip on the web**: a `<button aria-pressed>`, a toggle button as on Apple, whose state the page or
+   `westron.js` flips; or an `<input type="checkbox">`, native in state, keyboard and form value, announced as a
+   checkbox. #42 decides with the Chip contract's web block.
+2. **A floating secondary Button on the web**: `backdrop-filter` over content, opaque under `prefers-contrast: more`
+   and where `prefers-reduced-transparency` is not supported, or the opaque surface everywhere (Button's web block);
+   #41.
+3. **ListRow's chosen**: `aria-selected` in a listbox or `aria-checked` in a radio group (its web block); #42.
+4. **The lint for a web product** (decisions/0019, point 2.7): westron's own CSS takes `WestronLint`'s CSS rules now;
+   whether a web product runs the Swift executable or a tool of its own ecosystem waits for a web product (rule 6).
+5. **The artifact's open format questions**: whether `tokens.json`'s shadow family takes a value per theme, what its
+   `version` holds while westron has no tags, and whether the artifact is published from `main` after each change or
+   at releases; the first new issue settles them against the type's instructions.
+6. **The check of a prototype**: a script that runs in any browser, generated from the contracts, which lists every
+   unknown class, option, value, token, pattern or annotation in a prototype, needs no toolchain in a product and can
+   run in westron's Playwright tests; or a command of `tools/westron`, which would need an HTML parser the tools lack
+   (decisions/0009 keeps them on Foundation and a few pinned libraries). The second new issue decides.
+7. **The order of the artifact**: the coordinator's order puts it after #42; its generator reads the same sources and
+   could be built beside #42 and published once the eleven components are there.
+
+## Consequences
+
+- decisions/0002's web row is settled (its note of 2026-12-06): styles on native elements, with CSS custom
+  properties; Lit and custom elements are rejected.
+- spec/conventions.md's web column is read through this decision until #41 and #42 rewrite it: where a cell names a
+  custom element, a namespace or a choice "decided in #40", point 2.2 holds.
+- The contracts' `platforms.web` blocks are rewritten with their components; Button's records the loading refusal of
+  `westron.js`, Disclosure's its opt-in toggle, Icon's the mask.
+- `platforms/web/` appears, with a Node toolchain for its tests only; AGENTS.md's toolchain line, its table of paths
+  and its commands change with #41. The repository's CI gains a Linux web job, and `snapshots` and
+  `snapshot-references.yml` a web leg; the Mac jobs are unaffected by a web-only change once `ci-scope.sh` places
+  `platforms/web/`.
+- Git LFS gains the web references, two engines' worth; Apple's 2,523 references take 9.9 MB today.
+- The token set gains `stroke.focus` and `space.focus-offset` (#156), and #39 is asked to add the `@supports` fallback
+  and the input-dependent control heights of points 2.7 and 2.8.
+- The icon registry gains a web glyph per name, and westron's own glyphs are drawn for the web (decisions/0011,
+  "Consequences", which already expected it).
+- The plugin gains a prototype skill and a handoff section, and its cards a web section; the plugin's bundle grows by
+  a copy of `dist/`.
+- The design channel of decisions/0016 is no longer "after phase 6" but its last part, before #36.
