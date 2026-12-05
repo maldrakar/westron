@@ -27,7 +27,9 @@
 #     manifest, check.sh, the toolchain), without that target for the other package inputs alone (the catalog, the
 #     snapshot and catalog tests, a pattern, the lint), and the step audit-scope of tools/check.sh for check.sh; and in
 #     the Stop hook's own mode (`git status`), a staged rename out of WestronUI counted under its old name too;
-#   - every repository file a test of WestronUITests reads at run time is placed by that target's rule;
+#   - every repository file a test of WestronUITests reads at run time is placed by that target's rule, and no test of
+#     it reads one in another way a grep can see (#filePath with no path literal, contentsOfFile, FileManager, a
+#     relative fileURLWithPath:);
 #   - check.sh's package_skip: nothing by default, WestronUITests off CI only, another value fails.
 set -euo pipefail
 
@@ -320,6 +322,24 @@ else
     ok "the files WestronUITests reads at run time are its rule's ($(grep -c '' <<< "$reads"))"
   else
     fail "WestronUITests reads, at run time, what its rule in the hook does not place: $(tr '\n' ' ' <<< "$unplaced")"
+  fi
+  # The other ways to name a repository file that a grep can see fail, so that a test reading one is noticed: a source
+  # that starts from #filePath or #file with no appendingPathComponent("…") literal, `contentsOfFile`, `FileManager`,
+  # and `fileURLWithPath:` given a relative literal on its line or the next (an absolute one, as IconTests' plist of
+  # the system's symbols, is outside the repository). What it cannot see: a path built from variables or
+  # interpolation, or reached through another function or type; the target's resources are WestronUI's, which its
+  # rule places.
+  other="$(
+    for source in $(grep -rlE '#file(Path)?([^A-Za-z]|$)' platforms/apple/Tests/WestronUITests); do
+      grep -qE 'appendingPathComponent\("[^"]+"\)' "$source" || echo "$source: #filePath with no path literal"
+    done
+    grep -rnE 'contentsOfFile|FileManager' platforms/apple/Tests/WestronUITests || true
+    grep -rhA1 'fileURLWithPath:' platforms/apple/Tests/WestronUITests | grep -oE '"[^"#][^"]*"' | grep -v '^"/' || true
+  )"
+  if [ -z "$other" ]; then
+    ok "WestronUITests names no repository file in a way the check above cannot see"
+  else
+    fail "WestronUITests reads a file in a way the check of its rule cannot place: $(tr '\n' ' ' <<< "$other")"
   fi
 fi
 
