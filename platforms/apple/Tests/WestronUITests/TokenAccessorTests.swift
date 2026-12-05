@@ -88,14 +88,17 @@ struct TokenAccessorTests {
         #expect(resolved.green > 1, "a Display P3 green is outside sRGB")
     }
 
-    /// The color of the middle pixel of a view drawn in a theme, in 8-bit sRGB.
-    static func pixel(of view: some View, theme: Westron.Theme) -> Color.Resolved? {
-        let renderer = ImageRenderer(
-            content: view.frame(width: 4, height: 4)
+    /// The color of the middle pixel of a view drawn in a theme, in 8-bit sRGB, from a draw that two draws in a row
+    /// agreed on (`SettledDraw`): one draw on a loaded simulator may come back empty. `label` names the view in what
+    /// the draw logs.
+    static func pixel(of view: some View, theme: Westron.Theme, label: String) async throws -> Color.Resolved? {
+        let image = try await SettledDraw.of(
+            view.frame(width: 4, height: 4)
                 .environment(\.colorScheme, theme.isDark ? .dark : .light)
-                .environment(\._colorSchemeContrast, theme.isHighContrast ? .increased : .standard))
-        renderer.scale = 1
-        guard let image = renderer.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+                .environment(\._colorSchemeContrast, theme.isHighContrast ? .increased : .standard),
+            scale: 1, label: label
+        ).image
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         var bytes = [UInt8](repeating: 0, count: 4)
         guard
             let context = CGContext(
@@ -111,7 +114,7 @@ struct TokenAccessorTests {
     @Test(
         "a westron color reaches SwiftUI's modifiers through the overloads, in every theme",
         arguments: Westron.Theme.allCases)
-    func modifierOverloads(theme: Westron.Theme) throws {
+    func modifierOverloads(theme: Westron.Theme) async throws {
         let token = Westron.Color.background.accent
         let views: [(String, AnyView)] = [
             ("fill", AnyView(Rectangle().fill(.background.accent))),
@@ -122,7 +125,8 @@ struct TokenAccessorTests {
         ]
         let expected = Self.resolved(token[theme])
         for (name, view) in views {
-            let pixel = try #require(Self.pixel(of: view, theme: theme), "\(name) drew nothing")
+            let drawn = try await Self.pixel(of: view, theme: theme, label: "\(name) in \(theme.rawValue)")
+            let pixel = try #require(drawn, "\(name) drew nothing")
             let step: Float = 2 / 255
             #expect(
                 abs(pixel.red - expected.red) <= step && abs(pixel.green - expected.green) <= step
