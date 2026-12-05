@@ -17,6 +17,11 @@
 #
 # WESTRON_STOP_CHECKS_DRY_RUN=1 prints the checks it would run, one per line, and exits 0 without running them or
 # writing the fingerprint, in either mode.
+#
+# --rules prints what each Swift check reads, a line `<check><TAB><extended regex of paths>` each (format, package,
+# platforms, catalog, and `tools-step <step>` for each step of tools/check.sh, the tools and the toolchain included),
+# and exits 0 without looking at any change. CI's scope of the Mac jobs (tools/apple/ci-scope.sh) reads them, so the
+# hook and CI select from one set of rules: a change of them here changes both.
 set -uo pipefail
 
 mode=stop
@@ -25,8 +30,9 @@ case "$#:${1:-}" in
   0:) ;;
   1:--branch) mode=branch ;;
   2:--branch) mode=branch base="$2" ;;
+  1:--rules) mode=rules ;;
   *)
-    echo "usage: stop-checks.sh [--branch [<base>]]" >&2
+    echo "usage: stop-checks.sh [--branch [<base>] | --rules]" >&2
     exit 64
     ;;
 esac
@@ -45,14 +51,14 @@ if [ "$mode" = branch ]; then
   untracked="$(git -c core.quotePath=false ls-files --others --exclude-standard)" ||
     fail "git could not list the new files in $root"
   changed="$(printf '%s\n%s\n' "$tracked" "$untracked" | grep -v '^$' | sort -u)"
-else
+elif [ "$mode" = stop ]; then
   root="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
   cd "$root" || exit 0
   cat > /dev/null # the input JSON is not needed: a repeat without edits is recognized by the fingerprint
 
   changed="$(git -c core.quotePath=false status --porcelain --untracked-files=all | cut -c4- | sed 's/.* -> //')"
 fi
-[ -n "$changed" ] || exit 0
+[ "$mode" = rules ] || [ -n "$changed" ] || exit 0
 
 has() { grep -qE "$1" <<< "$changed"; }
 
@@ -73,8 +79,8 @@ westron_contract='^platforms/apple/Sources/WestronContract/'
 # tools/apple/check.sh, so a change of that script runs all four; simulator.sh serves only its targets the hook does not
 # run (package-ios, a11y). Any other script in tools/apple/ (snapshot-matrix.sh, catalog-screenshot.sh,
 # audit-scope.sh) runs none of them, only the syntax check below; the lock and its test (lock.sh, lock-test.sh) also
-# run the step locks of tools/check.sh, audit-scope.sh and its test the step audit-scope, and the snapshot matrix's
-# page builder and its test (snapshot-pages.swift, snapshot-pages-test.sh) the step pages. `package` also runs the
+# run the step locks of tools/check.sh, audit-scope.sh, targeted-legs.sh and their tests the step audit-scope, and the
+# snapshot matrix's page builder and its test (snapshot-pages.swift, snapshot-pages-test.sh) the step pages. `package` also runs the
 # raw-values lint through the package's command plugin, which reads westron-lint.json, and type-checks the keyboard
 # input source tool of behavior macos (input-source.swift), which it formats too; that tool is also type-checked
 # alone below, a second or two, as the page builder is.
@@ -101,11 +107,13 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # Swift, .xcode-version), so they run for those as well. The step patterns reads the patterns and, to hold them, the
 # contracts, the tokens and the icon registry. The lint api-parity reads WestronUI and WestronContract, the
 # module of the contracts' enums (decisions/0017). The step locks reads only the lock and its test, plain bash; the
-# step audit-scope reads the script, its test and the sources it maps (the catalog, the components of WestronUI and
-# WestronContract, the contracts, the patterns), plain bash too; the step pages reads the snapshot matrix's page
-# builder and its test, which compiles it (macOS only; skipped on Linux). A
-# change of the tools or of the toolchain selects them all the same, as it selects every step, and the hook then runs
-# plain tools/check.sh.
+# step audit-scope reads the two scripts, their tests and the sources they map (the catalog, the components of WestronUI
+# and WestronContract, the contracts, the patterns, the UI tests' classes and the nightly workflow's matrices), plain
+# bash too; the step ci-scope reads the scope of CI's Mac jobs, the base a push is compared with and their test
+# (tools/apple/ci-scope.sh, ci-scope-base.sh, ci-scope-test.sh), this hook, whose rules (--rules) the scope reads, and
+# .github/workflows/ci.yml, whose jobs use its outputs, plain bash too; the step pages reads the snapshot matrix's page
+# builder and its test, which compiles it (macOS only; skipped on Linux). A change of the tools or of the toolchain
+# selects them all the same, as it selects every step, and the hook then runs plain tools/check.sh.
 tokens='^tokens/.*\.json$'
 spec='^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)'
 generated='^platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Generated/|WestronUI/Generated/|WestronUI/Tokens\.xcassets/|WestronCatalog/Generated/)'
@@ -135,9 +143,19 @@ tools_steps=(
   "patterns|^spec/patterns/|$spec|$tokens"
   "api-parity|$westron_ui|$westron_contract|$spec"
   "locks|^tools/apple/lock(-test)?\.sh$"
-  "audit-scope|^tools/apple/audit-scope(-test)?\.sh$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
+  "audit-scope|^tools/apple/(audit-scope|targeted-legs)(-test)?\.sh$|^platforms/apple/Catalog/CatalogUITests/|^\.github/workflows/accessibility-audit\.yml$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
+  "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$"
   "pages|^tools/apple/snapshot-pages(-test\.sh|\.swift)$"
 )
+
+if [ "$mode" = rules ]; then
+  printf '%s\t%s\n' format "$format_inputs" package "$package_inputs" platforms "$platforms_inputs" \
+    catalog "$catalog_inputs"
+  for entry in "${tools_steps[@]}"; do
+    printf 'tools-step %s\t%s\n' "${entry%%|*}" "${entry#*|}|$tools_package|$toolchain"
+  done
+  exit 0
+fi
 
 checks=()
 # Every changed shell script of the tools, the hooks and the plugins is parsed (`bash -n`, a fraction of a second): most of them
