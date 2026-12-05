@@ -54,7 +54,7 @@ jobs:
     # and the upload, so a step's own timeout fires before the job's.
     timeout-minutes: 105
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # The branch to record on: the pull request's head branch, not its merge commit; or the branch dispatched on.
       BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
       PR: ${{ github.event.pull_request.number }}

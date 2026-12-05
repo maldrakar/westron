@@ -9,9 +9,32 @@ Date: 2026-11-14. Status: accepted.
 - Minimum: iOS 17, macOS 14, watchOS 10, as in the pilot (decisions/0006). Newer APIs, including Liquid Glass,
   are used inside `if #available(iOS 26, macOS 26, watchOS 26, *)`. Raising the minimum later is cheap;
   lowering it is expensive.
-- Xcode 27.1, Swift 6.4, Swift 6 language mode. The Xcode version is pinned in `.xcode-version`. The scripts
-  find this Xcode themselves (`tools/apple/xcode-env.sh`) and do not touch `xcode-select`. CI runs on the
-  `xcode-27` image with `DEVELOPER_DIR` set to the same Xcode, as in the pilot.
+- Xcode 27.2, Swift 6.4.2, Swift 6 language mode (Xcode 27.1 and Swift 6.4 until 2026-12-05, the note below). The
+  Xcode version is pinned in `.xcode-version`. The scripts find this Xcode themselves (`tools/apple/xcode-env.sh`) and
+  do not touch `xcode-select`. CI runs on the `xcode-27` image, as the pilot does, with `DEVELOPER_DIR` set to the
+  same Xcode.
+  2026-12-05: the owner updated the Mac from Xcode 27.1 to 27.2 and decided that the repository moves with it.
+  `.xcode-version` says 27.2, and the workflows' `DEVELOPER_DIR` is `/Applications/Xcode_27.2.app` (the image
+  `xcode-27-arm64` 20261123.0387 has 27.2, build 27B52, the same as the Mac's, beside 27.1, its default, and 27.0,
+  and the iOS 27.2 runtime with an iPhone 17). Swift goes from 6.4 (swiftlang-6.4.0.34.1) to 6.4.2
+  (swiftlang-6.4.2.1.9); the language mode and `swift-tools-version: 6.2` stay. SwiftUI's interfaces add one public
+  type, `ToolbarTitleAlignment`, so `SwiftUITypes.swift` was refreshed (`tools/README.md`, "SwiftUI's type names").
+  The pilot is still on 27.1 (its `ci.yml`), so westron's toolchain no longer equals the pilot's (decisions/0006,
+  "Consequences"); the package's manifest asks only for Swift 6.2 tools, and the pilot builds it with its own Xcode.
+  The snapshot references were recorded with 27.1 and the iOS 27.0 runtime: with 27.2 the iOS render runs on the
+  runtime 27.2, the newest with an iPhone 17 that is no newer than the SDK (`tools/apple/simulator.sh`), so both
+  platforms' references are recorded again on the runner (`snapshot-references.yml`) before `snapshots` compares
+  anything. Checked again with 27.2 on the Mac (macOS 27.2.1, the iPhone 17 simulator on iOS 26.3, the only runtime
+  here with that device): `tools/apple/check.sh all`, `tools/check.sh`, both renders of the matrix (832 images on
+  macOS and 1691 on iOS, as many as the references hold) and the behaviour class `ChipBehaviorTests` on iOS pass; the
+  compiler's warnings are the ones the CI runner's 27.1 build gives, none new. The first boot of the simulator after
+  the update failed once ("Unable to boot the Simulator … XPC error talking to SimLaunchHostService") and booted on the
+  next run. One thing did change: the forcing test of #99 run without the fix (the note of 2026-11-21 below, "to be
+  done after an update of Xcode or macOS") no longer forces: `WESTRON_FONT_CHURN_UNFIXED=1` passed with the inline
+  field's font freed in 1515 of 2000 attempts and 0 fields off their line, so here it can no longer show that the fix
+  is needed. Whether Xcode 27.2's SDK or macOS 27.2.1 changed SwiftUI's font cache is not known; on the runner (macOS
+  27.0.1) it is not yet measured with 27.2. The fix and its checks stay, as they cost little and the runner's macOS
+  differs; whether to keep the forcing test is the owner's to decide.
 - `// swift-tools-version: 6.2` in the manifest is the minimum the manifest requires, not the version the checks
   run on.
 

@@ -100,19 +100,20 @@ jobs:
 
   apple:
     name: Apple — package and catalog
-    # The same image and Xcode as the todo-app pilot (decisions/0008). Only on a pull request, and only when its changes
-    # touch what one of the steps reads (mac-scope), each step for its own inputs; "Xcode and Swift" runs whenever the
-    # job does. A pull request checks its merge commit with the base as it was at its last run; main has no rule that a
-    # pull request be up to date before it merges, so two pull requests that each passed can merge into a tree no apple
-    # job built. That is the accepted cost of no apple on a push to main: the next pull request's run, on that tree,
-    # is what catches it.
+    # The same image as the todo-app pilot, with the Xcode of .xcode-version, 27.2, where the pilot's is 27.1
+    # (decisions/0008, the note of 2026-12-05 under "Versions and toolchain"). Only on a pull request, and only when its
+    # changes touch what one of the steps reads (mac-scope), each step for its own inputs; "Xcode and Swift" runs
+    # whenever the job does. A pull request checks its merge commit with the base as it was at its last run; main has no
+    # rule that a pull request be up to date before it merges, so two pull requests that each passed can merge into a
+    # tree no apple job built. That is the accepted cost of no apple on a push to main: the next pull request's run, on
+    # that tree, is what catches it.
     needs: mac-scope
     if: >-
       ${{ !cancelled() && github.event_name == 'pull_request'
       && (needs.mac-scope.result != 'success' || needs.mac-scope.outputs.apple == 'true') }}
     runs-on: xcode-27
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # Each "true" or "false"; every step runs when mac-scope did not succeed.
       RUN_FORMAT: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.format == 'true' }}
       RUN_PACKAGE: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.package == 'true' }}
@@ -267,7 +268,7 @@ jobs:
     if: ${{ needs.audit-scope.result == 'success' && needs.audit-scope.outputs.entries != '' }}
     runs-on: xcode-27
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     strategy:
       fail-fast: false
       matrix:
@@ -409,7 +410,7 @@ jobs:
             job_timeout: 60
     timeout-minutes: ${{ matrix.job_timeout }}
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       PLATFORM: ${{ matrix.platform }}
       NAME: ${{ matrix.name }}
     steps:
