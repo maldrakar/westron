@@ -304,13 +304,32 @@ platforms:
     strategy: style-on-system-control
     base: button
     description: >-
-      A native <button> with westron's CSS, provisional until phase 6 (#40). The focus ring is an outline in
-      focusRing.color and focusRing.width on :focus-visible. Hover only under a pointer, (hover: hover). A native
-      <button> still matches :hover while disabled, and :hover and :active while aria-busy, so the CSS excludes them
-      in those states and keeps the resting fill. The capsule is a border-radius of half the height or more, so its
-      ends stay round as the button grows. floating draws the bindings, the surface and box-shadow, on every
-      browser; whether a floating secondary takes a translucent fill with backdrop-filter, opaque again under
-      prefers-reduced-transparency and prefers-contrast: more, is decided in phase 6, as the web has no system glass.
+      A native <button class="westron-button"> with westron's CSS (decisions/0020): the options are data-variant,
+      data-size and data-role, absent meaning the default, and data-icon-only and data-floating, true when present and
+      empty or "true". The slots are children, <span class="westron-button__icon"> holding an Icon, <span
+      class="westron-icon" data-glyph="…" aria-hidden="true">, and <span class="westron-button__label">. Hover is
+      :hover under (hover: hover), pressed is :active, focus is :focus-visible, and data-westron-state="hover pressed
+      focus" forces them for the catalog and the snapshot matrix; disabled is the native disabled attribute. A native
+      <button> still matches :hover while disabled, and :hover and :active while aria-busy, so the CSS excludes them in
+      those states and keeps the resting fill. Loading is aria-busy="true", and westron.js refuses its presses: a
+      capture-phase click listener on window cancels a click on a button[aria-busy="true"] and stops it, which holds
+      for the pointer, Space, Return and a form's implicit submission; without the script the button draws loading but
+      takes presses. Whether a screen reader announces aria-busy on a button is not verified; the accessible name stays
+      the label. The progress indicator is westron's own, an eight-spoke CSS spinner in progress.color, turning once a
+      second in eight steps, still under prefers-reduced-motion. The focus ring is westron's, as no browser draws one
+      westron can match: an outline in focusRing.color and focusRing.width, offset by space.25, on :focus-visible, so a
+      click draws none. icon-only keeps the label in the accessibility tree and hides it visually. The capsule is a border-radius
+      of half the height or more, so its ends stay round as the button grows. The high-contrast outline is an inset
+      box-shadow of stroke.thin, under prefers-contrast: more or a -hc data-theme, so it takes no room. The heights
+      come from size.control.*, which follow the pointer: a fine pointer's are macOS's and a coarse one's iOS's
+      (decisions/0020, point 2.8); under a coarse pointer a transparent pseudo-element widens the hit area to
+      size.target.minimum around a smaller button, while on a fine pointer the hit area is the button. Padding and gap
+      stay as the tokens give them when the root font size changes; the label and the icon scale with it. The press
+      scale, 98 %, is dropped under prefers-reduced-motion, as on Apple. Under forced colors every button keeps a
+      transparent border of stroke.thin, which the system draws, and the spinner takes CanvasText. floating draws the
+      bindings, the surface and the shadow, opaque on every browser, with no backdrop-filter: the web has no system
+      glass, and a translucent fill would need prefers-reduced-transparency, which is not Baseline (decisions/0020,
+      point 2.7), so a floating secondary is the look Apple draws before OS 26.
   linux:
     strategy: style-on-system-control
     base: GtkButton

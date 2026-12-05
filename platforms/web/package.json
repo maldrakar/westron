@@ -1,0 +1,17 @@
+{
+  "name": "westron-web-tests",
+  "private": true,
+  "description": "The web library's tests (decisions/0020, point 4.2): development only, never a dependency of dist/.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "./check.sh test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2"
+  }
+}

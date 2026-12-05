@@ -1,0 +1,290 @@
+/*
+ * Button (spec/components/button/button.spec.yaml, platforms.web): westron's style on a native <button>.
+ *
+ *   <button type="button" class="westron-button" data-variant="primary" data-size="m">
+ *     <span class="westron-button__icon"><span class="westron-icon" data-glyph="check" aria-hidden="true"></span></span>
+ *     <span class="westron-button__label">Save</span>
+ *   </button>
+ *
+ * Options are data attributes (decisions/0020, point 2.2): data-variant (no default: without it only the reset draws),
+ * data-size (m when absent), data-role="destructive", and the bools data-icon-only and data-floating, true when present
+ * and empty or "true". States: :hover under a pointer that hovers, :active, :focus-visible (westron.base draws the
+ * ring), the native disabled, aria-busy="true" for loading; data-westron-state="hover pressed focus" forces them.
+ * Each rule below names the binding of the contract it draws.
+ */
+
+@layer westron.components {
+  .westron-button {
+    /* container.height, container.paddingHorizontal, container.gap, label.font and icon.font at size m. */
+    --_button-height: var(--westron-size-control-m);
+    --_button-padding: var(--westron-space-250);
+    --_button-gap: var(--westron-space-50);
+    --_button-font-family: var(--westron-typography-subheadline-strong-font-family);
+    --_button-font-size: var(--westron-typography-subheadline-strong-font-size);
+    --_button-font-weight: var(--westron-typography-subheadline-strong-font-weight);
+    --_button-line-height: var(--westron-typography-subheadline-strong-line-height);
+    --_button-letter-spacing: var(--westron-typography-subheadline-strong-letter-spacing);
+    /* container.background at rest, hover and pressed; a variant sets them. */
+    --_button-rest: transparent;
+    --_button-hover: var(--_button-rest);
+    --_button-pressed: var(--_button-hover);
+    --_button-fill: var(--_button-rest);
+    /* The high-contrast outline (the description) and container.shadow. */
+    --_button-outline: transparent;
+    --_button-shadow: 0 0 transparent;
+
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: var(--_button-gap);
+    min-block-size: var(--_button-height);
+    /* The label's first line centered in the height; a taller label grows the button. */
+    padding-block: max(0px, (var(--_button-height) - 1lh) / 2);
+    padding-inline: var(--_button-padding);
+    /* container.shape: capsule, its ends round at any height. */
+    border-radius: 9999px; /* westron-lint: allow the contract's capsule, a shape and no token */
+    color: var(--_button-foreground);
+    background-color: var(--_button-fill);
+    box-shadow:
+      inset 0 0 0 calc(var(--westron-high-contrast) * var(--westron-stroke-thin)) var(--_button-outline),
+      var(--_button-shadow);
+    font-family: var(--_button-font-family);
+    font-size: var(--_button-font-size);
+    font-weight: var(--_button-font-weight);
+    line-height: var(--_button-line-height);
+    letter-spacing: var(--_button-letter-spacing);
+    text-align: center;
+    vertical-align: middle;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    /* container.hoverMotion for the fill, container.pressMotion for the scale; pressing takes the press's for both. */
+    transition-property: background-color, transform;
+    transition-duration: var(--westron-motion-fade-duration), var(--westron-motion-press-duration);
+    transition-timing-function:
+      var(--westron-motion-fade-timing-function), var(--westron-motion-press-timing-function);
+    transition-delay: var(--westron-motion-fade-delay), var(--westron-motion-press-delay);
+  }
+
+  .westron-button[data-size="s"] {
+    --_button-height: var(--westron-size-control-s);
+    --_button-padding: var(--westron-space-200);
+    --_button-gap: var(--westron-space-50);
+    --_button-font-family: var(--westron-typography-footnote-strong-font-family);
+    --_button-font-size: var(--westron-typography-footnote-strong-font-size);
+    --_button-font-weight: var(--westron-typography-footnote-strong-font-weight);
+    --_button-line-height: var(--westron-typography-footnote-strong-line-height);
+    --_button-letter-spacing: var(--westron-typography-footnote-strong-letter-spacing);
+  }
+
+  .westron-button[data-size="l"] {
+    --_button-height: var(--westron-size-control-l);
+    --_button-padding: var(--westron-space-300);
+    --_button-gap: var(--westron-space-75);
+    --_button-font-family: var(--westron-typography-body-strong-font-family);
+    --_button-font-size: var(--westron-typography-body-strong-font-size);
+    --_button-font-weight: var(--westron-typography-body-strong-font-weight);
+    --_button-line-height: var(--westron-typography-body-strong-line-height);
+    --_button-letter-spacing: var(--westron-typography-body-strong-letter-spacing);
+  }
+
+  /* container.background, label.color, icon.color and progress.color by variant and role. */
+  .westron-button[data-variant="primary"] {
+    --_button-rest: var(--westron-color-background-accent);
+    --_button-hover: var(--westron-color-background-accent-hover);
+    --_button-pressed: var(--westron-color-background-accent-pressed);
+    --_button-foreground: var(--westron-color-text-on-accent);
+  }
+
+  .westron-button[data-variant="primary"][data-role="destructive"] {
+    --_button-rest: var(--westron-color-status-danger-fill);
+    --_button-hover: var(--westron-color-status-danger-fill-hover);
+    --_button-pressed: var(--westron-color-status-danger-fill-pressed);
+    --_button-foreground: var(--westron-color-status-danger-on-fill);
+  }
+
+  .westron-button[data-variant="secondary"] {
+    --_button-rest: var(--westron-color-background-muted);
+    --_button-hover: var(--westron-color-background-muted-hover);
+    --_button-pressed: var(--westron-color-background-muted-pressed);
+    --_button-foreground: var(--westron-color-text-primary);
+    --_button-outline: var(--westron-color-border-strong);
+  }
+
+  .westron-button[data-variant="secondary"][data-role="destructive"] {
+    --_button-hover: var(--westron-color-background-muted-hover-colored);
+    --_button-pressed: var(--westron-color-background-muted-pressed-colored);
+    --_button-foreground: var(--westron-color-status-danger-text);
+    --_button-outline: var(--westron-color-status-danger-border);
+  }
+
+  .westron-button[data-variant="tertiary"] {
+    --_button-rest: transparent;
+    --_button-hover: var(--westron-color-background-hover);
+    --_button-pressed: var(--westron-color-background-pressed);
+    --_button-foreground: var(--westron-color-text-accent);
+  }
+
+  .westron-button[data-variant="tertiary"][data-role="destructive"] {
+    --_button-foreground: var(--westron-color-status-danger-text);
+  }
+
+  /*
+   * floating: a primary casts shadow.overlay on its own fill; a secondary stands on color.background.surface, tinted
+   * by the row tints, and casts it too (the bindings' look where there is no glass: the web has none). A floating
+   * tertiary or destructive secondary, which the constraints forbid, draws the button that does not float.
+   */
+  .westron-button[data-variant="primary"]:is([data-floating=""], [data-floating="true"]) {
+    --_button-shadow: var(--westron-shadow-overlay);
+  }
+
+  .westron-button[data-variant="secondary"]:is([data-floating=""], [data-floating="true"]):not(
+      [data-role="destructive"]
+    ) {
+    --_button-rest: var(--westron-color-background-surface);
+    --_button-hover: var(--westron-color-background-hover);
+    --_button-pressed: var(--westron-color-background-pressed);
+    --_button-shadow: var(--westron-shadow-overlay);
+  }
+
+  /* States. Disabled and loading never enter hover or pressed: the fill stays as at rest and nothing scales. */
+  .westron-button[data-westron-state~="hover"]:not(:disabled, [aria-busy="true"]) {
+    --_button-fill: var(--_button-hover);
+  }
+
+  @media (hover: hover) {
+    .westron-button:hover:not(:disabled, [aria-busy="true"]) {
+      --_button-fill: var(--_button-hover);
+    }
+  }
+
+  .westron-button:is(:active, [data-westron-state~="pressed"]):not(:disabled, [aria-busy="true"]) {
+    --_button-fill: var(--_button-pressed);
+    transition-duration: var(--westron-motion-press-duration), var(--westron-motion-press-duration);
+    transition-timing-function:
+      var(--westron-motion-press-timing-function), var(--westron-motion-press-timing-function);
+    transition-delay: var(--westron-motion-press-delay), var(--westron-motion-press-delay);
+  }
+
+  /* container.opacity: the whole button at opacity.disabled, with no colors of its own. */
+  .westron-button:disabled {
+    opacity: var(--westron-opacity-disabled);
+  }
+
+  /* The press scale, which reduced motion drops (decisions/0013, chapter 05). */
+  @media (prefers-reduced-motion: no-preference) {
+    .westron-button:is(:active, [data-westron-state~="pressed"]):not(:disabled, [aria-busy="true"]) {
+      transform: scale(0.98); /* westron-lint: allow the contract's press scale, 98 % */
+    }
+  }
+
+  /* Slots. The icon is the symbol's small scale in the label's text role, on the label's first baseline. */
+  .westron-button__label {
+    min-inline-size: 0;
+  }
+
+  .westron-button__icon {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    font-size: var(--_button-font-size);
+    line-height: var(--_button-line-height);
+  }
+
+  .westron-button__icon > .westron-icon {
+    inline-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's button draws */
+    block-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's button draws */
+  }
+
+  /* iconOnly: a circle whose diameter is the height; the label stays, hidden, as the accessible name. */
+  .westron-button:is([data-icon-only=""], [data-icon-only="true"]) {
+    align-items: center;
+    aspect-ratio: 1;
+    min-inline-size: var(--_button-height);
+    padding: 0;
+  }
+
+  .westron-button:is([data-icon-only=""], [data-icon-only="true"]) .westron-button__label {
+    position: absolute;
+    inline-size: 1px; /* westron-lint: allow the visually hidden pattern */
+    block-size: 1px; /* westron-lint: allow the visually hidden pattern */
+    margin: -1px; /* westron-lint: allow the visually hidden pattern */
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * loading: the progress indicator in the icon's place, so the width stays; with no icon, before the label, and the
+   * button widens by it and the gap. progress.color is the label's. The label stays and the button does not dim.
+   */
+  .westron-button[aria-busy="true"] .westron-button__icon > * {
+    visibility: hidden;
+  }
+
+  .westron-button[aria-busy="true"] .westron-button__icon::after,
+  .westron-button[aria-busy="true"]:not(:has(.westron-button__icon))::before {
+    content: "";
+    flex: none;
+    inline-size: 0.8em; /* westron-lint: allow the icon's small scale */
+    block-size: 0.8em; /* westron-lint: allow the icon's small scale */
+    background: conic-gradient(color-mix(in srgb, currentColor 25%, transparent), currentColor);
+    /* westron-lint: allow the spinner's drawing, eight spokes as Apple's ProgressView, which no token names */
+    mask:
+      repeating-conic-gradient(from -9deg, #000 0deg 18deg, transparent 18deg 45deg),
+      radial-gradient(closest-side, transparent 45%, #000 46% 99%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .westron-button[aria-busy="true"] .westron-button__icon::after {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  .westron-button[aria-busy="true"]:not(:has(.westron-button__icon))::before {
+    align-self: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .westron-button[aria-busy="true"] .westron-button__icon::after,
+    .westron-button[aria-busy="true"]:not(:has(.westron-button__icon))::before {
+      /* westron-lint: allow the spinner's turn, Apple's ProgressView's, which no token names */
+      animation: westron-button-spin 1s steps(8) infinite;
+    }
+  }
+
+  @keyframes westron-button-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /*
+   * The hit area: what the button draws under a fine pointer, as on macOS; at least size.target.minimum under a finger,
+   * as on iOS, around the drawn button and taking no room.
+   */
+  @media (pointer: coarse) {
+    .westron-button::after {
+      content: "";
+      position: absolute;
+      inset-block: min(0px, (100% - var(--westron-size-target-minimum)) / 2);
+      inset-inline: min(0px, (100% - var(--westron-size-target-minimum)) / 2);
+    }
+  }
+
+  /* Forced colors: a transparent border keeps every button's edge, the system drawing it in its own color. */
+  @media (forced-colors: active) {
+    .westron-button {
+      border: var(--westron-stroke-thin) solid transparent;
+    }
+
+    .westron-button[aria-busy="true"] .westron-button__icon::after,
+    .westron-button[aria-busy="true"]:not(:has(.westron-button__icon))::before {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+  }
+}
