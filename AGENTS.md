@@ -154,8 +154,9 @@ step for its own inputs, and the accessibility audit of the components it change
 matrix against the references in two legs side by side, macOS and iOS (about 20 min, decisions/0008, the note of
 2026-12-05 on #263), on a pull request that changes what the render reads, and on a push to `main` when it changed
 since the head of the last push run on `main` that succeeded (`tools/apple/ci-scope-base.sh`), so that a cancelled or
-failed run is checked again. Documents alone take no Mac job, the references alone `snapshots` alone, and a push to
-`main` never repeats `apple` (the jobs' comments say why);
+failed run is checked again. Documents alone take no Mac job, nor does the web (`platforms/web/`, whose generated
+tokens the Linux step `generate` holds), the references alone `snapshots` alone, and a push to `main` never repeats
+`apple` (the jobs' comments say why);
 `accessibility-audit.yml`, the full audit and the behaviour UI tests on iOS and macOS, every night on `main` and by hand
 with no inputs for a release, and on a branch only as a targeted run of what the branch needs, the entries and the
 classes it names (`gh workflow run accessibility-audit.yml --ref <branch> -f entries=chip -f behavior=ios -f
