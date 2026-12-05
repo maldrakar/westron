@@ -142,6 +142,39 @@ locks are symbolic links in the user's temporary folder, `$(getconf DARWIN_USER_
 every worktree and session. `tools/apple/lock-test.sh` tests the helper without a simulator, on macOS or Linux
 (`tools/check.sh locks`, so CI runs it).
 
+## Remembered passes
+
+The same check over the same files used to run two to four times: the implementer, the test gate, a reviewer and the
+coordinator, each in a worktree of its own. So `tools/apple/check.sh` remembers a pass (`tools/apple/check-cache.sh`):
+`format`, `package`, `package-ios`, `platforms`, `catalog`, `a11y` and `behavior`, and `all` through its parts. When
+the same check passed before with the same key, it does not run; one line says so, and that it is a remembered pass,
+not a run:
+
+```
+check.sh: format: not run; it passed on these same files, arguments and toolchain on 2026-12-05 04:31:12 MSK in
+/…/worktrees/agent-x, in 41 s. To run it anyway: WESTRON_CHECK_CACHE=0 tools/apple/check.sh format
+```
+
+The key holds the check and its arguments; the files on disk, as the tree `git add -A` would make of them (tracked
+files with their uncommitted changes, untracked ones `.gitignore` does not exclude; built in a temporary index, about
+0.15 s, never the real one), so it does not depend on the commit, the branch or the worktree; the Xcode's path,
+version and build, the `swift` on the `PATH` and its version, the macOS build, and for the iOS simulator the device's
+UDIDs and every iOS runtime's build; and every `WESTRON_*`, `TEST_RUNNER_*` and `SIMCTL_CHILD_*` variable (with a few
+others: `DEVELOPER_DIR`, `LANG`, …) but the cache's and the lock's own. Only a pass is recorded, and only when the
+files are the same at its end as at its start; a failure, an interruption or a deadline records nothing. The records
+are files in `$(git rev-parse --git-common-dir)/westron-check-cache/`, one per key, shared by every worktree on this
+Mac, never committed; they say when, where and how long, and the logs under `.build/logs/` the run wrote, which a hit
+names only while they are unchanged. Records older than a week are dropped. CI (`GITHUB_ACTIONS` or `CI` set) never
+uses them. `tools/apple/check.sh forget` drops them all.
+
+When a hit is wrong to trust: a flaky test that passed once is remembered as passed; a check whose result depends on
+something outside the key: a file the repository ignores but a check reads, a simulator's settings, the Mac's screen
+during a macOS UI test, a SwiftPM cache. Then run it for real: `WESTRON_CHECK_CACHE=0 tools/apple/check.sh <check>`
+drops the record of its key, runs, and records a pass again. The cache turns itself off when the index has
+assume-unchanged or skip-worktree entries, a submodule or an embedded repository, which `git add -A` would not read
+from disk. `tools/apple/check-cache-test.sh` tests it with a stub check in a scratch repository (`tools/check.sh
+check-cache`, so CI runs it on Linux).
+
 ## Catalog
 
 Open in Xcode 27.1: `platforms/apple/Catalog/Catalog.xcodeproj`. Without arguments, the catalog shows navigation

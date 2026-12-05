@@ -77,11 +77,15 @@ westron_contract='^platforms/apple/Sources/WestronContract/'
 # change of WestronUI that breaks WestronCatalog fails `package` first. The catalog also compiles the snapshot tests
 # (platforms/apple/Tests/WestronSnapshotTests, its hosted bundle CatalogSnapshotTests). The four checks are targets of
 # tools/apple/check.sh, so a change of that script runs all four; simulator.sh serves only its targets the hook does not
-# run (package-ios, a11y), and so does a11y-retry.sh, which every target loads but only those and behavior use. Any
+# run (package-ios, a11y), and so does a11y-retry.sh, which every target loads but only those and behavior use;
+# check-cache.sh, the record of passes every target goes through, is held by its own test, which runs it as a target
+# does, and a change of it is in the files' key, so the four would find no record and run in full anyway (CI runs
+# them for it: tools/apple/ci-scope.sh). Any
 # other script in tools/apple/ (snapshot-matrix.sh, catalog-screenshot.sh, audit-scope.sh) runs none of them, only the
 # syntax check below; the lock and its test (lock.sh, lock-test.sh) also run the step locks of tools/check.sh,
 # audit-scope.sh, targeted-legs.sh and their tests the step audit-scope, the audit's retry machinery and its test
-# (a11y-retry.sh, a11y-retry-test.sh) the step a11y-retry, and the snapshot matrix's page builder and its test
+# (a11y-retry.sh, a11y-retry-test.sh) the step a11y-retry, the record of passes every target goes through and its test
+# (check-cache.sh, check-cache-test.sh) the step check-cache, and the snapshot matrix's page builder and its test
 # (snapshot-pages.swift, snapshot-pages-test.sh) the step pages. `package` also runs the
 # raw-values lint through the package's command plugin, which reads westron-lint.json, and type-checks the keyboard
 # input source tool of behavior macos (input-source.swift), which it formats too; that tool is also type-checked
@@ -114,7 +118,8 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # bash too; the step ci-scope reads the scope of CI's Mac jobs, the base a push is compared with and their test
 # (tools/apple/ci-scope.sh, ci-scope-base.sh, ci-scope-test.sh), this hook, whose rules (--rules) the scope reads, and
 # .github/workflows/ci.yml, whose jobs use its outputs, plain bash too; the step a11y-retry reads only the audit's retry
-# machinery and its test, plain bash with xcrun stubbed; the step pages reads the snapshot matrix's page builder and
+# machinery and its test, plain bash with xcrun stubbed; the step check-cache reads only the record of passes and its
+# test, plain bash and git; the step pages reads the snapshot matrix's page builder and
 # its test, which compiles it (macOS only; skipped on Linux). A change of the tools or of the toolchain selects them all
 # the same, as it selects every step, and the hook then runs plain tools/check.sh.
 tokens='^tokens/.*\.json$'
@@ -149,6 +154,7 @@ tools_steps=(
   "audit-scope|^tools/apple/(audit-scope|targeted-legs)(-test)?\.sh$|^platforms/apple/Catalog/CatalogUITests/|^\.github/workflows/accessibility-audit\.yml$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
   "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$"
   "a11y-retry|^tools/apple/a11y-retry(-test)?\.sh$"
+  "check-cache|^tools/apple/check-cache(-test)?\.sh$"
   "pages|^tools/apple/snapshot-pages(-test\.sh|\.swift)$"
 )
 
