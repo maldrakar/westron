@@ -137,6 +137,23 @@ each process has its own windows, and the tests that click, type or press a shor
 not through the screen. CI (`GITHUB_ACTIONS` or `CI` set), whose runner has three cores, and a Mac with fewer than 8
 logical CPUs run one process, as before; `WESTRON_PACKAGE_SHARDS=1` runs one here, `3` three anywhere.
 
+What the local gate skips. The Stop hook and the test gate (`.claude/hooks/stop-checks.sh`) run `package` without the
+test target `WestronUITests`, 190 of the 247 tests, when a change touches package inputs but nothing that target reads:
+WestronUI, WestronTokens, WestronContract (what its target builds in `Package.swift`), its folder, the contracts and the
+icon registry, `Package.swift`, `check.sh` and the toolchain. A branch that changes only the catalog, the snapshot or
+catalog tests, a pattern or the lint then runs the other 57 tests, in one process, about 15 s, and the output says so
+twice, before and after them:
+
+```
+check.sh: package: skipped the tests of WestronUITests: the changes touch nothing that target reads (WESTRON_PACKAGE_SKIP, set by the local gate, .claude/hooks/stop-checks.sh); CI runs them; to run them here: tools/apple/check.sh package
+```
+
+It is `WESTRON_PACKAGE_SKIP=WestronUITests tools/apple/check.sh package`; the dry run of the hook shows which it chose.
+Nothing inside the target is skipped: WestronUI is one module, so no folder of it can be shown not to reach a suite of
+another's. `tools/apple/check.sh package` with no variable runs every test, and so does CI, whatever the variable says.
+A pass without the target is remembered under its own key (the variable is in it), so it never answers for a full run.
+`tools/apple/ci-scope-test.sh` holds the hook's choice, and the files the target's tests read at run time to its rule.
+
 On the simulator they take the iOS branches of the code, which macOS never reaches: the loading indicator's
 (`ButtonProgressTests`) and a hosted button's layout (`ButtonLabelKindTests`). `package-ios` boots `iPhone 17` (or
 `$WESTRON_SIM_DEVICE`) if it is not running, builds into `.build/xcode/package`, writes the log to

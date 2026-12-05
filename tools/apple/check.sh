@@ -5,7 +5,9 @@
 #
 #   tools/apple/check.sh package     swift build --build-tests + swift test (macOS), locally in three processes side by
 #                                    side, on CI and with WESTRON_PACKAGE_SHARDS=1 in one (package_tests), swift
-#                                    package westron-lint, and a type-check of tools/apple/input-source.swift
+#                                    package westron-lint, and a type-check of tools/apple/input-source.swift;
+#                                    WESTRON_PACKAGE_SKIP=WestronUITests, which only the local gate sets, leaves out that
+#                                    test target off CI (package_skip)
 #   tools/apple/check.sh package-ios the package's unit tests on the iOS simulator (iPhone 17 or $WESTRON_SIM_DEVICE)
 #   tools/apple/check.sh platforms   compile the package for iOS and watchOS
 #   tools/apple/check.sh catalog     build the catalog and UI tests for the iOS simulator and macOS
@@ -123,6 +125,31 @@ package_test_shards() {
   echo "$shards"
 }
 
+# The local gate's skip (decisions/0008, note of 2026-12-05): WESTRON_PACKAGE_SKIP=WestronUITests leaves out that test
+# target, 190 of the 247 tests and 114 s of the 129 in one process (2026-12-05). The Stop hook and the test gate
+# (.claude/hooks/stop-checks.sh) set it when a change touches package inputs but nothing that target reads: what its
+# target graph in Package.swift builds (WestronUI, WestronTokens, WestronContract, its own folder), the contracts and
+# the icon registry its tests read at run time, Package.swift, this script and the toolchain. Without it, the default,
+# every test runs, and CI (GITHUB_ACTIONS or CI set) runs every test whatever it says. The rest runs in one process,
+# about 15 s, and the ids it reports must be the ids `swift test list` lists but the skipped target's. Prints the regex
+# of what it leaves out, or nothing; fails on another value.
+package_skip() {
+  case "${WESTRON_PACKAGE_SKIP:-}" in
+    "") ;;
+    WestronUITests)
+      if [ -n "${GITHUB_ACTIONS:-}${CI:-}" ]; then
+        echo "check.sh: package: WESTRON_PACKAGE_SKIP=WestronUITests ignored: CI runs every test" >&2
+      else
+        echo '^WestronUITests\.'
+      fi
+      ;;
+    *)
+      echo "check.sh: package: WESTRON_PACKAGE_SKIP=\"$WESTRON_PACKAGE_SKIP\": expected WestronUITests or nothing" >&2
+      return 2
+      ;;
+  esac
+}
+
 # Kills the shards' `swift test` processes and the test runners under them (an interruption).
 package_stop_shards() {
   local pid child
@@ -138,13 +165,21 @@ package_stop_shards() {
 # Runs the macOS tests (above): prints each shard's output in turn, then one line a shard, and fails, naming the shard
 # and its log, when any shard failed or the tests do not add up.
 package_tests() {
-  local shards count=$((${#package_shard_patterns[@]} + 1)) i status=0 traps
+  local shards count i traps skip skipped="" patterns=("${package_shard_patterns[@]}")
   shards="$(package_test_shards)" || return 2
-  if [ "$shards" -eq 1 ]; then
+  skip="$(package_skip)" || return 2
+  if [ -n "$skip" ]; then
+    patterns=()
+    skipped="check.sh: package: skipped the tests of WestronUITests: the changes touch nothing that target reads"
+    skipped+=" (WESTRON_PACKAGE_SKIP, set by the local gate, .claude/hooks/stop-checks.sh); CI runs them; to run them"
+    skipped+=" here: tools/apple/check.sh package"
+    echo "$skipped"
+  elif [ "$shards" -eq 1 ]; then
     echo "== swift test (one process)"
     swift test --skip-build
     return
   fi
+  count=$((${#patterns[@]} + 1))
   local dir=.build/logs pids=() logs=() xunit=() what=() started=$SECONDS args j
   local list_log="$dir/package-tests-list.log" listing=""
   mkdir -p "$dir"
@@ -162,12 +197,15 @@ package_tests() {
   for ((i = 1; i <= count; i++)); do
     args=()
     if [ "$i" -lt "$count" ]; then
-      args+=(--filter "${package_shard_patterns[i - 1]}")
-      what+=("${package_shard_patterns[i - 1]}")
+      args+=(--filter "${patterns[i - 1]}")
+      what+=("${patterns[i - 1]}")
+    elif [ -n "$skip" ]; then
+      what+=("every test but WestronUITests'")
     else
       what+=("the rest")
     fi
-    for ((j = 1; j < i; j++)); do args+=(--skip "${package_shard_patterns[j - 1]}"); done
+    for ((j = 1; j < i; j++)); do args+=(--skip "${patterns[j - 1]}"); done
+    [ -z "$skip" ] || args+=(--skip "$skip")
     logs+=("$dir/package-tests-${i}of$count.log")
     # Swift Testing writes its report beside the name given, with -swift-testing before the extension.
     xunit+=("$dir/package-tests-${i}of$count-swift-testing.xml")
@@ -179,7 +217,11 @@ package_tests() {
     ) &
     pids+=($!)
   done
-  echo "== swift test: $count processes side by side (WESTRON_PACKAGE_SHARDS=1 runs one)"
+  if [ "$count" -gt 1 ]; then
+    echo "== swift test: $count processes side by side (WESTRON_PACKAGE_SHARDS=1 runs one)"
+  else
+    echo "== swift test: one process, without WestronUITests"
+  fi
   wait "${pids[@]}" "$listing" || true
   trap - INT TERM
   eval "$traps"
@@ -214,21 +256,24 @@ package_tests() {
     echo "check.sh: package: swift test list failed, so the shards cannot be checked to add up, log: $list_log.err" >&2
     return 1
   fi
-  # Every listed test once, and nothing else: the ids of the shards' xUnit reports against the listing's, a "/" taken
-  # for a "." on both sides (a nested suite's id may write either).
+  # Every listed test once, and nothing else: the ids of the shards' xUnit reports against the listing's, but for
+  # those the skip leaves out (none by default), a "/" taken for a "." on both sides (a nested suite's id may write
+  # either).
   local ran="$dir/package-tests-ran.txt" listed="$dir/package-tests-listed.txt" difference
   for ((i = 1; i <= count; i++)); do
     sed -nE 's/.*<testcase classname="([^"]*)" name="([^"]*)".*/\1.\2/p' "${xunit[i - 1]}" 2> /dev/null || true
   done | sed 's/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&apos;/'"'"'/g; s/&amp;/\&/g' | tr '/' '.' | LC_ALL=C sort > "$ran"
-  grep . "$list_log" | tr '/' '.' | LC_ALL=C sort > "$listed" || true
+  grep . "$list_log" | grep -vE "${skip:-^\$}" | tr '/' '.' | LC_ALL=C sort > "$listed" || true
   if ! difference="$(diff "$listed" "$ran")"; then
     echo "check.sh: package: the shards did not run every listed test exactly once (< listed and not run, > run" \
       "but not listed or run twice); see package_shard_patterns in tools/apple/check.sh:" >&2
     head -20 <<< "$difference" >&2
     return 1
   fi
-  echo "check.sh: package: $tests tests in $count shards, each test swift test list lists run exactly once" \
+  echo "check.sh: package: $tests tests in $count shards, each test swift test list lists${skip:+ but those of WestronUITests}" \
+    "run exactly once" \
     "(the shards' xUnit reports, .build/logs/package-tests-*of$count-swift-testing.xml), in $((SECONDS - started)) s"
+  [ -z "$skipped" ] || echo "$skipped"
   rm -f "$dir"/package-tests-*.status
 }
 

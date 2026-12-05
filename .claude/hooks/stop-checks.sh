@@ -19,7 +19,8 @@
 # writing the fingerprint, in either mode.
 #
 # --rules prints what each Swift check reads, a line `<check><TAB><extended regex of paths>` each (format, package,
-# platforms, catalog, and `tools-step <step>` for each step of tools/check.sh, the tools and the toolchain included),
+# platforms, catalog, `package-target WestronUITests`, what that test target reads, and `tools-step <step>` for each
+# step of tools/check.sh, the tools and the toolchain included),
 # and exits 0 without looking at any change. CI's scope of the Mac jobs (tools/apple/ci-scope.sh) reads them, so the
 # hook and CI select from one set of rules: a change of them here changes both.
 set -uo pipefail
@@ -100,6 +101,15 @@ swift_sources='^(Package\.swift|platforms/apple/.*\.swift|tools/(Package\.swift|
 format_inputs="$swift_sources|^\.swift-format$|$apple_script|$toolchain"
 package_inputs="$package_manifest|^platforms/apple/(Sources|Tests|Plugins)/|^westron-lint\.json$|^tools/apple/input-source\.swift$|^spec/components/[^/]+/[^/]+\.spec\.yaml$|^spec/patterns/|$apple_script|$toolchain"
 platforms_inputs="$package_manifest|^platforms/apple/Sources/|$apple_script|$toolchain"
+# What the test target WestronUITests reads, 190 of the package's 247 macOS tests and 114 s of its 129 in one process
+# (2026-12-05): what its target graph in Package.swift builds (WestronUI, which depends on WestronTokens and
+# WestronContract, and its own folder), the files its tests read at run time (the contracts, `contractFile`; the icon
+# registry, by its generated code), the manifest, check.sh and the toolchain. A change of package inputs that touches
+# none of it, the catalog, the snapshot or catalog tests, the lint, the patterns alone, runs `package` without that
+# target (WESTRON_PACKAGE_SKIP, decisions/0008, note of 2026-12-05); the rest of its tests, about 15 s, run, and CI
+# runs them all. Within the target no suite is skipped: WestronUI is one module, so no folder of it can be shown not to
+# reach another's tests. tools/apple/ci-scope-test.sh holds the run-time reads of its tests to this rule.
+westron_ui_tests_inputs="$package_manifest|^platforms/apple/(Sources/(WestronUI|WestronTokens|WestronContract)|Tests/WestronUITests)/|^spec/(components|icons)/|$apple_script|$toolchain"
 snapshot_tests='^platforms/apple/Tests/WestronSnapshotTests/'
 catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sources/WestronCatalog/|$snapshot_tests|$apple_script|$toolchain"
 
@@ -119,7 +129,8 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # with (on macOS only), so that a change of check.sh that drops a behaviour class fails here (#257); the step ci-scope
 # reads the scope of CI's Mac jobs, the base a push is compared with and their test (tools/apple/ci-scope.sh,
 # ci-scope-base.sh, ci-scope-test.sh), this hook, whose rules (--rules) the scope reads, and .github/workflows/ci.yml,
-# whose jobs use its outputs, plain bash too; the step a11y-retry reads only the audit's retry
+# whose jobs use its outputs, plain bash too, and check.sh, whose skip of a test target (package_skip) its test runs; the
+# step a11y-retry reads only the audit's retry
 # machinery and its test, plain bash with xcrun stubbed; the step check-cache reads only the record of passes and its
 # test, plain bash and git; the step pages reads the snapshot matrix's page builder and
 # its test, which compiles it (macOS only; skipped on Linux). A change of the tools or of the toolchain selects them all
@@ -154,7 +165,7 @@ tools_steps=(
   "api-parity|$westron_ui|$westron_contract|$spec"
   "locks|^tools/apple/lock(-test)?\.sh$"
   "audit-scope|^tools/apple/(audit-scope|targeted-legs)(-test)?\.sh$|$apple_script|^platforms/apple/Catalog/CatalogUITests/|^\.github/workflows/accessibility-audit\.yml$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
-  "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$"
+  "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$|$apple_script"
   "a11y-retry|^tools/apple/a11y-retry(-test)?\.sh$"
   "check-cache|^tools/apple/check-cache(-test)?\.sh$"
   "pages|^tools/apple/snapshot-pages(-test\.sh|\.swift)$"
@@ -162,7 +173,7 @@ tools_steps=(
 
 if [ "$mode" = rules ]; then
   printf '%s\t%s\n' format "$format_inputs" package "$package_inputs" platforms "$platforms_inputs" \
-    catalog "$catalog_inputs"
+    catalog "$catalog_inputs" "package-target WestronUITests" "$westron_ui_tests_inputs"
   for entry in "${tools_steps[@]}"; do
     printf 'tools-step %s\t%s\n' "${entry%%|*}" "${entry#*|}|$tools_package|$toolchain"
   done
@@ -188,7 +199,13 @@ while IFS= read -r file; do
   [ -f "$file" ] && checks+=("jq -e . $(printf '%q' "$file") > /dev/null")
 done < <(grep -E '^platforms/apple/Snapshots/[^/]+/environment\.json$' <<< "$changed")
 has "$format_inputs" && checks+=("tools/apple/check.sh format")
-has "$package_inputs" && checks+=("tools/apple/check.sh package")
+if has "$package_inputs"; then
+  if has "$westron_ui_tests_inputs"; then
+    checks+=("tools/apple/check.sh package")
+  else
+    checks+=("WESTRON_PACKAGE_SKIP=WestronUITests tools/apple/check.sh package")
+  fi
+fi
 has "$platforms_inputs" && checks+=("tools/apple/check.sh platforms")
 has "$catalog_inputs" && checks+=("tools/apple/check.sh catalog")
 steps=()

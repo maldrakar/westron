@@ -7,7 +7,8 @@
 #
 # Cases: a pass is remembered and the next run is a hit, with its line; a failure and an interrupted run are not
 # remembered; these change the key: an edited tracked file, a new untracked file, a deleted file, another argument,
-# another WESTRON_ENTRY, a WESTRON_ variable no list names, another toolchain; these do not: a commit of the same
+# another WESTRON_ENTRY, a WESTRON_ variable no list names, the local gate's skip of a test target
+# (WESTRON_PACKAGE_SKIP), another toolchain; these do not: a commit of the same
 # content, another worktree with the same content, a touched file with the same content, a change of an ignored file,
 # WESTRON_LOCK_TIMEOUT; a file rewritten at its size in the second git added it, a "racy" index entry, changes the key;
 # a hit names the passing run's log only while it is unchanged; files that change during the run leave no record, nor
@@ -48,7 +49,7 @@ export HOME="$work/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test
 export GIT_COMMITTER_EMAIL=test@example.invalid
 mkdir -p "$HOME"
-unset GITHUB_ACTIONS CI WESTRON_CHECK_CACHE WESTRON_ENTRY WESTRON_ENTRY_SHARD STUB_TOOLCHAIN
+unset GITHUB_ACTIONS CI WESTRON_CHECK_CACHE WESTRON_ENTRY WESTRON_ENTRY_SHARD WESTRON_PACKAGE_SKIP STUB_TOOLCHAIN
 export STUB_RUNS="$work/runs" CHECK_CACHE_HELPER="$root/tools/apple/check-cache.sh"
 : > "$STUB_RUNS"
 
@@ -149,6 +150,9 @@ expect "another argument" ran "$a" extra
 WESTRON_ENTRY=chip expect "another WESTRON_ENTRY" ran "$a"
 WESTRON_ENTRY=chip expect "that WESTRON_ENTRY again" hit "$a"
 WESTRON_SOMETHING_NEW=1 expect "a WESTRON_ variable no list names" ran "$a"
+# The local gate's skip of a test target: its pass never answers for a full run, nor a full pass for it.
+WESTRON_PACKAGE_SKIP=WestronUITests expect "a run without WestronUITests, after a full pass" ran "$a"
+WESTRON_PACKAGE_SKIP=WestronUITests expect "that run again" hit "$a"
 TEST_RUNNER_WESTRON_SCROLL_ANCHOR=0.5 expect "a TEST_RUNNER_ variable" ran "$a"
 STUB_TOOLCHAIN=two expect "another toolchain" ran "$a"
 expect "none of them" hit "$a"

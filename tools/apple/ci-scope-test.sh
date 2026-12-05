@@ -21,7 +21,13 @@
 #     failed, it answered something that is not a SHA, or the commit cannot be fetched (all transports refused); in a
 #     checkout without git, the cases that need it are skipped;
 #   - ci.yml uses only the names the script prints, and the job `mac-scope` passes each of them on from its step;
-#   - the script fails, rather than selecting nothing, when the hook prints none of the rules it reads.
+#   - the script fails, rather than selecting nothing, when the hook prints none of the rules it reads;
+#   - the local gate's choice of `package` (the hook's dry run, --branch, in a scratch repository): every test for what
+#     the test target WestronUITests reads (WestronUI, WestronTokens, WestronContract, its tests, the contracts, the
+#     manifest, check.sh, the toolchain), without that target for the other package inputs alone (the catalog, the
+#     snapshot and catalog tests, a pattern, the lint), and the step audit-scope of tools/check.sh for check.sh;
+#   - every repository file a test of WestronUITests reads at run time is placed by that target's rule;
+#   - check.sh's package_skip: nothing by default, WestronUITests off CI only, another value fails.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -221,6 +227,101 @@ if printf 'AGENTS.md\n' | "$scratch/tools/apple/ci-scope.sh" > /dev/null 2>&1; t
 else
   ok "no rules from the hook → the script fails"
 fi
+
+# The local gate's choice of `package` (.claude/hooks/stop-checks.sh --branch, dry run) in a scratch repository: with
+# WestronUITests skipped only for package inputs that target does not read, and the step audit-scope for check.sh.
+# The scratch repository's git sees no configuration of the person's or the system's (commit signing would stop it).
+hook_checks() { # hook_checks <path>…: the checks the hook would run for a branch that adds these files, one a line
+  (
+    repo="$scratch/repo"
+    export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+    rm -rf "$repo"
+    mkdir -p "$repo"
+    git -C "$repo" -c init.defaultBranch=main init -q
+    git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -q --allow-empty -m base
+    for path in "$@"; do
+      mkdir -p "$repo/$(dirname "$path")"
+      : > "$repo/$path"
+    done
+    cd "$repo" && WESTRON_STOP_CHECKS_DRY_RUN=1 "$root/.claude/hooks/stop-checks.sh" --branch main < /dev/null
+  )
+}
+skip_package="WESTRON_PACKAGE_SKIP=WestronUITests tools/apple/check.sh package"
+expect_package() { # expect_package <label> full|skip <path>…
+  local label="$1" want="$2" got checks
+  shift 2
+  checks="$(hook_checks "$@" 2>&1)" || true
+  if grep -qx "$skip_package" <<< "$checks"; then
+    got=skip
+  elif grep -qx "tools/apple/check.sh package" <<< "$checks"; then
+    got=full
+  else
+    got=none
+  fi
+  if [ "$got" = "$want" ]; then ok "the hook's package: $label → $want"; else fail "the hook's package: $label → $got, expected $want"; fi
+}
+if command -v git > /dev/null 2>&1; then
+  expect_package "a component's WestronUI file" full "$ui/Chip/ChipStyles.swift"
+  expect_package "the TextField style" full "$ui/TextField/TextFieldVariantStyle.swift"
+  expect_package "a generated token file" full platforms/apple/Sources/WestronTokens/Generated/Icons.swift
+  expect_package "WestronContract" full platforms/apple/Sources/WestronContract/Generated/ButtonVariant.swift
+  expect_package "a unit test of WestronUI" full platforms/apple/Tests/WestronUITests/ChipStyleTests.swift
+  expect_package "a contract" full spec/components/chip/chip.spec.yaml
+  expect_package "the manifest" full Package.swift
+  expect_package "check.sh" full tools/apple/check.sh
+  expect_package "the pinned Xcode" full .xcode-version
+  expect_package "a catalog page and WestronUI" full "$catalog/Components/ChipPages.swift" "$ui/Chip/ChipStyles.swift"
+  expect_package "a catalog page" skip "$catalog/Components/ChipPages.swift"
+  expect_package "a snapshot test" skip platforms/apple/Tests/WestronSnapshotTests/FieldHeightsTests.swift
+  expect_package "a catalog test" skip platforms/apple/Tests/WestronCatalogTests/CatalogRegistryTests.swift
+  expect_package "a pattern" skip spec/patterns/empty-state.md
+  expect_package "the lint's plugin and settings" skip \
+    platforms/apple/Plugins/WestronLintPlugin/WestronLintPlugin.swift westron-lint.json
+  expect_package "the input source tool" skip tools/apple/input-source.swift
+  expect_package "documents" none AGENTS.md
+  if grep -qE '^tools/check\.sh .*audit-scope' <<< "$(hook_checks tools/apple/check.sh)"; then
+    ok "the hook: check.sh selects the step audit-scope"
+  else
+    fail "the hook: check.sh does not select the step audit-scope"
+  fi
+else
+  echo "ci-scope-test: skipped: the hook's cases, which need git"
+fi
+
+# Every repository file a test of WestronUITests reads at run time (`appendingPathComponent("<path>")`) is a path the
+# rule of that target places, so that a change of it never skips them.
+target_rule="$(.claude/hooks/stop-checks.sh --rules | awk -F '\t' '$1 == "package-target WestronUITests" { print $2 }')"
+if [ -z "$target_rule" ]; then
+  fail "the hook prints no rule \"package-target WestronUITests\""
+else
+  reads="$(grep -rhoE 'appendingPathComponent\("[^"]+"\)' platforms/apple/Tests/WestronUITests |
+    sed -E 's/.*\("(.*)"\)/\1/' | sort -u)"
+  [ -n "$reads" ] || fail "no run-time read found in platforms/apple/Tests/WestronUITests: has the way they read changed?"
+  unplaced="$(grep -vE "$target_rule" <<< "$reads" || true)"
+  if [ -z "$unplaced" ]; then
+    ok "the files WestronUITests reads at run time are its rule's ($(grep -c '' <<< "$reads"))"
+  else
+    fail "WestronUITests reads, at run time, what its rule in the hook does not place: $(tr '\n' ' ' <<< "$unplaced")"
+  fi
+fi
+
+# check.sh's package_skip: WestronUITests left out only off CI; another value fails.
+skip_of() { # skip_of <WESTRON_PACKAGE_SKIP> [CI]: package_skip's output and status, read from check.sh
+  (
+    unset GITHUB_ACTIONS CI
+    [ -z "${2:-}" ] || export CI=true
+    # The function alone, cut from check.sh (bash 3.2 cannot source a process substitution).
+    eval "$(sed -n '/^package_skip() {$/,/^}$/p' tools/apple/check.sh)"
+    WESTRON_PACKAGE_SKIP="$1" package_skip 2> /dev/null && echo "status 0" || echo "status $?"
+  )
+}
+[ "$(skip_of "")" = "status 0" ] && ok "package_skip: nothing by default" || fail "package_skip by default: $(skip_of "")"
+[ "$(skip_of WestronUITests)" = $'^WestronUITests\\.\nstatus 0' ] && ok "package_skip: WestronUITests" ||
+  fail "package_skip WestronUITests: $(skip_of WestronUITests)"
+[ "$(skip_of WestronUITests CI)" = "status 0" ] && ok "package_skip: nothing on CI" ||
+  fail "package_skip WestronUITests on CI: $(skip_of WestronUITests CI)"
+[ "$(skip_of WestronSnapshotTests)" = "status 2" ] && ok "package_skip: another value fails" ||
+  fail "package_skip WestronSnapshotTests: $(skip_of WestronSnapshotTests)"
 
 if [ "$failures" -gt 0 ]; then
   echo "ci-scope-test: $failures failed" >&2
