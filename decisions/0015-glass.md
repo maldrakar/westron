@@ -8,7 +8,8 @@ owner's answer to its failure"). On 2026-11-24 the glass supplements were taken 
 where the CI runner does not draw them the same twice ("Note of 2026-11-24"). On 2026-12-01 the owner decided that
 westron lays an underlay over a floating secondary's glass, `color.background.surface` at the new `opacity.underlay`,
 after OS 27's glass turned the label illegible (#185, "Note of 2026-12-01"), and, the same day, that the underlay
-takes no outline in the high-contrast themes ("Note of 2026-12-02").
+takes no outline in the high-contrast themes ("Note of 2026-12-02"). On 2026-12-05 the snapshot job split into a leg a
+platform, and its artifacts' names with it (#265, "Note of 2026-12-05").
 
 ## Decision
 
@@ -1149,6 +1150,15 @@ the danger role on the underlay, stays open. Two edits to the text of 2026-12-01
 the source for the CI runner's opaque stand-in for glass is now the CI job that measured it instead of the test's
 comment; and the copy of the note's extension of G1 and G2 that #233 had added to G2 in "Gaps in the schema and the
 tools" is taken out, since the note says it.
+
+## Note of 2026-12-05: the snapshot job's artifacts (#265)
+
+Since #265 the job `snapshots` of `.github/workflows/ci.yml` runs in two legs side by side, macOS and iOS, each with
+its own job summary and artifacts, so the names in the note of 2026-11-24, left as they were written, changed. The
+glass pictures not compared on iOS are on the render's review page in the artifact `snapshot-matrix-ios`, uploaded on
+every run (`snapshot-matrix-macos` holds the macOS render), and beside their references in the report's section "Not
+compared" in `snapshot-diff-ios`, uploaded when the iOS leg fails; the summary line and its "not compared" lines are in
+the iOS leg's job summary. What is compared, and what is not, is unchanged.
 
 ## Consequences
 
