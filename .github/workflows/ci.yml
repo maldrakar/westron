@@ -120,6 +120,23 @@ jobs:
       RUN_TOOLS_MACOS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.tools_macos == 'true' }}
       RUN_PLATFORMS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.platforms == 'true' }}
       RUN_CATALOG: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.catalog == 'true' }}
+      # SPIKE (#NNN), an experiment, not for merge as is: Xcode's compilation cache for the builds that go through
+      # xcodebuild (package-ios, catalog here; the iOS render in snapshots), to measure a cold run against a warm one.
+      # COMPILATION_CACHE_ENABLE_CACHING makes each compile task (Swift and Clang, explicitly built modules, the default
+      # in Xcode 27) look up its output in a content-addressed store (CAS) under a key computed from the content of
+      # every input: the sources, the modules it imports, the compiler and SDK, the arguments. A hit replays the
+      # recorded output; a changed input is a different key, so a stale object cannot be replayed for a changed file.
+      # Only the store is restored, never DerivedData or .build: the build system plans, links, compiles the assets and
+      # makes the test bundles afresh every run, and mtimes and inodes after the checkout do not matter. The setting
+      # reaches xcodebuild through XCODE_XCCONFIG_FILE on the steps that run it, so check.sh and snapshot-matrix.sh are
+      # unchanged; `swift build` and `swift test` (package, tools, platforms, the macOS render) ignore it (Swift 6.4's
+      # SwiftPM has no compilation cache) and build as before. Locally (2026-12-05, Xcode 27.1, a scratch copy) the
+      # catalog's iOS build-for-testing took 22 s cold, 5 s from a warm store with a fresh DerivedData (820 hits, 0
+      # misses), 16 s after a change to one WestronUI file, and a type error injected into WestronUI failed the build.
+      # The store goes to the Actions cache under a key of the runner's macOS and Xcode builds, the architecture, the
+      # job and the commit, restored by the longest prefix: this job's own entries first, then any job's (snapshots
+      # saves one on main, which pull requests can read). A step after the builds prints the restored key, the store's
+      # size and the hit and miss counts of each xcodebuild log.
     steps:
       - uses: actions/checkout@v7
       - name: Xcode and Swift
@@ -127,6 +144,26 @@ jobs:
           source tools/apple/xcode-env.sh
           xcodebuild -version
           swift --version
+      - name: "Compilation cache (spike #NNN): settings and key"
+        id: cas-key
+        if: env.RUN_PACKAGE_IOS == 'true' || env.RUN_CATALOG == 'true'
+        run: |
+          set -euo pipefail
+          printf '%s\n' "COMPILATION_CACHE_ENABLE_CACHING = YES" "COMPILATION_CACHE_CAS_PATH = $RUNNER_TEMP/xcode-cas" \
+            "COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS = YES" > "$RUNNER_TEMP/xcode-cas.xcconfig"
+          cat "$RUNNER_TEMP/xcode-cas.xcconfig"
+          xcode="$(xcodebuild -version | awk 'NR == 2 { print $3 }')"
+          echo "prefix=xcode-cas-v1-macos-$(sw_vers -buildVersion)-xcode-$xcode-$(uname -m)" | tee -a "$GITHUB_OUTPUT"
+      - name: "Compilation cache (spike #NNN): restore"
+        id: cas
+        if: steps.cas-key.outcome == 'success'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: ${{ steps.cas-key.outputs.prefix }}-apple-${{ github.sha }}
+          restore-keys: |
+            ${{ steps.cas-key.outputs.prefix }}-apple-
+            ${{ steps.cas-key.outputs.prefix }}-
       - name: Format
         if: env.RUN_FORMAT == 'true'
         run: tools/apple/check.sh format
@@ -137,6 +174,8 @@ jobs:
         # The same unit tests through xcodebuild, where they take the iOS branches of the code (#73). This job's only
         # simulator; the jobs that boot one already run their own UI tests on it.
         if: env.RUN_PACKAGE_IOS == 'true'
+        env:
+          XCODE_XCCONFIG_FILE: ${{ runner.temp }}/xcode-cas.xcconfig
         run: tools/apple/check.sh package-ios
       - name: Tools tests on macOS (the SwiftUI type list is not stale)
         if: env.RUN_TOOLS_MACOS == 'true'
@@ -148,7 +187,30 @@ jobs:
         run: tools/apple/check.sh platforms
       - name: Catalog and UI tests
         if: env.RUN_CATALOG == 'true'
+        env:
+          XCODE_XCCONFIG_FILE: ${{ runner.temp }}/xcode-cas.xcconfig
         run: tools/apple/check.sh catalog
+      - name: "Compilation cache (spike #NNN): what it did"
+        if: ${{ !cancelled() && steps.cas-key.outcome == 'success' }}
+        env:
+          MATCHED: ${{ steps.cas.outputs.cache-matched-key }}
+          EXACT: ${{ steps.cas.outputs.cache-hit }}
+        run: |
+          set -uo pipefail
+          echo "restored: ${MATCHED:-nothing (cold)}; exact: ${EXACT:-false}"
+          du -sh "$RUNNER_TEMP/xcode-cas" 2> /dev/null || echo "no store"
+          # catalog-build.log holds the last destination's build only (macOS), check.sh overwrites it per destination.
+          for log in .build/logs/package-ios.log .build/logs/catalog-build.log; do
+            [ -f "$log" ] || continue
+            echo "$log: $(grep -ci 'note: replay cache hit' "$log") hits, $(grep -ci 'note: replay cache miss' "$log") misses"
+          done
+      - name: "Compilation cache (spike #NNN): save"
+        # Not after an exact hit (the entry exists; an entry cannot be changed), and only when every check passed.
+        if: ${{ success() && steps.cas-key.outcome == 'success' && steps.cas.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: ${{ steps.cas-key.outputs.prefix }}-apple-${{ github.sha }}
 
   audit-scope:
     name: Accessibility audit — scope
@@ -388,10 +450,48 @@ jobs:
       - name: Render (macOS)
         timeout-minutes: 40
         run: tools/apple/snapshot-matrix.sh macos
+      # SPIKE (#NNN): the compilation cache of the job `apple` (its comment says what and why) for the catalog's
+      # build-for-testing that the iOS render runs; the macOS render builds with `swift build`, which it does not reach.
+      # Saved on a push to main too, which is how a pull request's first run can start warm.
+      - name: "Compilation cache (spike #NNN): settings and key"
+        id: cas-key
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "COMPILATION_CACHE_ENABLE_CACHING = YES" "COMPILATION_CACHE_CAS_PATH = $RUNNER_TEMP/xcode-cas" \
+            "COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS = YES" > "$RUNNER_TEMP/xcode-cas.xcconfig"
+          cat "$RUNNER_TEMP/xcode-cas.xcconfig"
+          xcode="$(xcodebuild -version | awk 'NR == 2 { print $3 }')"
+          echo "prefix=xcode-cas-v1-macos-$(sw_vers -buildVersion)-xcode-$xcode-$(uname -m)" | tee -a "$GITHUB_OUTPUT"
+      - name: "Compilation cache (spike #NNN): restore"
+        id: cas
+        if: ${{ !cancelled() && steps.cas-key.outcome == 'success' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: ${{ steps.cas-key.outputs.prefix }}-snapshots-${{ github.sha }}
+          restore-keys: |
+            ${{ steps.cas-key.outputs.prefix }}-snapshots-
+            ${{ steps.cas-key.outputs.prefix }}-
       - name: Render (iOS)
         if: ${{ !cancelled() }}
         timeout-minutes: 45
+        env:
+          XCODE_XCCONFIG_FILE: ${{ runner.temp }}/xcode-cas.xcconfig
         run: tools/apple/snapshot-matrix.sh ios
+      - name: "Compilation cache (spike #NNN): what it did"
+        if: ${{ !cancelled() && steps.cas-key.outcome == 'success' }}
+        env:
+          MATCHED: ${{ steps.cas.outputs.cache-matched-key }}
+          EXACT: ${{ steps.cas.outputs.cache-hit }}
+        run: |
+          set -uo pipefail
+          echo "restored: ${MATCHED:-nothing (cold)}; exact: ${EXACT:-false}"
+          du -sh "$RUNNER_TEMP/xcode-cas" 2> /dev/null || echo "no store"
+          log=.build/logs/snapshot-matrix-ios.log
+          if [ -f "$log" ]; then
+            echo "$log: $(grep -ci 'note: replay cache hit' "$log") hits, $(grep -ci 'note: replay cache miss' "$log") misses"
+          fi
       - name: Reference object ids
         if: ${{ !cancelled() }}
         run: |
@@ -499,3 +599,10 @@ jobs:
             .build/snapshot-matrix/check-macos/
             .build/logs/
           if-no-files-found: ignore
+      - name: "Compilation cache (spike #NNN): save"
+        # Not after an exact hit (the entry exists; an entry cannot be changed), and only when the check passed.
+        if: ${{ success() && steps.cas-key.outcome == 'success' && steps.cas.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: ${{ steps.cas-key.outputs.prefix }}-snapshots-${{ github.sha }}
