@@ -238,6 +238,14 @@ Date: 2026-11-14. Status: accepted.
   since every Mac job that runs `check.sh` loads them, while the Stop hook runs for them only `bash -n` and their own
   test steps (`tools/apple/ci-scope.sh`, `sourced_by_check`): the hook keeps an agent's wait short, and CI does not let
   a change to them reach `main` without a Mac job that loads them.
+  2026-12-05, later: the local gate (the Stop hook and the orchestrator's test gate, `stop-checks.sh --branch`) was
+  slow, and most of its time was the macOS tests of `tools/apple/check.sh package`: 129 s in one `swift test`, whose
+  `@MainActor` suites run one after another, 64 s of it one test sweeping every icon. The owner approved these
+  trade-offs. Locally, `package` runs its macOS tests in three `swift test --skip-build` processes side by side, after one
+  build, with SwiftPM's hidden `--ignore-lock` (SwiftPM locks `.build` for a whole run): about 60 s. Every test runs in
+  exactly one shard, by construction (a shard takes what its regex matches and no earlier one does, the last what none
+  does) and by a check of every run (the ids in the shards' xUnit reports equal `swift test list`'s, each once). CI
+  runs one process, as before: its runner has three cores, and its coverage does not change.
 
 ## Consequences
 

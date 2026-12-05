@@ -56,7 +56,8 @@ If you call `swift` or `xcodebuild` directly, run `source tools/apple/xcode-env.
 
 ```sh
 tools/apple/check.sh package      # swift build + swift test (macOS), swift package westron-lint, and a type-check of
-                                  # tools/apple/input-source.swift
+                                  # tools/apple/input-source.swift; locally the tests in three processes side by side,
+                                  # on CI in one (WESTRON_PACKAGE_SHARDS=1 here too)
 tools/apple/check.sh package-ios  # the same unit tests on the iOS simulator (boots iPhone 17 or $WESTRON_SIM_DEVICE)
 tools/apple/check.sh platforms    # compile for iOS and watchOS
 tools/apple/check.sh catalog      # build the catalog app and the UI tests

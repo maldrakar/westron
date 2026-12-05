@@ -110,10 +110,32 @@ The unit tests in `Tests/` (Swift Testing) run on two platforms, both in CI's `a
 `tools/apple/check.sh all`:
 
 ```sh
-tools/apple/check.sh package       # swift build + swift test, on macOS; then swift package westron-lint and a
-                                   # type-check of tools/apple/input-source.swift
+tools/apple/check.sh package       # swift build + swift test, on macOS, locally in three processes side by side;
+                                   # then swift package westron-lint and a type-check of tools/apple/input-source.swift
 tools/apple/check.sh package-ios   # the same tests through xcodebuild on the iOS simulator
 ```
+
+On macOS every suite of `WestronUITests` is `@MainActor`, so in one `swift test` they run one after another: 129 s on
+an M-series Mac with 14 cores (2026-12-05), 64 s of them the sweep of every icon in `TextFieldGlyphTests`
+(`aGlyphStaysInItsRoom`). So locally `package` builds once (`swift build --build-tests`) and runs the tests in three
+`swift test --skip-build` processes side by side, about 60 s: the sweep; the rest of `TextFieldGlyphTests` with
+`WestronSnapshotTests`; and every other test (`package_shard_patterns` in `check.sh`). A shard runs the tests its regex
+matches and none an earlier one matches, the last one what none matches, so a new test lands in exactly one shard; and
+as a check of the whole, `swift test list` runs beside them, and the ids in the shards' xUnit reports must be the ids it
+lists, each once, or the check fails with the difference. It prints each shard's output in turn, then a line a shard,
+and on a failure the failed tests of each failed shard and its log, `.build/logs/package-tests-<i>of3.log`:
+
+```
+check.sh: package: shard 1 of 3: ^WestronUITests\.TextFieldGlyphTests/aGlyphStaysInItsRoom\(: 1 tests, 58 s, passed
+check.sh: package: shard 2 of 3: ^WestronUITests\.TextFieldGlyphTests/|^WestronSnapshotTests\.: 34 tests, 42 s, passed
+check.sh: package: shard 3 of 3: the rest: 212 tests, 25 s, passed
+```
+
+The shards pass SwiftPM's hidden `--ignore-lock`: SwiftPM locks `.build`, and a second `swift test` in one checkout
+would wait for the first. They build nothing and only read what the build wrote. Side by side is safe for these tests:
+each process has its own windows, and the tests that click, type or press a shortcut send the event to their own window,
+not through the screen. CI (`GITHUB_ACTIONS` or `CI` set), whose runner has three cores, and a Mac with fewer than 8
+logical CPUs run one process, as before; `WESTRON_PACKAGE_SHARDS=1` runs one here, `3` three anywhere.
 
 On the simulator they take the iOS branches of the code, which macOS never reaches: the loading indicator's
 (`ButtonProgressTests`) and a hosted button's layout (`ButtonLabelKindTests`). `package-ios` boots `iPhone 17` (or
