@@ -9,11 +9,12 @@
 # remembered; these change the key: an edited tracked file, a new untracked file, a deleted file, another argument,
 # another WESTRON_ENTRY, a WESTRON_ variable no list names, another toolchain; these do not: a commit of the same
 # content, another worktree with the same content, a touched file with the same content, a change of an ignored file,
-# WESTRON_LOCK_TIMEOUT; a hit names the passing run's log only while it is unchanged; files that change during the
-# run leave no record; an index entry git add would not look at (assume-unchanged) turns the cache off; on CI
-# (GITHUB_ACTIONS or CI) every check runs and nothing is recorded; WESTRON_CHECK_CACHE=0 runs it and records it again;
-# several checks finishing at once, two of them with one key, lose no record; old records are dropped; forget drops
-# them all. Without git it is skipped.
+# WESTRON_LOCK_TIMEOUT; a file rewritten at its size in the second git added it, a "racy" index entry, changes the key;
+# a hit names the passing run's log only while it is unchanged; files that change during the run leave no record, nor
+# does a pass the check says not to remember (check_cache_not_remembered); an index entry git add would not look at
+# (assume-unchanged) turns the cache off; on CI (GITHUB_ACTIONS or CI) every check runs and nothing is recorded;
+# WESTRON_CHECK_CACHE=0 runs it and records it again; several checks finishing at once, two of them with one key, lose
+# no record; old records are dropped; forget drops them all. Without git it is skipped.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -51,7 +52,8 @@ export STUB_RUNS="$work/runs" CHECK_CACHE_HELPER="$root/tools/apple/check-cache.
 
 # The stub of check.sh: the helper, a toolchain from STUB_TOOLCHAIN, and a check that records each run and writes a
 # log. STUB_FAIL=1 fails it, STUB_KILL=1 kills the script with SIGTERM mid-run, STUB_EDIT=<file> appends to the file
-# during the run, STUB_WAIT=<file> waits for the file before it finishes.
+# during the run, STUB_WAIT=<file> waits for the file before it finishes, STUB_UNSURE=<reason> passes but sets
+# check_cache_not_remembered to the reason, as behavior macos does when a test skipped itself for a setting of the Mac.
 cat > "$work/run.sh" << 'EOF'
 set -euo pipefail
 source "$CHECK_CACHE_HELPER"
@@ -64,6 +66,7 @@ stub() {
   if [ -n "${STUB_EDIT:-}" ]; then echo edited >> "$STUB_EDIT"; fi
   if [ -n "${STUB_KILL:-}" ]; then kill -TERM $$; sleep 5; fi
   if [ -n "${STUB_FAIL:-}" ]; then false; fi
+  if [ -n "${STUB_UNSURE:-}" ]; then check_cache_not_remembered="$STUB_UNSURE"; fi
   echo "stub passed"
 }
 cd "$1"
@@ -165,6 +168,60 @@ expect "another worktree with the same content" hit "$work/b"
 if grep -q " in $a, in " <<< "$out"; then ok "the hit in the other worktree names where it passed, $a"; else fail "the other worktree's hit does not name $a"; fi
 printf 'other\n' > "$work/b/a.txt"
 expect "the other worktree with other content" ran "$work/b"
+
+echo "== a file rewritten at its size in the second git added it (racy git)"
+# git trusts an index entry's stat data only when the file is older than the index file; an entry for a file written
+# in the second the index was is "racy" and hashed again. A copy of the index with a later mtime would trust it, and
+# the key would name content no longer on disk. The setup is tried again until the three writes fall in one second;
+# on a machine too slow for that, the case says so and is left out.
+mtime() { stat -c %Y "$1" 2> /dev/null || stat -f %m "$1"; }
+r="$work/racy"
+mkdir -p "$r"
+cd "$r"
+git -c init.defaultBranch=main init -q
+printf '.build/\n' > .gitignore
+printf 'pass\n' > f.txt
+git add -A
+git commit -qm first
+expect "the file reading pass" ran "$r"
+racy=""
+for try in 1 2 3 4 5 6 7 8 9 10; do
+  printf 'pass\n' > f.txt
+  written="$(mtime f.txt)"
+  git add f.txt
+  printf 'fail\n' > f.txt
+  if [ "$written" = "$(mtime f.txt)" ] && [ "$written" = "$(mtime .git/index)" ]; then
+    racy=yes
+    break
+  fi
+done
+if [ -n "$racy" ]; then
+  sleep 1.1
+  expect "the file rewritten to read fail at the same size, a second later" ran "$r"
+  fresh="$(GIT_INDEX_FILE="$work/fresh-index" git add -A && GIT_INDEX_FILE="$work/fresh-index" git write-tree)"
+  rm -f "$work/fresh-index"
+  helper="$("$BASH" -c 'set -euo pipefail; source "$CHECK_CACHE_HELPER"; check_cache_tree')"
+  if [ "$helper" = "$fresh" ]; then
+    ok "the key's tree is the files' on disk ($fresh)"
+  else
+    fail "the key's tree is $helper, the files' on disk $fresh"
+  fi
+else
+  echo "check-cache-test: left out: the setup's writes did not fall in one second in ten tries"
+fi
+cd "$a"
+
+echo "== a pass the check says not to remember"
+reason="a test skipped itself for a setting of this Mac"
+STUB_UNSURE="$reason" expect "a pass with a reason" ran "$a" unsure
+if grep -q "^check.sh: stub unsure passed, not remembered: $reason\$" <<< "$out"; then
+  ok "it says it was not remembered, and why"
+else
+  fail "no line saying the pass was not remembered, with its reason"
+  sed 's/^/    /' <<< "$out" >&2
+fi
+expect "the same check again" ran "$a" unsure
+expect "its pass with no reason, remembered" hit "$a" unsure
 
 echo "== the log a hit names"
 expect "a pass" ran "$a" logged

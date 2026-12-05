@@ -820,8 +820,11 @@ input_source_becomes() {
 # and changes no setting but the current source; with none enabled, or when the selection does not take, it says so
 # and the tests that type skip themselves
 # (CatalogUITests/KeyboardInputSource.swift). When input-source.swift does not compile it fails, returning 1, rather
-# than letting those tests skip themselves under a layout that cannot type Latin text.
+# than letting those tests skip themselves under a layout that cannot type Latin text. Whenever it says so, the run's
+# pass is not remembered (check-cache.sh): the key holds no input source, and the same files would be a hit after one
+# that types Latin text is enabled.
 behavior_input_source=""
+behavior_no_latin="the tests that type Latin text may have skipped themselves (the keyboard input source, above)"
 behavior_select_input_source() {
   local current target status=0 exit_trap
   current="$(input_source current)" || status=$?
@@ -832,6 +835,7 @@ behavior_select_input_source() {
   elif [ "$status" -ne 0 ]; then
     echo "check.sh: behavior: cannot read the keyboard input source; the tests that type Latin text skip themselves" \
       "if it cannot type it" >&2
+    check_cache_not_remembered="$behavior_no_latin"
     return 0
   fi
   target="$(input_source ascii 2> /dev/null)" || status=$?
@@ -839,10 +843,12 @@ behavior_select_input_source() {
     echo "check.sh: behavior: the keyboard input source $current cannot type Latin text and no ASCII-capable one is" \
       "enabled, so the tests that type it skip themselves; to run them, add ABC or U.S. in System Settings >" \
       "Keyboard > Input Sources" >&2
+    check_cache_not_remembered="$behavior_no_latin"
     return 0
   elif [ "$status" -ne 0 ]; then
     echo "check.sh: behavior: cannot tell which input source types Latin text; the tests that type it skip" \
       "themselves if $current cannot" >&2
+    check_cache_not_remembered="$behavior_no_latin"
     return 0
   fi
   if [ "$target" = "$current" ]; then
@@ -869,6 +875,7 @@ behavior_select_input_source() {
   else
     echo "check.sh: behavior: selecting the keyboard input source $target in place of $current did not take; the" \
       "tests that type Latin text skip themselves" >&2
+    check_cache_not_remembered="$behavior_no_latin"
   fi
 }
 
@@ -890,6 +897,22 @@ behavior_restore_input_source() {
     echo "check.sh: behavior: could not select the keyboard input source $saved again (the current one is" \
       "${now:-unknown}); select it in the input menu of the menu bar" >&2
   fi
+}
+
+# A pass on macOS where a test skipped itself for a setting of this Mac (the keyboard input source, the system's
+# keyboard navigation, the test runner's trust for accessibility, a focus this Mac did not give) is not remembered
+# (check-cache.sh): the key holds none of them, and the same files would be a hit after the setting changed. The
+# reasons are the tests' own XCTSkip messages, as the logs <log>… print them.
+behavior_note_machine_skips() {
+  local reason
+  [ "$behavior_platform" = macos ] || return 0
+  # One grep, no pipe: a reader that stops early would fail the pipeline under pipefail. A missing log fails it too
+  # (status 2) with the other's lines printed, so the lines decide.
+  reason="$(grep -h -o -E 'Test skipped - .*(keyboard input source|on this Mac|not trusted for accessibility).*' \
+    "$@" 2> /dev/null)" || true
+  [ -n "$reason" ] || return 0
+  reason="${reason%%$'\n'*}"
+  check_cache_not_remembered="a test skipped itself for a setting of this Mac: ${reason#Test skipped - }"
 }
 
 behavior() {
@@ -958,7 +981,10 @@ behavior() {
   ui_test_lock "$udid" || return 1
   if [ "$platform" = macos ]; then behavior_select_input_source || return 1; fi
   behavior_run test-without-building "$log" "$results" "$destination" "$udid" "${only[@]}" || status=$?
-  [ "$status" -ne 0 ] || return 0
+  if [ "$status" -eq 0 ]; then
+    behavior_note_machine_skips "$log"
+    return 0
+  fi
 
   # The run failed. What has not passed runs once more only when infrastructure explains the failure (behavior_plan).
   local plan skipped skip=() count=0 estimate why retry_log retry_results
@@ -1014,6 +1040,7 @@ behavior() {
     echo "check.sh: behaviour UI tests failed ($platform), the first run's log: $log, result: $results" >&2
     return 1
   fi
+  behavior_note_machine_skips "$log" "$retry_log"
   echo "behavior: passed after a retry; the first run's log: $log"
 }
 

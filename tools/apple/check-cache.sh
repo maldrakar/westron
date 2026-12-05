@@ -12,9 +12,15 @@
 #   - the check and its arguments;
 #   - the files as they are on disk, tracked ones with their uncommitted changes and untracked ones that .gitignore
 #     does not exclude: the tree `git add -A` and `git write-tree` would make, into a temporary index copied from the
-#     real one (whose stat data spare rehashing the unchanged files, about 0.15 s on this repository); the real index
-#     is never touched. It is the same in two worktrees with the same content and does not depend on the commit, the
-#     branch, the worktree's path or the files' times. A Git LFS file counts by its pointer, as git stores it, smudged
+#     real one (whose stat data spare rehashing the unchanged files, about 0.15 s on this repository, against 0.4–1.4 s
+#     for a fresh index that rehashes every file); the real index is never touched. The copy keeps the real index's
+#     mtime (cp -p): git trusts an entry's stat data only when the file's mtime is older than the index file's own
+#     ("racy git"), and a copy with a later mtime would trust an entry for a file rewritten at the same size in the
+#     second git recorded it, so the key would name content not on disk. git's own stat checks are forced to their
+#     defaults for the copy (core.trustctime, core.checkStat, core.ignoreStat), as are fsmonitor and the untracked
+#     cache (off), so a setting of the person's cannot make it trust more than plain git does. It is the same in two
+#     worktrees with the same content and does not depend on the commit, the branch, the worktree's path or the files'
+#     times. A Git LFS file counts by its pointer, as git stores it, smudged
 #     or not. The user's global excludes (core.excludesFile) are not applied, so that only the repository's own rules
 #     leave a file out;
 #   - the toolchain, as the caller's check_cache_toolchain prints it for <label> <argument>…;
@@ -27,20 +33,25 @@
 # look at on disk: assume-unchanged or skip-worktree ones, or a submodule or embedded repository, whose own changes
 # its gitlink does not show.
 #
-# A pass is remembered only when the check returns 0 and the files are the same when it ends as when it started (the
-# tree is computed again): a failure ends the script under `set -e` before the record, and so do an interruption and
-# a deadline. Each record is a file named by its key in <git common dir>/westron-check-cache/, shared by every
+# A pass is remembered only when the check returns 0, the files are the same when it ends as when it started (the tree
+# is computed again), and the check has not set check_cache_not_remembered to a reason: a check that passed on terms its
+# key does not hold (a test that skipped itself for a setting of this Mac) says so there, and its pass is reported as
+# not remembered, with the reason. A failure ends the script under `set -e` before the record, and so do an interruption
+# and a deadline. Each record is a file named by its key in <git common dir>/westron-check-cache/, shared by every
 # worktree of the repository on this Mac and never committed, written to a temporary name beside it and renamed into
-# place, so two checks finishing at once lose nothing and a reader never sees half a record. It says the check, when
-# it passed, in which worktree, how long it took, and each log under .build/logs/ matching <logs> (a glob, or `-` for
-# none) that the run wrote, with its hash: a hit names the log only while it is unchanged. Records older than
-# check_cache_days are dropped whenever the cache is read.
+# place, so two checks finishing at once lose nothing and a reader never sees half a record. It says the check, when it
+# passed, in which worktree, how long it took, and each log under .build/logs/ matching <logs> (a glob, or `-` for none)
+# that the run wrote, with its hash: a hit names the log only while it is unchanged. Records older than check_cache_days
+# are dropped whenever the cache is read.
 #
 # WESTRON_CHECK_CACHE=0 runs the check whatever is remembered: it forgets the record of its key first, and a pass
 # records it again. check_cache_forget drops every record (tools/apple/check.sh forget).
 
 check_cache_days=7
-check_cache_version=1
+# Set by a check that passed on terms its key does not hold, to the reason its pass is not remembered (the header).
+check_cache_not_remembered=""
+# 2: records of version 1 may name a tree that was not on disk (the copied index lost its mtime) and are never read.
+check_cache_version=2
 
 # Whether the cache is used: never on CI, where every check runs.
 check_cache_on() {
@@ -73,10 +84,13 @@ check_cache_tree() {
   real="$(git rev-parse --git-path index 2> /dev/null)" || return 1
   index="$(mktemp "${TMPDIR:-/tmp}/westron-check-cache-index.XXXXXX")" || return 1
   # Without a real index (a repository with nothing added) git starts from none: an empty file is no index to it.
-  if [ -f "$real" ]; then cp "$real" "$index" || status=1; else rm -f "$index"; fi
+  # The copy keeps the real index's mtime, which git's racy-entry check compares the files' with (above). git writes the
+  # index to index.lock and renames it, so the copy is of one whole index, old or new.
+  if [ -f "$real" ]; then cp -p "$real" "$index" || status=1; else rm -f "$index"; fi
   if [ "$status" -eq 0 ] \
     && GIT_INDEX_FILE="$index" git -c core.excludesFile=/dev/null -c core.fsmonitor=false \
-      -c core.untrackedCache=false add -A > /dev/null 2>&1 \
+      -c core.untrackedCache=false -c core.trustctime=true -c core.checkStat=default -c core.ignoreStat=false \
+      add -A > /dev/null 2>&1 \
     && listing="$(GIT_INDEX_FILE="$index" git ls-files -s 2> /dev/null)" \
     && ! grep -q '^160000 ' <<< "$listing" \
     && tree="$(GIT_INDEX_FILE="$index" git write-tree 2> /dev/null)"; then
@@ -165,6 +179,10 @@ check_cache_remember() {
     echo "check.sh: $what passed, not remembered: the files changed while it ran"
     return 0
   fi
+  if [ -n "$check_cache_not_remembered" ]; then
+    echo "check.sh: $what passed, not remembered: $check_cache_not_remembered"
+    return 0
+  fi
   mkdir -p "$dir" || return 1
   record="$(mktemp "$dir/.record.XXXXXX")" || return 1
   {
@@ -195,6 +213,7 @@ check_cache_run() {
   local logs="$1" label="$2" what dir="" tree="" toolchain key="" began started
   shift 2
   what="$label${2+ ${*:2}}"
+  check_cache_not_remembered=""
   if check_cache_on && dir="$(check_cache_dir)" && tree="$(check_cache_tree)" \
     && toolchain="$(check_cache_toolchain "$label" "${@:2}" 2> /dev/null)"; then
     key="$(check_cache_key "$toolchain" "$tree" "$what")" || key=""

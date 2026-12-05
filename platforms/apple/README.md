@@ -157,11 +157,21 @@ check.sh: format: not run; it passed on these same files, arguments and toolchai
 
 The key holds the check and its arguments; the files on disk, as the tree `git add -A` would make of them (tracked
 files with their uncommitted changes, untracked ones `.gitignore` does not exclude; built in a temporary index, about
-0.15 s, never the real one), so it does not depend on the commit, the branch or the worktree; the Xcode's path,
+0.15 s, never the real one), so it does not depend on the commit, the branch or the worktree; the temporary index is a
+copy of the real one with its time kept (`cp -p`), so a file rewritten at its size in the second git last added it is
+hashed again, as git itself does ("racy git"), not taken for what was added. `git add -A` into it writes the blob of
+every new or changed file into `.git/objects` as a loose object, and a changed file Git LFS tracks (a reference PNG)
+into `.git/lfs/objects`; `git gc` (after its two weeks' grace) and `git lfs prune` drop them like any other
+unreferenced object. The key also holds
+the Xcode's path,
 version and build, the `swift` on the `PATH` and its version, the macOS build, and for the iOS simulator the device's
 UDIDs and every iOS runtime's build; and every `WESTRON_*`, `TEST_RUNNER_*` and `SIMCTL_CHILD_*` variable (with a few
 others: `DEVELOPER_DIR`, `LANG`, …) but the cache's and the lock's own. Only a pass is recorded, and only when the
-files are the same at its end as at its start; a failure, an interruption or a deadline records nothing. The records
+files are the same at its end as at its start; a failure, an interruption or a deadline records nothing. Nor does a
+pass of `behavior macos` in which a test skipped itself for a setting of this Mac: the keyboard input source (when
+`check.sh` says it could not select one that types Latin text, or a test says it cannot type it), the system's keyboard
+navigation, the test runner's trust for accessibility, or a focus this Mac did not give; it ends `passed, not
+remembered:` and the reason, since the key holds none of these settings. The records
 are files in `$(git rev-parse --git-common-dir)/westron-check-cache/`, one per key, shared by every worktree on this
 Mac, never committed; they say when, where and how long, and the logs under `.build/logs/` the run wrote, which a hit
 names only while they are unchanged. Records older than a week are dropped. CI (`GITHUB_ACTIONS` or `CI` set) never
@@ -169,8 +179,10 @@ uses them. `tools/apple/check.sh forget` drops them all.
 
 When a hit is wrong to trust: a flaky test that passed once is remembered as passed; a check whose result depends on
 something outside the key: a file the repository ignores but a check reads, a simulator's settings, the Mac's screen
-during a macOS UI test, a SwiftPM cache. Then run it for real: `WESTRON_CHECK_CACHE=0 tools/apple/check.sh <check>`
-drops the record of its key, runs, and records a pass again. The cache turns itself off when the index has
+during a macOS UI test, a SwiftPM cache, a setting of the Mac a new test skips itself for in words `check.sh` does not
+look for (`behavior_note_machine_skips`: `keyboard input source`, `on this Mac`, `not trusted for accessibility`).
+Then run it for real: `WESTRON_CHECK_CACHE=0 tools/apple/check.sh <check>` drops the record of its key, runs, and
+records a pass again. The cache turns itself off when the index has
 assume-unchanged or skip-worktree entries, a submodule or an embedded repository, which `git add -A` would not read
 from disk. `tools/apple/check-cache-test.sh` tests it with a stub check in a scratch repository (`tools/check.sh
 check-cache`, so CI runs it on Linux).
