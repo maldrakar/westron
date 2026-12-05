@@ -542,18 +542,19 @@ a missing PNG would read as a removed sheet, and `record` would delete its refer
 default (they would be pointers in a clone; `git lfs pull --include "platforms/apple/Snapshots/**" --exclude ""` gets
 them).
 
-**CI.** The job `snapshots` in `ci.yml` renders both platforms on every pull request that changes what the render
-reads, and on a push to `main` when that changed since the last push run on `main` that succeeded (the job
-`mac-scope`, `tools/apple/ci-scope.sh` and `ci-scope-base.sh`), pulls the references through a cache of
-`.git/lfs`, and checks: a difference fails it and uploads `snapshot-diff`, the report;
-no references, or references from another runner image, pass on a pull request with a warning that they need
-recording, and fail a push to `main`. Every run
-uploads `snapshot-matrix`, the full page of both platforms. A look that changes on purpose is recorded with the label
+**CI.** The job `snapshots` in `ci.yml` renders the two platforms in two legs side by side, a Mac job each, on every
+pull request that changes what the render reads, and on a push to `main` when that changed since the last push run on
+`main` that succeeded (the job `mac-scope`, `tools/apple/ci-scope.sh` and `ci-scope-base.sh`), pulls the references
+through a cache of `.git/lfs` (one entry for both, which the macOS leg keeps), and checks: a difference fails the leg
+and uploads `snapshot-diff-<platform>`, the report; no references, or references from another runner image, pass on a
+pull request with a warning that they need recording, and fail a push to `main`. Every run uploads
+`snapshot-matrix-<platform>`, the platform's full page. A look that changes on purpose is recorded with the label
 `record-snapshots` on the pull request; the workflow commits the references to its branch and comments how to run the
 checks again (a commit pushed by a workflow starts none). In both workflows the macOS render has a step timeout of 40
-minutes and the iOS one 45, and the jobs 100 (`snapshots`) and 105 (the recording); the render costs about 1 s an image
-on macOS on the runner (636 images in 771 s after a 117 s build, 2026-11-23) and about 0.4 s on iOS, so raise a step's
-timeout when its build and images come within about two thirds of it (the arithmetic is in `ci.yml`'s comment).
+minutes and the iOS one 45, and the jobs 55 and 60 (the legs of `snapshots`) and 105 (the recording); the render costs
+about 1 s an image on macOS on the runner (636 images in 771 s after a 117 s build, 2026-11-23) and about 0.4 s on iOS,
+so raise a step's timeout when its build and images come within about two thirds of it (the arithmetic is in `ci.yml`'s
+comment).
 
 ### Behaviour UI tests
 

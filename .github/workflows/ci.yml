@@ -24,11 +24,11 @@ jobs:
   # below runs only when it is needed. Per run now:
   #   a pull request: apple's steps that its changes touch (the job about 32 min with all of them, step medians: the
   #     iOS package tests 13.6 min, the macOS build and tests 6.2, the tools' tests 5.4, the catalog 4.5, iOS and
-  #     watchOS 2.0), snapshots (about 40 min) when it changes what the render reads, and when it changes a component
-  #     an audit of that component's entries in legs of at most 3, a Mac job each (`tools/apple/audit-scope.sh --legs`,
-  #     since 2026-11-30), each leg 10.4 min before its first entry and 5.6 min an entry: Rule's one entry one leg of
-  #     about 16 min, Button's five two legs of about 27 and 22. Documents alone take no Mac job; the references alone
-  #     (the commit snapshot-references.yml makes) take snapshots alone;
+  #     watchOS 2.0), snapshots (a leg a platform side by side, about 20 min) when it changes what the render reads, and
+  #     when it changes a component an audit of that component's entries in legs of at most 3, a Mac job each
+  #     (`tools/apple/audit-scope.sh --legs`, since 2026-11-30), each leg 10.4 min before its first entry and 5.6 min an
+  #     entry: Rule's one entry one leg of about 16 min, Button's five two legs of about 27 and 22. Documents alone take
+  #     no Mac job; the references alone (the commit snapshot-references.yml makes) take snapshots alone;
   #   a push to main: no apple; snapshots only when what the render reads changed since the head of the last push run
   #     on main that succeeded (mac-scope and the snapshots comment say why).
   # A job skipped by its `if:` reports "skipped", which a required status check takes as passed; on 2026-12-04 main
@@ -314,84 +314,109 @@ jobs:
           if-no-files-found: ignore
 
   snapshots:
-    name: Snapshot matrix — check against the references
-    # Renders the snapshot matrix of both platforms in-process (tools/apple/snapshot-matrix.sh: the unit tests in
+    name: Snapshot matrix (${{ matrix.name }}) — check against the references
+    # Renders the snapshot matrix in-process (tools/apple/snapshot-matrix.sh: the unit tests in
     # platforms/apple/Tests/WestronSnapshotTests, under `swift test` on macOS and hosted by the catalog app on the iOS
     # simulator) and compares it with the references in platforms/apple/Snapshots/, recorded on this runner image by
-    # snapshot-references.yml (decisions/0008, the note of 2026-11-21). The outcome of each platform's check:
+    # snapshot-references.yml (decisions/0008, the note of 2026-11-21). One leg a platform, side by side (#263): each
+    # renders and checks its own platform. The outcome of each leg's check:
     #   - the same, within one level a channel: the step passes. A supplement that names an OS where its pictures are
     #     not the same from one render to the next (`notCompared`, Button's glass on iOS, decisions/0015) has its
     #     pictures on that OS checked for presence and size only; they never fail the check, and the comparison's own
-    #     test (tools/apple/snapshot-pages-test.sh) runs first. On every run, passing or not, the job summary gives each
-    #     platform's summary line and each "not compared (N, component): reason" line of the check, so a new mark or a
-    #     changed reason shows on a green run too; the pictures are on the render's review page (artifact
-    #     `snapshot-matrix`, `<platform>/index.html`, marked "Not compared on iOS"), and on a failure also in the
-    #     report's section "Not compared" (`snapshot-diff`);
-    #   - a picture changed, was added or removed, or the render failed: the job fails, and the artifact
-    #     `snapshot-diff` holds the report (index.html: reference, new picture and diff side by side, the changed
-    #     components named). An intended change is recorded with the label `record-snapshots` on the pull request;
+    #     test (tools/apple/snapshot-pages-test.sh) runs first, in the macOS leg alone: it compiles the comparison for
+    #     the Mac and runs it on fixture images, the same whichever platform is rendered. On every run, passing or not,
+    #     each leg's job summary gives its platform's summary line and each "not compared (N, component): reason" line
+    #     of the check, so a new mark or a changed reason shows on a green run too; the pictures are on the render's
+    #     review page (artifact `snapshot-matrix-<platform>`, its `index.html`, marked "Not compared on iOS"), and on a
+    #     failure also in the report's section "Not compared" (`snapshot-diff-<platform>`);
+    #   - a picture changed, was added or removed, or the render failed: the leg fails, and the artifact
+    #     `snapshot-diff-<platform>` holds the report (index.html: reference, new picture and diff side by side, the
+    #     changed components named). An intended change is recorded with the label `record-snapshots` on the pull
+    #     request;
     #   - no references yet, or references recorded on another runner image (its macOS, processor, Xcode or simulator
     #     runtime differ from those in environment.json): nothing can be compared. On a pull request the step passes
     #     with a warning and a line in the job summary: a pull request does not fail for what the runner image did. On a
-    #     push to main the job fails, so that a check that compares nothing does not stay green unnoticed: until the
+    #     push to main the leg fails, so that a check that compares nothing does not stay green unnoticed: until the
     #     references are recorded again on main, no pull request is checked. Both runs so far (the spike's and #95's)
     #     had the same machine, "Apple M1 (Virtual)", on the image xcode-27-arm64; whether the `xcode-27` pool holds
     #     only that model is not known, so a red main that names `machine` in the step's output is the sign that it
     #     does not.
-    # Every run uploads the full review page of each platform, `snapshot-matrix` (the second gate's surface,
-    # decisions/0005): about 77 MB of PNGs (60 iOS, 17 macOS, measured locally), kept 14 days.
+    # Every run uploads each platform's full review page, `snapshot-matrix-macos` and `snapshot-matrix-ios` (the second
+    # gate's surface, decisions/0005): about 77 MB of PNGs together (60 iOS, 17 macOS, measured locally), kept 14 days.
     #
     # When it runs (mac-scope, since 2026-12-04): when the changes touch what the job reads (tools/apple/ci-scope.sh:
     # the package's sources and manifest, the snapshot tests, the catalog app that hosts them on iOS, the references,
     # the scripts of the render, the comparison and the simulator, the pinned Xcode, Git LFS's settings), on a pull
     # request against its base, on a push to main against the head of the last push run on main that succeeded
-    # (tools/apple/ci-scope-base.sh); and whenever mac-scope did not succeed or found no base. A push to main runs it
-    # again for those changes, though its pull request ran it, because two things hold only on main: the LFS cache of
-    # the references below must be saved on main for pull requests to restore it (a cache saved on a pull request's
-    # ref serves no other pull request), which a push that changes the references does; and references that can no
-    # longer be compared (missing, or recorded on another runner image) fail only on a push to main, where a pull
-    # request just warns. As the base is the last run that succeeded, a render change whose run was cancelled or
-    # failed is checked again by the next push, whatever that push changes, until a run passes: a failed check stays
-    # red on main until it is fixed or the references are recorded again, as before 2026-12-04. A push that changes
-    # nothing the render reads since then has nothing to compare anew, so it skips the job. A nightly run in
-    # accessibility-audit.yml would catch a changed runner image without a render change, at about 40 Mac minutes a
-    # night; not done, as a pull request that changes the render warns of it first and its merge then turns main red.
+    # (tools/apple/ci-scope-base.sh); and whenever mac-scope did not succeed or found no base. One output, `snapshots`,
+    # runs both legs or neither, and a run succeeds only when both legs do, so a push is a base for the next only when
+    # both platforms passed. A push to main runs it again for those changes, though its pull request ran it, because
+    # two things hold only on main: the LFS cache of the references below must be saved on main for pull requests to
+    # restore it (a cache saved on a pull request's ref serves no other pull request), which a push that changes the
+    # references does; and references that can no longer be compared (missing, or recorded on another runner image)
+    # fail only on a push to main, where a pull request just warns. As the base is the last run that succeeded, a
+    # render change whose run was cancelled or failed is checked again by the next push, whatever that push changes,
+    # until a run passes: a failed check stays red on main until it is fixed or the references are recorded again, as
+    # before 2026-12-04. A push that changes nothing the render reads since then has nothing to compare anew, so it
+    # skips the job. A nightly run in accessibility-audit.yml would catch a changed runner image without a render
+    # change, at about 40 Mac minutes a night; not done, as a pull request that changes the render warns of it first
+    # and its merge then turns main red.
+    # When the `if:` is false, GitHub reports one skipped check under the unexpanded matrix name; main requires no
+    # status check (the capacity comment above), so nothing waits for it.
     #
     # The references are in Git LFS. The checkout leaves them as pointers (`.lfsconfig` excludes them), and the
-    # renders do not need them; before the check they come from the cache of `.git/lfs`, keyed by their object ids, and
-    # `git lfs pull` fetches only what the cache lacks, so an unchanged set costs no LFS bandwidth (a cache made on
-    # main serves pull requests; GitHub counts Actions downloads against the owner's 10 GiB a month). Before the cache
-    # is saved, `git lfs prune` keeps only the objects of this commit, so the cache holds one set (about 77 MB) rather
-    # than every version restored into it. It runs with `lfs.fetchexclude` emptied: with the exclusion in force it
-    # deletes the current objects too (tried on a scratch repository, git-lfs 3.4).
+    # renders do not need them; before the check they come from the cache of `.git/lfs`, keyed by the object ids of
+    # both platforms' references, and `git lfs pull` fetches only what the cache lacks, so an unchanged set costs no LFS
+    # bandwidth (a cache made on main serves pull requests; GitHub counts Actions downloads against the owner's 10 GiB a
+    # month). One entry for both platforms, about 355 MiB, the same key as snapshot-references.yml's, kept by the macOS
+    # leg alone: it pulls what the entry lacks of both platforms, then, before the cache is saved, `git lfs prune` keeps
+    # only the objects of this commit, so the entry holds one set rather than every version restored into it. It runs
+    # with `lfs.fetchexclude` emptied: with the exclusion in force it deletes the current objects too (tried on a
+    # scratch repository, git-lfs 3.4). The iOS leg restores the same entry and never saves it: it pulls only its own
+    # platform's missing objects, which it alone needs. So the legs neither race to save one key nor keep two entries,
+    # and the recording workflow restores what they save, as before; the cost is that the iOS objects the entry lacks
+    # (new references, an evicted entry) are fetched by both legs on that run, until the macOS leg's save.
     #
     # Timeout. On this runner: macOS, the test build 68 s and the render 176 s for 196 images (run 44835019906); iOS,
     # the catalog build 432–739 s and the render 203 s for 388 images once the main thread is freed between draws (run
     # 44841056509; 472 s in run 44835019906, with its blank retries). The job took 23 min in run 44835019906. The
     # matrix grows with every component: on 2026-11-23 (#120, Disclosure) the macOS render took build 117 s and render
     # 771 s for 636 images and passed the old 15 min step timeout (runs 45205617566, 45215357472), and iOS took build
-    # 340–370 s and render 350–420 s for 824–943 images. The render costs about 1 s an image on macOS on the runner
-    # (0.9–1.06 s measured) and about 0.4 s on iOS, plus a build of up to 2 min on macOS and up to 12 on iOS: when
-    # the slowest step's build and images come within about two thirds of its timeout, raise it. The renders have step
-    # timeouts of their own, 40 min for macOS (about 2200 images after its build) and 45 for iOS, so a hung step leaves
-    # time for the uploads; the job's 100 min are the two (85) plus 15 for the checkout, the LFS pull, the check and
-    # the uploads, so a step's own timeout fires before the job's. Cost: one Mac job of about 40 min on each pull
-    # request and push to main that changes what it reads.
+    # 340–370 s and render 350–420 s for 824–943 images; on 2026-12-05, in one job, 1049 s for macOS and 1118 s for iOS,
+    # build and render (run 47499893412, 36–41 min a job). The render costs about 1 s an image on macOS on the runner
+    # (0.9–1.06 s measured) and about 0.4 s on iOS, plus a build of up to 2 min on macOS and up to 12 on iOS: when the
+    # slowest step's build and images come within about two thirds of its timeout, raise it. Each leg's render has a
+    # step timeout of its own, 40 min for macOS (about 2200 images after its build) and 45 for iOS, so a hung step
+    # leaves time for the uploads; each leg's job timeout is its render's plus 15 for the checkout, the LFS pull, the
+    # check and the uploads (55 and 60), so the step's own timeout fires before the job's. Cost: two Mac jobs side by
+    # side, about 20 min each (until 2026-12-05 one job rendered both, 36–41 min), on each pull request and push to main
+    # that changes what it reads; each leg checks out and sets up again, a few minutes more of runner time.
     needs: mac-scope
     if: ${{ !cancelled() && (needs.mac-scope.result != 'success' || needs.mac-scope.outputs.snapshots == 'true') }}
     runs-on: xcode-27
-    timeout-minutes: 100
+    strategy:
+      # Each platform is checked whatever the other's outcome, as the two steps of one job were.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            name: macOS
+            render_timeout: 40
+            job_timeout: 55
+          - platform: ios
+            name: iOS
+            render_timeout: 45
+            job_timeout: 60
+    timeout-minutes: ${{ matrix.job_timeout }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      PLATFORM: ${{ matrix.platform }}
+      NAME: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
-      - name: Render (macOS)
-        timeout-minutes: 40
-        run: tools/apple/snapshot-matrix.sh macos
-      - name: Render (iOS)
-        if: ${{ !cancelled() }}
-        timeout-minutes: 45
-        run: tools/apple/snapshot-matrix.sh ios
+      - name: Render (${{ matrix.name }})
+        timeout-minutes: ${{ matrix.render_timeout }}
+        run: tools/apple/snapshot-matrix.sh "$PLATFORM"
       - name: Reference object ids
         if: ${{ !cancelled() }}
         run: |
@@ -400,17 +425,30 @@ jobs:
           git lfs ls-files --long --include 'platforms/apple/Snapshots/**' --exclude '' | cut -d' ' -f1 | sort \
             > .build/snapshot-references.lfs-ids
           echo "$(wc -l < .build/snapshot-references.lfs-ids | tr -d ' ') reference objects"
+      # The macOS leg restores and saves the entry; the iOS leg only restores it (the LFS paragraph above says why).
       - uses: actions/cache@v6
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.platform == 'macos' }}
+        with:
+          path: .git/lfs
+          key: snapshot-references-${{ hashFiles('.build/snapshot-references.lfs-ids') }}
+          restore-keys: snapshot-references-
+      - uses: actions/cache/restore@v6
+        if: ${{ !cancelled() && matrix.platform != 'macos' }}
         with:
           path: .git/lfs
           key: snapshot-references-${{ hashFiles('.build/snapshot-references.lfs-ids') }}
           restore-keys: snapshot-references-
       - name: References from Git LFS
         if: ${{ !cancelled() }}
-        run: git lfs pull --include 'platforms/apple/Snapshots/**' --exclude ''
+        run: |
+          if [ "$PLATFORM" = macos ]; then
+            # Both platforms', so that the cache this leg saves holds the whole set.
+            git lfs pull --include 'platforms/apple/Snapshots/**' --exclude ''
+          else
+            git lfs pull --include "platforms/apple/Snapshots/$PLATFORM/**" --exclude ''
+          fi
       - name: The comparison's own test
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.platform == 'macos' }}
         run: tools/apple/snapshot-pages-test.sh
       - name: Check against the references
         if: ${{ !cancelled() }}
@@ -418,84 +456,75 @@ jobs:
           set -uo pipefail
           failed=0
           mkdir -p .build/logs
-          for platform in macos ios; do
-            if [ ! -f ".build/snapshot-matrix/$platform/environment.json" ]; then
-              echo "::error title=Snapshot matrix ($platform)::The render failed before its manifest; see the step above and the logs."
-              failed=1
-              continue
-            fi
-            status=0
-            # The output is kept for the step "Summary of the check"; with pipefail the status is the check's.
-            tools/apple/snapshot-matrix.sh check "$platform" --from ".build/snapshot-matrix/$platform" 2>&1 \
-              | tee ".build/logs/snapshot-check-$platform.log" || status=$?
-            case "$status" in
-              0) ;;
-              3 | 4)
-                if [ "$status" = 3 ]; then
-                  why="No snapshot references ($platform)::Nothing to compare with yet. Record them: the label record-snapshots on a pull request, or gh workflow run snapshot-references.yml --ref main -f allow-main=true."
-                else
-                  why="Snapshot references from another environment ($platform)::The runner differs from the one the references were recorded on (the step's output lists what), so nothing was compared. Record them again: gh workflow run snapshot-references.yml --ref main -f allow-main=true, or the label record-snapshots on a pull request."
-                fi
-                echo "- **${why%%::*}**: ${why#*::}" >> "$GITHUB_STEP_SUMMARY"
-                if [ "$GITHUB_EVENT_NAME" = push ]; then
-                  echo "::error title=$why"
-                  failed=1
-                else
-                  echo "::warning title=$why"
-                fi
-                ;;
-              *)
-                echo "::error title=Snapshot matrix ($platform)::The render differs from the references (or failed); the artifact snapshot-diff holds the report."
+          if [ ! -f ".build/snapshot-matrix/$PLATFORM/environment.json" ]; then
+            echo "::error title=Snapshot matrix ($PLATFORM)::The render failed before its manifest; see the step above and the logs."
+            exit 1
+          fi
+          status=0
+          # The output is kept for the step "Summary of the check"; with pipefail the status is the check's.
+          tools/apple/snapshot-matrix.sh check "$PLATFORM" --from ".build/snapshot-matrix/$PLATFORM" 2>&1 \
+            | tee ".build/logs/snapshot-check-$PLATFORM.log" || status=$?
+          case "$status" in
+            0) ;;
+            3 | 4)
+              if [ "$status" = 3 ]; then
+                why="No snapshot references ($PLATFORM)::Nothing to compare with yet. Record them: the label record-snapshots on a pull request, or gh workflow run snapshot-references.yml --ref main -f allow-main=true."
+              else
+                why="Snapshot references from another environment ($PLATFORM)::The runner differs from the one the references were recorded on (the step's output lists what), so nothing was compared. Record them again: gh workflow run snapshot-references.yml --ref main -f allow-main=true, or the label record-snapshots on a pull request."
+              fi
+              echo "- **${why%%::*}**: ${why#*::}" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$GITHUB_EVENT_NAME" = push ]; then
+                echo "::error title=$why"
                 failed=1
-                ;;
-            esac
-          done
+              else
+                echo "::warning title=$why"
+              fi
+              ;;
+            *)
+              echo "::error title=Snapshot matrix ($PLATFORM)::The render differs from the references (or failed); the artifact snapshot-diff-$PLATFORM holds the report."
+              failed=1
+              ;;
+          esac
           exit "$failed"
       - name: Summary of the check
-        # On every run, passing or not: each platform's summary line and its "not compared" lines, from the check's
-        # own output, so that what is not compared shows on a green run too.
+        # On every run, passing or not: the platform's summary line and its "not compared" lines, from the check's own
+        # output, so that what is not compared shows on a green run too.
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           {
-            echo "### Snapshot matrix against the references"
-            for platform in macos ios; do
-              case "$platform" in macos) name=macOS ;; *) name=iOS ;; esac
-              log=".build/logs/snapshot-check-$platform.log"
-              if [ ! -f "$log" ]; then
-                echo "- **$name**: not checked, the render failed (the step \"Check against the references\")"
-                continue
-              fi
+            echo "### Snapshot matrix ($NAME) against the references"
+            log=".build/logs/snapshot-check-$PLATFORM.log"
+            if [ ! -f "$log" ]; then
+              echo "- **$NAME**: not checked, the render failed (the step \"Check against the references\")"
+            else
               line="$(grep -m 1 -E '^snapshot-matrix compare: [0-9]+ changed' "$log" || true)"
-              echo "- **$name**: ${line:-nothing compared (the step \"Check against the references\" says why)}"
+              echo "- **$NAME**: ${line:-nothing compared (the step \"Check against the references\" says why)}"
               { grep -E '^not compared \([0-9]+, ' "$log" || true; } | sed 's/^/  - /'
-            done
-            cat << 'EOF'
+            fi
+            cat << EOF
 
           Pictures marked not compared are checked for presence and size only, never pixel by pixel. To see them:
-          the artifact `snapshot-matrix`, `<platform>/index.html` (the render's review page), marks their supplement
-          "Not compared on iOS" with the reason; when the job fails, `snapshot-diff`'s `check-<platform>/index.html`
-          also shows each beside its reference in the section "Not compared".
+          the artifact \`snapshot-matrix-$PLATFORM\`, its \`index.html\` (the render's review page), marks their
+          supplement "Not compared on iOS" with the reason; when the job fails, \`snapshot-diff-$PLATFORM\`'s
+          \`check-$PLATFORM/index.html\` also shows each beside its reference in the section "Not compared".
           EOF
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep only this commit's references in the LFS cache
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.platform == 'macos' }}
         run: git -c lfs.fetchexclude= lfs prune || echo "::warning::git lfs prune failed; the LFS cache keeps older references too."
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: snapshot-matrix
-          path: |
-            .build/snapshot-matrix/ios/
-            .build/snapshot-matrix/macos/
+          name: snapshot-matrix-${{ matrix.platform }}
+          path: .build/snapshot-matrix/${{ matrix.platform }}/
           retention-days: 14
           if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: snapshot-diff
+          name: snapshot-diff-${{ matrix.platform }}
           path: |
-            .build/snapshot-matrix/check-ios/
-            .build/snapshot-matrix/check-macos/
+            .build/snapshot-matrix/check-${{ matrix.platform }}/
             .build/logs/
           if-no-files-found: ignore

@@ -61,8 +61,9 @@ they found, or explain why it is not a bug. Fix contract gaps by changing the co
 The snapshot matrix (the paths to both platforms' `index.html`), the output of the checks, the review results and the
 list of deviations recorded in the `platforms` block. The human looks at the matrix and, for a change, the snapshot
 diff (the compare report); on the pull request, the CI job `snapshots` gives the same two: its report of what changed
-against the references and the full page (the artifacts `snapshot-diff` and `snapshot-matrix`). This is the second
-approval gate. Commit and pull request only when the human asks. Once it is pushed, do not poll its CI: whoever
+against the references and the full page (a leg a platform: the artifacts `snapshot-diff-<platform>` and
+`snapshot-matrix-<platform>`). This is the second approval gate. Commit and pull request only when the human asks.
+Once it is pushed, do not poll its CI: whoever
 coordinates waits for the checks once, with one command, `gh pr checks <number> --watch`; when no coordinator runs
 this work, that is this session, once, after the push the human asked for. A review's fixes go in one push (CLAUDE.md,
 "How agents use the checks and CI"). The audit and the behaviour tests on CI run on a branch only as a targeted run

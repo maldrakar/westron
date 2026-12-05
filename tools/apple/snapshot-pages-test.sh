@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tests tools/apple/snapshot-pages.swift, the comparison behind tools/apple/snapshot-matrix.sh compare, check and
 # record, on tiny fixture images: macOS only (it reads PNGs with ImageIO), so tools/check.sh runs it on a Mac (step
-# pages) and skips it on Linux, and CI's job `snapshots` runs it before it checks the matrix. About 20 s, most of it
-# the compile.
+# pages) and skips it on Linux, and CI's job `snapshots` runs it in its macOS leg before it checks the matrix (once:
+# the test does not depend on the platform rendered). About 20 s, most of it the compile.
 #
 #   tools/apple/snapshot-pages-test.sh
 #
