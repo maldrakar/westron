@@ -34,3 +34,9 @@ Per-platform rules live in `.claude/rules/` and load when the work is in the mat
 
 Commits and pushes only when the human asks. Work happens in a branch, with one pull request per issue, unless the
 owner ships a phase as one pull request (decisions/0005, revision of 2026-11-18).
+
+Standing permission (the owner, 2026-12-04), for the work on CI and the local checks (workflows, check scripts, hooks,
+agent instructions; no component, contract, token or snapshot-reference change): the coordinator may commit, push
+branches, file issues, open pull requests, and merge a pull request once its review has passed and its CI checks are
+green. It may quarantine a test that fails for the runner's reasons: skipped on CI, with an open issue. Any other pull
+request is merged by the owner (the second gate), and `/release` stays the human's.
