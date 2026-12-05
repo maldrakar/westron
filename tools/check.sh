@@ -18,7 +18,7 @@
 #                             keeps (check-cache: tools/apple/check-cache-test.sh, plain bash and git in a scratch
 #                             repository), the test of the snapshot matrix's comparison
 #                             (pages: tools/apple/snapshot-pages-test.sh, macOS only, as it reads PNGs with ImageIO;
-#                             skipped on Linux, and CI's job `snapshots` runs it on the Mac)
+#                             skipped on Linux, and CI's job `snapshots` runs it in its macOS leg)
 #   tools/check.sh STEP …     those steps only, still in that order: the Stop hook runs the ones the changes touch
 set -euo pipefail
 
@@ -123,6 +123,6 @@ if selected pages; then
     echo "== pages: the snapshot matrix's comparison (tools/apple/snapshot-pages-test.sh)"
     tools/apple/snapshot-pages-test.sh
   else
-    echo "== pages: skipped, macOS only (ImageIO); CI's job snapshots runs it"
+    echo "== pages: skipped, macOS only (ImageIO); CI's job snapshots runs it in its macOS leg"
   fi
 fi

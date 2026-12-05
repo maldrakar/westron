@@ -259,6 +259,16 @@ Date: 2026-11-14. Status: accepted.
   (#264): 17 s, and the three shards, rebalanced, about 32 s. CI runs
   every test whatever the variable says, and a pass without the target is remembered under a key of its own, its lines
   naming what it left out.
+  2026-12-05 (#263): `ci.yml`'s `snapshots` renders and checks each platform in a leg of its own, side by side, not
+  macOS then iOS in one job: about 20 minutes instead of 36–41 (run 47499893412: the macOS render 1049 s, the iOS one
+  1118 s), the longest wait of a pull request that changes the render, for one more Mac job. The cache spike (#259)
+  found that compiling is not where the time goes; the renders are. Each leg runs the same render and check as before;
+  the comparison's own test runs once, in the macOS leg, as it does not depend on the platform; each leg writes its
+  job summary and uploads `snapshot-matrix-<platform>` and, on a failure, `snapshot-diff-<platform>`. The references'
+  Git LFS cache stays one entry for both platforms under the same key as `snapshot-references.yml`'s: the macOS leg
+  pulls what it lacks, prunes and saves it, and the iOS leg only restores it and pulls its own platform's missing
+  objects, so the legs neither race to save one key nor double its storage. `mac-scope`'s one output runs both legs,
+  and a push run succeeds, and so becomes the next push's base, only when both do. Approved by the owner.
 
 ## Consequences
 

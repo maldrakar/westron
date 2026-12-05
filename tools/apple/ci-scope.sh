@@ -16,7 +16,7 @@
 #   platforms    Compile for iOS and watchOS (check.sh platforms)
 #   catalog      Catalog and UI tests (check.sh catalog)
 #   apple        any of the six above: the job `apple` runs at all
-#   snapshots    the job `snapshots`
+#   snapshots    the job `snapshots`, both its legs (macOS and iOS)
 #
 # One source of the rules: format, package, platforms, catalog and the tools' tests (the step `tools` of
 # tools/check.sh) select as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
