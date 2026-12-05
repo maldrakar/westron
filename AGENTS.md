@@ -50,8 +50,8 @@ Button slice on Apple (phase 2), before a second component (`reports/`, section 
 
 ## Commands
 
-Toolchain: Xcode from `.xcode-version` (27.1, Swift 6.4); nothing else. Scripts look in `/Applications` for an Xcode
-with exactly this version (27.1.1 will not do) or use `DEVELOPER_DIR` if it is set, and do not touch `xcode-select`.
+Toolchain: Xcode from `.xcode-version` (27.2, Swift 6.4.2); nothing else. Scripts look in `/Applications` for an Xcode
+with exactly this version (27.2.1 will not do) or use `DEVELOPER_DIR` if it is set, and do not touch `xcode-select`.
 If you call `swift` or `xcodebuild` directly, run `source tools/apple/xcode-env.sh` first.
 
 ```sh

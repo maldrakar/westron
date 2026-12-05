@@ -1,4 +1,4 @@
-// Generated from the SwiftUI and SwiftUICore module interfaces of Xcode 27.1, the macOS, iOS and watchOS SDKs, by
+// Generated from the SwiftUI and SwiftUICore module interfaces of Xcode 27.2, the macOS, iOS and watchOS SDKs, by
 // `source tools/apple/xcode-env.sh && WESTRON_REFRESH_SWIFTUI_TYPES=1 swift test --package-path tools --filter
 // SwiftUITypesTests`. Do not edit: refresh it when .xcode-version changes.
 
@@ -6,7 +6,7 @@
 /// not take one of these names (`SwiftUIInterface`).
 public enum SwiftUITypes {
     /// The Xcode whose interfaces the list was read from.
-    public static let xcode = "27.1"
+    public static let xcode = "27.2"
 
     public static let names: Set<String> = [
         "AXChartDescriptorRepresentable", "AccessibilityActionCategory", "AccessibilityActionKind",
@@ -187,15 +187,16 @@ public enum SwiftUITypes {
         "ToolbarDefaultItemKind", "ToolbarItem", "ToolbarItemAxisBehavior", "ToolbarItemGroup", "ToolbarItemPlacement",
         "ToolbarItemVisibilityPriority", "ToolbarLabelStyle", "ToolbarMinimizationBehavior",
         "ToolbarMinimizationRestoration", "ToolbarMinimizationSafeAreaAdjustment", "ToolbarOverflowMenu",
-        "ToolbarPlacement", "ToolbarRole", "ToolbarSpacer", "ToolbarTitleDisplayMode", "ToolbarTitleMenu",
-        "ToolbarVerticalBehavior", "ToolbarVerticalCompressionBehavior", "TouchBar", "TouchBarItemPresence",
-        "Transaction", "TransactionKey", "TransformedShape", "Transition", "TransitionPhase", "TransitionProperties",
-        "TupleContent", "TupleSliderTickContent", "TupleTableColumnContent", "TupleTableRowContent", "TupleView",
-        "TypesettingLanguage", "UIApplicationDelegateAdaptor", "UIGestureRecognizerRepresentable",
-        "UIGestureRecognizerRepresentableContext", "UIGestureRecognizerRepresentableCoordinateSpaceConverter",
-        "UIHostingConfiguration", "UIHostingController", "UIHostingControllerSizingOptions", "UIHostingSceneDelegate",
-        "UITraitBridgedEnvironmentKey", "UIViewControllerRepresentable", "UIViewControllerRepresentableContext",
-        "UIViewRepresentable", "UIViewRepresentableContext", "URLDocumentConfiguration", "UnevenRoundedRectangle",
+        "ToolbarPlacement", "ToolbarRole", "ToolbarSpacer", "ToolbarTitleAlignment", "ToolbarTitleDisplayMode",
+        "ToolbarTitleMenu", "ToolbarVerticalBehavior", "ToolbarVerticalCompressionBehavior", "TouchBar",
+        "TouchBarItemPresence", "Transaction", "TransactionKey", "TransformedShape", "Transition", "TransitionPhase",
+        "TransitionProperties", "TupleContent", "TupleSliderTickContent", "TupleTableColumnContent",
+        "TupleTableRowContent", "TupleView", "TypesettingLanguage", "UIApplicationDelegateAdaptor",
+        "UIGestureRecognizerRepresentable", "UIGestureRecognizerRepresentableContext",
+        "UIGestureRecognizerRepresentableCoordinateSpaceConverter", "UIHostingConfiguration", "UIHostingController",
+        "UIHostingControllerSizingOptions", "UIHostingSceneDelegate", "UITraitBridgedEnvironmentKey",
+        "UIViewControllerRepresentable", "UIViewControllerRepresentableContext", "UIViewRepresentable",
+        "UIViewRepresentableContext", "URLDocumentConfiguration", "UnevenRoundedRectangle",
         "UnifiedCompactWindowToolbarStyle", "UnifiedWindowToolbarStyle", "UnitCurve", "UnitPoint",
         "UserInterfaceSizeClass", "UtilityWindow", "VSplitView", "VStack", "VStackLayout", "VectorArithmetic",
         "VerticalAlignment", "VerticalDirection", "VerticalEdge", "VerticalPageTabViewStyle", "View",

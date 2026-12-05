@@ -100,19 +100,20 @@ jobs:
 
   apple:
     name: Apple — package and catalog
-    # The same image and Xcode as the todo-app pilot (decisions/0008). Only on a pull request, and only when its changes
-    # touch what one of the steps reads (mac-scope), each step for its own inputs; "Xcode and Swift" runs whenever the
-    # job does. A pull request checks its merge commit with the base as it was at its last run; main has no rule that a
-    # pull request be up to date before it merges, so two pull requests that each passed can merge into a tree no apple
-    # job built. That is the accepted cost of no apple on a push to main: the next pull request's run, on that tree,
-    # is what catches it.
+    # The same image as the todo-app pilot, with the Xcode of .xcode-version, 27.2, where the pilot's is 27.1
+    # (decisions/0008, the note of 2026-12-05 under "Versions and toolchain"). Only on a pull request, and only when its
+    # changes touch what one of the steps reads (mac-scope), each step for its own inputs; "Xcode and Swift" runs
+    # whenever the job does. A pull request checks its merge commit with the base as it was at its last run; main has no
+    # rule that a pull request be up to date before it merges, so two pull requests that each passed can merge into a
+    # tree no apple job built. That is the accepted cost of no apple on a push to main: the next pull request's run, on
+    # that tree, is what catches it.
     needs: mac-scope
     if: >-
       ${{ !cancelled() && github.event_name == 'pull_request'
       && (needs.mac-scope.result != 'success' || needs.mac-scope.outputs.apple == 'true') }}
     runs-on: xcode-27
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # Each "true" or "false"; every step runs when mac-scope did not succeed.
       RUN_FORMAT: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.format == 'true' }}
       RUN_PACKAGE: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.package == 'true' }}
@@ -267,7 +268,7 @@ jobs:
     if: ${{ needs.audit-scope.result == 'success' && needs.audit-scope.outputs.entries != '' }}
     runs-on: xcode-27
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     strategy:
       fail-fast: false
       matrix:
@@ -330,9 +331,10 @@ jobs:
     #     review page (artifact `snapshot-matrix-<platform>`, its `index.html`, marked "Not compared on iOS"), and on a
     #     failure also in the report's section "Not compared" (`snapshot-diff-<platform>`);
     #   - a picture changed, was added or removed, or the render failed: the leg fails, and the artifact
-    #     `snapshot-diff-<platform>` holds the report (index.html: reference, new picture and diff side by side, the
-    #     changed components named). An intended change is recorded with the label `record-snapshots` on the pull
-    #     request;
+    #     `snapshot-diff-<platform>` holds the report (`snapshot-matrix/check-<platform>/index.html`: reference, new
+    #     picture and diff side by side, the changed components named; the artifact is rooted at `.build/`, the two
+    #     uploaded paths' common directory, so the logs are beside it in `logs/`). An intended change is recorded with
+    #     the label `record-snapshots` on the pull request;
     #   - no references yet, or references recorded on another runner image (its macOS, processor, Xcode or simulator
     #     runtime differ from those in environment.json): nothing can be compared. On a pull request the step passes
     #     with a warning and a line in the job summary: a pull request does not fail for what the runner image did. On a
@@ -409,7 +411,7 @@ jobs:
             job_timeout: 60
     timeout-minutes: ${{ matrix.job_timeout }}
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       PLATFORM: ${{ matrix.platform }}
       NAME: ${{ matrix.name }}
     steps:
@@ -507,7 +509,8 @@ jobs:
           Pictures marked not compared are checked for presence and size only, never pixel by pixel. To see them:
           the artifact \`snapshot-matrix-$PLATFORM\`, its \`index.html\` (the render's review page), marks their
           supplement "Not compared on iOS" with the reason; when the job fails, \`snapshot-diff-$PLATFORM\`'s
-          \`check-$PLATFORM/index.html\` also shows each beside its reference in the section "Not compared".
+          \`snapshot-matrix/check-$PLATFORM/index.html\` also shows each beside its reference in the section "Not
+          compared".
           EOF
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep only this commit's references in the LFS cache
