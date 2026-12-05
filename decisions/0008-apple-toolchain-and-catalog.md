@@ -244,15 +244,19 @@ Date: 2026-11-14. Status: accepted.
   trade-offs. Locally, `package` runs its macOS tests in three `swift test --skip-build` processes side by side, after one
   build, with SwiftPM's hidden `--ignore-lock` (SwiftPM locks `.build` for a whole run): about 60 s. Every test runs in
   exactly one shard, by construction (a shard takes what its regex matches and no earlier one does, the last what none
-  does) and by a check of every run (the ids in the shards' xUnit reports equal `swift test list`'s, each once). CI
-  runs one process, as before: its runner has three cores, and its coverage does not change. And the local gate runs
+  does) and by a check of every run (the ids of the tests the shards ran, Swift Testing's from their xUnit reports and
+  XCTest's from their logs, equal `swift test list`'s, each once). As SwiftPM's lock no longer keeps two runs in one
+  checkout apart, `package` takes a lock of the checkout's own for its build and tests (`tools/apple/lock.sh`, never
+  the simulator's queue). CI runs one process, as before: its runner has three cores, and its coverage does not change.
+  And the local gate runs
   `package` without the test target WestronUITests (`WESTRON_PACKAGE_SKIP`) when a change touches package inputs but
   nothing that target reads: what its target graph builds (WestronUI, WestronTokens, WestronContract, its folder), the
   contracts and the icon registry, the manifest, `check.sh` and the toolchain. A skip within the target, of its slow
   suites when other folders of WestronUI change, was not taken: WestronUI is one module, so no folder of it can be shown
   not to reach another's tests. The representative icon sweep was not taken either: measured, the sweep's time is its
   windows' (234, each settling for at least 0.15 s), not its icons', and 9 icons of 36 took 54 s against 64. CI runs
-  every test whatever the variable says, and a pass without the target is remembered under a key of its own.
+  every test whatever the variable says, and a pass without the target is remembered under a key of its own, its lines
+  naming what it left out.
 
 ## Consequences
 
