@@ -114,9 +114,13 @@ The scripts that use the iOS simulator or the Mac's screen (`check.sh package-io
 `catalog-screenshot.sh`, the iOS render of `snapshot-matrix.sh`) queue for it across every worktree on this Mac: a
 second run prints once whom it waits for and waits, at most `WESTRON_LOCK_TIMEOUT` seconds (default 5400), then fails
 saying so. Start them and let them queue; add no sleeps, retries or checks for other runs of your own
-(`platforms/apple/README.md`, "One run at a time"). A check of `tools/apple/check.sh` that already passed on identical
-files does not queue or run again: it prints `check.sh: <check>: not run; it passed on these same files …`, a
-remembered pass, not fresh evidence; for a real run set `WESTRON_CHECK_CACHE=0` (README, "Remembered passes").
+(`platforms/apple/README.md`, "One run at a time"). There is one simulator and one screen, so run the narrowest check
+that covers the change, never a long one "to be sure": `WESTRON_ENTRY=<id>,… tools/apple/check.sh a11y ios <test>…`
+for the entries a change touches (`audit-scope.sh` names them), `tools/apple/check.sh behavior ios <Class>` for a
+component's class; the whole audit or every behaviour class holds the simulator, and every worktree queued for it, far
+longer. A check of `tools/apple/check.sh` that already passed on identical files does not queue or run again: it
+prints `check.sh: <check>: not run; it passed on these same files …`, a remembered pass, not fresh evidence; for a
+real run set `WESTRON_CHECK_CACHE=0` (README, "Remembered passes").
 
 A screenshot is how you see your work: open the PNG and look at it before you say "done".
 Parameters: `--entry <id>` (default `environment`), `--appearance light|dark`, `--contrast standard|high`,
@@ -150,6 +154,12 @@ classes it names (`gh workflow run accessibility-audit.yml --ref <branch> -f ent
 classes=ChipBehaviorTests`; the inputs are in the workflow's header); `snapshot-references.yml` records the references,
 by the label `record-snapshots` on a pull request or by hand (`gh workflow run snapshot-references.yml --ref
 <branch>`), and commits them to that branch.
+Before you push, know what the push will cost: `git fetch origin main && git diff --name-only --no-renames
+origin/main...HEAD | tools/apple/ci-scope.sh` prints the Mac jobs a pull request of the branch's commits starts
+(`apple` and its steps, `snapshots`; why, on stderr), as `mac-scope` decides on CI, and the same paths into
+`tools/apple/audit-scope.sh` the entries its audit takes. Documents alone are green in about 3 minutes; a change to
+Swift sources or the scripts waits 30–50 minutes for Mac jobs. So documents that can go apart from code go in a pull
+request of their own, rather than wait for the code's Mac jobs.
 
 ## Rules
 
@@ -164,7 +174,8 @@ by the label `record-snapshots` on a pull request or by hand (`gh workflow run s
    through the generator. Generated files are not edited by hand.
 5. **Parity is recorded.** A difference between platforms without an entry in the contract's `platforms` block is a bug.
 6. **A new component only for a pilot need.** The contract has its `consumers` field filled in.
-7. **Evidence, not claims.** Instead of "tests passed": the command and its output, or a screenshot.
+7. **Evidence, not claims.** Instead of "tests passed": the command and its output, or a screenshot. A check that
+   `tools/apple/check.sh` answered from its record is quoted as its line, a remembered pass, not as a run.
 8. **Minimum OS matches the pilot:** iOS 17, macOS 14, watchOS 10. Newer APIs go behind
    `if #available` (decisions/0008).
 9. **Language.** Everything written in the repository is in English: documents, decisions, comments, messages,
