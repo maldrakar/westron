@@ -47,10 +47,12 @@ the checks themselves but how agents used them:
   reports. A session that implements a piece runs the same checks and commits only when the human asks (above).
   Neither waits for CI as part of its piece, and neither polls it. Whoever coordinates (here the coordinator) waits for
   the pull request's checks once, with one command: `gh pr checks <number> --watch`; a session with no coordinator
-  does so itself, after the push the human asked for. A pull request that touches Swift sources or the scripts waits
-  30–50 minutes for its Mac jobs, and an implementer that waits for them holds its context and a slot for nothing.
+  does so itself, after the push the human asked for. A pull request that touches Swift sources or the scripts a Mac
+  check runs waits 30–50 minutes for its Mac jobs, and an implementer that waits for them holds its context and a slot
+  for nothing.
 - One push per review round: a review's fixes are collected and pushed once. Every push to a pull request that touches
-  Swift or the scripts starts its Mac jobs again and cancels the running ones (the concurrency group of `ci.yml`).
+  Swift or the scripts a Mac check runs starts its Mac jobs again and cancels the running ones (the concurrency group of
+  `ci.yml`).
 - Before a push, know what it will cost: AGENTS.md, the paragraph on CI, has the command that prints the Mac jobs a
   branch starts, and says why documents go apart from code.
 - A check that is red on the base for a reason that is not the piece's (a flaky test, a test red on `main`) is reported

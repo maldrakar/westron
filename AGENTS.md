@@ -142,9 +142,10 @@ surface is the CI job `snapshots`: its report of what changed against the refere
 CI (decisions/0008, notes of 2026-11-20, 2026-11-21 and 2026-12-04): `.github/workflows/ci.yml` on every pull request
 and push to `main`. The tools run on Linux every time; the Mac jobs only for what a change touches, as `mac-scope`
 decides from the changed paths (`tools/apple/ci-scope.sh`, with the Stop hook's rules, `stop-checks.sh --rules`; a
-change to ci.yml, the scripts, the hook or a path no rule places runs everything): on a pull request the Apple package
-and catalog, each step for its own inputs, and the accessibility audit of the components it changes; `snapshots`, which
-checks the matrix of both platforms against the references, on a pull request that changes what the render reads, and on
+change to ci.yml, the scope scripts `ci-scope.sh` and `ci-scope-base.sh`, the hook or a path no rule places runs
+everything, another script only the jobs that run it, if any): on a pull request the Apple package and catalog, each
+step for its own inputs, and the accessibility audit of the components it changes; `snapshots`, which checks the
+matrix of both platforms against the references, on a pull request that changes what the render reads, and on
 a push to `main` when it changed since the head of the last push run on `main` that succeeded
 (`tools/apple/ci-scope-base.sh`), so that a cancelled or failed run is checked again. Documents alone take no Mac job,
 the references alone `snapshots` alone, and a push to `main` never repeats `apple` (the jobs' comments say why);
@@ -158,9 +159,9 @@ Before you push, know what the push will cost: `git fetch origin main && git dif
 origin/main...HEAD | tools/apple/ci-scope.sh` prints the Mac jobs a pull request of the branch's commits starts
 (`apple` and its steps, `snapshots`; on stderr, why everything runs, when the rules change, a path no rule places or
 there is no base), as `mac-scope` decides on CI, and the same paths into `tools/apple/audit-scope.sh` the entries its
-audit takes. Documents alone are green in about 3 minutes; a change to Swift sources or the scripts waits 30–50 minutes
-for Mac jobs. So documents that can go apart from code go in a pull request of their own, rather than wait for the
-code's Mac jobs.
+audit takes. Documents alone are green in about 3 minutes; a change to Swift sources or the scripts a Mac check runs
+waits 30–50 minutes for Mac jobs. So documents that can go apart from code go in a pull request of their own, rather
+than wait for the code's Mac jobs.
 
 ## Rules
 

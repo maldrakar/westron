@@ -59,8 +59,8 @@ each written down once where its reader looks:
   when it doubts the result (`CLAUDE.md`, the agents in `.claude/agents/`);
 - on a branch the nightly checks run only targeted, and a simulator check only as wide as the change (`AGENTS.md`).
 
-Written by the coordinating agent under the owner's standing permission of 2026-12-04 (agent instructions), pending
-the owner's confirmation.
+Written by the coordinating agent under the owner's standing permission of 2026-12-04 (agent instructions), confirmed
+by the owner on 2026-12-05.
 
 ## Rules
 
