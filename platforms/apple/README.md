@@ -464,7 +464,11 @@ own height and that the font SwiftUI measures each field's line with is one `Mea
 `snapshot: font churn (#99)`, gives the attempts, the fields off their line and the fonts kept, and the script prints it
 too, so it is in the output of the CI job `snapshots`. With the fix on it cannot show that the forcing still forces;
 after an update of Xcode or macOS run it without the fix, which must fail it:
-`WESTRON_FONT_CHURN_UNFIXED=1 WESTRON_SNAPSHOTS=.build/font-churn swift test --filter fieldsKeepTheirLine`. Products
+`WESTRON_FONT_CHURN_UNFIXED=1 WESTRON_SNAPSHOTS=.build/font-churn swift test --filter fieldsKeepTheirLine`. On
+2026-12-05, with Xcode 27.2 (27B52) on macOS 27.2.1 on a local Mac, it passed instead, twice: the inline field's font
+freed in 1515 and 1501 of 2000 attempts, 0 fields off their line. So a pass there is what that Mac gave, not a
+broken setup; not yet measured with 27.2 on the runner, and why is not known (decisions/0008, the note of 2026-12-05
+on Xcode 27.2, which leaves the fix and the test to the owner). Products
 are not covered: the same SwiftUI behaviour can lay out a product's `TextField` off its line (#113). Checks still name
 the state, so that if it ever shows again it does not read as a change to a pull request. **The fields' heights**
 (`FieldHeights`): after each picture's layout and before its draw, the test walks the window's views and compares

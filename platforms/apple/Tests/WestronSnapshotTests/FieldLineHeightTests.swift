@@ -5,16 +5,19 @@
 // heading.small (Onest SemiBold at 13 pt, a line of 17), with westron's style, one at a time in one window; then
 // resolves new fonts in SwiftUI's font cache until it lets the Onest field's font go, which frees it unless something
 // keeps it; then lays out the framed field again, which makes its font anew, often at an address a font measured a
-// moment ago held. With nothing keeping the fonts, the framed field comes out 17 high in some of the attempts, in every
-// run so far: locally (macOS 26.7) and on 4 of 4 runner VMs in run 44941092448, 30 to 311 fields off their line in
-// 2000 attempts. With `MeasuredFonts` keeping them, in none.
+// moment ago held. With nothing keeping the fonts, the framed field came out 17 high in some of the attempts in every
+// run before 2026-12-05: locally (macOS 26.7) and on 4 of 4 runner VMs in run 44941092448, 30 to 311 fields off their
+// line in 2000 attempts. With `MeasuredFonts` keeping them, in none. On 2026-12-05, with Xcode 27.2 (27B52) on macOS
+// 27.2.1 on a local Mac, two runs without the fix had 0 fields off their line, the inline field's font freed in 1515
+// and 1501 of 2000 attempts; not yet measured with 27.2 on the runner, and why is not known (decisions/0008, the note
+// of 2026-12-05 on Xcode 27.2, which leaves the fix and this test to the owner).
 //
 // With the fonts kept, no font is ever freed, so a pass cannot tell "the fix holds" from "the churn no longer makes
 // SwiftUI's cache let a font go": the font is freed in 0 attempts either way. What the fixed side does check: that the
 // font SwiftUI measures each field's line with (the one `MeasuredFontObserver` sees) is one `MeasuredFonts` keeps, so
 // it fails if SwiftUI stops measuring through `-[NSLayoutManager defaultLineHeightForFont:]`. That the forcing still
 // forces only the run without the fix shows; run it by hand after an update of Xcode or macOS, and it must fail with
-// fields off their line:
+// fields off their line (on a local Mac with 27.2 it passed, above: a pass there is not a broken setup):
 //
 //     WESTRON_FONT_CHURN_UNFIXED=1 WESTRON_SNAPSHOTS=.build/font-churn swift test --filter fieldsKeepTheirLine
 //
