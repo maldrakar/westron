@@ -1,0 +1,56 @@
+/*
+ * Generated from spec/icons/icons.yaml and the glyphs in spec/icons/web/ by `tools/westron generate`. Do not
+ * edit: change the registry or a glyph and generate again (decisions/0020, point 3.3).
+ *
+ * Icon on the web: <span class="westron-icon" data-glyph="<name>" aria-hidden="true"></span>, the glyph a
+ * mask over currentColor at 1em. A name this version does not know draws the default, bullets.
+ *
+ * QUESTION FOR #42: these names have no web glyph yet and draw the default, bullets:
+ *   tray, sun, calendar, week, logbook, trash, briefcase, house, hourglass, pen, bag, wrench, book, folder, list,
+ *   ellipsis, plus, chevron, grip, magnifier, microphone, newWindow, checkCircle, divider, flag, hash, note, expand,
+ *   columns, chevronLeft, checkCircleFill, exclamationTriangleFill, infoCircleFill
+ */
+
+/*!
+ * westron's web glyphs are third-party (spec/icons/web/sources.json):
+ *   bullets: Lucide 1.88.0 (lucide-static), "list", https://lucide.dev, ISC
+ *   check: Lucide 1.88.0 (lucide-static), "check", https://lucide.dev, ISC; derived from Feather, MIT
+ *   xmarkCircleFill: Tabler Icons 3.55.0 (@tabler/icons), "circle-x, filled", https://tabler.io/icons, MIT
+ * Their license texts travel with dist/westron.css: dist/licenses/LICENSE-lucide.txt, LICENSE-tabler.txt
+ */
+
+@layer westron.components {
+  :root {
+    --westron-glyph-bullets: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 19h.01'/%3E%3Cpath d='M8 5h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 19h13'/%3E%3C/svg%3E");
+    --westron-glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    --westron-glyph-xmark-circle-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-6.489 5.8a1 1 0 0 0 -1.218 1.567l1.292 1.293l-1.292 1.293l-.083 .094a1 1 0 0 0 1.497 1.32l1.293 -1.292l1.293 1.292l.094 .083a1 1 0 0 0 1.32 -1.497l-1.292 -1.293l1.292 -1.293l.083 -.094a1 1 0 0 0 -1.497 -1.32l-1.293 1.292l-1.293 -1.292l-.094 -.083z'/%3E%3C/svg%3E");
+  }
+
+  .westron-icon {
+    display: inline-block;
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+  }
+
+  .westron-icon[data-glyph] {
+    --_westron-icon-glyph: var(--westron-glyph-bullets);
+    background-color: currentColor;
+    mask: var(--_westron-icon-glyph) center / contain no-repeat;
+  }
+
+  .westron-icon[data-glyph="check"] {
+    --_westron-icon-glyph: var(--westron-glyph-check);
+  }
+
+  .westron-icon[data-glyph="xmarkCircleFill"] {
+    --_westron-icon-glyph: var(--westron-glyph-xmark-circle-fill);
+  }
+
+  @media (forced-colors: active) {
+    .westron-icon[data-glyph] {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
+}
