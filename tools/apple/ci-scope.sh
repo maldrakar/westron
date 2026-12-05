@@ -52,7 +52,12 @@ esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # The scripts tools/apple/check.sh sources and the hook's rules do not place under its targets count as check.sh
 # itself, since every Mac job that runs check.sh loads them: the audit's retry machinery (a11y-retry.sh) and the record
-# of passes (check-cache.sh), which CI never uses but which every check goes through.
+# of passes (check-cache.sh), which CI never uses but which every check goes through. check.sh sources the lock too
+# (lock.sh), yet it is left out of this on purpose and maps to package_ios and snapshots alone (simulator_scripts
+# below; ci-scope-test.sh holds it): of the checks the job `apple` runs, only package-ios takes the lock, and the
+# snapshot matrix's iOS render takes it too; format, package, platforms and catalog only load its functions, which its
+# own test exercises (tools/check.sh locks, lock-test.sh) and the hook parses (`bash -n`), so a broken lock.sh fails
+# there before any Mac job.
 sourced_by_check='^tools/apple/(a11y-retry|check-cache)\.sh$'
 changed="$(grep -v '^$' | sed -E "s#$sourced_by_check#tools/apple/check.sh#" | sort -u || true)"
 

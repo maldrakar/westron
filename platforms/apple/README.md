@@ -110,10 +110,59 @@ The unit tests in `Tests/` (Swift Testing) run on two platforms, both in CI's `a
 `tools/apple/check.sh all`:
 
 ```sh
-tools/apple/check.sh package       # swift build + swift test, on macOS; then swift package westron-lint and a
-                                   # type-check of tools/apple/input-source.swift
+tools/apple/check.sh package       # swift build + swift test, on macOS, locally in three processes side by side;
+                                   # then swift package westron-lint and a type-check of tools/apple/input-source.swift
 tools/apple/check.sh package-ios   # the same tests through xcodebuild on the iOS simulator
 ```
+
+On macOS every suite of `WestronUITests` is `@MainActor`, so in one `swift test` they run one after another: 129 s on
+an M-series Mac with 14 cores (2026-12-05), 64 s of them the sweep of every icon in `TextFieldGlyphTests`
+(`aGlyphStaysInItsRoom`). So locally `package` builds once (`swift build --build-tests`) and runs the tests in three
+`swift test --skip-build` processes side by side, about 60 s: the sweep; the rest of `TextFieldGlyphTests` with
+`WestronSnapshotTests`; and every other test (`package_shard_patterns` in `check.sh`). A shard runs the tests its regex
+matches and none an earlier one matches, the last one what none matches, so a new test lands in exactly one shard; and
+as a check of the whole, `swift test list` runs beside them, and the ids of the tests the shards ran must be the ids it
+lists, each once, or the check fails with the difference: Swift Testing's from the shards' xUnit reports, XCTest's from
+their logs (SwiftPM writes XCTest's report only with `--parallel`). It prints each shard's output in turn, then a line a
+shard, and on a failure the failed tests of each failed shard and its log, `.build/logs/package-tests-<i>of3.log`, or,
+when the log names no failed test (a test that ended its process), the exit and signal of `swift test`, an XCTest case
+that started and never ended, and the log's last lines:
+
+```
+check.sh: package: shard 1 of 3: ^WestronUITests\.TextFieldGlyphTests/aGlyphStaysInItsRoom\(: 1 tests, 58 s, passed
+check.sh: package: shard 2 of 3: ^WestronUITests\.TextFieldGlyphTests/|^WestronSnapshotTests\.: 34 tests, 42 s, passed
+check.sh: package: shard 3 of 3: the rest: 212 tests, 25 s, passed
+```
+
+The shards pass SwiftPM's hidden `--ignore-lock`: SwiftPM locks `.build`, and a second `swift test` in one checkout
+would wait for the first. They build nothing and only read what the build wrote. Side by side is safe for these tests:
+each process has its own windows, and the tests that click, type or press a shortcut send the event to their own window,
+not through the screen. CI (`GITHUB_ACTIONS` or `CI` set), whose runner has three cores, and a Mac with fewer than 8
+logical CPUs run one process, as before; `WESTRON_PACKAGE_SHARDS=1` runs one here, `3` three anywhere. Since SwiftPM's
+lock no longer keeps two runs apart, `package` takes a lock of its own on the checkout for its build and tests
+(`tools/apple/lock.sh`, under a key named by the checkout's path, never the simulator's or the screen's): a second
+`package` in the same checkout prints whom it waits for and waits, at most `WESTRON_LOCK_TIMEOUT` seconds, and other
+worktrees do not wait. Interrupted (SIGTERM, or Ctrl-C), it stops and ends every process under its shards, the
+`swift-test` and test runner of each included, found by walking down from them, not by name.
+
+What the local gate skips. The Stop hook and the test gate (`.claude/hooks/stop-checks.sh`) run `package` without the
+test target `WestronUITests`, 190 of the 247 tests, when a change touches package inputs but nothing that target reads:
+WestronUI, WestronTokens, WestronContract (what its target builds in `Package.swift`), its folder, the contracts and the
+icon registry, `Package.swift`, `check.sh` and the toolchain. A branch that changes only the catalog, the snapshot or
+catalog tests, a pattern or the lint then runs the other 57 tests, in one process, about 15 s, and the output says so
+twice, before and after them:
+
+```
+check.sh: package: skipped the tests of WestronUITests: the changes touch nothing that target reads (WESTRON_PACKAGE_SKIP, set by the local gate, .claude/hooks/stop-checks.sh); CI runs them; to run them here: tools/apple/check.sh package
+```
+
+It is `WESTRON_PACKAGE_SKIP=WestronUITests tools/apple/check.sh package`; the dry run of the hook shows which it chose.
+Nothing inside the target is skipped: WestronUI is one module, so no folder of it can be shown not to reach a suite of
+another's. `tools/apple/check.sh package` with no variable runs every test, and so does CI, whatever the variable says.
+A pass without the target is remembered under its own key (the variable is in it), so it never answers for a full run,
+and its lines say so: `check.sh: package (without the tests of WestronUITests): not run; …`. The Stop hook counts a
+staged rename under both names, as `--branch` does, so a file moved out of WestronUI runs every test.
+`tools/apple/ci-scope-test.sh` holds the hook's choice, and the files the target's tests read at run time to its rule.
 
 On the simulator they take the iOS branches of the code, which macOS never reaches: the loading indicator's
 (`ButtonProgressTests`) and a hosted button's layout (`ButtonLabelKindTests`). `package-ios` boots `iPhone 17` (or

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Checks for the Swift part of westron. CI runs the checks of `all`, and a11y and behavior in jobs of their own; the
-# agent's Stop hook runs format, package, platforms and catalog, each only when the changes touch what it checks.
+# Checks for the Swift part of westron. CI runs the checks of `all` that a change touches (tools/apple/ci-scope.sh), and
+# a11y and behavior in jobs of their own; the agent's Stop hook runs format, package, platforms and catalog, each only
+# when the changes touch what it checks.
 #
-#   tools/apple/check.sh package     swift build + swift test (macOS), swift package westron-lint, and a type-check of
-#                                    tools/apple/input-source.swift
+#   tools/apple/check.sh package     swift build --build-tests + swift test (macOS), locally in three processes side by
+#                                    side, on CI and with WESTRON_PACKAGE_SHARDS=1 in one (package_tests), swift
+#                                    package westron-lint, and a type-check of tools/apple/input-source.swift;
+#                                    WESTRON_PACKAGE_SKIP=WestronUITests, which only the local gate sets, leaves out that
+#                                    test target off CI (package_skip)
 #   tools/apple/check.sh package-ios the package's unit tests on the iOS simulator (iPhone 17 or $WESTRON_SIM_DEVICE)
 #   tools/apple/check.sh platforms   compile the package for iOS and watchOS
 #   tools/apple/check.sh catalog     build the catalog and UI tests for the iOS simulator and macOS
@@ -70,12 +74,314 @@ swift_sources=(Package.swift platforms/apple tools/Package.swift tools/Sources t
 min_ios="$(sed -n 's/.*\.iOS(\.v\([0-9]*\)).*/\1/p' Package.swift).0"
 min_watchos="$(sed -n 's/.*\.watchOS(\.v\([0-9]*\)).*/\1/p' Package.swift).0"
 
-# Then the raw-values lint through the root package's command plugin, the entry point a product's CI uses
-# (decisions/0019), which nothing else runs: it prints "no violations" or fails. Then a type-check of
-# tools/apple/input-source.swift, which only a macOS behaviour run compiles otherwise (input_source).
+# The package's macOS unit tests, run by `package` after `swift build --build-tests`, in one `swift test` process or
+# in three side by side (decisions/0008, note of 2026-12-05). Every suite of WestronUITests is @MainActor, so in one
+# process they run one after another: 129 s on this Mac (2026-12-05, an M-series Mac with 14 cores), of which 99 s
+# were TextFieldGlyphTests and 64 s of those its sweep of every icon, aGlyphStaysInItsRoom. In three they took 60 s.
+#
+# The shards are a partition by first match: package_shard_patterns holds n-1 regexes; shard i < n runs the tests
+# that match the i-th (`--filter`) and none of those before it (`--skip`), and shard n the tests that match none of
+# them. So every test falls in exactly one shard whatever the regexes say, a new test or suite included (in the last
+# shard when no regex names it), and a regex that names nothing leaves its shard empty, nothing lost. As a check of
+# the whole, `swift test list` runs beside them, and the ids of the tests the shards ran, Swift Testing's from their
+# xUnit reports (`--xunit-output`, a skipped test included) and XCTest's from their logs (package_ran_ids), must be the
+# ids it lists, each once; otherwise the check fails, with the difference. The regexes
+# match a test's id, `<Target>.<Suite>/<function>(<labels>)`; a regex that matches a suite's id takes all its tests.
+# The longest shard comes first: the sweep alone, then the rest of TextFieldGlyphTests with the snapshot tests, then
+# the rest.
+package_shard_patterns=(
+  '^WestronUITests\.TextFieldGlyphTests/aGlyphStaysInItsRoom\('
+  '^WestronUITests\.TextFieldGlyphTests/|^WestronSnapshotTests\.'
+)
+#
+# Shards or one process: one on CI (GITHUB_ACTIONS or CI set), whose runner is a virtual M1 with 3 cores and 7 GB
+# (decisions/0008), where three test processes and their renderers would share three cores with tests that wait on
+# the clock; one on a Mac with fewer than 8 logical CPUs; three otherwise. WESTRON_PACKAGE_SHARDS=1 or 3 sets it.
+# The shards run with `swift test --skip-build`: SwiftPM's lock on .build makes a second `swift test` in the same
+# checkout wait for the first ("Another instance of SwiftPM … is already running"), --skip-build included, and SwiftPM
+# has no supported way around it but a .build of each, which would build three times. So the shards and the listing
+# pass SwiftPM's hidden --ignore-lock: with --skip-build they build nothing and only read the products the build before
+# them wrote. Such a process still takes the lock when it is free and holds it until it ends, it only does not wait
+# for it (measured: a shard without the flag, started with them, waited 25 s for one that had it). So another SwiftPM
+# command in this checkout waits for the first of them to start, until that one ends, and then no longer, while it
+# would have waited for one `swift test` to its end. A SwiftPM that drops the flag fails the check on an unknown
+# option. Two `package` runs in one checkout would then overlap, the second's build under the first's tests and both
+# writing the same logs, so `package` takes a lock of its own on the checkout for its build and tests (package_lock):
+# a second run says whom it waits for and waits, as for the simulator, but on this checkout alone.
+# Running side by side is safe for these tests: each process has its own windows, fonts and defaults, the clicks and
+# keys of the hit area, shortcut and fold tests go to their own window (`sendEvent`, `performKeyEquivalent`), not
+# through the screen, and no test of a process can become key on the screen (TextFieldLineTests says so); every suite
+# passed alone in a process of its own (2026-12-05).
+package_test_shards() {
+  local shards cpus
+  case "${WESTRON_PACKAGE_SHARDS:-}" in
+    1 | 3) shards="$WESTRON_PACKAGE_SHARDS" ;;
+    "")
+      cpus="$(sysctl -n hw.ncpu 2> /dev/null || echo 1)"
+      if [ -n "${GITHUB_ACTIONS:-}${CI:-}" ] || [ "$cpus" -lt 8 ]; then shards=1; else shards=3; fi
+      ;;
+    *)
+      echo "check.sh: package: WESTRON_PACKAGE_SHARDS=\"$WESTRON_PACKAGE_SHARDS\": expected 1 or 3" >&2
+      return 2
+      ;;
+  esac
+  echo "$shards"
+}
+
+# The local gate's skip (decisions/0008, note of 2026-12-05): WESTRON_PACKAGE_SKIP=WestronUITests leaves out that test
+# target, 190 of the 247 tests and 114 s of the 129 in one process (2026-12-05). The Stop hook and the test gate
+# (.claude/hooks/stop-checks.sh) set it when a change touches package inputs but nothing that target reads: what its
+# target graph in Package.swift builds (WestronUI, WestronTokens, WestronContract, its own folder), the contracts and
+# the icon registry its tests read at run time, Package.swift, this script and the toolchain. Without it, the default,
+# every test runs, and CI (GITHUB_ACTIONS or CI set) runs every test whatever it says. The rest runs in one process,
+# about 15 s, and the ids it reports must be the ids `swift test list` lists but the skipped target's. Prints the regex
+# of what it leaves out, or nothing; fails on another value.
+package_skip() {
+  case "${WESTRON_PACKAGE_SKIP:-}" in
+    "") ;;
+    WestronUITests)
+      if [ -n "${GITHUB_ACTIONS:-}${CI:-}" ]; then
+        echo "check.sh: package: WESTRON_PACKAGE_SKIP=WestronUITests ignored: CI runs every test" >&2
+      else
+        echo '^WestronUITests\.'
+      fi
+      ;;
+    *)
+      echo "check.sh: package: WESTRON_PACKAGE_SKIP=\"$WESTRON_PACKAGE_SKIP\": expected WestronUITests or nothing" >&2
+      return 2
+      ;;
+  esac
+}
+
+# The processes under each <pid>, one a line, found by walking down from it (pgrep -P), not by name: other worktrees run
+# the same `swift test` and test runners.
+package_descendants() {
+  local pid child
+  for pid in "$@"; do
+    for child in $(pgrep -P "$pid" 2> /dev/null); do
+      echo "$child"
+      package_descendants "$child"
+    done
+  done
+}
+
+# Ends the shards and the listing on an interruption, each a tree: the subshell, its `swift test`, the `swift-test`
+# under that and the test runner (`swiftpm-testing-helper`) under it, which, left alone, would go on running tests and
+# showing windows with init as its parent. The tree is stopped first (SIGSTOP), a level at a time until a walk finds no
+# process it has not stopped, so that none starts a child between the walk and the kill (swift-test starts a runner
+# for each test product, and Swift Testing's after XCTest's); then every process of it gets SIGTERM and SIGCONT, and
+# what still runs 5 s later SIGKILL.
+package_stop_tree() {
+  local tree="" found pid alive="" end
+  found="$(printf '%s\n' "$@" | LC_ALL=C sort -u)"
+  while [ "$found" != "$tree" ]; do
+    tree="$found"
+    # shellcheck disable=SC2086 # one pid a word
+    kill -STOP $tree 2> /dev/null || true
+    found="$({
+      printf '%s\n' "$@"
+      package_descendants "$@"
+    } | LC_ALL=C sort -u)"
+  done
+  # shellcheck disable=SC2086
+  kill -TERM $tree 2> /dev/null || true
+  # shellcheck disable=SC2086
+  kill -CONT $tree 2> /dev/null || true
+  end=$((SECONDS + 5))
+  while :; do
+    alive=""
+    for pid in $tree; do
+      case "$(ps -o stat= -p "$pid" 2> /dev/null)" in "" | Z*) ;; *) alive+=" $pid" ;; esac
+    done
+    if [ -z "$alive" ] || [ "$SECONDS" -ge "$end" ]; then break; fi
+    sleep 0.2
+  done
+  # shellcheck disable=SC2086
+  [ -z "$alive" ] || kill -KILL $alive 2> /dev/null || true
+}
+
+# The ids of the tests a shard ran, one a line, with "/" written "." (swift test list writes either for a nested suite):
+# Swift Testing's from its xUnit report <xml>, `<testcase classname="<Target>.<Suite>" name="<function>(<labels>)"`,
+# and XCTest's, for which SwiftPM writes a report only with --parallel, from the log <log>, `Test Case
+# '-[<Target>.<Class> <method>]' passed` (or failed, or skipped), listed as `<Target>.<Class>/<method>`.
+package_ran_ids() {
+  {
+    LC_ALL=C sed -nE 's/.*<testcase classname="([^"]*)" name="([^"]*)".*/\1.\2/p' "$1" 2> /dev/null || true
+    LC_ALL=C sed -nE "s/^Test Case '-\[([^ ]+) ([^]]+)\]' (passed|failed|skipped) .*/\1.\2/p" "$2" 2> /dev/null || true
+  } | LC_ALL=C sed 's/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&apos;/'"'"'/g; s/&amp;/\&/g' | tr '/' '.'
+}
+
+# <status> of a shard's `swift test` in words: its exit code, and the signal that ended it above 128.
+package_exit() {
+  local status="$1" signal
+  if [ "$status" -gt 128 ] && signal="$(kill -l $((status - 128)) 2> /dev/null)"; then
+    echo "exit $status, signal $signal"
+  else
+    echo "exit $status"
+  fi
+}
+
+# Runs the macOS tests (above): prints each shard's output in turn, then one line a shard, and fails, naming the shard
+# and its log, when any shard failed or the tests do not add up.
+package_tests() {
+  local shards count i traps skip skipped="" patterns=("${package_shard_patterns[@]}")
+  shards="$(package_test_shards)" || return 2
+  skip="$(package_skip)" || return 2
+  if [ -n "$skip" ]; then
+    patterns=()
+    skipped="check.sh: package: skipped the tests of WestronUITests: the changes touch nothing that target reads"
+    skipped+=" (WESTRON_PACKAGE_SKIP, set by the local gate, .claude/hooks/stop-checks.sh); CI runs them; to run them"
+    skipped+=" here: tools/apple/check.sh package"
+    echo "$skipped"
+  elif [ "$shards" -eq 1 ]; then
+    echo "== swift test (one process)"
+    swift test --skip-build
+    return
+  fi
+  count=$((${#patterns[@]} + 1))
+  local dir=.build/logs pids=() logs=() xunit=() what=() started=$SECONDS args j
+  local list_log="$dir/package-tests-list.log" listing=""
+  mkdir -p "$dir"
+  rm -f "$dir"/package-tests-*
+  traps="$(trap -p INT TERM)"
+  trap 'package_stop_tree ${pids[@]+"${pids[@]}"} $listing; exit 130' INT
+  trap 'package_stop_tree ${pids[@]+"${pids[@]}"} $listing; exit 143' TERM
+  # The listing, beside the shards. Each status is written by the subshell, under the script's `set -e` too.
+  (
+    status=0
+    swift test list --skip-build --ignore-lock > "$list_log" 2> "$list_log.err" || status=$?
+    echo "$status" > "$list_log.status"
+  ) &
+  listing=$!
+  for ((i = 1; i <= count; i++)); do
+    args=()
+    if [ "$i" -lt "$count" ]; then
+      args+=(--filter "${patterns[i - 1]}")
+      what+=("${patterns[i - 1]}")
+    elif [ -n "$skip" ]; then
+      what+=("every test but WestronUITests'")
+    else
+      what+=("the rest")
+    fi
+    for ((j = 1; j < i; j++)); do args+=(--skip "${patterns[j - 1]}"); done
+    [ -z "$skip" ] || args+=(--skip "$skip")
+    logs+=("$dir/package-tests-${i}of$count.log")
+    # Swift Testing writes its report beside the name given, with -swift-testing before the extension, one test
+    # product's after another's; XCTest writes none without --parallel, so its tests are read from the log
+    # (package_ran_ids).
+    xunit+=("$dir/package-tests-${i}of$count-swift-testing.xml")
+    (
+      status=0
+      swift test --skip-build --ignore-lock --xunit-output "$dir/package-tests-${i}of$count.xml" "${args[@]}" \
+        > "${logs[i - 1]}" 2>&1 || status=$?
+      echo "$status $SECONDS" > "${logs[i - 1]}.status"
+    ) &
+    pids+=($!)
+  done
+  if [ "$count" -gt 1 ]; then
+    echo "== swift test: $count processes side by side (WESTRON_PACKAGE_SHARDS=1 runs one)"
+  else
+    echo "== swift test: one process, without WestronUITests"
+  fi
+  wait "${pids[@]}" "$listing" || true
+  trap - INT TERM
+  eval "$traps"
+
+  # The logs and reports are read in the C locale, byte by byte (a test's output need not be UTF-8), and a read that
+  # fails counts as nothing read, so that no read ends the script under `set -e` without a `check.sh:` line.
+  local failed=() tests=0 shard_tests result ended line found
+  for ((i = 1; i <= count; i++)); do
+    echo "== swift test, shard $i of $count: ${what[i - 1]} (log: ${logs[i - 1]})"
+    cat "${logs[i - 1]}" 2> /dev/null || echo "check.sh: package: shard $i of $count wrote no log" >&2
+  done
+  for ((i = 1; i <= count; i++)); do
+    read -r result ended 2> /dev/null < "${logs[i - 1]}.status" || result=1 ended=$SECONDS
+    [[ "$result" =~ ^[0-9]+$ ]] || result=1
+    [[ "$ended" =~ ^[0-9]+$ ]] || ended=$SECONDS
+    package_ran_ids "${xunit[i - 1]}" "${logs[i - 1]}" > "$dir/package-tests-${i}of$count-ran.txt" || true
+    shard_tests="$(grep -c '' "$dir/package-tests-${i}of$count-ran.txt" 2> /dev/null)" || shard_tests=0
+    tests=$((tests + shard_tests))
+    line="shard $i of $count: ${what[i - 1]}: $shard_tests tests, $((ended - started)) s"
+    if [ "$result" -ne 0 ]; then
+      failed+=("$i")
+      echo "check.sh: package: $line, FAILED ($(package_exit "$result")), log: ${logs[i - 1]}" >&2
+    else
+      echo "check.sh: package: $line, passed"
+    fi
+  done
+  if [ ${#failed[@]} -gt 0 ]; then
+    for i in "${failed[@]}"; do
+      echo "check.sh: package: the failures of shard $i of $count (${logs[i - 1]}):" >&2
+      found="$(LC_ALL=C grep -E '✘|error:' "${logs[i - 1]}" 2> /dev/null | LC_ALL=C grep -v 'Test run with' | head -30)" ||
+        true
+      if [ -n "$found" ]; then
+        echo "$found" >&2
+      else
+        # No failed test to quote: a test that ended the process (exit(), a crash by a signal) or a runner that did not
+        # start. Its exit and the log's end say what happened.
+        read -r result ended 2> /dev/null < "${logs[i - 1]}.status" || result=1
+        echo "  no failed test in the log; swift test ended with $(package_exit "$result")" >&2
+        # An XCTest case that started and never ended took its process with it.
+        local xctest_case="^Test Case '-\[([^]]+)\]'"
+        LC_ALL=C comm -23 \
+          <(LC_ALL=C sed -nE "s/$xctest_case started\.\$/\1/p" "${logs[i - 1]}" 2> /dev/null | LC_ALL=C sort) \
+          <(LC_ALL=C sed -nE "s/$xctest_case (passed|failed|skipped) .*/\1/p" "${logs[i - 1]}" 2> /dev/null | LC_ALL=C sort) \
+          2> /dev/null | sed 's/^/  started and never ended: /' >&2 || true
+        echo "  the log's last lines:" >&2
+        LC_ALL=C tail -15 "${logs[i - 1]}" 2> /dev/null | sed 's/^/  | /' >&2 || echo "  (no log)" >&2
+      fi
+    done
+    echo "check.sh: package: the macOS tests failed in shard ${failed[*]} of $count, logs: .build/logs/package-tests-*" >&2
+    return 1
+  fi
+  if [ "$(cat "$list_log.status" 2> /dev/null)" != 0 ]; then
+    cat "$list_log.err" >&2
+    echo "check.sh: package: swift test list failed, so the shards cannot be checked to add up, log: $list_log.err" >&2
+    return 1
+  fi
+  # Every listed test once, and nothing else: the ids each shard ran (package_ran_ids) against the listing's, but for
+  # those the skip leaves out (none by default), a "/" taken for a "." on both sides (a nested suite's id may write
+  # either).
+  local ran="$dir/package-tests-ran.txt" listed="$dir/package-tests-listed.txt" difference
+  for ((i = 1; i <= count; i++)); do
+    cat "$dir/package-tests-${i}of$count-ran.txt" 2> /dev/null || true
+  done | LC_ALL=C sort > "$ran"
+  LC_ALL=C grep . "$list_log" 2> /dev/null | LC_ALL=C grep -vE "${skip:-^\$}" | tr '/' '.' | LC_ALL=C sort > "$listed" ||
+    true
+  if ! difference="$(diff "$listed" "$ran")"; then
+    echo "check.sh: package: the shards did not run every listed test exactly once (< listed and not run, > run" \
+      "but not listed or run twice); see package_shard_patterns in tools/apple/check.sh:" >&2
+    head -20 <<< "$difference" >&2
+    return 1
+  fi
+  echo "check.sh: package: $tests tests in $count shards, each test swift test list lists${skip:+ but those of WestronUITests}" \
+    "run exactly once" \
+    "(Swift Testing's xUnit reports and XCTest's lines in the logs, .build/logs/package-tests-*of$count-ran.txt)," \
+    "in $((SECONDS - started)) s"
+  [ -z "$skipped" ] || echo "$skipped"
+  rm -f "$dir"/package-tests-*.status
+}
+
+# The lock on this checkout's package build and tests (above): tools/apple/lock.sh's, under a key of its own named by
+# the checkout's path, so that runs in other worktrees and the simulator's queue never wait for it. It goes when the
+# tests end, or with the script.
+package_lock_key() {
+  echo "package-tests-$(printf '%s' "$root" | check_cache_hash | cut -c1-16)"
+}
+package_lock() {
+  westron_lock "$(package_lock_key)" "the package's build and tests in $root" || return 1
+}
+
+# swift build --build-tests, then the macOS unit tests (package_tests), one run of them in a checkout at a time
+# (package_lock). Then the raw-values lint through the root
+# package's command plugin, the entry point a product's CI uses (decisions/0019), which nothing else runs: it prints
+# "no violations" or fails. Then a type-check of tools/apple/input-source.swift, which only a macOS behaviour run
+# compiles otherwise (input_source).
 package() {
-  swift build
-  swift test
+  package_lock
+  swift build --build-tests
+  package_tests
+  westron_unlock "$(package_lock_key)"
   swift package westron-lint
   echo "== type-check tools/apple/input-source.swift"
   xcrun --sdk macosx swiftc -typecheck tools/apple/input-source.swift
@@ -1083,11 +1389,22 @@ check_cache_toolchain() {
     <<< "$runtimes" || return 1
 }
 
+# `package` through check_cache_run, its lines naming the local gate's skip when it applies (package_skip): "check.sh:
+# package (without the tests of WestronUITests): not run; …", whose pass never answers for a full run (the variable is
+# in the key).
+package_cached() {
+  if [ -n "$(package_skip 2> /dev/null)" ]; then
+    check_cache_variant="without the tests of WestronUITests"
+    check_cache_variant_env="WESTRON_PACKAGE_SKIP=$WESTRON_PACKAGE_SKIP"
+  fi
+  check_cache_run - package package
+}
+
 # Each check through check_cache_run, with the logs a pass's record names. a11y and behavior are cached like the
 # others: only CI reads their result bundles and logs after a run, and CI never uses the cache; a hit names the passing
 # run's logs while they are unchanged. behavior --list runs no test and prints what a caller reads: never cached.
 case "${1:-}" in
-  package) check_cache_run - package package ;;
+  package) package_cached ;;
   package-ios) check_cache_run package-ios.log package-ios package_ios ;;
   platforms) check_cache_run - platforms platforms ;;
   catalog) check_cache_run catalog-build.log catalog catalog ;;
@@ -1101,7 +1418,7 @@ case "${1:-}" in
   forget) check_cache_forget ;;
   all)
     check_cache_run - format format
-    check_cache_run - package package
+    package_cached
     check_cache_run package-ios.log package-ios package_ios
     check_cache_run - platforms platforms
     check_cache_run catalog-build.log catalog catalog
