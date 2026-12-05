@@ -13,7 +13,8 @@
 #                             (audit-scope: tools/apple/audit-scope-test.sh and targeted-legs-test.sh, plain bash over the
 #                             catalog's sources), the test of CI's scope of the Mac jobs (ci-scope:
 #                             tools/apple/ci-scope-test.sh, plain bash over the Stop hook's rules and ci.yml), the test
-#                             of the snapshot matrix's comparison
+#                             of the accessibility audit's retry machinery (a11y-retry: tools/apple/a11y-retry-test.sh,
+#                             plain bash with xcrun stubbed), the test of the snapshot matrix's comparison
 #                             (pages: tools/apple/snapshot-pages-test.sh, macOS only, as it reads PNGs with ImageIO;
 #                             skipped on Linux, and CI's job `snapshots` runs it on the Mac)
 #   tools/check.sh STEP …     those steps only, still in that order: the Stop hook runs the ones the changes touch
@@ -22,7 +23,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-all_steps="tools raw-values generate tokens contrast icons spec patterns api-parity locks audit-scope ci-scope pages"
+all_steps="tools raw-values generate tokens contrast icons spec patterns api-parity locks audit-scope ci-scope a11y-retry pages"
 for step in "$@"; do
   if [[ " $all_steps " != *" $step "* ]]; then
     echo "tools/check.sh: no step \"$step\"; the steps: $all_steps" >&2
@@ -105,6 +106,10 @@ fi
 if selected ci-scope; then
   echo "== ci-scope: the Mac work CI runs for a change (tools/apple/ci-scope-test.sh)"
   tools/apple/ci-scope-test.sh
+fi
+if selected a11y-retry; then
+  echo "== a11y-retry: the accessibility audit's retry and restart (tools/apple/a11y-retry-test.sh)"
+  tools/apple/a11y-retry-test.sh
 fi
 if selected pages; then
   if [ "$(uname -s)" = Darwin ]; then

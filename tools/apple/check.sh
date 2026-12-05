@@ -45,6 +45,10 @@ cd "$root"
 source tools/apple/xcode-env.sh
 # shellcheck source=tools/apple/lock.sh
 source tools/apple/lock.sh
+# The audit's retry machinery, apart so that tools/apple/a11y-retry-test.sh can load it: a11y_plan,
+# a11y_retry_estimate, restart_simulator, bounded and what they use.
+# shellcheck source=tools/apple/a11y-retry.sh
+source tools/apple/a11y-retry.sh
 
 # WESTRON_STOP_DAEMON_LIMIT=<seconds> (stop_test_daemon) is checked here, before anything runs, rather than when the
 # first test run ends.
@@ -153,60 +157,6 @@ stop_test_daemon() {
   fi
 }
 
-# Runs <command…> in the background, its output discarded, with a time limit of <seconds> by the clock, and returns
-# its status, or 124 when it was still running at the limit and was killed, with its children. It is polled every
-# second rather than timed by a background sleep that would outlive it and hold the script's output open; the script's
-# own wait is only that second's sleep, so a signal it traps (a deadline's USR1) is handled within a second, and
-# `bounded_pid` names the command for the trap to kill. The command's output is redirected here, not on the call: a
-# redirection on the call would hold for that sleep too, and so for a trap run in it, whose lines would be lost.
-bounded() {
-  local limit="$1" started=$SECONDS status=0
-  shift
-  "$@" > /dev/null 2>&1 &
-  bounded_pid=$!
-  while kill -0 "$bounded_pid" 2> /dev/null; do
-    if [ $((SECONDS - started)) -ge "$limit" ]; then
-      bounded_stop
-      return 124
-    fi
-    sleep 1
-  done
-  wait "$bounded_pid" || status=$?
-  bounded_pid=""
-  return "$status"
-}
-
-# Kills the command `bounded` runs, if one runs, with its children, and waits for it: at its limit, and from a trap.
-bounded_stop() {
-  [ -n "${bounded_pid:-}" ] || return 0
-  pkill -KILL -P "$bounded_pid" 2> /dev/null || true
-  kill -KILL "$bounded_pid" 2> /dev/null || true
-  wait "$bounded_pid" 2> /dev/null || true
-  bounded_pid=""
-}
-
-# Restarts the simulator <udid>, shut down and booted again, within WESTRON_SIM_RESTART_LIMIT seconds (default 300) in
-# all; returns 1, saying why, when it is not booted again by then. The audit runs it after a test run that failed,
-# before the next run on the simulator (a11y): on CI a run that failed for infrastructure left the simulator wedged,
-# and every later test of the same xcodebuild run failed in its first entry, "Failed to get background assertion for
-# target app with pid <pid>: Timed out while acquiring background assertion." (run 46328355674, 2026-11-30, #153).
-# A shutdown ends every process of the simulator, the stuck ones among them; the apps stay installed.
-restart_simulator() {
-  local udid="$1" limit="${WESTRON_SIM_RESTART_LIMIT:-300}" started=$SECONDS status=0
-  echo "== restarting the simulator $udid"
-  # A simulator already shut down (one that died with the run) makes shutdown fail; the boot below says what counts.
-  bounded "$limit" xcrun simctl shutdown "$udid" || status=$?
-  if [ "$status" -ne 124 ]; then
-    status=0
-    bounded $((limit - (SECONDS - started))) xcrun simctl bootstatus "$udid" -b || status=$?
-  fi
-  if [ "$status" -ne 0 ]; then
-    echo "check.sh: the simulator $udid did not restart within $limit s (WESTRON_SIM_RESTART_LIMIT)" >&2
-    return 1
-  fi
-  echo "== the simulator $udid restarted in $((SECONDS - started)) s"
-}
-
 # Sets `destination` and `udid` for the catalog's UI tests on <platform>: on iOS the simulator $WESTRON_SIM_DEVICE
 # (default iPhone 17), booted if need be; on macOS the Mac, with an empty udid.
 ui_test_destination() {
@@ -283,9 +233,6 @@ ui_test_run() {
   return "$status"
 }
 
-# xcodebuild's lines for a test runner that did not start (a11y_plan), printed with a run's output.
-a11y_runner_failures="Failed to install or launch the test runner|Early unexpected exit"
-
 # WESTRON_A11Y_STALL_LIMIT=<seconds> (default 300): an audit run whose log gains no line for this long, xcodebuild's
 # own `[MT]` messages aside, is stopped by behavior_watchdog, as a behaviour test run is, and a11y_plan takes it for an
 # infrastructure failure. Locally (2026-11-30, iPhone 17, iOS 26.3) the fifth of five runs hung for 16 minutes in
@@ -322,63 +269,6 @@ a11y_run() {
   return "$status"
 }
 
-# What a failed run of the audit test <test> leaves to do, from <log>. Prints one line:
-#   pass            the test passed;
-#   retry <ids>     the entries to audit once more: the ones the run did not finish, or that failed for infrastructure
-#                   alone. Only after a run whose test started (it printed its `entries` line) and whose every failure
-#                   the test classified: XCTest's own `error: -[… <test>]` lines are counted against the test's
-#                   `failure …` lines, so a lost line cannot turn a finding into an unfinished entry;
-#   retry *         all of the test's entries: the test runner failed to start, so nothing was audited. Told by
-#                   xcodebuild's message, with no failure of the test and no `entries` line: "Failed to install or
-#                   launch the test runner" (seen once on CI, "Mach error -308 - (ipc/mig) server died"), or "Early
-#                   unexpected exit, operation never finished bootstrapping" (CI run 44444325775,
-#                   testAccessibilityDynamicType 2/4: "The test runner crashed while preparing to run tests:
-#                   CatalogUITests-Runner at -[XCTWaiter(StallHandling) handleStalledWait:]", 3.5 minutes after
-#                   "Running tests...", with no test case started), or by the line a11y_run adds when it stopped a
-#                   run that made no progress (a stall after the test started leaves its unfinished entries, above);
-#   fail <reason>   anything else: a finding, a failure outside an entry, an unclassified failure, a test that did
-#                   not start (a build failure among them), a failure nothing explains.
-# An entry with a finding is never retried, and nor is any entry of a test with one.
-a11y_plan() {
-  local log="$1" test="$2"
-  awk -v test="$test" -v q="'" '
-    function after(prefix) { return substr($0, length(prefix) + 1) }
-    BEGIN { p = "a11y: " test ": "; c = "-[CatalogUITests.CatalogAccessibilityAuditTests " test "]" }
-    index($0, "Test Case " q c q " passed") { passed = 1 }
-    index($0, ": error: " c " : ") { errors++ }
-    index($0, "Failed to install or launch the test runner") { runner = 1 }
-    index($0, "Early unexpected exit, operation never finished bootstrapping") { runner = 1 }
-    index($0, "check.sh: a11y: stopped the run: ") == 1 { runner = 1 }
-    index($0, p "entries ") == 1 { count = split(after(p "entries "), entries, ",") }
-    index($0, p "finished ") == 1 { finished[after(p "finished ")] = 1 }
-    index($0, p "failure in ") == 1 {
-      classified++
-      rest = after(p "failure in ")
-      entry = substr(rest, 1, index(rest, " (") - 1)
-      if (index(rest, " (infrastructure): ") == length(entry) + 1) infrastructure[entry] = 1
-      else finding[entry] = 1
-    }
-    index($0, p "failure outside an entry ") == 1 { classified++; outside = 1 }
-    END {
-      if (passed) { print "pass"; exit }
-      if (outside) { print "fail a failure outside an entry"; exit }
-      if (count == 0) {
-        if (runner && classified == 0 && errors == 0) print "retry *"
-        else print "fail the test did not start"
-        exit
-      }
-      if (errors > classified) {
-        printf "fail XCTest reported %d failures, the test classified %d\n", errors, classified
-        exit
-      }
-      for (i = 1; i <= count; i++) if (entries[i] in finding) { print "fail a finding in " entries[i]; exit }
-      list = ""
-      for (i = 1; i <= count; i++)
-        if (!(entries[i] in finished) || (entries[i] in infrastructure)) list = list (list == "" ? "" : ",") entries[i]
-      print (list == "" ? "fail no failure of the test explains it" : "retry " list)
-    }' "$log"
-}
-
 # The retry's time budget, in minutes from the start of `check.sh a11y`, its build included (#74). The default, 40, is
 # for a CI leg of 45 minutes, as the nightly's were until 2026-11-29 (below), and a leg killed by the timeout uploads no
 # logs; before the step come about 10 s of setup and checkout, after it 15–65 s of output and upload, so 40 minutes
@@ -386,55 +276,28 @@ a11y_plan() {
 # minutes, median 10.0 and mean 10.4, before the first entry (finding the simulator, the build, starting the test
 # runner; the end of the first test run less the test's own time), and a stall fails its entry 2–3 minutes in. The worst
 # usual case, a stall in the first entry of the slowest leg after the mean 10.4 minutes, fits: with the legs of phase 3
-# (28 entries), a contrast test's single leg, 10.4 + 3 + 90 s + 28 × 38 s = 32.6 minutes (a11y_retry_estimate below).
-# When the step needed more than about 17.8 minutes before the first entry it does not, and the leg fails rather than
-# run into the timeout. (Before phase 3: legs of 35 minutes, a budget of 30, `testDefaultSettings` 1/2 with 9 entries,
-# 28.4.) These were the legs of the nightly full audit (.github/workflows/accessibility-audit.yml) until 2026-11-29; as
-# the catalog grew to 43 entries they outgrew 45 minutes, and its legs now time out at 70 and set a budget of 60 (#153;
-# the workflow has the measured times). A pull request's audit of the entries it changes, all five tests in one leg of
-# at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes, sets a budget of 50 and a deadline of 51
-# (WESTRON_A11Y_DEADLINE; .github/workflows/ci.yml has its arithmetic). The budget does not count a restart of the
-# simulator before the retry (restart_simulator): it is decided first, and the deadline bounds what follows.
+# (28 entries), a contrast test's single leg then, 10.4 + 3 + 90 s + 28 × 38 s = 32.6 minutes (a11y_retry_estimate in
+# tools/apple/a11y-retry.sh). When the step needed more than about 17.8 minutes before the first entry it does not, and
+# the leg fails rather than run into the timeout. (Before phase 3: legs of 35 minutes, a budget of 30,
+# `testDefaultSettings` 1/2 with 9 entries, 28.4.) These were the legs of the nightly full audit
+# (.github/workflows/accessibility-audit.yml) until 2026-11-29; as the catalog grew to 43 entries they outgrew 45
+# minutes, and its legs now time out at 70, set a budget of 58 and a deadline of 65 (a budget of 60 and no deadline
+# until 2026-12-05, when each contrast test went from one leg of all the entries to three of 14–15; #153, the workflow
+# has the measured times and its own sum). A pull request's audit of the entries it changes, all five tests in one leg
+# of at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes, sets a budget of 50 and a deadline of 51
+# (WESTRON_A11Y_DEADLINE; .github/workflows/ci.yml has its arithmetic).
+# The budget does not count a restart of the simulator before the retry (restart_simulator, at most
+# WESTRON_SIM_RESTART_LIMIT, 340 s; 300 until 2026-12-05), nor stopping the test daemon after it: it is decided first,
+# and the deadline bounds what follows. On a nightly leg a retry decided at the budget's edge, its estimate right, would
+# end 58 minutes after the script's start, but before it comes the restart, 340 s and a few seconds of its phases'
+# one-second polls (5.75 minutes), and after it the test daemon's stop, 2–30 s after a run that passed (0.5), at most
+# 60 s (WESTRON_STOP_DAEMON_LIMIT, 1): 58 + 5.75 + 0.5 = 64.25 minutes, at most 64.75, under the deadline of 65, which
+# stops only a retry that overruns its estimate (the workflow's sum, 64.2, counts the restart as its 340 s alone). The
+# deadline in turn leaves the output and the uploads the rest of the 70 (0.2 + 65 + 0.5 + 1 + 0.3 + 0.5 + 1.5 = 69.0,
+# in the workflow). The restart's limit is held to 340 s for this: with 420 s the same retry would end at 65.6, past
+# the deadline, which would fail a leg whose retry passed. Restarts that worked took 59–231 s on CI (2026-11-30 to
+# 12-04).
 a11y_retry_budget=$((${WESTRON_A11Y_RETRY_BUDGET:-40} * 60))
-
-# How long, in seconds, a retry of <count> entries of <test> would take, judged from the first run in <log>: 90 s to
-# start xcodebuild and the test runner on the booted simulator (a retry on CI took 38 s, 2026-11-18), then for each
-# entry the mean time of the entries of <test> the first run finished cleanly, at least 30 s. An entry's time runs
-# from the first of XCTest's activity times (`t = <s>s`, from the start of the test method) after its `started` line
-# to the first after its `finished` line. An entry with a failure, or whose audit the test retried on the spot (-56),
-# is left out: a stall's minutes say nothing about how long a page takes. When no entry finished cleanly, or the log
-# has no activity times, the time per entry is the slowest leg's mean on CI for the test (the test's time in its
-# `Test Case … passed` line over the leg's entries; of the same 17 legs, the 15 that passed on their first run:
-# 4 of testDefaultSettings, 5 of testAccessibilityDynamicType, 6 of the other three) with a margin of about 12–15 %:
-# testDefaultSettings 60–81 s → 90, testAccessibilityDynamicType 50–114 s → 130, the other three 25–33 s → 38.
-a11y_retry_estimate() {
-  local log="$1" test="$2" count="$3" fallback
-  case "$test" in
-    testDefaultSettings) fallback=90 ;;
-    testAccessibilityDynamicType) fallback=130 ;;
-    *) fallback=38 ;;
-  esac
-  awk -v test="$test" -v count="$count" -v fallback="$fallback" '
-    function after(prefix) { return substr($0, length(prefix) + 1) }
-    BEGIN { p = "a11y: " test ": " }
-    match($0, /^ +t = +[0-9.]+s /) {
-      t = substr($0, RSTART, RLENGTH)
-      sub(/^ +t = +/, "", t)
-      t += 0
-      if (opening != "") { start[opening] = t; opening = "" }
-      if (closing != "") { if (closing in start) took[closing] = t - start[closing]; closing = "" }
-    }
-    index($0, p "started ") == 1 { current = opening = after(p "started ") }
-    index($0, p "finished ") == 1 { closing = after(p "finished "); current = "" }
-    index($0, p "failure in ") == 1 { rest = after(p "failure in "); slow[substr(rest, 1, index(rest, " (") - 1)] = 1 }
-    index($0, "a11y: retrying the audit of ") == 1 && current != "" { slow[current] = 1 }
-    END {
-      for (entry in took) if (!(entry in slow)) { finished++; seconds += took[entry] }
-      per = finished > 0 ? seconds / finished : fallback
-      if (per < 30) per = 30
-      printf "%d\n", 90 + count * per
-    }' "$log"
-}
 
 # WESTRON_A11Y_DEADLINE=<minutes> from the script's start (unset: none), as WESTRON_BEHAVIOR_DEADLINE for behavior: at
 # it, deadline_timer stops the run's xcodebuild and signals the script (USR1), which says so in its output and in the
@@ -576,10 +439,10 @@ a11y() {
     # Only if the retry fits the time budget: a leg the timeout kills loses its logs.
     elapsed=$((SECONDS - a11y_started))
     if [ "$entries" = "*" ]; then
-      # Nothing was audited, so nothing tells how long the test takes: a whole test is retried only in the first half
-      # of the budget (20 minutes by default, 30 on the nightly). On CI the runner failed at install 7 minutes into the
-      # leg, and crashed while bootstrapping 12 (run 44444325775); a whole leg of phase 3 takes 15–18 minutes of tests.
-      estimate=$((a11y_retry_budget / 2))
+      # Nothing was audited: the estimate comes from the leg's entry count, or is half the budget when the count is
+      # not known (a11y_whole_retry_estimate). On CI the runner failed at install 7 minutes into the leg, and crashed
+      # while bootstrapping 12 (run 44444325775) and 37 (run 47061167790).
+      estimate="$(a11y_whole_retry_estimate "$log" "$test" "$first_entry" "$first_shard" "$a11y_retry_budget")"
     else
       estimate="$(a11y_retry_estimate "$log" "$test" "$(tr ',' '\n' <<< "$entries" | wc -l | tr -d ' ')")"
     fi

@@ -228,7 +228,9 @@ jobs:
     #     locally a run hung for 16 min launching the test runner, where no timeout of XCTest's applies (2026-11-30).
     #     The cost, derived: about 40 s a run more, 38 s to start xcodebuild and the runner (a retry on CI, 2026-11-18)
     #     and 4–10 s to stop the daemon after a run that passed (run 46328355674), so about 3 min for the four more
-    #     runs. A restart's time on the runner is not measured yet (WESTRON_SIM_RESTART_LIMIT caps it at 5 min);
+    #     runs. A restart took 59–231 s on the runner when it worked (2026-11-30 to 12-04); WESTRON_SIM_RESTART_LIMIT
+    #     caps it at 340 s (300 until 2026-12-05), within which, on the runner, a phase that hangs is recovered once
+    #     (restart_simulator, tools/apple/a11y-retry.sh);
     #   - the step stops itself at WESTRON_A11Y_DEADLINE, 51 min from its start (xcodebuild and the test daemon
     #     stopped, a line in the output and the log, exit 1), so the failure upload below runs. The step starts 3–5 s
     #     after the job (measured). After the deadline come at most 30 s for the stopped xcodebuild to end before it is
@@ -240,8 +242,10 @@ jobs:
     # Measured on the legs of that run that passed (2–3 entries, one xcodebuild run): steps of 19.0, 24.9 and 27.1 min,
     # of which 502, 629 and 883 s of tests and 10.6–14.5 min before and after them. With the slowest entries seen
     # (list-row and empty-state, 442 s each on average in five tests), 3 entries take about 22 min of tests, so a leg
-    # ends by about 14.5 + 3 + 22 = 39.5 min without a retry (derived), with 10–11 min left for a failure, the restart
-    # and a retry.
+    # ends by about 14.5 + 3 + 22 = 39.5 min without a retry (derived), with 10–11 min left before the budget (50) and
+    # the deadline (51) for a failure and a retry. The restart before a retry, 59–231 s when it worked and at most
+    # 340 s, is not in the retry's estimate: a retry admitted close to the budget's edge after a long restart meets the
+    # deadline, which fails the leg with its logs.
     #
     # Why a cancelled leg ran to 60 min, not 55 (runs 46295075832, 46328355674 and 46344521706): the timeout counts
     # from the job's start, not its time in the queue (run 46344521706 was queued from 03:02:51 to 03:54:21 UTC); the
@@ -251,10 +255,13 @@ jobs:
     # 60:00 after its start twice and 58:50 once. The two exact 60:00 suggest a limit of 5 min on what runs after the
     # timeout; we found it nowhere documented. Run 46344521706 kept no log at all.
     #
-    # A known limit: when the test runner fails to start (7 min in, as seen on CI), that test is retried whole, and
-    # with nothing audited to time it by, check.sh takes its retry for half the budget (25 min), an estimate with no
-    # measurement behind it, so it is retried only in the first 25 min of the leg; later the leg fails
-    # with its logs, where a nightly leg, with a budget of 60, retries the same failure in its first 30.
+    # When the test runner fails to start (7 min in, as seen on CI, and 37 min in on run 47061167790), that test is
+    # retried whole. With nothing audited to time it by, check.sh estimates the retry by the leg's entry count, which a
+    # pull request's leg knows from WESTRON_ENTRY and WESTRON_ENTRY_SHARD (a11y_whole_retry_estimate): 90 s, then 90,
+    # 130 or 38 s an entry by the test, 3.4–8 min for a leg of 3 entries, so it is retried until 42–46.6 min into the
+    # leg; later the leg fails with its logs. Until 2026-12-05 the estimate was half the budget (25 min), and the leg
+    # of run 47061167790 was refused its retry. A full nightly leg names no entries, so it still takes half its budget
+    # of 58 and retries the same failure only in its first 29 min.
     needs: audit-scope
     if: ${{ needs.audit-scope.result == 'success' && needs.audit-scope.outputs.entries != '' }}
     runs-on: xcode-27
