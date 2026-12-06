@@ -24,7 +24,7 @@ struct SiteTests {
     func links() {
         let renderer = SiteMarkdown()
         renderer.link = { $0 == "../tokens/color.md" ? "../tokens/color.html" : nil }
-        renderer.codeLink = { $0 == "components/icon.md" ? "components/icon.html" : nil }
+        renderer.codeLink = { $0 == "components/icon.md" ? ("components/icon.html", "Icon") : nil }
         let html = renderer.render(
             "[a](https://example.com/x) [b](#here) [c](../tokens/color.md) [d](../../decisions/0001.md) "
                 + "`components/icon.md` `docs/specs/x.md` [`components/icon.md`](#e)")
@@ -32,7 +32,8 @@ struct SiteTests {
         #expect(html.contains("<a href=\"#here\">b</a>"))
         #expect(html.contains("<a href=\"../tokens/color.html\">c</a>"))
         #expect(html.contains(" d "))
-        #expect(html.contains("<a href=\"components/icon.html\"><code>components/icon.md</code></a>"))
+        // A path in code that names a page links it by the page's title.
+        #expect(html.contains("<a href=\"components/icon.html\">Icon</a>"))
         #expect(html.contains("<code>docs/specs/x.md</code>"))
         #expect(!html.contains("<a href=\"docs/"))
         // A code span inside a link is not linked twice.
@@ -47,6 +48,63 @@ struct SiteTests {
         #expect(html.contains("<div class=\"site-table\"><table>"))
         #expect(html.contains("<th style=\"text-align: start\" scope=\"col\">A</th>"))
         #expect(html.contains("<td style=\"text-align: end\">&quot;y&quot; -- z</td>"))
+    }
+
+    @Test("raw HTML in a source is written as text; a comment is left out")
+    func rawHTML() {
+        let html = SiteMarkdown().render(
+            "<div onclick=\"x()\">block</div>\n\nInline <b>bold</b> and <!-- gone --> text.\n\n<!-- a comment -->\n")
+        #expect(!html.contains("<div onclick"))
+        #expect(html.contains("&lt;div onclick=&quot;x()&quot;&gt;block&lt;/div&gt;"))
+        #expect(!html.contains("<b>"))
+        #expect(html.contains("&lt;b&gt;bold&lt;/b&gt;"))
+        #expect(!html.contains("gone"))
+        #expect(!html.contains("a comment"))
+    }
+
+    @Test("the contracts' prose reads as written: underscores, a name in angle brackets and backslashes stay")
+    func prose() {
+        let source = """
+            <!-- Generated from spec/components/text/text.spec.yaml. -->
+            # Text
+
+            - **Role**: `Text.textRole(_:)` sets it; like Font.custom(_:size:relativeTo:) and Font.system(_:design:weight:).
+            - Fill `color.category.<name>.fill`, or color.category.<name>.fill in prose, *never* <b>bold</b>.
+            - Focus from @Environment(\\.isFocused); a label Text("\\(name) items").
+
+            ```swift
+            Text("a_b_c")
+            ```
+            """
+        let html = SiteMarkdown().render(Site.prose(source))
+        #expect(!html.contains("Generated"))
+        #expect(!html.contains("<em>"))
+        #expect(html.contains("<strong>Role</strong>"))
+        #expect(html.contains("<code>Text.textRole(_:)</code>"))
+        #expect(html.contains("Font.custom(_:size:relativeTo:) and Font.system(_:design:weight:)."))
+        #expect(html.contains("<code>color.category.&lt;name&gt;.fill</code>"))
+        #expect(html.contains("color.category.&lt;name&gt;.fill in prose, *never* &lt;b&gt;bold&lt;/b&gt;"))
+        #expect(html.contains("@Environment(\\.isFocused)"))
+        #expect(html.contains("Text(&quot;\\(name) items&quot;)"))
+        #expect(html.contains("Text(&quot;a_b_c&quot;)"))
+    }
+
+    @Test("a failed build leaves its directory as it was: --swift is checked before anything is cleared or written")
+    func failedBuild() throws {
+        let manager = FileManager.default
+        let directory = manager.temporaryDirectory.appendingPathComponent("site-\(UUID().uuidString)")
+        defer { try? manager.removeItem(at: directory) }
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("".utf8).write(to: directory.appendingPathComponent(Site.marker))
+        try Data("kept".utf8).write(to: directory.appendingPathComponent("index.html"))
+        let missing = directory.appendingPathComponent("no-such-dir").path
+        #expect(throws: Site.Failure.self) {
+            try Site(outputDirectory: directory.path, swiftDirectory: missing).build()
+        }
+        #expect(manager.fileExists(atPath: directory.appendingPathComponent("index.html").path))
+        let fresh = directory.appendingPathComponent("fresh").path
+        #expect(throws: Site.Failure.self) { try Site(outputDirectory: fresh, swiftDirectory: missing).build() }
+        #expect(!manager.fileExists(atPath: fresh))
     }
 
     @Test("a decoration goes before the words of a list item's first paragraph and into a table's first cell")
@@ -72,8 +130,9 @@ struct SiteTests {
         #expect(linker("../design-language/02-color.md#a-cool-ground") == "../design-language/02.html#a-cool-ground")
         #expect(linker("../components/button.details.md") == "../components/button.html#details")
         let code = Site.contextCodeLinker(
-            source: "icons.md", page: "icons.html", known: ["components/icon.md", "patterns/form.md"])
-        #expect(code("components/icon.md") == "components/icon.html")
+            source: "icons.md", page: "icons.html", titles: ["components/icon.md": "Icon", "patterns/form.md": "Form"])
+        #expect(code("components/icon.md")?.target == "components/icon.html")
+        #expect(code("components/icon.md")?.title == "Icon")
         #expect(code("components/chip.md") == nil)
         #expect(code("docs/specs/lists-screen.md") == nil)
         #expect(

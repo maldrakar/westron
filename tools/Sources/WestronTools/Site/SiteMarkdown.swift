@@ -6,14 +6,16 @@ import Markdown
 /// One renderer renders every document of a page, so that the ids it gives the headings, GitHub's slugs, are unique on
 /// the page. A relative link goes through `link`, which gives the page's own target or nil, and nil writes the link's
 /// text alone, as the agent context writes a link to the rest of the repository. An HTML comment, the generated notice
-/// of a source, is left out; other raw HTML is written as it stands. Typography is left as written: no curled quotes
-/// and no dashes made of `--`, which would change a custom property's name in prose.
+/// of a source, is left out; any other raw HTML is written as text, escaped, so that no source writes markup into a
+/// page. Typography is left as written: no curled quotes and no dashes made of `--`, which would change a custom
+/// property's name in prose. Prose that is not Markdown, the contracts', is escaped before it gets here
+/// (`Site.prose`).
 final class SiteMarkdown {
     /// The target a relative link takes on the page, `../tokens/color.html#…`; nil writes its text alone.
     var link: (String) -> String? = { _ in nil }
-    /// The target of a code span that names a file the site has a page of, `../tokens/typography.md`; nil leaves it
-    /// code alone.
-    var codeLink: (String) -> String? = { _ in nil }
+    /// The target and the title of a code span that names a file the site has a page of, `../tokens/typography.md`:
+    /// the link shows the page's title, not the path; nil leaves it code alone.
+    var codeLink: (String) -> (target: String, title: String)? = { _ in nil }
     /// HTML written before the content of a list item or a body row of a table whose first inline is this code span:
     /// a swatch before a color token, a glyph before an icon's name.
     var decorate: (String) -> String? = { _ in nil }
@@ -76,7 +78,7 @@ final class SiteMarkdown {
             return "<hr>\n"
         case let html as HTMLBlock:
             let raw = html.rawHTML.trimmingCharacters(in: .whitespacesAndNewlines)
-            return raw.hasPrefix("<!--") && raw.hasSuffix("-->") ? "" : html.rawHTML
+            return raw.hasPrefix("<!--") && raw.hasSuffix("-->") ? "" : "<p>\(Self.escape(raw))</p>\n"
         default:
             return markup.children.map(block).joined()
         }
@@ -130,8 +132,8 @@ final class SiteMarkdown {
             return Self.escape(text.string)
         case let code as InlineCode:
             // A code span that names a file the page links, `../tokens/typography.md`, as the context writes them.
-            if !(code.parent is Markdown.Link), let target = codeLink(code.code) {
-                return "<a href=\"\(Self.escape(target))\"><code>\(Self.escape(code.code))</code></a>"
+            if !(code.parent is Markdown.Link), let link = codeLink(code.code) {
+                return "<a href=\"\(Self.escape(link.target))\">\(Self.escape(link.title))</a>"
             }
             return "<code>\(Self.escape(code.code))</code>"
         case let emphasis as Emphasis:
@@ -145,7 +147,7 @@ final class SiteMarkdown {
         case is LineBreak:
             return "<br>\n"
         case let html as InlineHTML:
-            return html.rawHTML.hasPrefix("<!--") ? "" : html.rawHTML
+            return html.rawHTML.hasPrefix("<!--") ? "" : Self.escape(html.rawHTML)
         case let link as Markdown.Link:
             guard let destination = link.destination, let target = target(destination) else {
                 return inlines(link)

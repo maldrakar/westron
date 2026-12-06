@@ -79,8 +79,16 @@ public struct Site {
 
     /// Builds the site into `outputDirectory`, which it clears first when a build of the site wrote it, then checks it.
     public func build() throws -> Report {
-        let built = try pages()
         let manager = FileManager.default
+        // What the build reads is there before anything is cleared or written, so that a failed build leaves the
+        // directory as it was.
+        var isDirectory: ObjCBool = false
+        if let swiftDirectory,
+            !manager.fileExists(atPath: swiftDirectory, isDirectory: &isDirectory) || !isDirectory.boolValue
+        {
+            throw Failure(description: "\(swiftDirectory): no such directory (--swift)")
+        }
+        let built = try pages()
         let output = URL(fileURLWithPath: outputDirectory)
         if manager.fileExists(atPath: outputDirectory) {
             let contents = try manager.contentsOfDirectory(atPath: outputDirectory)
@@ -92,6 +100,10 @@ public struct Site {
             try manager.removeItem(at: output)
         }
         try manager.createDirectory(at: output, withIntermediateDirectories: true)
+        // The marker first: a build that fails halfway leaves a directory the next build may clear.
+        try Data(
+            "A build of westron's site by `tools/westron site`; the next build clears this directory.\n".utf8
+        ).write(to: output.appendingPathComponent(Self.marker))
         for file in built.files {
             let url = output.appendingPathComponent(file.path)
             try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -106,9 +118,6 @@ public struct Site {
             try manager.copyItem(atPath: swiftDirectory, toPath: swift.path)
             try Data(Self.swiftRedirect.utf8).write(to: swift.appendingPathComponent("index.html"))
         }
-        try Data(
-            "A build of westron's site by `tools/westron site`; the next build clears this directory.\n".utf8
-        ).write(to: output.appendingPathComponent(Self.marker))
 
         let problems = try SiteCheck(
             directory: outputDirectory, swiftBuilt: swiftDirectory != nil, docC: built.docC, expected: built.expected
@@ -217,20 +226,31 @@ public struct Site {
         // The context's pages, as they are.
         let colors = Self.colorProperties(tokensCSS)
         let glyphs = Set(registry.icons.map(\.name))
-        let known = Set(context.keys).subtracting([AgentContext.indexPath])
+        // The titles of the context's files the site renders, for a code span that names one; a component's details
+        // take its card's.
+        var titles: [String: String] = [:]
+        for path in context.keys where path != AgentContext.indexPath {
+            let details = ".details.md"
+            titles[path] = path.hasSuffix(details) ? title(String(path.dropLast(details.count)) + ".md") : title(path)
+        }
         var contextPages = chapters + tokenPages + patterns + [AgentContext.iconsPath, AgentContext.swiftUIPath]
         contextPages.sort()
         for source in contextPages {
             let path = Self.sitePath(context: source)!
             let renderer = SiteMarkdown()
             renderer.link = Self.contextLinker(source: source, page: path)
-            renderer.codeLink = Self.contextCodeLinker(source: source, page: path, known: known)
+            renderer.codeLink = Self.contextCodeLinker(source: source, page: path, titles: titles)
             if source.hasPrefix("tokens/") {
                 renderer.decorate = { code in Self.swatches(code, colors: colors) }
             } else if source == AgentContext.iconsPath {
                 renderer.decorate = { code in Self.glyph(code, glyphs: glyphs) }
             }
-            add(path, title: title(source), main: Self.text(renderer.render(context[source] ?? "")))
+            // The token pages and the icons carry the tokens' and the registry's prose, which is no Markdown.
+            let markdown = context[source] ?? ""
+            let fromData = source.hasPrefix("tokens/") || source == AgentContext.iconsPath
+            add(
+                path, title: title(source), main: Self.text(renderer.render(fromData ? Self.prose(markdown) : markdown))
+            )
         }
 
         // The components.
@@ -243,8 +263,9 @@ public struct Site {
             renderer.claim("web")
             renderer.claim("details")
             renderer.link = Self.contextLinker(source: ComponentCard.path(id), page: path)
-            renderer.codeLink = Self.contextCodeLinker(source: ComponentCard.path(id), page: path, known: known)
-            var cardHTML = renderer.render(Self.withoutDetailsPointer(context[ComponentCard.path(id)] ?? ""))
+            renderer.codeLink = Self.contextCodeLinker(source: ComponentCard.path(id), page: path, titles: titles)
+            var cardHTML = renderer.render(
+                Self.prose(Self.withoutDetailsPointer(context[ComponentCard.path(id)] ?? "")))
             let article = Self.located(Self.docCArticle(card.component), anchor: nil, page: path)
             var links = [
                 "its SwiftUI call in the <a href=\"\(article)\">Swift documentation</a>",
@@ -277,7 +298,8 @@ public struct Site {
                 renderer.headingOffset = 1
                 renderer.link = { target in target.hasPrefix("../") ? target : nil }
                 renderer.codeLink = { _ in nil }
-                more += renderer.render(Self.webSections(entry.component.readme(sources: [], swiftUI: false)))
+                more += renderer.render(
+                    Self.prose(Self.webSections(entry.component.readme(sources: [], swiftUI: false))))
                 main += Self.text(more)
             } else {
                 main += Self.text(
@@ -289,9 +311,9 @@ public struct Site {
                 renderer.headingOffset = 1
                 renderer.link = Self.contextLinker(source: ComponentCard.detailsPath(id), page: path)
                 renderer.codeLink = Self.contextCodeLinker(
-                    source: ComponentCard.detailsPath(id), page: path, known: known)
+                    source: ComponentCard.detailsPath(id), page: path, titles: titles)
                 main += Self.text(
-                    "<h2 id=\"details\">Details</h2>\n" + renderer.render(Self.detailsBody(details)))
+                    "<h2 id=\"details\">Details</h2>\n" + renderer.render(Self.prose(Self.detailsBody(details))))
             }
             add(path, title: card.component, main: main)
         }
@@ -455,16 +477,30 @@ public struct Site {
         }
     }
 
-    /// A code span that names a file of the context, `components/icon.md`, as a link to its page; nil for any other
-    /// span, a path of a product's repository among them.
-    static func contextCodeLinker(source: String, page: String, known: Set<String>) -> (String) -> String? {
+    /// A code span that names a file of the context, `components/icon.md`, as a link to its page, shown by the page's
+    /// title; nil for any other span, a path of a product's repository among them.
+    static func contextCodeLinker(source: String, page: String, titles: [String: String]) -> (String) -> (
+        target: String, title: String
+    )? {
         { code in
             guard code.hasSuffix(".md"), !code.contains(" "),
                 let resolved = ContextMarkdown.resolve(code, from: ContextMarkdown.directory(of: source)),
-                known.contains(resolved), let mapped = sitePath(context: resolved)
+                let title = titles[resolved], let mapped = sitePath(context: resolved)
             else { return nil }
-            return located(mapped, anchor: nil, page: page)
+            return (located(mapped, anchor: nil, page: page), title)
         }
+    }
+
+    /// Markdown whose prose is the contracts', the tokens' or the icon registry's, as the agent context writes it: the
+    /// prose is plain text, which Markdown would misread, `Text.textRole(_:)` as emphasis, `color.category.<name>` as a
+    /// tag, `@Environment(\.isFocused)` as an escape. Its comments are left out, and outside code spans, links and
+    /// fenced code each such character is escaped, as the DocC catalogs escape the same prose
+    /// (`DocCCatalogs.escapingMarkup`); the generator's own Markdown, its headings, lists, tables, code, links and `**`,
+    /// stays Markdown.
+    static func prose(_ markdown: String) -> String {
+        let withoutComments = markdown.replacingOccurrences(
+            of: #"<!--[\s\S]*?-->"#, with: "", options: .regularExpression)
+        return DocCCatalogs.escapingMarkup(lines: withoutComments.components(separatedBy: "\n")).joined(separator: "\n")
     }
 
     /// A link of a file of the repository, as the page it lands on takes it.

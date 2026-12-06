@@ -68,6 +68,15 @@
     text-decoration: none;
   }
 
+  /* The link to the navigation, which follows the content in the page's order. */
+  .site-to-nav {
+    margin-inline-end: auto;
+    font-family: var(--westron-typography-footnote-medium-font-family);
+    font-size: var(--westron-typography-footnote-medium-font-size);
+    font-weight: var(--westron-typography-footnote-medium-font-weight);
+    line-height: var(--westron-typography-footnote-medium-line-height);
+  }
+
   .site-theme {
     display: flex;
     align-items: center;
@@ -253,7 +262,8 @@
     line-height: var(--westron-typography-code-regular-line-height);
   }
 
-  .site-text pre code {
+  /* A name in code keeps its letters together in a block of code and in a table, which scrolls in its own box. */
+  .site-text :is(pre, .site-table) code {
     overflow-wrap: normal;
   }
 

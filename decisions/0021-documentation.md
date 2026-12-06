@@ -529,3 +529,16 @@ What building `Site` (`tools/Sources/WestronTools/Site/`) settled that point 3 d
 - **Not drawn.** The swatches are the semantic colors', each in the four themes; the list colors (`color.category`)
   are listed by role, not per color, as the context lists them, so they have none. The text roles, the space, the
   radii and the motion are listed, not drawn.
+- **What escapes.** The contracts', the tokens' and the icon registry's prose is plain text that the agent context puts
+  into Markdown as it stands. On a component's page and on the token and icon pages the site escapes it before it
+  parses it, as the DocC catalogs do (`DocCCatalogs.escapingMarkup`), so that `Text.textRole(_:)`,
+  `color.category.<name>.fill` and `@Environment(\.isFocused)` read as written; the chapters, the patterns, the
+  conventions and the READMEs are Markdown and stay so. Raw HTML in any source is written as text; a comment is left
+  out. A code span that names a page of the site links it by the page's title, not by its path.
+- **The keyboard.** The navigation follows the content in the page's order, so the header has a link to it,
+  "Contents", beside the skip link. The live preview of a component stays in the page's order and in the accessibility
+  tree, not `inert`: it shows the component as a person meets it, focus ring and all, which `inert` would take away.
+- **Mac CI.** Point 6.3's "Mac CI: none" does not hold for this piece: its pull request runs every Mac job once, since
+  it changes `ci.yml` and the hook's rules, and a change to any Swift file of `tools/` starts `apple`, its step
+  `format` and `tools_macos` anyway. The artifact `site-web` of the job `tools` is built without `swift/`, so its
+  "Swift documentation" links lead nowhere until the site is published with DocC's output (point 4).
