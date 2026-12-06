@@ -332,7 +332,7 @@ struct DesignSystemComponent {
     /// The preview's height, row px: an estimate the page grows to fit.
     func previewHeight(_ tables: [[String]]) -> Int {
         let rows = tables.reduce(0) { $0 + $1.count }
-        return min(4000, max(40, 32 + tables.count * 48 + rows * 56))
+        return min(4000, max(40, 32 + tables.count * 48 + rows * cell.previewRowHeight))
     }
 
     /// The preview: the column option's values across, the sizes, the states and the other options' values down,

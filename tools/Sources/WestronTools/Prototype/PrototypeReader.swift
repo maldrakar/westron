@@ -42,6 +42,9 @@ struct PrototypeReader {
     private var customProperties: [String: String] = [:]
     /// The elements that carry a westron class, a component's or a part's: what the page's own CSS must not redraw.
     private var westronElements: [PrototypeHTML.Element] = []
+    /// The list's color each element is in, `data-category` on it or the closest element around it, and whether it is
+    /// its own.
+    private var categories: [ObjectIdentifier: (name: String, own: Bool)] = [:]
 
     /// The native elements that draw a control or a picture of their own: each is a westron component, or stands
     /// inside a stand-in (a gap, a system part, a part of the product's own); `a` only with an `href`.
@@ -157,6 +160,7 @@ struct PrototypeReader {
         }
 
         // The elements and their annotations.
+        noteCategories(html.nodes, around: nil)
         var screenNames: [String: Int] = [:]
         walk(html.nodes, ancestors: [], screenNames: &screenNames)
 
@@ -359,6 +363,18 @@ struct PrototypeReader {
         var component: String?
     }
 
+    /// Notes the list's color each element is in (`categories`).
+    mutating func noteCategories(_ nodes: [PrototypeHTML.Node], around: String?) {
+        for node in nodes {
+            guard case .element(let element) = node else { continue }
+            let own = element.attribute("data-category")
+            if let name = own ?? around {
+                categories[ObjectIdentifier(element)] = (name, own != nil)
+            }
+            noteCategories(element.children, around: own ?? around)
+        }
+    }
+
     mutating func walk(
         _ nodes: [PrototypeHTML.Node], ancestors: [PrototypeHTML.Element], screenNames: inout [String: Int]
     ) {
@@ -399,6 +415,14 @@ struct PrototypeReader {
         }
         if let glyph = element.attribute("data-glyph"), !references.icons.contains(glyph) {
             report(element.line, "data-glyph=\"\(glyph)\" is not a name of the icon registry (spec/icons/icons.yaml)")
+        }
+        if let category = element.attribute("data-category"),
+            !references.categories.contains(where: { $0.name == category })
+        {
+            report(
+                element.line,
+                "data-category=\"\(category)\" is not a list color; they are "
+                    + references.categories.map(\.name).joined(separator: ", "))
         }
         if let state = element.attribute("data-westron-screen-state") {
             if !element.has("data-westron-screen") {
@@ -458,6 +482,12 @@ struct PrototypeReader {
                     element.line,
                     "the gap \"\(gap)\" does not say, visibly, “\(PrototypeCheck.gapWords)”: a stand-in says what it is"
                 )
+            }
+            if let id = Self.gapComponent(gap), let card = references.cards[id], references.web.contains(id) {
+                report(
+                    element.line,
+                    "the gap \"\(gap)\" names \(card.component), which the web library draws: write westron-\(id) "
+                        + "in place of the stand-in")
             }
             if let screen {
                 let id = Self.gapComponent(gap).flatMap { references.cards[$0] != nil ? $0 : nil }
@@ -541,7 +571,7 @@ struct PrototypeReader {
         checkComponent(element, card: card)
     }
 
-    /// `icon-tile` for "icon-tile: not on the web yet".
+    /// `list-row` for "list-row: not on the web yet".
     static func gapComponent(_ value: String) -> String? {
         guard let colon = value.firstIndex(of: ":") else { return nil }
         let id = value[..<colon].trimmingCharacters(in: .whitespaces)
@@ -554,7 +584,7 @@ struct PrototypeReader {
         var values: [String: String] = [:]
         var allowed = Set(contract.options.map { DesignSystemComponent.attribute($0.name) })
         allowed.formUnion(contract.states.map { "data-" + WebIcons.kebab($0) })
-        allowed.insert("data-theme")
+        allowed.formUnion(["data-theme", "data-category"])
         for option in contract.options {
             let attribute = DesignSystemComponent.attribute(option.name)
             guard let value = element.attribute(attribute) else {
@@ -900,6 +930,14 @@ struct PrototypeReader {
             return (option, value)
         }
         if let call = card.swiftUICall(written) { lines.append(indent + "  - in SwiftUI: \(call)") }
+        if contract.reads.contains("category"), let category = categories[ObjectIdentifier(element)],
+            let known = references.categories.first(where: { $0.name == category.name })
+        {
+            lines.append(
+                indent + "  - the list's color `\(known.name)`, data-category on "
+                    + (category.own ? "it" : "an element around it") + " → `.category(.\(known.caseName))`"
+                    + (category.own ? "" : " on that element"))
+        }
         for option in contract.options {
             guard let written = element.attribute(DesignSystemComponent.attribute(option.name)) else { continue }
             var value = written

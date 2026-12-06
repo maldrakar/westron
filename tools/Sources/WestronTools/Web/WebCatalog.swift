@@ -383,8 +383,9 @@ public struct WebCatalog: Generator {
           letter-spacing: var(--westron-typography-heading-medium-letter-spacing);
         }
 
-        h2,
-        h3 {
+        /* The frame's headings, not a cell's: a labelled Rule is a heading the sample draws (rule.css). */
+        h2:not(td *),
+        h3:not(td *) {
           margin-block: var(--westron-space-200) var(--westron-space-50);
           font-family: var(--westron-typography-heading-small-font-family);
           font-size: var(--westron-typography-heading-small-font-size);

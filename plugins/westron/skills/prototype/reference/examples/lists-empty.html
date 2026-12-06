@@ -65,20 +65,13 @@
       text-align: center;
     }
 
-    .tile {
-      display: grid;
-      justify-items: center;
-      gap: var(--westron-space-50);
-      padding: var(--westron-space-100);
-      border: var(--westron-stroke-thin) dashed var(--westron-color-border-strong);
-      border-radius: var(--westron-radius-150);
-      background: var(--westron-color-background-muted);
-      color: var(--westron-color-text-secondary);
-      font-family: var(--westron-typography-caption-medium-font-family);
-      font-size: var(--westron-typography-caption-medium-font-size);
-      font-weight: var(--westron-typography-caption-medium-font-weight);
-      line-height: var(--westron-typography-caption-medium-line-height);
-      letter-spacing: var(--westron-typography-caption-medium-letter-spacing);
+    /* The empty state's mark: the tile takes its side from the text role around it. */
+    .mark {
+      font-family: var(--westron-typography-heading-large-font-family);
+      font-size: var(--westron-typography-heading-large-font-size);
+      font-weight: var(--westron-typography-heading-large-font-weight);
+      line-height: var(--westron-typography-heading-large-line-height);
+      letter-spacing: var(--westron-typography-heading-large-letter-spacing);
     }
 
     .empty-title {
@@ -146,9 +139,8 @@
         <h1 class="bar-title">Lists</h1>
       </header>
       <div class="empty" data-westron-pattern="empty-state">
-        <div class="tile" data-westron-gap="icon-tile: not on the web yet">
-          <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
-          <span>IconTile · Not a westron component yet</span>
+        <div class="mark">
+          <span class="westron-icon-tile" data-glyph="bullets" aria-hidden="true"></span>
         </div>
         <h2 class="empty-title">No lists yet</h2>
         <p class="empty-message">Lists you make with New list will show up here.</p>
@@ -175,9 +167,8 @@
         <h1 class="bar-title">Lists</h1>
       </header>
       <div class="empty" data-westron-pattern="empty-state">
-        <div class="tile" data-westron-gap="icon-tile: not on the web yet">
-          <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
-          <span>IconTile · Not a westron component yet</span>
+        <div class="mark">
+          <span class="westron-icon-tile" data-glyph="bullets" aria-hidden="true"></span>
         </div>
         <h2 class="empty-title">No lists yet</h2>
         <p class="empty-message">Lists you make with New list will show up here.</p>

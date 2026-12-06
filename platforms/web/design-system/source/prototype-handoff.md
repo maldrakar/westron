@@ -60,9 +60,8 @@ The pilot's Lists screen with no list yet, one theme's copy; its page's `<style>
     <h1 class="bar-title">Lists</h1>
   </header>
   <div class="empty" data-westron-pattern="empty-state">
-    <div class="tile" data-westron-gap="icon-tile: not on the web yet">
-      <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
-      <span>IconTile · Not a westron component yet</span>
+    <div class="mark">
+      <span class="westron-icon-tile" data-glyph="bullets" aria-hidden="true"></span>
     </div>
     <h2 class="empty-title">No lists yet</h2>
     <p class="empty-message">Lists you make with New list will show up here.</p>

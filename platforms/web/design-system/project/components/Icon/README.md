@@ -63,12 +63,13 @@ The drawing is smaller than the SF Symbol beside the same text: Lucide keeps a m
 most 20/24, about 0.83 em, of its square 1 em box, where an SF Symbol at medium has a width of its own, about 1.0 to
 1.18 em (measured at medium beside body.regular, in em, Apple against the web: tray 1.14 × 0.82 and 0.88 × 0.71, sun
 1.04 × 1.06 and 0.88 × 0.88, week 1.18 × 0.98 and 0.85 × 0.88; the check's height 1.17 and 0.75 of the capitals'
-height); the drawing is not enlarged, an open question for the owner (decisions/0020, note of 2026-12-06 on Text and
-Icon). Inline, the box is centered as an SF Symbol is, within a device pixel of it; in Button's icon slot it is the box
-that sits on the label's first baseline, so a glyph drawn high in its box, the check, floats above it (Button's
-platforms.web). data-scale is set on each icon, where .imageScale(_:) on a container reaches every icon inside it; a
-container's font size scales every icon in it alike. The web has no platform icon set, so westron's set covers standard
-actions too (decisions/0011).
+height); the drawing is not enlarged: the glyphs keep Lucide's size, and newWindow keeps Lucide's app-window-plus, both
+decided by the coordinator under the owner's delegation on 2026-12-06 (decisions/0020, the notes of 2026-12-06 on Text
+and Icon and on Surface, Rule and IconTile). Inline, the box is centered as an SF Symbol is, within a device pixel of
+it; in Button's icon slot it is the box that sits on the label's first baseline, so a glyph drawn high in its box, the
+check, floats above it (Button's platforms.web). data-scale is set on each icon, where .imageScale(_:) on a container
+reaches every icon inside it; a container's font size scales every icon in it alike. The web has no platform icon set,
+so westron's set covers standard actions too (decisions/0011).
 
 ## Behaviour
 

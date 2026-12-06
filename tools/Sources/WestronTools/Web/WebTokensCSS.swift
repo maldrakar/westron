@@ -49,7 +49,9 @@ enum WebTokensCSS {
 
     /// The value of a color or a shadow over light and dark: `light-dark(<light>, <dark>)` for each color that
     /// differs, so that `color-scheme` picks it where the property is used. A shadow is paired layer by layer, a layer
-    /// one theme lacks being `transparent` there; its geometry must be the same in both.
+    /// one theme lacks being `transparent` there; its geometry must be the same in both. A shadow with no layer in
+    /// either theme is `0 0 transparent`, not `none`: it draws nothing as `none` does, and stays valid in a list, where
+    /// a component puts the token after layers of its own (Surface's line, Button's outline), as `none` would not.
     static func lightDark(_ light: ThemeValue, _ dark: ThemeValue, path: TokenPath) throws -> String {
         func pair(_ light: String, _ dark: String) -> String {
             light == dark ? light : "light-dark(\(light), \(dark))"
@@ -57,7 +59,7 @@ enum WebTokensCSS {
         switch (light, dark) {
         case (.color(let light), .color(let dark)): return pair(light, dark)
         case (.shadow(let light), .shadow(let dark)):
-            guard !light.isEmpty || !dark.isEmpty else { return "none" }
+            guard !light.isEmpty || !dark.isEmpty else { return "0 0 transparent" }
             return try (0..<max(light.count, dark.count)).map { index in
                 let first = index < light.count ? light[index] : nil
                 let second = index < dark.count ? dark[index] : nil

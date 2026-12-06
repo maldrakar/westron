@@ -1,0 +1,76 @@
+/*
+ * Surface (spec/components/surface/surface.spec.yaml, platforms.web): the ground a card or a panel stands on, a class
+ * on the element the product chooses.
+ *
+ *   <article class="westron-surface" data-variant="raised">…</article>
+ *   <div class="westron-surface" data-variant="sunken" data-outlined>…</div>
+ *
+ * Options are data attributes (decisions/0020, point 2.2): data-variant, raised, dragged or sunken, with no default
+ * (without one the element draws nothing of westron's), and the bool data-outlined. A surface has no padding, no
+ * layout and no role of its own: the product pads and lays out its content, and the element keeps its own semantics.
+ *
+ * The line, the outline's hairline or the high-contrast line, is an inset box-shadow inside the edge, as Apple's
+ * strokeBorder is, so it takes no space and moves no content. Unlike Apple's stroke, which draws over the content, a
+ * box-shadow is painted under the element's children: a child that paints its own background to the edge covers the
+ * line there, so the product keeps such content inside it. Under forced colors the browser removes every box-shadow
+ * and the fill, so an outline in CanvasText marks the edge of every surface there, but not of a focused one, which
+ * keeps the browser's focus ring.
+ *
+ * VARIANT is :where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]), as in button.css.
+ */
+
+@layer westron.components {
+  .westron-surface {
+    /* container.background and container.shadow; a variant sets them. */
+    --_surface-fill: transparent;
+    --_surface-shadow: 0 0 transparent;
+    /* container.borderWidth: the hairline when outlined, and the high-contrast line of a raised or dragged surface. */
+    --_surface-hairline: 0px;
+    --_surface-contrast-line: 0px;
+  }
+
+  .westron-surface:where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]) {
+    /* container.radius, circular corners (the contract's description). */
+    border-radius: var(--westron-radius-card);
+    background-color: var(--_surface-fill);
+    /* container.borderColor and container.borderWidth, then container.shadow. */
+    box-shadow:
+      inset 0 0 0 max(var(--_surface-hairline), var(--_surface-contrast-line)) var(--westron-color-border-default),
+      var(--_surface-shadow);
+  }
+
+  .westron-surface[data-variant="raised"] {
+    --_surface-fill: var(--westron-color-background-surface);
+    --_surface-shadow: var(--westron-shadow-raised);
+  }
+
+  .westron-surface[data-variant="dragged"] {
+    --_surface-fill: var(--westron-color-background-surface);
+    --_surface-shadow: var(--westron-shadow-dragged);
+  }
+
+  .westron-surface[data-variant="sunken"] {
+    --_surface-fill: var(--westron-color-background-sunken);
+  }
+
+  /*
+   * The high-contrast line (the description): a raised or dragged surface draws color.border.default at stroke.thin in
+   * the high-contrast themes, outlined or not; an outlined one draws it instead of its hairline, the larger of the two.
+   */
+  .westron-surface:is([data-variant="raised"], [data-variant="dragged"]) {
+    --_surface-contrast-line: calc(var(--westron-high-contrast) * var(--westron-stroke-thin));
+  }
+
+  .westron-surface[data-outlined]:not([data-outlined="false"]) {
+    --_surface-hairline: var(--westron-stroke-hairline);
+  }
+
+  @media (forced-colors: active) {
+    .westron-surface:where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]):not(
+        :focus-visible
+      ) {
+      outline: var(--westron-stroke-thin) solid CanvasText;
+      outline-offset: calc(-1 * var(--westron-stroke-thin));
+    }
+  }
+}

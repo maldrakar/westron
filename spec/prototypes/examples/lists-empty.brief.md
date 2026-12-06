@@ -12,9 +12,9 @@ Its root: `background`: `color.background.canvas` → `.background.canvas`; `col
 - system `navigation-bar`, the platform's own container: the prototype draws a stand-in: `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
   - text “Lists”: text role `heading.large` → `.textRole(.heading.large)`
 - pattern `empty-state`, `patterns/empty-state.md`: `gap`: `space.within-group` → `.space.withinGroup`; `padding`: `space.page.narrow` → `.space.page.narrow`
-  - gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; the stand-in shows as its content the glyph `bullets`
-    - IconTile is westron's, missing only on the web: build it with IconTile from its card, not from the stand-in's parts; its options, which the stand-in cannot show, from the notes, or ask
-    - words on the stand-in: “IconTile”
+  - layout `<div.mark>`: text role `heading.large` → `.textRole(.heading.large)`
+    - IconTile (`westron-icon-tile`, card `components/icon-tile.md`), `IconTile(.bullets)`
+      - `glyph`: `bullets` → `.bullets` (`Westron.Icon`)
   - text “No lists yet”: `color`: `color.text.primary` → `.text.primary`; text role `heading.medium` → `.textRole(.heading.medium)`
   - text “Lists you make with New list will show up here.”: `color`: `color.text.secondary` → `.text.secondary`; text role `subheadline.regular` → `.textRole(.subheadline.regular)`
   - Button (`westron-button`, card `components/button.md`): “New list”
@@ -31,7 +31,7 @@ Its root: `background`: `color.background.canvas` → `.background.canvas`; `col
 
 ## Gaps
 
-- “icon-tile: not on the web yet”, line 149, on “Lists”: the contract `icon-tile`, card `components/icon-tile.md`: build it with that component
+None: every component the prototype draws is westron's.
 
 ## Notes
 
@@ -39,5 +39,5 @@ Its root: `background`: `color.background.canvas` → `.background.canvas`; `col
 
 ## Questions
 
-- “Lists” opens “New list”, line 155, which the prototype does not draw: what is it, and how is it presented?
+- “Lists” opens “New list”, line 147, which the prototype does not draw: what is it, and how is it presented?
 - Line 29, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window

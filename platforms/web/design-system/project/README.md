@@ -97,17 +97,24 @@ accessibility, and a table of what a platform writes for each attribute.
 - **Icon** (`westron-icon`, `components/Icon/README.md`): An icon of westron's registry, drawn as the platform's own
   glyph image: westron adds the names, how a glyph is drawn and what assistive technology hears of it
   (design-language/07, decisions/0011).
+- **IconTile** (`westron-icon-tile`, `components/IconTile/README.md`): A list's mark: a rounded square in the list's
+  color with the list's glyph on it, which stands beside a list's title in a row, a screen header, a picker and the card
+  a drag carries, and alone above the words of an empty screen.
+- **Rule** (`westron-rule`, `components/Rule/README.md`): A straight line that separates two groups, or marks where a
+  dragged item would land: westron's own line, the same on every platform, rather than the system's separator, whose
+  thickness and color the system fixes.
+- **Surface** (`westron-surface`, `components/Surface/README.md`): The ground a card or a panel stands on, which westron
+  draws behind content the product lays out: a background, a corner and, where it stands off what is under it, a shadow.
 - **Text** (`westron-text`, `components/Text/README.md`): A text role on the platform's own text view: westron adds no
   text type of its own, only the role.
 
 ## Not on the web yet
 
-**Checkbox** (`westron-checkbox`), **Chip** (`westron-chip`), **Disclosure** (`westron-disclosure`), **IconTile**
-(`westron-icon-tile`), **ListRow** (`westron-list-row`), **Rule** (`westron-rule`), **Surface** (`westron-surface`) and
-**TextField** (`westron-text-field`) have approved contracts and are built on Apple, but not on the web yet; issue #42
-in westron's repository brings them. Do not imitate them. Where a screen needs one, compose a stand-in from the tokens,
-write on it, visibly, "Not a westron component yet", and mark it with `data-westron-gap="<id>: not on the web yet"`, so
-the platform agent uses the real component.
+**Checkbox** (`westron-checkbox`), **Chip** (`westron-chip`), **Disclosure** (`westron-disclosure`), **ListRow**
+(`westron-list-row`) and **TextField** (`westron-text-field`) have approved contracts and are built on Apple, but not on
+the web yet; issue #42 in westron's repository brings them. Do not imitate them. Where a screen needs one, compose a
+stand-in from the tokens, write on it, visibly, "Not a westron component yet", and mark it with
+`data-westron-gap="<id>: not on the web yet"`, so the platform agent uses the real component.
 
 ## Patterns
 
