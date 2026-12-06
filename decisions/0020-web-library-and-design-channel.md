@@ -560,3 +560,27 @@ its parts: the Design System artifact and the prototypes draw with the same `wes
 - The plugin gains a prototype skill and a handoff section, and its cards a web section; the plugin's bundle grows by
   a copy of `dist/`.
 - The design channel of decisions/0016 is no longer "after phase 6" but its last part, before #36.
+
+## Note of 2026-12-06: the web's CI (#41)
+
+The checks of point 4 run on CI as written, with these departures, accepted by the coordinating agent under the
+owner's standing permission of 2026-12-06 (CLAUDE.md), pending the owner's confirmation:
+
+1. **A job `web` of its own, not a leg of `snapshots`** (point 4.5). `snapshots` runs on macOS runners, and its legs
+   share its matrix, its scope and its timeout; the web needs a Linux runner in Playwright's container image, runs its
+   functional tests before the render, and takes about 5 minutes against the Mac legs' 20. So `ci.yml` has a job
+   `web`, decided by `mac-scope` through an output `web` of `tools/apple/ci-scope.sh`, and a web-only change starts no
+   Mac job. The review surface is the one point 4.5 names: the artifacts `snapshot-matrix-web` and `snapshot-diff-web`
+   and the job summary, the catalog beside them as `catalog-web`. The second gate's reviewer opens the job `web`
+   rather than a third leg of `snapshots`.
+2. **Recording by a label of its own too.** `snapshot-references.yml`'s web leg (point 4.3) runs for the label
+   `record-snapshots`, before Apple's job, and alone for the label `record-snapshots-web` or a dispatch with
+   `-f platforms=web`, so that recording the web's references starts no Mac runner.
+3. **The references stay out of a plain clone**, as Apple's: `.lfsconfig` excludes `platforms/web/Snapshots/**`, and
+   the jobs that need them pull them.
+4. **The image's Node, not `actions/setup-node`.** Playwright's v1.65.2 image ships Node 26, the line `.nvmrc` pins
+   (point 4.2); the job checks that the two agree instead of installing a second Node, and a Playwright update whose
+   image moves to another line fails there until `.nvmrc` follows.
+5. **The environment beside the references** holds the image, the system and Playwright's version, not the browsers'
+   builds point 4.3 lists: the builds follow from the version, which pins them, and the image from the version too
+   (`tools/check.sh web-image` holds the workflows' image to `package.json`'s pin).
