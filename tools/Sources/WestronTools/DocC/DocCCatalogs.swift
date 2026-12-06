@@ -455,14 +455,28 @@ public struct DocCCatalogs: Generator {
     /// The getting-started article: the README's section, copied by its heading.
     /// - Throws: `Failure` when the README has no such heading.
     static func gettingStarted(_ readme: String, source: String) throws -> String {
-        let lines = readme.components(separatedBy: "\n")
-        guard let start = lines.firstIndex(of: gettingStartedSection) else {
+        guard let section = section(gettingStartedSection, of: readme) else {
             throw Failure(
                 description: "\(source): no section \"\(gettingStartedSection)\", which the DocC catalogs copy into "
                     + "WestronUI's \(gettingStartedName).md (DocCCatalogs, decisions/0021, point 1.4): rename it back, "
                     + "or change DocCCatalogs.gettingStartedSection with it")
         }
-        // The section ends at the next heading of its level or above, outside fenced code.
+        let output = catalogDirectory("WestronUI") + "/\(gettingStartedName).md"
+        let text = ContextMarkdown.rewritingLinksOutsideCode(section, from: source, to: output, map: [:])
+        return page(
+            title: String(gettingStartedSection.drop { $0 == "#" }.dropFirst()), sources: [source],
+            abstract:
+                "How a product adds westron's Swift package, and which of its three libraries each part of the "
+                + "product imports.",
+            body: [""] + text.components(separatedBy: "\n"))
+    }
+
+    /// A Markdown file's section under a heading line, `## Adding the package`, without the heading: it ends at the
+    /// next heading of level one or two outside fenced code, and has no blank lines at either end. Nil when the file
+    /// has no such line. westron's site copies its getting-started pages the same way (decisions/0021, point 3.3).
+    static func section(_ heading: String, of text: String) -> String? {
+        let lines = text.components(separatedBy: "\n")
+        guard let start = lines.firstIndex(of: heading) else { return nil }
         var end = lines.count
         var fenced = false
         for index in (start + 1)..<lines.count {
@@ -475,15 +489,7 @@ public struct DocCCatalogs: Generator {
         var section = Array(lines[(start + 1)..<end])
         while section.first?.isEmpty == true { section.removeFirst() }
         while section.last?.isEmpty == true { section.removeLast() }
-        let output = catalogDirectory("WestronUI") + "/\(gettingStartedName).md"
-        let text = ContextMarkdown.rewritingLinksOutsideCode(
-            section.joined(separator: "\n"), from: source, to: output, map: [:])
-        return page(
-            title: String(gettingStartedSection.drop { $0 == "#" }.dropFirst()), sources: [source],
-            abstract:
-                "How a product adds westron's Swift package, and which of its three libraries each part of the "
-                + "product imports.",
-            body: [""] + text.components(separatedBy: "\n"))
+        return section.joined(separator: "\n")
     }
 
     // MARK: - WestronContract and WestronTokens

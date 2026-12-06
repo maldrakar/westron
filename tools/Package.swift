@@ -5,7 +5,7 @@
 //
 //   tools/westron lint raw-values      tools/westron generate [--check]      tools/westron tokens check
 //   tools/westron icons check          tools/westron spec check              tools/westron lint api-parity
-//   tools/westron patterns check       tools/check.sh
+//   tools/westron patterns check       tools/westron site --out DIR          tools/check.sh
 
 import PackageDescription
 
@@ -24,6 +24,9 @@ let package = Package(
         // Swift's own parser: the API parity lint reads WestronUI's public declarations from its sources (#21). The
         // version is the one swift-json-schema already resolves, for Swift 6.4.
         .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
+        // Markdown to HTML for westron's documentation site (`tools/westron site`, decisions/0021, point 3.1): Apple's
+        // CommonMark and GFM parser, for the tables and nested lists of the chapters and the token pages.
+        .package(url: "https://github.com/swiftlang/swift-markdown.git", exact: "0.9.0"),
         // westron's root package, for the raw-values lint's core alone (its library WestronLint, Foundation only),
         // which products run through the root package's plugin (decisions/0019). Only that target is built here; the
         // name is given because a path dependency is otherwise named after its directory, which a checkout may rename.
@@ -39,6 +42,7 @@ let package = Package(
                 .product(name: "Yams", package: "Yams"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "Markdown", package: "swift-markdown"),
             ],
             exclude: ["Tokens/README.md"]
         ),

@@ -47,6 +47,16 @@ jobs:
       - uses: actions/checkout@v7
       - name: "Tools: build, test and every check in tools/check.sh"
         run: tools/check.sh
+      # westron's site as the step site of tools/check.sh built it, without swift/ (decisions/0021, point 3), to look at
+      # and to download; even after a failed check, whose page shows what failed. Its files are its own, with no
+      # colon in a name, so it goes up as they are, unlike docs-swift.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: site-web
+          path: .build/site
+          retention-days: 14
+          if-no-files-found: warn
 
   mac-scope:
     name: Mac jobs — scope

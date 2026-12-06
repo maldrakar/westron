@@ -251,10 +251,11 @@ struct LintConfigurationTests {
         #expect(given.output == ["westron-lint: files checked: 0, exceptions: 0, no violations"], "\(given)")
     }
 
-    @Test("westron's own westron-lint.json lists WestronUI and the web's hand-written sources")
+    @Test("westron's own westron-lint.json lists WestronUI, the web's hand-written sources and the site's layout")
     func westronsOwn() throws {
         let configuration = try LintConfiguration.load(from: repositoryRoot)
-        #expect(configuration.paths == ["platforms/apple/Sources/WestronUI", "platforms/web/src"])
+        #expect(
+            configuration.paths == ["platforms/apple/Sources/WestronUI", "platforms/web/src", "platforms/web/site"])
         #expect(configuration.exclude.isEmpty)
     }
 }
