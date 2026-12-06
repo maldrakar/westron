@@ -18,7 +18,8 @@ Subagents with a fresh context:
 Run them after implementation, before you show the result to the human.
 
 Hooks (`.claude/settings.json`) run on their own:
-- after an edit to a `.swift` file, the file is formatted, and code in `WestronUI` is checked by the raw-values lint;
+- after an edit to a `.swift` file, the file is formatted, and code in `WestronUI` is checked by the raw-values lint; a
+  CSS file in `platforms/web/src` is checked by the lint too after an edit, and not formatted;
 - before the work finishes, checks of the affected parts run, each only when the changes touch what it reads (not the
   snapshot matrix, which a local machine cannot check against the CI runner's references); until they pass, you
   cannot finish. `WESTRON_STOP_CHECKS_DRY_RUN=1 .claude/hooks/stop-checks.sh < /dev/null` lists the checks it would
