@@ -5,7 +5,7 @@
 //   record: Snapshots/<browser>/ written again, on the CI runner only.
 // Each picture is its section alone: the page's other elements are taken out of the layout for it, so the section
 // stands at whole pixels and nothing of a neighbour, its canvas or a shadow, reaches the picture; every picture's edges
-// are held to its own canvas.
+// are held to its own canvas, and nothing in the section may reach past the box that clips it.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { matrix, pages } from "./support.mjs";
@@ -37,9 +37,28 @@ function isolate(theme) {
   const box = target.getBoundingClientRect();
   const left = Math.ceil(box.left + window.scrollX);
   const top = Math.ceil(box.top + window.scrollY);
+  // What the section's clip (catalog.css, overflow: clip) cuts: an element's box or a run of text reaching past the
+  // section's box. The edges' colors alone miss a cut that falls between two glyphs, or on a cell's blank side.
+  const cut = [];
+  const past = (rect) =>
+    rect.width > 0 && rect.height > 0 &&
+    (rect.left < box.left - 0.5 || rect.top < box.top - 0.5 || rect.right > box.right + 0.5 || rect.bottom > box.bottom + 0.5);
+  const describe = (element) =>
+    element.localName + (element.className ? `.${String(element.className).split(" ")[0]}` : "") +
+    (element.dataset.column ? `[data-column="${element.dataset.column}"]` : "");
+  for (const element of target.querySelectorAll("*")) {
+    if (past(element.getBoundingClientRect())) cut.push(describe(element));
+  }
+  const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    range.selectNodeContents(node);
+    if ([...range.getClientRects()].some(past)) cut.push(`text "${node.data.trim()}" in ${describe(node.parentElement)}`);
+  }
   return {
     clip: { x: left, y: top, width: Math.floor(box.right + window.scrollX) - left, height: Math.floor(box.bottom + window.scrollY) - top },
     canvas: getComputedStyle(target).backgroundColor,
+    cut,
   };
 }
 
@@ -83,7 +102,8 @@ for (const sheet of pages) {
       await page.evaluate((root) => {
         document.documentElement.style.fontSize = root ?? "";
       }, picture.root);
-      const { clip, canvas } = await page.evaluate(isolate, picture.theme);
+      const { clip, canvas, cut } = await page.evaluate(isolate, picture.theme);
+      expect.soft(cut, `${picture.name}: what the section's box cuts`).toEqual([]);
       const options = { clip, fullPage: true, animations: "disabled", caret: "hide" };
       const png = await page.screenshot(options);
       const stray = await page.evaluate(strayEdges, { data: png.toString("base64"), canvas });

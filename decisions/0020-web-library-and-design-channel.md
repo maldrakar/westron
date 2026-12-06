@@ -791,4 +791,6 @@ standing permission of 2026-12-06, pending the owner's confirmation. The body an
 Open, not decided here:
 - whether the registry's SF Symbols flip in a right-to-left layout on Apple where the web's masks do not;
 - a labelled icon in the web catalog, which today draws only decorative ones (the tests check a labelled one);
-- generating `text.css`'s seventeen rules from the tokens, which are hand-written now and checked by the tests.
+- generating `text.css`'s seventeen rules from the tokens, which are hand-written now and checked by the tests;
+- widening the WOFF2 font subsets, which draw fewer characters than Apple's instances (the difference recorded in
+  Text's `platforms.web`): the owner's to decide.

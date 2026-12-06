@@ -355,6 +355,26 @@ struct DesignSystemTests {
         }
     }
 
+    @Test("fails on an own component's system option with no environment modifier, naming the contract and option")
+    func unknownSystemOption() throws {
+        try DesignSystemComponent.checkSystemOptions(
+            ["scale": "SwiftUI.Image.Scale"], ownComponent: true, component: "icon", source: "icon.spec.yaml")
+        // A system control's own option is its argument, not a modifier: no table entry needed.
+        try DesignSystemComponent.checkSystemOptions(
+            ["controlSize": "SwiftUI.ControlSize"], ownComponent: false, component: "button", source: "button.spec.yaml"
+        )
+        do {
+            try DesignSystemComponent.checkSystemOptions(
+                ["scale": "SwiftUI.Image.Scale", "size": "SwiftUI.ControlSize"], ownComponent: true,
+                component: "icon-tile", source: "icon-tile.spec.yaml")
+            Issue.record("a system option with no environment modifier passed")
+        } catch let failure as DesignSystemArtifact.Failure {
+            #expect(failure.description.contains("icon-tile.spec.yaml"))
+            #expect(failure.description.contains("\"size\" (SwiftUI.ControlSize)"))
+            #expect(!failure.description.contains("\"scale\""))
+        }
+    }
+
     @Test("fills the README's placeholders and holds its westron names to the sources")
     func readme() throws {
         let readme = try text("README.md")

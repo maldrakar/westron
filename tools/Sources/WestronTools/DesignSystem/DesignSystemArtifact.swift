@@ -129,6 +129,9 @@ public struct DesignSystemArtifact: Generator {
             }
             try DesignSystemComponent.checkStates(
                 card.contract.states, component: card.contract.id, source: card.source)
+            try DesignSystemComponent.checkSystemOptions(
+                card.contract.apple?.systemOptions ?? [:], ownComponent: card.targets.isEmpty,
+                component: card.contract.id, source: card.source)
             // The values of a token option or an icons option, as the matrix resolves them.
             let matrix = try SnapshotMatrix(
                 card.contract, source: card.source, tokens: checked.tokens, icons: glyphs.registry.icons.map(\.name))

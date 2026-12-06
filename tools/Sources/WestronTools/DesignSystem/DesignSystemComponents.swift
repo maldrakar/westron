@@ -130,6 +130,26 @@ struct DesignSystemComponent {
         }
     }
 
+    /// Fails for an own component's system option (`platforms.apple.systemOptions`, on a component with no system
+    /// control) whose type `ComponentCard.environmentModifiers` does not know, naming the contract and the option:
+    /// without the modifier, its SwiftUI spelling would be `Component(option: …)`, an API that does not exist.
+    static func checkSystemOptions(
+        _ systemOptions: [String: String], ownComponent: Bool, component id: String, source: String
+    ) throws {
+        guard ownComponent else { return }
+        let unknown = systemOptions.filter { ComponentCard.environmentModifiers[$0.value] == nil }
+            .sorted { $0.key < $1.key }
+        guard unknown.isEmpty else {
+            throw DesignSystemArtifact.Failure(
+                description: "\(source): \(id)'s system "
+                    + (unknown.count == 1 ? "option " : "options ")
+                    + ContextMarkdown.list(unknown.map { "\"\($0.key)\" (\($0.value))" })
+                    + " has no environment modifier in ComponentCard.environmentModifiers "
+                    + "(tools/Sources/WestronTools/DesignSystem/DesignSystemComponents.swift): add the system's "
+                    + "modifier that sets its type, as spec/conventions.md gives it")
+        }
+    }
+
     func stateLive(_ state: String) -> String { Self.liveStates[state] ?? "" }
 
     func stillAttributes(_ state: String) -> String {
