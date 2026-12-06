@@ -423,3 +423,37 @@ The copy and its build products were removed afterwards. Each item gives the com
   `package_ios`, `tools_macos` and `platforms` true; for a Markdown file under `platforms/apple/Documentation/`, all
   false; for `platforms/apple/Documentation/…/x.png` and `docs/site/index.html`, "no rule places it, everything runs".
 - `gh api repos/maldrakar/westron --jq '.visibility,.has_pages'`: `public`, `false`.
+
+## Note of 2026-12-06: the catalogs as built (piece 2)
+
+What building `DocCCatalogs` found that point 2.3 did not say, or said in a way DocC refuses:
+
+- **An article is `Components/<Name>-Component.md`, not `Components/<Name>.md`.** DocC refuses an article whose file
+  name is a symbol's (`Article 'Icon.md' (Icon) would override structure 'Icon'. [ArticleCollideWithSymbol]`), which
+  `Icon`, `IconTile`, `ListRow` and `Rule` would be. The landing page links each as `<doc:Button-Component>`; its title
+  stays the component's name.
+- **The generated notice stands after the title.** DocC wants a page to start with its title ("An article is expected
+  to start with a top-level heading title"), so the comment that says a file is generated is its second block, where
+  it is invisible and leaves the abstract the paragraph after it (`.claude/rules/tools.md` asks it first).
+- **The prose has no code span with a backtick inside and no line that starts with `@`.** DocC reads
+  ``` `` .`default` `` ``` as a symbol link and fails on it, and a line that starts with `@ScaledMetric` as a directive.
+  The generator writes such a span as `` `.default` `` and wraps a paragraph again so that no line starts with `@`;
+  the card's constraints, which carry most such spans, are not in the article (they are in the agent context's card).
+- **The article's pointers are its own.** The card's sections point to the agent context's other files
+  (`../tokens/…`, `../icons.md`, "the details file"); in the article a token or icon option names its group alone,
+  and the accessibility prose and the Apple rows follow in the article itself.
+- **Order and symbols.** "The contracts' order" is the order of their paths, as the agent context lists them (Button,
+  Checkbox, Chip, Disclosure, Icon, IconTile, ListRow, Rule, Surface, Text, TextField). A component's group holds its
+  article, the symbols of its call (its views and their initializers, its modifiers, its hidden-label initializers)
+  and its values (its option enums, then the `Westron.*` types its call takes). The token kinds are a table of the
+  generator over the types WestronTokens declares in `Westron` (Colors, List colors, Text roles, Lengths, Numbers,
+  Motion, Shadows, Themes, Icons last); each holds its types, WestronUI's generated statics at the top of its tree
+  (`CGFloat.space100`, `CGFloat.radius`), the reviewed adapters of `TokenAdapters.swift` that take its values, and a
+  component's one-argument modifier that does (`.category(_:)`, `.textRole(_:)`). A type added to `Westron`, or a
+  system type extended with no module in the table, fails generation until the tables place it. Overloads that share
+  a path take DocC's parameter types, `` ``Icon/init(_:label:)-(Westron.Icon,S)`` ``.
+- **The site's address.** A component's page is `https://maldrakar.github.io/westron/components/<id>.html`, from one
+  constant (`DocCCatalogs.siteURL`), the recommended answer to open question 2; nothing answers there until piece 4.
+- **Measured.** `WESTRON_CHECK_CACHE=0 tools/apple/check.sh docs` with the catalogs: exit 0; abstracts unchanged
+  (WestronUI members 73 %, WestronTokens 74 %, WestronContract 0 %), curated WestronUI types 47 % and members 19 %,
+  WestronContract types 100 %, WestronTokens types 26 %.

@@ -200,6 +200,20 @@ server and open `/swift/`, or open `.build/docs/westron.doccarchive` in Xcode. C
 path: unpack the artifact's tar into an empty folder `westron/` (`tar -xf docs-swift.tar -C westron`), serve the
 folder above it and open `/westron/swift/`.
 
+The three catalogs, `Sources/WestronUI/WestronUI.docc/`, `Sources/WestronContract/WestronContract.docc/` and
+`Sources/WestronTokens/WestronTokens.docc/`, are generated, wholly, by `tools/westron generate` (`DocCCatalogs`,
+decisions/0021, point 2.3), and not edited by hand: a file in one that the generator did not write is stale to
+`generate --check`. WestronUI's holds its landing page, a group per component in the contracts' order, each with its
+article and the symbols of its call, then the token accessors by kind and the icons; an article per contract,
+`Components/<Name>-Component.md`, from the model of the agent context's card (a file named `<Name>.md` would collide
+with an own component's view, which DocC refuses); and `GettingStarted.md`, the section "Adding the package" above,
+copied by its heading, so renaming that heading fails generation. WestronContract's and WestronTokens' hold their
+landing pages, a group per contract with its option enums and a group per kind of token. The symbol links come from
+the API the parity lint holds WestronUI to, the reviewed adapters of `TokenAdapters.swift`, the token model and the
+types WestronTokens declares; the modules of the system types westron extends are a table in the generator
+(`DocCSymbols.systemModules`), which only this check's `--warnings-as-errors` holds. A new system type extended there,
+or a new type in WestronTokens' namespace, fails generation until the table places it.
+
 ## One run at a time: the simulator and the screen
 
 Several agents run these scripts on one Mac at once, each in a worktree of its own, and two test runs on one simulator

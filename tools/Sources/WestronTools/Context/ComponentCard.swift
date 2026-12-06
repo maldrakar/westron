@@ -319,6 +319,26 @@ struct ComponentCard {
 
     static func fileName(_ path: String) -> String { String(path.split(separator: "/").last ?? "") }
 
+    /// Where a section's prose points for what it does not hold itself: the agent context's other files, or, in the
+    /// component's DocC article (`DocCCatalogs`, decisions/0021), which holds the same sections, the article itself.
+    struct Pointers {
+        /// What follows a token option's group in parentheses, `` `../tokens/typography.md` ``; nil for nothing.
+        var tokenPage: (String) -> String?
+        /// What follows an icon option's "a name of the icon registry" in parentheses; nil for nothing.
+        var icons: String?
+        /// Where the contract's prose on accessibility and Apple is, after "which parts are read in what order:".
+        var details: String
+
+        /// The agent context's files, relative to a card.
+        static var context: Pointers {
+            Pointers(
+                tokenPage: { group in
+                    "`../tokens/\(group == AppleTokenModel.textRoleGroup ? "typography" : group).md`"
+                },
+                icons: "`../icons.md`", details: "the details file")
+        }
+    }
+
     /// What the details file holds, for the card's last line.
     private var detailsContents: [String] {
         var parts: [String] = []
@@ -378,7 +398,7 @@ struct ComponentCard {
     }
 
     /// The long accessibility prose: the contract's, then each form's.
-    private var accessibilityProse: [String] {
+    var accessibilityProse: [String] {
         var out: [String] = []
         if let description = document["accessibility"]?["description"]?.string { out.append(external(description)) }
         for form in document["forms"]?.members ?? [] {
@@ -497,7 +517,7 @@ struct ComponentCard {
         return nil
     }
 
-    private func optionsSection() -> [String] {
+    func optionsSection(_ pointers: Pointers = .context) -> [String] {
         guard !contract.options.isEmpty else { return [] }
         var out = ["", "## Options", ""]
         for option in contract.options {
@@ -526,7 +546,7 @@ struct ComponentCard {
                 text += "a whole number" + (minimum.map { ", at least \($0)" } ?? "") + "; by default `\(value)`."
             case .tokenGroup(let group, let defaultValue):
                 text +=
-                    "a token of `\(group)` (`../tokens/\(group == AppleTokenModel.textRoleGroup ? "typography" : group).md`); "
+                    "a token of `\(group)`" + (pointers.tokenPage(group).map { " (\($0))" } ?? "") + "; "
                 if let defaultValue, let member = try? AppleComponents.member(defaultValue, of: group) {
                     text += "by default `.\(member)`."
                 } else {
@@ -534,7 +554,7 @@ struct ComponentCard {
                 }
             case .icons(let optional):
                 text +=
-                    "a name of the icon registry (`../icons.md`); "
+                    "a name of the icon registry" + (pointers.icons.map { " (\($0))" } ?? "") + "; "
                     + (optional ? "by default `nil`, no glyph." : "every use names one.")
             }
             if let description = option.description { text += " " + usable(description) }
@@ -644,7 +664,7 @@ struct ComponentCard {
         }
     }
 
-    private func statesSection() -> [String] {
+    func statesSection() -> [String] {
         guard !contract.states.isEmpty, let apple = contract.apple else { return [] }
         var out = ["", "## States", ""]
         for state in contract.states {
@@ -720,7 +740,7 @@ struct ComponentCard {
         return out
     }
 
-    private func accessibilitySection() -> [String] {
+    func accessibilitySection(_ pointers: Pointers = .context) -> [String] {
         guard let accessibility = document["accessibility"] else { return [] }
         var out = ["", "## Accessibility", ""]
         var facts: [String] = []
@@ -734,7 +754,7 @@ struct ComponentCard {
                     + states.map { "`\($0.key)` as \($0.value.string ?? "")" }.joined(separator: ", ") + ".")
         }
         if !facts.isEmpty { out += ContextMarkdown.item(facts.joined(separator: " ")) }
-        if let duty = labelDuty(accessibility["label"]?.string) { out += ContextMarkdown.item(duty) }
+        if let duty = labelDuty(accessibility["label"]?.string, pointers) { out += ContextMarkdown.item(duty) }
         if let label = hiddenLabels.first?.api {
             out += ContextMarkdown.item(
                 "A control beside its own title draws no label: write `\(label.control)("
@@ -746,7 +766,7 @@ struct ComponentCard {
 
     /// Where the accessible name comes from and what the caller owes it, from the API: the system control's own
     /// label, an initializer's `label:`, a drawn text, or the component's content where no initializer takes one.
-    private func labelDuty(_ label: String?) -> String? {
+    private func labelDuty(_ label: String?, _ pointers: Pointers) -> String? {
         guard let label, label == "required" || label == "optional", let apple = contract.apple else { return nil }
         let required = label == "required"
         let never = "Name what it does or holds, never what it looks like."
@@ -785,7 +805,7 @@ struct ComponentCard {
             + "caller adds no `.accessibilityLabel` of its own over drawn words, which it would replace, every one. "
             + "Where the content draws no words the instance has no name of its own; which instances then need "
             + "one, given with `.accessibilityLabel`, what that label reaches on each platform, and which parts are "
-            + "read in what order: the details file."
+            + "read in what order: \(pointers.details)."
     }
 
     /// A condition of a constraint: `` `floating: true` ``, `` `variant: .secondary` ``, `` `variant` `.a` or `.b` ``.
@@ -828,7 +848,7 @@ struct ComponentCard {
         return out
     }
 
-    private func appleSection() -> [String] {
+    func appleSection() -> [String] {
         guard let entry = document["platforms"]?["apple"] else { return [] }
         var out = ["", "## On Apple", ""]
         if let description = entry["description"]?.string {
