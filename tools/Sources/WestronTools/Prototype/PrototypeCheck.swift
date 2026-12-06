@@ -80,6 +80,9 @@ public enum PrototypeCheck {
         let tokens: [String: (path: String, swift: String?)]
         /// By pattern id, whether it is approved.
         let patterns: [String: Bool]
+        /// The list colors, `data-category`'s values, in token order: the name in the tokens (`color.category.<name>`)
+        /// and the case of `Westron.Category`.
+        var categories: [(name: String, caseName: String)] = []
     }
 
     /// The prototypes in a directory, `*.html`, sorted.
@@ -179,7 +182,8 @@ public enum PrototypeCheck {
             cards: Dictionary(uniqueKeysWithValues: cards.map { ($0.contract.id, $0) }), web: web, webParts: parts,
             libraryProperties: read,
             icons: Set(glyphs.registry.icons.map(\.name)), webGlyphs: Set(glyphs.svgs.keys),
-            fallbackIcon: glyphs.registry.fallback, tokens: tokens, patterns: patterns)
+            fallbackIcon: glyphs.registry.fallback, tokens: tokens, patterns: patterns,
+            categories: model.categories?.categories.map { ($0.rawValue, $0.caseName) } ?? [])
     }
 
     /// Checks one prototype; its brief when it has no problem.

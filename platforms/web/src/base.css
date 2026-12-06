@@ -1,7 +1,7 @@
 /*
- * westron.base (decisions/0020, point 2.6): the fonts, a themed element's own colors, the high-contrast flag the
- * components read, the native looks westron replaces, and the focus ring. Hand-written; dist/westron.css holds it after
- * the tokens. The font URLs are relative to dist/westron.css.
+ * westron.base (decisions/0020, point 2.6): the fonts, a themed element's own colors, the high-contrast flag and the
+ * list's color the components read, the native looks westron replaces, and the focus ring. Hand-written;
+ * dist/westron.css holds it after the tokens. The font URLs are relative to dist/westron.css.
  */
 
 /*
@@ -83,6 +83,79 @@
   [data-theme="light-hc"],
   [data-theme="dark-hc"] {
     --westron-high-contrast: 1;
+  }
+
+  /*
+   * A list's color, the context IconTile reads (decisions/0020, point 2.2, "Context a style reads"): data-category on
+   * any element, the closest one winning, sets the private properties a component reads its category tokens through,
+   * and a component with none in its context draws its default (IconTile's neutral tile). Any data-category clears
+   * an outer one first, so a name this version does not know is no color, as on Apple. A component that reads another
+   * of the category's tokens (Checkbox's control) adds it to every rule here. The tokens resolve on the element with
+   * the attribute, so a data-theme inside it does not change the color its components take.
+   */
+  [data-category] {
+    --_westron-category-fill: initial;
+    --_westron-category-on-fill: initial;
+  }
+
+  [data-category="blue"] {
+    --_westron-category-fill: var(--westron-color-category-blue-fill);
+    --_westron-category-on-fill: var(--westron-color-category-blue-on-fill);
+  }
+
+  [data-category="sky"] {
+    --_westron-category-fill: var(--westron-color-category-sky-fill);
+    --_westron-category-on-fill: var(--westron-color-category-sky-on-fill);
+  }
+
+  [data-category="teal"] {
+    --_westron-category-fill: var(--westron-color-category-teal-fill);
+    --_westron-category-on-fill: var(--westron-color-category-teal-on-fill);
+  }
+
+  [data-category="emerald"] {
+    --_westron-category-fill: var(--westron-color-category-emerald-fill);
+    --_westron-category-on-fill: var(--westron-color-category-emerald-on-fill);
+  }
+
+  [data-category="green"] {
+    --_westron-category-fill: var(--westron-color-category-green-fill);
+    --_westron-category-on-fill: var(--westron-color-category-green-on-fill);
+  }
+
+  [data-category="olive"] {
+    --_westron-category-fill: var(--westron-color-category-olive-fill);
+    --_westron-category-on-fill: var(--westron-color-category-olive-on-fill);
+  }
+
+  [data-category="amber"] {
+    --_westron-category-fill: var(--westron-color-category-amber-fill);
+    --_westron-category-on-fill: var(--westron-color-category-amber-on-fill);
+  }
+
+  [data-category="orange"] {
+    --_westron-category-fill: var(--westron-color-category-orange-fill);
+    --_westron-category-on-fill: var(--westron-color-category-orange-on-fill);
+  }
+
+  [data-category="red"] {
+    --_westron-category-fill: var(--westron-color-category-red-fill);
+    --_westron-category-on-fill: var(--westron-color-category-red-on-fill);
+  }
+
+  [data-category="pink"] {
+    --_westron-category-fill: var(--westron-color-category-pink-fill);
+    --_westron-category-on-fill: var(--westron-color-category-pink-on-fill);
+  }
+
+  [data-category="violet"] {
+    --_westron-category-fill: var(--westron-color-category-violet-fill);
+    --_westron-category-on-fill: var(--westron-color-category-violet-on-fill);
+  }
+
+  [data-category="indigo"] {
+    --_westron-category-fill: var(--westron-color-category-indigo-fill);
+    --_westron-category-on-fill: var(--westron-color-category-indigo-on-fill);
   }
 
   /* The native looks westron replaces, so that a binding with no value draws nothing. */

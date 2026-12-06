@@ -54,6 +54,10 @@ Every westron component is written as `platforms/web/README.md` and its card sho
   `data-westron-state="hover"`;
 - each slot as a child `westron-<id>__<slot>`; a glyph as `<span class="westron-icon" data-glyph="<name>"
   aria-hidden="true"></span>`, a name of the icon registry (a name with no web glyph yet draws the default);
+- a list's color, which a component that reads it takes from its context (IconTile), as `data-category="<name>"` on
+  the component or an element around it, the closest one winning: one of the twelve list colors, `blue`, `sky`,
+  `teal`, `emerald`, `green`, `olive`, `amber`, `orange`, `red`, `pink`, `violet` or `indigo`, the names of the tokens
+  `color.category.<name>`; `check` refuses any other, and the brief gives it in Apple's spelling, `.category(.teal)`;
 - a label wherever the contract requires one: words inside, or `aria-label`.
 
 Only components the web library draws can be written so: the plugin's `skills/prototype/reference/README.md` lists
@@ -64,10 +68,11 @@ westron component yet** where a reader sees them (not in an element that is `hid
 closely enough to pass for it. A gap is one of two kinds:
 
 - **A contract's component, missing only on the web**, written `<id>: not on the web yet`:
-  `data-westron-gap="icon-tile: not on the web yet"`. westron has it (here `IconTile`, which the empty-state pattern
-  prescribes), and usually so does the platform: the platform agent builds it with that component from its card, never
-  from the stand-in's parts. The stand-in shows its content (a glyph, words); its options, which the stand-in cannot
-  show, go in the notes, or the platform agent asks. The brief names the contract and its card, and prints no call.
+  `data-westron-gap="list-row: not on the web yet"`. westron has it (here `ListRow`, a list's row), and usually so
+  does the platform: the platform agent builds it with that component from its card, never from the stand-in's
+  parts. The stand-in shows its content (a glyph, words); its options, which the stand-in cannot show, go in the
+  notes, or the platform agent asks. The brief names the contract and its card, and prints no call. `check` refuses a
+  gap that names a component the web library draws: write the component.
 - **A component westron does not have**, any other words: `data-westron-gap="calendar: not in westron"`. The platform
   agent asks the person what it is to become, and it becomes an issue draft.
 

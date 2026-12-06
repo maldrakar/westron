@@ -1183,6 +1183,261 @@
       ]
     },
     {
+      "component": "icon-tile",
+      "sheet": "all_rows-1",
+      "path": "catalog/icon-tile/all_rows-1.html",
+      "title": "icon-tile",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "calendar", "state": null, "excluded": null, "options": {"glyph": "calendar", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "week", "state": null, "excluded": null, "options": {"glyph": "week", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "logbook", "state": null, "excluded": null, "options": {"glyph": "logbook", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "trash", "state": null, "excluded": null, "options": {"glyph": "trash", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "calendar", "state": null, "excluded": null, "options": {"glyph": "calendar", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "week", "state": null, "excluded": null, "options": {"glyph": "week", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "logbook", "state": null, "excluded": null, "options": {"glyph": "logbook", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "trash", "state": null, "excluded": null, "options": {"glyph": "trash", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "calendar", "state": null, "excluded": null, "options": {"glyph": "calendar", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "week", "state": null, "excluded": null, "options": {"glyph": "week", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "logbook", "state": null, "excluded": null, "options": {"glyph": "logbook", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "trash", "state": null, "excluded": null, "options": {"glyph": "trash", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "icon-tile",
+      "sheet": "all_rows-2",
+      "path": "catalog/icon-tile/all_rows-2.html",
+      "title": "icon-tile",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "briefcase", "state": null, "excluded": null, "options": {"glyph": "briefcase", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "house", "state": null, "excluded": null, "options": {"glyph": "house", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "hourglass", "state": null, "excluded": null, "options": {"glyph": "hourglass", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "bag", "state": null, "excluded": null, "options": {"glyph": "bag", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "wrench", "state": null, "excluded": null, "options": {"glyph": "wrench", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "briefcase", "state": null, "excluded": null, "options": {"glyph": "briefcase", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "house", "state": null, "excluded": null, "options": {"glyph": "house", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "hourglass", "state": null, "excluded": null, "options": {"glyph": "hourglass", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "bag", "state": null, "excluded": null, "options": {"glyph": "bag", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "wrench", "state": null, "excluded": null, "options": {"glyph": "wrench", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "briefcase", "state": null, "excluded": null, "options": {"glyph": "briefcase", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "house", "state": null, "excluded": null, "options": {"glyph": "house", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "hourglass", "state": null, "excluded": null, "options": {"glyph": "hourglass", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "bag", "state": null, "excluded": null, "options": {"glyph": "bag", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "wrench", "state": null, "excluded": null, "options": {"glyph": "wrench", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "icon-tile",
+      "sheet": "all_rows-3",
+      "path": "catalog/icon-tile/all_rows-3.html",
+      "title": "icon-tile",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "book", "state": null, "excluded": null, "options": {"glyph": "book", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "list", "state": null, "excluded": null, "options": {"glyph": "list", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "bullets", "state": null, "excluded": null, "options": {"glyph": "bullets", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "ellipsis", "state": null, "excluded": null, "options": {"glyph": "ellipsis", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "plus", "state": null, "excluded": null, "options": {"glyph": "plus", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "book", "state": null, "excluded": null, "options": {"glyph": "book", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "list", "state": null, "excluded": null, "options": {"glyph": "list", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "bullets", "state": null, "excluded": null, "options": {"glyph": "bullets", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "ellipsis", "state": null, "excluded": null, "options": {"glyph": "ellipsis", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "plus", "state": null, "excluded": null, "options": {"glyph": "plus", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "book", "state": null, "excluded": null, "options": {"glyph": "book", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "list", "state": null, "excluded": null, "options": {"glyph": "list", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "bullets", "state": null, "excluded": null, "options": {"glyph": "bullets", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "ellipsis", "state": null, "excluded": null, "options": {"glyph": "ellipsis", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "plus", "state": null, "excluded": null, "options": {"glyph": "plus", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "icon-tile",
+      "sheet": "all_rows-4",
+      "path": "catalog/icon-tile/all_rows-4.html",
+      "title": "icon-tile",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "grip", "state": null, "excluded": null, "options": {"glyph": "grip", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "magnifier", "state": null, "excluded": null, "options": {"glyph": "magnifier", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "microphone", "state": null, "excluded": null, "options": {"glyph": "microphone", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "newWindow", "state": null, "excluded": null, "options": {"glyph": "newWindow", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "grip", "state": null, "excluded": null, "options": {"glyph": "grip", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "magnifier", "state": null, "excluded": null, "options": {"glyph": "magnifier", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "microphone", "state": null, "excluded": null, "options": {"glyph": "microphone", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "newWindow", "state": null, "excluded": null, "options": {"glyph": "newWindow", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "grip", "state": null, "excluded": null, "options": {"glyph": "grip", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "magnifier", "state": null, "excluded": null, "options": {"glyph": "magnifier", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "microphone", "state": null, "excluded": null, "options": {"glyph": "microphone", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "newWindow", "state": null, "excluded": null, "options": {"glyph": "newWindow", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "icon-tile",
+      "sheet": "all_rows-5",
+      "path": "catalog/icon-tile/all_rows-5.html",
+      "title": "icon-tile",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "checkCircle", "state": null, "excluded": null, "options": {"glyph": "checkCircle", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "divider", "state": null, "excluded": null, "options": {"glyph": "divider", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "hash", "state": null, "excluded": null, "options": {"glyph": "hash", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "note", "state": null, "excluded": null, "options": {"glyph": "note", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "expand", "state": null, "excluded": null, "options": {"glyph": "expand", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "checkCircle", "state": null, "excluded": null, "options": {"glyph": "checkCircle", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "divider", "state": null, "excluded": null, "options": {"glyph": "divider", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "hash", "state": null, "excluded": null, "options": {"glyph": "hash", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "note", "state": null, "excluded": null, "options": {"glyph": "note", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "expand", "state": null, "excluded": null, "options": {"glyph": "expand", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "checkCircle", "state": null, "excluded": null, "options": {"glyph": "checkCircle", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "divider", "state": null, "excluded": null, "options": {"glyph": "divider", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "hash", "state": null, "excluded": null, "options": {"glyph": "hash", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "note", "state": null, "excluded": null, "options": {"glyph": "note", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "expand", "state": null, "excluded": null, "options": {"glyph": "expand", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "icon-tile",
+      "sheet": "all_rows-6",
+      "path": "catalog/icon-tile/all_rows-6.html",
+      "title": "icon-tile",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "columns", "state": null, "excluded": null, "options": {"glyph": "columns", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "chevronLeft", "state": null, "excluded": null, "options": {"glyph": "chevronLeft", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "checkCircleFill", "state": null, "excluded": null, "options": {"glyph": "checkCircleFill", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "xmarkCircleFill", "state": null, "excluded": null, "options": {"glyph": "xmarkCircleFill", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "exclamationTriangleFill", "state": null, "excluded": null, "options": {"glyph": "exclamationTriangleFill", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "small", "row": "infoCircleFill", "state": null, "excluded": null, "options": {"glyph": "infoCircleFill", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "columns", "state": null, "excluded": null, "options": {"glyph": "columns", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "chevronLeft", "state": null, "excluded": null, "options": {"glyph": "chevronLeft", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "checkCircleFill", "state": null, "excluded": null, "options": {"glyph": "checkCircleFill", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "xmarkCircleFill", "state": null, "excluded": null, "options": {"glyph": "xmarkCircleFill", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "exclamationTriangleFill", "state": null, "excluded": null, "options": {"glyph": "exclamationTriangleFill", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "infoCircleFill", "state": null, "excluded": null, "options": {"glyph": "infoCircleFill", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "columns", "state": null, "excluded": null, "options": {"glyph": "columns", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "chevronLeft", "state": null, "excluded": null, "options": {"glyph": "chevronLeft", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "checkCircleFill", "state": null, "excluded": null, "options": {"glyph": "checkCircleFill", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "xmarkCircleFill", "state": null, "excluded": null, "options": {"glyph": "xmarkCircleFill", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "exclamationTriangleFill", "state": null, "excluded": null, "options": {"glyph": "exclamationTriangleFill", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "infoCircleFill", "state": null, "excluded": null, "options": {"glyph": "infoCircleFill", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "icon-tile",
+      "sheet": "list-colors_all",
+      "path": "catalog/icon-tile/list-colors_all.html",
+      "title": "icon-tile · list colors and none",
+      "supplement": "list-colors",
+      "cells": [
+        {"column": "small", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "icon-tile",
+      "sheet": "beside-title_all",
+      "path": "catalog/icon-tile/beside-title_all.html",
+      "title": "icon-tile · beside a title",
+      "supplement": "beside-title",
+      "cells": [
+        {"column": "small", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "small"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "medium", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "medium"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}},
+        {"column": "large", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "large"}, "tokens": {"tile.background": "color.background.muted", "glyph.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "rule",
+      "sheet": "purpose-separator",
+      "path": "catalog/rule/purpose-separator.html",
+      "title": "rule · purpose separator",
+      "supplement": null,
+      "cells": [
+        {"column": "horizontal", "row": "rest", "state": null, "excluded": null, "options": {"axis": "horizontal", "purpose": "separator"}, "tokens": {"line.color": "color.border.default", "line.thickness": "stroke.thin", "line.shape": null, "container.gap": "space.100", "label.font": "typography.heading.overline", "label.color": "color.text.secondary"}},
+        {"column": "vertical", "row": "rest", "state": null, "excluded": null, "options": {"axis": "vertical", "purpose": "separator"}, "tokens": {"line.color": "color.border.default", "line.thickness": "stroke.thin", "line.shape": null, "container.gap": "space.100", "label.font": "typography.heading.overline", "label.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "rule",
+      "sheet": "purpose-insertion",
+      "path": "catalog/rule/purpose-insertion.html",
+      "title": "rule · purpose insertion",
+      "supplement": null,
+      "cells": [
+        {"column": "horizontal", "row": "rest", "state": null, "excluded": null, "options": {"axis": "horizontal", "purpose": "insertion"}, "tokens": {"line.color": "color.border.insertion", "line.thickness": "stroke.thick", "line.shape": "capsule", "container.gap": "space.100", "label.font": "typography.heading.overline", "label.color": "color.text.secondary"}},
+        {"column": "vertical", "row": "rest", "state": null, "excluded": null, "options": {"axis": "vertical", "purpose": "insertion"}, "tokens": {"line.color": "color.border.insertion", "line.thickness": "stroke.thick", "line.shape": "capsule", "container.gap": "space.100", "label.font": "typography.heading.overline", "label.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "rule",
+      "sheet": "labelled_purpose-separator",
+      "path": "catalog/rule/labelled_purpose-separator.html",
+      "title": "rule · labelled · purpose separator",
+      "supplement": "labelled",
+      "cells": [
+        {"column": "horizontal", "row": "rest", "state": null, "excluded": null, "options": {"axis": "horizontal", "purpose": "separator"}, "tokens": {"line.color": "color.border.default", "line.thickness": "stroke.thin", "line.shape": null, "container.gap": "space.100", "label.font": "typography.heading.overline", "label.color": "color.text.secondary"}},
+        {"column": "vertical", "row": "rest", "state": null, "excluded": null, "options": {"axis": "vertical", "purpose": "separator"}, "tokens": {"line.color": "color.border.default", "line.thickness": "stroke.thin", "line.shape": null, "container.gap": "space.100", "label.font": "typography.heading.overline", "label.color": "color.text.secondary"}}
+      ]
+    },
+    {
+      "component": "surface",
+      "sheet": "outlined-false",
+      "path": "catalog/surface/outlined-false.html",
+      "title": "surface · outlined false",
+      "supplement": null,
+      "cells": [
+        {"column": "raised", "row": "rest", "state": null, "excluded": null, "options": {"variant": "raised", "outlined": "false"}, "tokens": {"container.background": "color.background.surface", "container.radius": "radius.card", "container.shadow": "shadow.raised", "container.borderColor": null, "container.borderWidth": null}},
+        {"column": "dragged", "row": "rest", "state": null, "excluded": null, "options": {"variant": "dragged", "outlined": "false"}, "tokens": {"container.background": "color.background.surface", "container.radius": "radius.card", "container.shadow": "shadow.dragged", "container.borderColor": null, "container.borderWidth": null}},
+        {"column": "sunken", "row": "rest", "state": null, "excluded": null, "options": {"variant": "sunken", "outlined": "false"}, "tokens": {"container.background": "color.background.sunken", "container.radius": "radius.card", "container.shadow": null, "container.borderColor": null, "container.borderWidth": null}}
+      ]
+    },
+    {
+      "component": "surface",
+      "sheet": "outlined-true",
+      "path": "catalog/surface/outlined-true.html",
+      "title": "surface · outlined true",
+      "supplement": null,
+      "cells": [
+        {"column": "raised", "row": "rest", "state": null, "excluded": null, "options": {"variant": "raised", "outlined": "true"}, "tokens": {"container.background": "color.background.surface", "container.radius": "radius.card", "container.shadow": "shadow.raised", "container.borderColor": "color.border.default", "container.borderWidth": "stroke.hairline"}},
+        {"column": "dragged", "row": "rest", "state": null, "excluded": null, "options": {"variant": "dragged", "outlined": "true"}, "tokens": {"container.background": "color.background.surface", "container.radius": "radius.card", "container.shadow": "shadow.dragged", "container.borderColor": "color.border.default", "container.borderWidth": "stroke.hairline"}},
+        {"column": "sunken", "row": "rest", "state": null, "excluded": null, "options": {"variant": "sunken", "outlined": "true"}, "tokens": {"container.background": "color.background.sunken", "container.radius": "radius.card", "container.shadow": null, "container.borderColor": "color.border.default", "container.borderWidth": "stroke.hairline"}}
+      ]
+    },
+    {
+      "component": "surface",
+      "sheet": "nesting_outlined-true",
+      "path": "catalog/surface/nesting_outlined-true.html",
+      "title": "surface · nested · outlined true",
+      "supplement": "nesting",
+      "cells": [
+        {"column": "raised", "row": "rest", "state": null, "excluded": null, "options": {"variant": "raised", "outlined": "true"}, "tokens": {"container.background": "color.background.surface", "container.radius": "radius.card", "container.shadow": "shadow.raised", "container.borderColor": "color.border.default", "container.borderWidth": "stroke.hairline"}},
+        {"column": "dragged", "row": "rest", "state": null, "excluded": null, "options": {"variant": "dragged", "outlined": "true"}, "tokens": {"container.background": "color.background.surface", "container.radius": "radius.card", "container.shadow": "shadow.dragged", "container.borderColor": "color.border.default", "container.borderWidth": "stroke.hairline"}},
+        {"column": "sunken", "row": "rest", "state": null, "excluded": null, "options": {"variant": "sunken", "outlined": "true"}, "tokens": {"container.background": "color.background.sunken", "container.radius": "radius.card", "container.shadow": null, "container.borderColor": "color.border.default", "container.borderWidth": "stroke.hairline"}}
+      ]
+    },
+    {
       "component": "text",
       "sheet": "all_columns-1",
       "path": "catalog/text/all_columns-1.html",

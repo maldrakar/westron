@@ -1,8 +1,8 @@
 # Pattern: A list of choices in a sheet
 
-`data-westron-pattern="choice-list-sheet"` · composes `westron-list-row` (not on the web yet), `westron-icon-tile` (not
-on the web yet), `westron-icon`, `westron-rule` (not on the web yet) and `westron-text`. Its examples are SwiftUI; on
-the web, take each component's markup from its README.
+`data-westron-pattern="choice-list-sheet"` · composes `westron-list-row` (not on the web yet), `westron-icon-tile`,
+`westron-icon`, `westron-rule` and `westron-text`. Its examples are SwiftUI; on the web, take each component's markup
+from its README.
 
 Approved by the owner on 2026-11-25, with decisions/0018 (#35, stage 1).
 
