@@ -23,16 +23,20 @@ points 2.3 and 5.3). A JSON manifest would repeat the markup in a second file th
 ## The files
 
 - **One HTML file** per prototype, UTF-8, `*.html`, with a `<title>` that names it: `todo-app: Lists, empty`.
-- **westron's library beside it**, linked, not inlined: `<link rel="stylesheet" href="westron/westron.css">`, and
-  `<script src="westron/westron.js" defer></script>` where it needs the script (a disclosure that folds). In a product
-  the skill copies the plugin's `skills/prototype/westron/`, a copy of `platforms/web/dist/` that `tools/westron
-  generate` keeps, beside the prototype; in westron's repository the examples link `platforms/web/dist/` itself. No
-  other stylesheet, no other script file, no `@import` and no `@font-face`: the page draws with westron's library and
-  its own `<style>`. A script written in the page is allowed and not checked; it may switch screens or themes, but
-  the screens it shows are in the markup.
-- **Each theme the prototype is shown in is a copy of the screen** with its own `data-theme`, side by side: `light`,
-  `dark`, `light-hc` or `dark-hc` (decisions/0020, point 2.5). A screen with no `data-theme` follows the person's
-  setting. The copies of one screen must draw the same; the brief names the screen once, "Drawn in: light, dark".
+- **westron's library beside it**, linked by a relative path, not inlined: `<link rel="stylesheet"
+  href="westron/westron.css">`, and `<script src="westron/westron.js" defer></script>` where it needs the script (a
+  disclosure that folds); no scheme, host, query or leading `/`. In a product the skill copies the plugin's
+  `skills/prototype/westron/`, a copy of `platforms/web/dist/` that `tools/westron generate` keeps, beside the
+  prototype; in westron's repository the examples link `platforms/web/dist/` itself. No other stylesheet, no other
+  script file, no `@import`, no `@font-face` and no `url()`: the page draws with westron's library and its own
+  `<style>`. A script written in the page is allowed and not checked; it may switch screens or themes, but the
+  screens it shows are in the markup, and its controls stand outside every screen.
+- **Its theme on its `<html>`**: `data-theme="light"`, `"dark"`, `"light-hc"` or `"dark-hc"` (decisions/0020, point
+  2.5), always. A frame the page is shown in, such as the Design System's, holds its own copy of the tokens with the
+  light values where no theme is set; the page's own theme makes it draw the one the prototype means.
+- **Each theme the prototype is shown in is a copy of the screen** with its own `data-theme`, side by side, which
+  wins over the page's inside it. The copies of one screen must draw the same; the brief names the screen once,
+  "Drawn in: light, dark".
 
 ## The components
 
@@ -48,11 +52,19 @@ Every westron component is written as `platforms/web/README.md` and its card sho
   aria-hidden="true"></span>`, a name of the icon registry (a name with no web glyph yet draws the default);
 - a label wherever the contract requires one: words inside, or `aria-label`.
 
-Only components the web library draws can be written so; today that is Button and Icon. For any other, and for
-anything westron lacks, the page draws a **stand-in**: a plain element, styled with tokens, that shows the words
-**Not a westron component yet** where a reader sees them, and carries `data-westron-gap="<what is missing>"`. For a
-contract not yet on the web, `<id>: not on the web yet`: `data-westron-gap="icon-tile: not on the web yet"`, so the
-brief points to its card. A stand-in never imitates the component's look closely enough to pass for it.
+Only components the web library draws can be written so: the plugin's `skills/prototype/reference/README.md` lists
+them, generated from what `westron.css` draws, and `check` names them in its message. For any other, and for anything
+westron lacks, the page draws a **stand-in**: a plain element, styled with tokens, that shows the words **Not a
+westron component yet** where a reader sees them (not in an element that is `hidden`, `aria-hidden="true"` or
+`display: none`), and carries `data-westron-gap="<what is missing>"`. For a contract not yet on the web, `<id>: not
+on the web yet`: `data-westron-gap="icon-tile: not on the web yet"`, so the brief points to its card. A stand-in never
+imitates the component's look closely enough to pass for it.
+
+A **native control or picture** that is no westron component, `input`, `select`, `textarea`, `button`, `a` with an
+`href`, `img`, `canvas`, `iframe`, `object`, `embed`, `video`, `audio`, `details`, `summary`, `dialog`, `progress` or
+`meter`, stands only inside a stand-in: an element marked `data-westron-gap`, `data-westron-system` (but a screen's
+root) or `data-westron-product`, or the stand-in itself. A `<button class="chip">` among the screen's parts is a
+lookalike, and a problem.
 
 ## The annotations
 
@@ -77,13 +89,25 @@ attribute is allowed.
 The layout around the components is the page's own, in its `<style>` and `style` attributes, and every value in it is
 a token, `var(--westron-<token path>)`, a name `platforms/web/generated/tokens.css` declares:
 
-- no raw color (`#hex`, `rgb()`, `oklch()`, `light-dark()`, a named color), no length with a unit other than `%` and
-  `fr`, no time, no curve; `0`, `auto`, keywords, `%`, `fr` and plain numbers (`1fr 1fr`, `flex: 1`) are fine;
+- no raw color: `#hex`, `rgb()`, `oklch()`, `light-dark()`, a named color or a system color (`Canvas`,
+  `CanvasText`);
+- no dimension: a number followed by any unit, in any case and with an exponent too (`12px`, `12PX`, `50cqw`,
+  `1e1px`, `200ms`, `45deg`), but `fr`; `0`, `auto`, keywords, `%`, `fr` and plain numbers (`1fr 1fr`, `flex: 1`)
+  are fine;
+- no curve: `cubic-bezier()`, `steps()`, `linear()`, and in a transition or an animation the keywords `ease`,
+  `ease-in`, `ease-out`, `ease-in-out`, `linear`, `step-start` and `step-end`;
+- no file: `url()`, `image-set()`, which no marker allows;
 - text through a text role's five parts together, `--westron-typography-<role>-font-family`, `-font-size`,
   `-font-weight`, `-line-height` and `-letter-spacing`; no font, size, weight or opacity of its own;
+- a custom property of the page's own (`--gap`) holds tokens and nothing else: `--gap: var(--westron-space-200)`;
+  the brief names the token where the property is used; `--o: 0.4` is a raw value like any other;
 - no `--westron-*` property declared again;
+- a token scaled by a number, `calc(var(--westron-space-200) * 2)`, is allowed, and the brief asks about it: no token
+  holds the result;
 - on a westron component or part, only where it stands: margins, width, grid and flex placement, `order`; never its
-  colors, borders, padding or font, which are the component's.
+  colors, borders, padding or font, which are the component's. This holds for every rule that could select one,
+  whatever its selector says: `.cta` on a `westron-button`, `main button`, `[data-variant]`, a class on a
+  `westron-button__label`, under `@media` too, and its `style`.
 
 A raw value kept on purpose carries `/* westron-lint: allow <reason> */` on its line or alone on the line above
 (decisions/0019's marker); a marker with no reason is a problem. The brief lists each as a **question**, and the
@@ -95,9 +119,12 @@ The checker reads a strict subset of HTML with its own small reader, Foundation 
 browser's error-correcting parser: every element but the void ones (`meta`, `link`, `input`, `br`, `hr`, `img` and the
 rest of HTML's list) has its end tag written, nothing closes implicitly (`<p>` without `</p>` is a problem), attributes
 are quoted, unquoted or bare, no attribute twice, and the character references are `&amp;`, `&lt;`, `&gt;`, `&quot;`,
-`&apos;`, `&nbsp;` and numeric ones; write typographic characters as themselves. `<svg>` is not allowed: a glyph is a
-registry name. Its CSS is read as rules and declarations by braces; a rule's subject is matched by element, classes and
-attributes only, and rules under `@media` and other at-rules are checked but do not enter the brief.
+`&apos;`, `&nbsp;` and numeric ones; any other, `&hellip;`, is a problem: write typographic characters as themselves.
+`<svg>` is not allowed: a glyph is a registry name. Its CSS is read as rules and declarations by braces. For the
+brief, a rule's subject is matched by element, classes and attributes only, and rules under `@media` and other
+at-rules are checked but do not enter it. For the rule that nothing redraws a westron component, a rule is read
+conservatively: its subject, the rightmost compound, is taken to select every element its element name, classes,
+ids and attribute names allow, whatever its pseudo-classes and the compounds to its left say.
 
 ## The checks
 
@@ -109,17 +136,28 @@ tools/westron prototype describe FILE.html    # the brief, on stdout, when the c
 `check` reports every problem as `file:line: message` and exits 1; warnings (a `data-westron-to` that names no screen
 of the prototype, a constraint the contract advises against) do not fail it. It reads westron's sources: the contracts,
 the web library generated from them, the icon registry, the tokens and the patterns, all from the checkout it runs
-in, with no network. In a product, run it from westron's checkout that SwiftPM keeps for the package
-(`.build/checkouts/westron/tools/westron prototype check "$PWD/prototype.html"`), or from any clone of westron.
+in, with no network.
+
+In a product it runs from a clone of westron, with the prototype's absolute path. A Swift package built from the
+command line has one: SwiftPM keeps its checkout at `.build/checkouts/westron/`, so
+`.build/checkouts/westron/tools/westron prototype check "$PWD/prototype.html"`. An Xcode project keeps its checkouts
+in DerivedData instead, and a product that depends on westron by a local path has none: there, that path or another
+clone. `tools/westron` needs exactly the Xcode of westron's `.xcode-version`, and its first run builds the tools,
+fetching their dependencies over the network: about a minute and a gigabyte, cold (decisions/0019, point 3(a)). Where
+none of this is at hand, the skills check the page by this format themselves and say that the check did not run.
 
 ## The brief
 
 `describe` prints, deterministically, a Markdown brief: per screen, the themes it is drawn in, its root's ground, and
 its outline: each system part, pattern, product part and gap, each text with its text role and color, each layout
-container with the tokens it takes, and each westron component under its contract's name with its card, the options
-written with their SwiftUI spelling (the same mapping as the Design System's table "On the platforms"), its states,
-the screen it opens and its placement; then the gaps, the notes and the questions. Each token is given with its path
-and its Swift member. The worked example's brief is committed beside it, `<name>.brief.md`, and a test of
+container with the tokens it takes, and each westron component under its contract's name with its card, the style's
+call with the options written (`.buttonStyle(.primary, size: .m)`), each option with its SwiftUI spelling (the same
+mapping as the Design System's table "On the platforms"), its states, the screen it opens and its placement; then the
+gaps, the notes and the questions. Each token is given with its path and its Swift member, also where a custom
+property of the page's own holds it. A gap names its contract, its card and what the stand-in shows, never a call: the
+platform agent writes that once the gap is answered. A native control of a stand-in is named as one, and an element
+the brief cannot name is listed as "not read", never dropped. The worked example's brief is committed beside it,
+`<name>.brief.md`, and a test of
 `tools/` holds the two equal: after a change to the example or to westron's sources, run
 `tools/westron prototype describe spec/prototypes/examples/<name>.html > spec/prototypes/examples/<name>.brief.md`.
 

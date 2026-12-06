@@ -625,9 +625,14 @@ made these choices, pending the coordinator's review and the owner's confirmatio
    registry, the tokens and the patterns in one process, and prints a brief whose option spellings come from the same
    mapping as the Design System's table "On the platforms" (`ComponentCard.swiftUISpelling`), which a browser script
    would have to generate again. The HTML parser the open point feared is a small reader of a strict subset, written
-   in Foundation (decisions/0009 holds: no new dependency). The cost the open point named stays: a product without a
-   Swift toolchain cannot run it; a Swift product runs it from the checkout SwiftPM keeps,
-   `.build/checkouts/westron/tools/westron`. A browser script stays possible later, generated from the same sources.
+   in Foundation (decisions/0009 holds: no new dependency). The cost the open point named stays, and is larger than
+   "a Swift product has it": the command runs from a clone of westron, and the clone a product has is SwiftPM's
+   `.build/checkouts/westron/` only for a package built from the command line; an Xcode project keeps its checkouts
+   in DerivedData, and a local path dependency has none. It needs exactly the Xcode of westron's `.xcode-version`,
+   and its first run builds the tools with the network, about a minute and a gigabyte cold: the cost decisions/0019,
+   point 3(a), measured when it rejected the same executable as a product's lint. The skills therefore say plainly
+   when the check or the brief did not run, and read the format, which the plugin ships, by hand. A browser script
+   stays possible later, generated from the same sources.
 2. **The record is the markup and its `data-westron-*` attributes, not a manifest** (point 5.3 as written): they sit
    on the elements they describe, so the statement cannot drift from the picture; the stylesheet ignores them; a
    manifest would repeat the markup in a file nothing keeps true. Two annotations are filled in: a stand-in for what
@@ -643,7 +648,17 @@ made these choices, pending the coordinator's review and the owner's confirmatio
 4. **Text is a plain element with a text role's five tokens**, not a gap, though Text is not on the web: the role is
    a token, and the brief names it with its Swift spelling, `.textRole(.heading.medium)`.
 5. **Themes are copies of a screen side by side**, each root with its own `data-theme`; the check requires the
-   copies to draw the same, and the brief names the screen once with the themes it is drawn in.
+   copies to draw the same, and the brief names the screen once with the themes it is drawn in. The page's `<html>`
+   carries a `data-theme` too, always (the artifact's rule that every mockup sets one, #272): a frame with its own
+   copy of the tokens otherwise draws light.
 6. **Not built from point 5.3's work items**: the web section of each card, the `--westron-` names in the token
    pages and a handoff section in `SKILL.md` (a skill of its own, `westron:implement-prototype`, takes its place).
    The brief names each token's custom property and Swift member instead, for the tokens a prototype uses.
+7. **What the skills read ships with the plugin.** A product has no `spec/` and no Design System tree, so the
+   generator `prototype-skill-library` also writes `plugins/westron/skills/prototype/reference/`: the format, its
+   worked example and brief, the Design System's web markup of each component the stylesheet draws, and the list of
+   those components, generated, so that no skill names them by hand.
+8. **What may stand in a screen besides westron's components** is held, not only said: a native control or picture
+   (`input`, `button`, `a href`, `img` and the rest of the format's list) only inside a gap, a system part or a part
+   of the product's own, and no rule of the page's own that could select a westron component, by any selector, sets
+   more than placement. The brief lists what it cannot name as "not read" instead of dropping it.

@@ -7,19 +7,24 @@ description: Implements the screens of a westron prototype (an HTML page on west
 
 A westron prototype says, in its markup, which westron components, options, states, tokens and patterns each screen
 uses, and with its `data-westron-*` annotations which screen is which, where buttons go, what the system draws and
-what westron lacks (westron's `spec/prototypes/README.md`). Build its screens from that statement, never from its
-pixels or its CSS. Use this skill together with the skill `westron`, whose rules hold throughout; paths here are
-relative to this file.
+what westron lacks (the handoff format, `../prototype/reference/handoff-format.md`, a copy of westron's
+`spec/prototypes/README.md`). Build its screens from that statement, never from its pixels or its CSS. Use this skill
+together with the skill `westron`, whose rules hold throughout; paths here are relative to this file.
 
 ## Steps
 
-1. **Get the brief.** Run `tools/westron prototype describe <file.html>` in a clone of westron, or in a Swift product
-   from the checkout SwiftPM keeps, `.build/checkouts/westron/tools/westron prototype describe "$PWD/<file.html>"`. It
-   prints the brief: per screen, its outline under the contracts' names with each option's SwiftUI spelling, each
-   text's role and color and each layout's tokens with their Swift members, then the gaps, the notes and the
-   questions. If it reports problems instead, the prototype is not ready: say so and list them; do not guess around
-   them. Where it cannot run, read the markup by the same rules (`spec/prototypes/README.md`) and say that the brief
-   was not generated.
+1. **Get the brief.** Run `tools/westron prototype describe <file.html>` from a clone of westron, with the
+   prototype's absolute path. In a Swift package built from the command line, SwiftPM keeps a checkout at
+   `.build/checkouts/westron/`: `.build/checkouts/westron/tools/westron prototype describe "$PWD/<file.html>"`. An
+   Xcode project keeps its checkouts in DerivedData, not there, and a product that depends on westron by a local path
+   has none: use that path, or a clone. `tools/westron` needs exactly the Xcode that westron's `.xcode-version` names,
+   and its first run builds westron's tools, fetching their dependencies over the network: about a minute and a
+   gigabyte, cold (westron's decisions/0019, point 3(a)). The brief gives, per screen, its outline under the
+   contracts' names with the SwiftUI call of each component's options, each text's role and color and each layout's
+   tokens with their Swift members, then the gaps, the notes and the questions. If it reports problems instead, the
+   prototype is not ready: say so and list them; do not guess around them. Where it cannot run, read the markup by
+   the handoff format yourself (`../prototype/reference/handoff-format.md`, its worked example and brief in
+   `../prototype/reference/examples/`) and say plainly that the brief was not generated.
 2. **Map each part through westron's reference.** Read `../westron/context/index.md`, then the card of every
    component the brief names (`../westron/context/components/<id>.md`): take the call from the card, with the options
    the brief gives, and the options it leaves at their defaults as the card and the pattern say. Each token to its

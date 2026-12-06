@@ -26,7 +26,7 @@ private func problems(_ text: String) -> [String] { check(text).problems.map(\.m
 private func page(_ body: String, style: String = "") -> String {
     """
     <!doctype html>
-    <html lang="en">
+    <html lang="en" data-theme="light">
     <head>
       <title>A page</title>
       <link rel="stylesheet" href="westron/westron.css">
@@ -68,9 +68,20 @@ struct PrototypeTests {
     @Test("the example's brief names Button's option in SwiftUI's spelling, the gap and the questions")
     func brief() throws {
         let brief = try #require(check(example).brief)
+        #expect(brief.contains("in SwiftUI: `.buttonStyle(.primary, size: .m)`"))
         #expect(brief.contains("`variant`: `primary` → `.buttonStyle(.primary)`"))
         #expect(brief.contains("Drawn in: light, dark."))
-        #expect(brief.contains("gap “icon-tile: not on the web yet”: IconTile"))
+        // A gap names its contract and card and what the stand-in shows, never a call of its own.
+        #expect(
+            brief.contains(
+                "gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; the stand-in shows "
+                    + "the glyph `bullets`"))
+        #expect(!brief.contains("IconTile(."))
+        #expect(brief.contains("Icon (`westron-icon`, card `components/icon.md`), `Icon(.bullets)`"))
+        #expect(brief.contains("system `toolbar`, the platform's own container"))
+        #expect(
+            brief.contains(
+                "system `menu`, the platform's own container: the prototype draws a stand-in; drawn as a native"))
         #expect(brief.contains("text role `heading.medium` → `.textRole(.heading.medium)`"))
         #expect(brief.contains("pattern `empty-state`, `patterns/empty-state.md`"))
         #expect(brief.contains("opens “New list”"))
@@ -209,12 +220,138 @@ struct PrototypeTests {
             })
     }
 
-    @Test("the page links westron's stylesheet and no other, and draws no SVG of its own")
+    @Test("the page links westron's stylesheet by a relative path and no other, sets its theme, draws no SVG")
     func stylesheet() {
         let other = page(button).replacingOccurrences(of: "westron/westron.css", with: "bootstrap.css")
         #expect(problems(other).contains { $0.contains("the stylesheet bootstrap.css is not westron's") })
         #expect(problems(other).contains { $0.contains("no <link rel=\"stylesheet\"> to westron.css") })
+        for href in ["https://cdn.example.com/westron.css", "//cdn.example.com/westron.css", "/westron.css"] {
+            let remote = page(button).replacingOccurrences(of: "westron/westron.css", with: href)
+            #expect(problems(remote).contains { $0.contains("the stylesheet \(href) is not a relative path") })
+        }
         #expect(problems(page("<svg><path d=\"M0 0\"/></svg>")).contains { $0.contains("an <svg> draws a picture") })
+        let themeless = page(button).replacingOccurrences(of: #" data-theme="light""#, with: "")
+        #expect(problems(themeless).contains { $0.contains("<html> has no data-theme") })
+    }
+
+    @Test("no rule of the page's own redraws a westron component, by whatever selector reaches it")
+    func restyling() {
+        let cta = button.replacingOccurrences(of: #"class="westron-button""#, with: #"class="westron-button cta""#)
+        let byClass = problems(
+            page(
+                cta,
+                style: ".cta { background: var(--westron-color-background-muted); padding: var(--westron-space-400); }")
+        )
+        #expect(byClass.contains { $0.contains("sets background on westron-button") })
+        #expect(byClass.contains { $0.contains("sets padding on westron-button") })
+        #expect(
+            problems(page(button, style: "main button { border-radius: 0; }")).contains {
+                $0.contains("sets border-radius on westron-button")
+            })
+        #expect(
+            problems(page(button, style: "[data-variant] { color: var(--westron-color-text-primary); }")).contains {
+                $0.contains("sets color on westron-button")
+            })
+        let label = button.replacingOccurrences(of: "westron-button__label", with: "westron-button__label lbl")
+        #expect(
+            problems(page(label, style: ".lbl { color: var(--westron-color-text-primary); }")).contains {
+                $0.contains("sets color on westron-button__label")
+            })
+        #expect(
+            problems(
+                page(
+                    cta,
+                    style:
+                        "@media (prefers-contrast: more) { .cta:hover { color: var(--westron-color-text-primary); } }")
+            ).contains { $0.contains("sets color on westron-button") })
+        #expect(
+            problems(
+                page(
+                    cta.replacingOccurrences(of: "cta", with: #"cta" style="color: var(--westron-color-text-primary)"#))
+            )
+            .contains { $0.contains("sets color on westron-button") })
+        // Placement, and a custom property of the page's own, are not a redraw.
+        #expect(
+            problems(page(cta, style: ".cta { margin: var(--westron-space-200); --x: var(--westron-space-200); }"))
+                .isEmpty)
+        #expect(problems(page(cta, style: ".other { color: var(--westron-color-text-primary); }")).isEmpty)
+    }
+
+    @Test("a native control or picture is a westron component or part of a stand-in, and describe lists it")
+    func natives() throws {
+        for probe in [
+            #"<input type="text"><input type="checkbox">"#, "<label>Name <input></label>",
+            #"<img src="logo.svg" alt="Logo">"#, #"<button type="button" class="chip">Work</button>"#,
+            #"<a href="/lists">Lists</a>"#, "<progress></progress>",
+        ] {
+            #expect(
+                problems(page(probe)).contains { $0.contains("is not a westron component: write one westron draws") },
+                "\(probe)")
+        }
+        let standIn = page(
+            #"<div data-westron-gap="text-field: not on the web yet"><input type="text" placeholder="Name"> Not a westron component yet</div><hr>"#
+        )
+        #expect(problems(standIn).isEmpty)
+        let brief = try #require(check(standIn).brief)
+        #expect(brief.contains("native `<input type=\"text\">`, not a westron component, named “Name”"))
+        #expect(brief.contains("not read: `<hr>`"))
+    }
+
+    @Test("a raw value in any spelling is a problem; a scaled token is a question")
+    func rawValues() throws {
+        for (style, raw) in [
+            (".a { padding: 12PX; }", "`12PX`"), (".a { width: 50cqw; }", "`50cqw`"),
+            (".a { height: 4dvmin; }", "`4dvmin`"),
+            (".a { padding: 1e1px; }", "`1e1px`"), (".a { color: CanvasText; }", "`canvastext`"),
+            (".a { --o: 0.4; opacity: var(--o); }", "`0.4`"), (".a { --w: 800; }", "`800`"),
+            (".a { transition-timing-function: ease-in-out; }", "`ease-in-out`"),
+            (".a { animation-timing-function: linear; }", "`linear`"),
+            (".a { transition-timing-function: steps(4); }", "`steps(…)`"),
+        ] {
+            #expect(
+                problems(page("<p class=\"a\">x</p>", style: style)).contains {
+                    $0.contains("a raw value in") && $0.contains(raw)
+                },
+                "\(style)")
+        }
+        #expect(
+            problems(page("<p class=\"a\">x</p>", style: ".a { background: url(paper.png); }")).contains {
+                $0.contains("url(…) in `background: url(paper.png)` loads a file of its own")
+            })
+        #expect(
+            problems(page("<p class=\"a\">x</p>", style: ".a { grid-template-columns: 1fr 2fr; width: 50%; }")).isEmpty)
+        let scaled = page("<p class=\"a\">x</p>", style: ".a { padding: calc(var(--westron-space-200) * 2); }")
+        #expect(problems(scaled).isEmpty)
+        #expect(try #require(check(scaled).brief).contains("a token scaled by a number"))
+    }
+
+    @Test("a token reached through a custom property of the page's own is named in the brief")
+    func customProperty() throws {
+        let text = page(
+            "<div class=\"a\"><p>x</p></div>",
+            style: ".a { --gap: var(--westron-space-200); display: grid; gap: var(--gap); }")
+        #expect(problems(text).isEmpty)
+        #expect(try #require(check(text).brief).contains("`gap`: `space.200` → `.space200` (through `--gap`)"))
+    }
+
+    @Test("an unknown character reference and hidden gap words are problems")
+    func hiddenAndReferences() {
+        #expect(
+            problems(page("<p>Loading&hellip;</p>")).contains {
+                $0.contains("&hellip; is not a character reference of the subset")
+            })
+        for hidden in [
+            "<span hidden>Not a westron component yet</span>",
+            "<span aria-hidden=\"true\">Not a westron component yet</span>",
+            "<span class=\"off\">Not a westron component yet</span>",
+        ] {
+            #expect(
+                problems(
+                    page(
+                        #"<div data-westron-gap="icon-tile: not on the web yet">IconTile \#(hidden)</div>"#,
+                        style: ".off { display: none; }")
+                ).contains { $0.contains("does not say, visibly") }, "\(hidden)")
+        }
     }
 
     @Test("theme copies of a screen draw the same")
@@ -234,20 +371,49 @@ struct PrototypeTests {
         #expect(fine.elements.first?.text == "x’s")
     }
 
-    @Test("the plugin's skill ships a copy of the web library")
+    @Test("the plugin's skill ships the web library, the format, its example and the components on the web")
     func skillLibrary() throws {
         let generator = PrototypeSkillLibrary(
             webLibrary: WebLibrary(
                 resolverFile: path(TokenCheck.defaultResolver), registryFile: path(IconRegistry.defaultFile),
                 glyphDirectory: path(WebIcons.defaultGlyphDirectory), webDirectory: path(WebLibrary.defaultWebDirectory)
             ),
-            directory: "skill")
-        let files = try generator.run().map(\.path)
-        for file in ["skill/westron.css", "skill/westron.js", "skill/fonts/Onest-SemiBold.woff2", "skill/README.md"] {
-            #expect(files.contains(file))
+            designSystem: DesignSystemArtifact(
+                resolverFile: path(TokenCheck.defaultResolver),
+                contractsDirectory: path(ContractCheck.defaultDirectory),
+                schemaFile: path(ContractSchema.defaultFile), iconsFile: path(IconRegistry.defaultFile),
+                glyphDirectory: path(WebIcons.defaultGlyphDirectory),
+                designLanguageDirectory: path(AgentContext.designLanguageDirectory),
+                patternsDirectory: path(PatternCheck.defaultDirectory),
+                webDirectory: path(WebLibrary.defaultWebDirectory)),
+            prototypesDirectory: path(PrototypeSkillLibrary.defaultPrototypesDirectory), skillDirectory: "skill")
+        let files = try generator.run()
+        let paths = files.map(\.path)
+        for file in [
+            "skill/westron/westron.css", "skill/westron/westron.js", "skill/westron/fonts/Onest-SemiBold.woff2",
+            "skill/westron/README.md", "skill/reference/handoff-format.md", "skill/reference/README.md",
+            "skill/reference/components/Button.md", "skill/reference/examples/lists-empty.html",
+            "skill/reference/examples/lists-empty.brief.md",
+        ] {
+            #expect(paths.contains(file), "\(file)")
         }
-        #expect(files.contains { $0.hasPrefix("skill/licenses/") })
-        #expect(PrototypeSkillLibrary().ownedDirectories == ["plugins/westron/skills/prototype/westron"])
+        #expect(paths.contains { $0.hasPrefix("skill/westron/licenses/") })
+        // The list of the components on the web is what the stylesheet draws, not a hand-written sentence.
+        let list = try #require(files.first { $0.path == "skill/reference/README.md" }).contents
+        for id in references.web { #expect(list.contains("`westron-\(id)`")) }
+        let onTheWeb = try #require(list.components(separatedBy: "## The components on the web").last)
+        #expect(onTheWeb.components(separatedBy: "\n- ").count - 1 == references.web.count)
+        let copy = try #require(files.first { $0.path == "skill/reference/examples/lists-empty.html" }).contents
+        #expect(copy.contains(#"href="../../westron/westron.css""#))
+        #expect(copy.components(separatedBy: "\n").count == example.components(separatedBy: "\n").count)
+        #expect(
+            PrototypeSkillLibrary().ownedDirectories == [
+                "plugins/westron/skills/prototype/westron", "plugins/westron/skills/prototype/reference",
+            ])
+        // The skills point at the shipped copies, and name no list of the web's components by hand.
+        let skill = try String(contentsOfFile: path("plugins/westron/skills/prototype/SKILL.md"), encoding: .utf8)
+        #expect(skill.contains("reference/README.md") && skill.contains("reference/handoff-format.md"))
+        #expect(!skill.contains("Button and Icon"))
     }
 }
 

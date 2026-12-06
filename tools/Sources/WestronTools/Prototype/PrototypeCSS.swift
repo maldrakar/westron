@@ -206,38 +206,84 @@ struct PrototypeCSS {
     /// The text roles a declaration's value names, with the part: `heading.medium`'s `font-size`.
     static let roleParts = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing"]
 
-    /// What in a value is raw, each as written: a color, a length, a time, a curve, or for the properties of text a
-    /// value that is not a token. The value's `var()` names are left out; a fallback after one is not.
+    /// What in a value is raw, each as written: a color (a hex, a color function, a named or a system color), a
+    /// dimension (a number followed by any unit, in any case, but `fr`), a curve or a curve's keyword in a transition
+    /// or an animation, for the properties of text a value that is not a token, and for a custom property of the
+    /// page's own anything but tokens. The value's `var()` names are left out; a fallback after one is not. A file it
+    /// loads, `url()`, is not here but in `loads`.
     static func rawValues(property: String, value: String) -> [String] {
         var rest = value.replacingOccurrences(
             of: #"var\(\s*--[A-Za-z0-9_-]+\s*,?"#, with: " ", options: .regularExpression)
         rest = rest.replacingOccurrences(of: #""[^"]*"|'[^']*'"#, with: " ", options: .regularExpression)
         rest = rest.replacingOccurrences(
-            of: #"url\([^)]*\)"#, with: " ", options: [.regularExpression, .caseInsensitive])
+            of: #"(url|image-set|src)\([^)]*\)"#, with: " ", options: [.regularExpression, .caseInsensitive])
         var found: [String] = []
         found += matches(#"#[0-9A-Fa-f]{3,8}\b"#, in: rest)
         found += matches(
             #"\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark|cubic-bezier|steps|linear)\("#,
             in: rest.lowercased()
         ).map { $0 + "…)" }
-        found += matches(
-            #"(?<![A-Za-z0-9_.-])-?(\d+\.?\d*|\.\d+)(px|rem|em|pt|pc|cm|mm|in|q|ch|ex|vh|vw|vmin|vmax|svh|lvh|dvh|svw|lvw|dvw|vi|vb|lh|rlh|cap|ic|ms|s)\b"#,
-            in: rest
-        ).filter { match in
-            let number = match.prefix { "-0123456789.".contains($0) }
-            return Double(number).map { $0 != 0 } ?? true
-        }
+        let dimension = #"(?<![A-Za-z0-9_.#-])[-+]?"# + number + #"([A-Za-z]+)(?![A-Za-z0-9_-])"#
+        found += zip(matches(dimension, in: rest), matches(dimension, in: rest, group: 3)).filter { match, unit in
+            guard unit.lowercased() != "fr" else { return false }
+            return Double(match.dropLast(unit.count)).map { $0 != 0 } ?? true
+        }.map(\.0)
         let words = Set(
             rest.lowercased().split(whereSeparator: { !($0.isLetter || $0 == "-") }).map(String.init))
-        found += namedColors.intersection(words).sorted()
+        found += namedColors.union(systemColors).intersection(words).sorted()
+        if motionProperties.contains(property) { found += curveKeywords.intersection(words).sorted() }
         if textProperties.contains(property) {
             let keywords: Set<String> = ["inherit", "initial", "unset", "revert", "revert-layer"]
             let left = rest.split(whereSeparator: { $0.isWhitespace || $0 == ")" || $0 == "," }).map(String.init)
                 .filter { !keywords.contains($0.lowercased()) && $0 != "0" }
             if !left.isEmpty, found.isEmpty { found.append(left.joined(separator: " ")) }
         }
+        if property.hasPrefix("--"), !property.hasPrefix("--westron-"), found.isEmpty {
+            let left = value.replacingOccurrences(
+                of: #"var\(\s*--[A-Za-z0-9_-]+\s*\)"#, with: " ", options: .regularExpression
+            ).trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ",")))
+            if !left.isEmpty { found.append(left) }
+        }
         return found
     }
+
+    /// A number as CSS writes it, with an exponent: `12`, `.5`, `1e1`.
+    static let number = #"(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?"#
+
+    /// The files a value loads, `url(…)`, `image-set(…)`, `src(…)`, each as written.
+    static func loads(_ value: String) -> [String] {
+        let rest = value.replacingOccurrences(of: #""[^"]*"|'[^']*'"#, with: "\"\"", options: .regularExpression)
+        return matches(#"(?i)\b(url|image-set|src)\("#, in: rest).map { $0 + "…)" }
+    }
+
+    /// Whether a value scales a token by a bare number in a math function, `calc(var(--westron-space-200) * 2)`:
+    /// allowed, but no token holds the result, which the brief asks about.
+    static func isScaled(_ value: String) -> Bool {
+        let lowered = value.lowercased()
+        guard ["calc(", "min(", "max(", "clamp("].contains(where: lowered.contains) else { return false }
+        let rest = value.replacingOccurrences(
+            of: #"var\(\s*--[A-Za-z0-9_-]+\s*,?"#, with: " ", options: .regularExpression)
+        return !matches(#"(?<![A-Za-z0-9_.#-])[-+]?"# + number + #"(?![A-Za-z0-9_.%-])"#, in: rest).isEmpty
+    }
+
+    /// The properties of transitions and animations, whose curve keywords are raw.
+    static let motionProperties: Set<String> = [
+        "transition", "transition-timing-function", "animation", "animation-timing-function",
+    ]
+    static let curveKeywords: Set<String> = [
+        "ease", "ease-in", "ease-out", "ease-in-out", "linear", "step-start", "step-end",
+    ]
+
+    /// CSS's system colors (CSS Color 4), and the deprecated ones browsers still draw, but `background` and `menu`,
+    /// which a transition's value names as properties more often than as colors.
+    static let systemColors: Set<String> = [
+        "accentcolor", "accentcolortext", "activetext", "buttonborder", "buttonface", "buttontext", "canvas",
+        "canvastext", "field", "fieldtext", "graytext", "highlight", "highlighttext", "linktext", "mark", "marktext",
+        "selecteditem", "selecteditemtext", "visitedtext", "activeborder", "activecaption", "appworkspace",
+        "buttonhighlight", "buttonshadow", "captiontext", "inactiveborder", "inactivecaption", "inactivecaptiontext",
+        "infobackground", "infotext", "menutext", "scrollbar", "threeddarkshadow", "threedface", "threedhighlight",
+        "threedlightshadow", "threedshadow", "window", "windowframe", "windowtext",
+    ]
 
     /// The properties text sets only through a text role's tokens.
     static let textProperties: Set<String> = [
@@ -289,15 +335,32 @@ struct PrototypeCSS {
     struct Subject: Equatable {
         var element: String?
         var classes: [String] = []
-        /// By name, the value an attribute selector requires, nil for presence.
+        var ids: [String] = []
+        /// By name, the value an attribute selector requires, nil for presence (or for a test other than `=`).
         var attributes: [(name: String, value: String?)] = []
         var pseudo = false
         var universal = false
 
         static func == (lhs: Subject, rhs: Subject) -> Bool {
-            lhs.element == rhs.element && lhs.classes == rhs.classes && lhs.pseudo == rhs.pseudo
+            lhs.element == rhs.element && lhs.classes == rhs.classes && lhs.ids == rhs.ids && lhs.pseudo == rhs.pseudo
                 && lhs.attributes.map(\.name) == rhs.attributes.map(\.name)
                 && lhs.attributes.map(\.value) == rhs.attributes.map(\.value)
+        }
+
+        /// Whether the subject could select the element, read conservatively: what the compound says of the element
+        /// itself must hold, and everything else, its pseudo-classes, pseudo-elements, the compounds to its left and
+        /// an attribute test other than `=`, is taken to hold. A compound of pseudo-classes alone (`:is(…)`, `&`)
+        /// could select anything.
+        func mayMatch(_ element: PrototypeHTML.Element) -> Bool {
+            if let name = self.element, name != element.name { return false }
+            let classes = Set(element.classes)
+            guard self.classes.allSatisfy(classes.contains) else { return false }
+            guard ids.allSatisfy({ element.attribute("id") == $0 }) else { return false }
+            for attribute in attributes {
+                guard let value = element.attribute(attribute.name) else { return false }
+                if let wanted = attribute.value, wanted != value { return false }
+            }
+            return true
         }
 
         func matches(_ element: PrototypeHTML.Element) -> Bool {
@@ -374,7 +437,7 @@ struct PrototypeCSS {
                 subject.classes.append(name())
             case "#":
                 index += 1
-                _ = name()
+                subject.ids.append(name())
                 subject.pseudo = true
             case "*":
                 index += 1
@@ -388,15 +451,18 @@ struct PrototypeCSS {
                 }
                 index += 1
                 let parts = body.split(separator: "=", maxSplits: 1).map(String.init)
-                let attribute = parts[0].trimmingCharacters(in: .whitespaces)
-                if attribute.hasSuffix("~") || attribute.hasSuffix("^") || attribute.hasSuffix("$")
-                    || attribute.hasSuffix("*") || attribute.hasSuffix("|")
-                {
+                var attribute = parts.first?.trimmingCharacters(in: .whitespaces) ?? ""
+                var value = parts.count > 1 ? parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"' ")) : nil
+                if let last = attribute.last, "~^$*|".contains(last) {
                     subject.pseudo = true
+                    attribute = String(attribute.dropLast()).trimmingCharacters(in: .whitespaces)
+                    value = nil
                 }
-                let value = parts.count > 1 ? parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"' ")) : nil
                 subject.attributes.append((attribute.lowercased(), value))
             case ":":
+                if String(characters[index...]).lowercased().hasPrefix(":root"), subject.element == nil {
+                    subject.element = "html"
+                }
                 subject.pseudo = true
                 index = characters.count
             default:

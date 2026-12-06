@@ -10,7 +10,7 @@ import Foundation
 ///   implicitly, so `<p>` without `</p>` is a problem, not a paragraph the parser ends for you.
 /// - `<script>`, `<style>`, `<textarea>` and `<title>` hold text up to their end tag.
 /// - Character references: `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;` and numeric ones (`&#8217;`,
-///   `&#x2019;`); any other is kept as written. Write typographic characters as themselves, in UTF-8.
+///   `&#x2019;`); any other, `&hellip;`, is a problem. Write typographic characters as themselves, in UTF-8.
 struct PrototypeHTML {
     final class Element {
         let name: String
@@ -96,8 +96,15 @@ struct PrototypeHTML {
         func append(_ node: Node) {
             if let parent = stack.last { parent.children.append(node) } else { nodes.append(node) }
         }
+        func decoded(_ text: String, line: Int) -> String {
+            let read = Self.decode(text)
+            for reference in read.unknown {
+                problems.append(Problem(line: line, message: Self.unknownReference(reference)))
+            }
+            return read.text
+        }
         func flush() {
-            if !buffer.isEmpty { append(.text(Self.decoded(buffer), line: bufferLine)) }
+            if !buffer.isEmpty { append(.text(decoded(buffer, line: bufferLine), line: bufferLine)) }
             buffer = ""
         }
         func starts(_ prefix: String, at position: Int, caseInsensitive: Bool = false) -> Bool {
@@ -244,7 +251,7 @@ struct PrototypeHTML {
                     problems.append(
                         Problem(line: tagLine, message: "<\(name)> has the attribute \(attributeName) twice"))
                 }
-                attributes.append((attributeName, Self.decoded(value)))
+                attributes.append((attributeName, decoded(value, line: tagLine)))
             }
             advance(to: position)
             if !closed { problems.append(Problem(line: tagLine, message: "<\(name) has no closing >")) }
@@ -257,7 +264,9 @@ struct PrototypeHTML {
                 let contentLine = line
                 let content = String(String.UnicodeScalarView(text[index..<end]))
                 element.children.append(
-                    .text(name == "script" || name == "style" ? content : Self.decoded(content), line: contentLine))
+                    .text(
+                        name == "script" || name == "style" ? content : decoded(content, line: contentLine),
+                        line: contentLine))
                 advance(to: end)
                 if end >= text.count {
                     problems.append(Problem(line: tagLine, message: "<\(name)> has no end tag"))
@@ -282,15 +291,23 @@ struct PrototypeHTML {
     ]
 
     /// Text with the character references of the subset replaced.
-    static func decoded(_ text: String) -> String {
-        guard text.contains("&") else { return text }
+    static func decoded(_ text: String) -> String { decode(text).text }
+
+    /// Text with the character references of the subset replaced, and the references it does not know, as written
+    /// (`&hellip;`): each a problem, since a browser would draw a character the reader does not see.
+    static func decode(_ text: String) -> (text: String, unknown: [String]) {
+        guard text.contains("&") else { return (text, []) }
         var out = ""
+        var unknown: [String] = []
         var rest = Substring(text)
         while let ampersand = rest.firstIndex(of: "&") {
             out += rest[..<ampersand]
             let after = rest[rest.index(after: ampersand)...]
-            if let semicolon = after.firstIndex(of: ";"), after.distance(from: after.startIndex, to: semicolon) <= 10 {
+            if let semicolon = after.firstIndex(of: ";"), after.distance(from: after.startIndex, to: semicolon) <= 32 {
                 let name = after[..<semicolon]
+                let isReference =
+                    String(name).range(
+                        of: #"^(#[0-9]+|#[xX][0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]*)$"#, options: .regularExpression) != nil
                 var replacement: String?
                 if name.hasPrefix("#x") || name.hasPrefix("#X") {
                     replacement = UInt32(name.dropFirst(2), radix: 16).flatMap(Unicode.Scalar.init).map { String($0) }
@@ -304,10 +321,16 @@ struct PrototypeHTML {
                     rest = after[after.index(after: semicolon)...]
                     continue
                 }
+                if isReference { unknown.append("&\(name);") }
             }
             out += "&"
             rest = after
         }
-        return out + rest
+        return (out + rest, unknown)
+    }
+
+    static func unknownReference(_ reference: String) -> String {
+        "\(reference) is not a character reference of the subset (&amp; &lt; &gt; &quot; &apos; &nbsp; and numeric "
+            + "ones): write the character itself, in UTF-8"
     }
 }

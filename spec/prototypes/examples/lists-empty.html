@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,7 @@
 
     .screen {
       display: grid;
-      grid-template-rows: auto 1fr;
+      grid-template-rows: auto 1fr auto;
       /* westron-lint: allow the frame stands for a phone's screen on this page; the product's screen takes the window */
       min-height: 36rem;
       border-radius: var(--westron-radius-sheet);
@@ -97,6 +97,39 @@
     .empty .westron-button {
       margin-top: var(--westron-space-within-group);
     }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: var(--westron-space-200);
+      padding: var(--westron-space-200) var(--westron-space-page-narrow);
+    }
+
+    .tool,
+    .search {
+      min-height: var(--westron-size-target-minimum);
+      border: 0;
+      border-radius: var(--westron-radius-400);
+      background: var(--westron-color-background-muted);
+      color: var(--westron-color-text-secondary);
+      font-family: var(--westron-typography-body-regular-font-family);
+      font-size: var(--westron-typography-body-regular-font-size);
+      font-weight: var(--westron-typography-body-regular-font-weight);
+      line-height: var(--westron-typography-body-regular-line-height);
+      letter-spacing: var(--westron-typography-body-regular-letter-spacing);
+    }
+
+    .tool {
+      min-width: var(--westron-size-target-minimum);
+      padding: 0;
+    }
+
+    .search {
+      display: grid;
+      align-items: center;
+      padding: 0 var(--westron-space-200);
+    }
   </style>
 </head>
 <body>
@@ -111,13 +144,19 @@
       </div>
       <h2 class="empty-title">No lists yet</h2>
       <p class="empty-message">Lists you make with New list will show up here.</p>
-      <button type="button" class="westron-button" data-variant="primary" data-westron-to="New list">
+      <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
         <span class="westron-button__label">New list</span>
       </button>
     </div>
+    <footer class="toolbar" data-westron-system="toolbar">
+      <button type="button" class="tool" aria-label="More">…</button>
+      <div class="search" data-westron-system="search">Search</div>
+      <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+    </footer>
     <aside data-westron-notes hidden>
-      Assumed: the bar of this screen has no add button, so the empty state gives the one action, New list
-      (empty-state, rule 4). If the bar has one, the action goes and the message points to the bar's button.
+      The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
+      Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
+      state gives the one action, New list (empty-state, rule 4).
     </aside>
   </section>
 
@@ -132,13 +171,19 @@
       </div>
       <h2 class="empty-title">No lists yet</h2>
       <p class="empty-message">Lists you make with New list will show up here.</p>
-      <button type="button" class="westron-button" data-variant="primary" data-westron-to="New list">
+      <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
         <span class="westron-button__label">New list</span>
       </button>
     </div>
+    <footer class="toolbar" data-westron-system="toolbar">
+      <button type="button" class="tool" aria-label="More">…</button>
+      <div class="search" data-westron-system="search">Search</div>
+      <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+    </footer>
     <aside data-westron-notes hidden>
-      Assumed: the bar of this screen has no add button, so the empty state gives the one action, New list
-      (empty-state, rule 4). If the bar has one, the action goes and the message points to the bar's button.
+      The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
+      Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
+      state gives the one action, New list (empty-state, rule 4).
     </aside>
   </section>
 </body>

@@ -16,7 +16,9 @@ prints the brief the platform agent works from. In Claude Code, the plugin's ski
 - **Every component is westron's**, written as its README shows: the class `westron-<id>`, options as data
   attributes, states as the element's own (`:hover`, `disabled`, `aria-busy="true"`, `aria-expanded`), slots as
   `westron-<id>__<slot>` children. Nothing redraws or imitates a westron component: where one is missing, a plain
-  stand-in drawn from tokens says, visibly, "Not a westron component yet" and carries `data-westron-gap`.
+  stand-in drawn from tokens says, visibly, "Not a westron component yet" and carries `data-westron-gap`. A native
+  control or picture that is no westron component (`<input>`, `<button>`, `<a href>`, `<img>`) stands only inside a
+  stand-in: a gap, a system part or a part of the product's own.
 - **Every value in its own CSS is a token**, `var(--westron-…)`: the layout around the components, its gaps, margins,
   colors and text. A raw value it keeps on purpose carries `/* westron-lint: allow <reason> */`.
 - **Its theme is set**: `data-theme="light"`, `"dark"`, `"light-hc"` or `"dark-hc"` on its `<html>` element, so that

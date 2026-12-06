@@ -20,6 +20,8 @@ struct PrototypeModel {
     var gaps: [(screen: String, value: String, line: Int, reference: String?)] = []
     /// Raw values kept on purpose: `property: value`, the marker's reason.
     var raw: [(line: Int, declaration: String, reason: String)] = []
+    /// Values that scale a token by a number, `calc(var(--westron-space-200) * 2)`: `property: value`.
+    var computed: [(line: Int, declaration: String)] = []
     /// Targets of `data-westron-to` that are no screen of the prototype.
     var unknownTargets: [(screen: String, target: String, line: Int)] = []
 }
@@ -36,6 +38,21 @@ struct PrototypeReader {
     private var rules: [(subjects: [PrototypeCSS.Subject], declarations: [PrototypeCSS.Declaration])] = []
     /// The declarations of each element's `style` attribute, by the element's identity.
     private var inline: [ObjectIdentifier: [PrototypeCSS.Declaration]] = [:]
+    /// The page's own custom properties, `--gap`, by name: the value the last declaration gives, which holds tokens.
+    private var customProperties: [String: String] = [:]
+    /// The elements that carry a westron class, a component's or a part's: what the page's own CSS must not redraw.
+    private var westronElements: [PrototypeHTML.Element] = []
+
+    /// The native elements that draw a control or a picture of their own: each is a westron component, or stands
+    /// inside a stand-in (a gap, a system part, a part of the product's own); `a` only with an `href`.
+    static let nativeElements: Set<String> = [
+        "input", "select", "textarea", "button", "img", "canvas", "iframe", "object", "embed", "video", "audio",
+        "details", "summary", "dialog", "progress", "meter",
+    ]
+
+    static func isNative(_ element: PrototypeHTML.Element) -> Bool {
+        nativeElements.contains(element.name) || (element.name == "a" && element.has("href"))
+    }
 
     init(source: String, references: PrototypeCheck.References) {
         self.source = source
@@ -56,12 +73,25 @@ struct PrototypeReader {
         let html = PrototypeHTML(text)
         for problem in html.problems { report(problem.line, problem.message) }
         let elements = html.elements
+        westronElements = elements.filter { $0.classes.contains { $0.hasPrefix("westron-") } }
 
-        // The page: its title, westron's stylesheet, no other.
+        // The page: its title, its theme, westron's stylesheet, no other.
         if let title = elements.first(where: { $0.name == "title" }), !title.text.isEmpty {
             prototype.title = title.text
         } else {
             report(nil, "no <title>: the title names the prototype in its brief")
+        }
+        if let root = elements.first(where: { $0.name == "html" }) {
+            if !root.has("data-theme") {
+                report(
+                    root.line,
+                    "<html> has no data-theme: set the theme the page is drawn in, data-theme=\"light\" (or "
+                        + PrototypeCheck.themes.dropFirst().joined(separator: ", ")
+                        + "), so that a frame with its own copy of the tokens draws it too; each screen's copy keeps "
+                        + "its own")
+            }
+        } else {
+            report(nil, "no <html> element: a prototype is a whole page, <html data-theme=\"…\"> around it")
         }
         var linked = false
         for element in elements {
@@ -70,8 +100,13 @@ struct PrototypeReader {
                     .contains("stylesheet")
             {
                 let href = element.attribute("href") ?? ""
-                if Self.lastComponent(href) == "westron.css" {
+                if Self.isLibraryPath(href, file: "westron.css") {
                     linked = true
+                } else if Self.lastComponent(href) == "westron.css" {
+                    report(
+                        element.line,
+                        "the stylesheet \(href) is not a relative path to westron.css: link the copy beside the "
+                            + "prototype, westron/westron.css, with no scheme, host, query or leading /")
                 } else {
                     report(
                         element.line,
@@ -79,9 +114,13 @@ struct PrototypeReader {
                             + "<style>, no other library")
                 }
             }
-            if element.name == "script", let src = element.attribute("src"), Self.lastComponent(src) != "westron.js" {
+            if element.name == "script", let src = element.attribute("src"),
+                !Self.isLibraryPath(src, file: "westron.js")
+            {
                 report(
-                    element.line, "the script \(src) is not westron's: a prototype loads westron.js and no other file")
+                    element.line,
+                    "the script \(src) is not westron's: a prototype loads westron.js, by a relative path, and no "
+                        + "other file")
             }
             if element.name == "svg" {
                 report(
@@ -107,10 +146,12 @@ struct PrototypeReader {
             var roles: [String: Set<String>] = [:]
             for declaration in css.declarations { checkDeclaration(declaration, roles: &roles) }
             checkRoles(roles, line: element.line)
+            for declaration in css.declarations where declaration.property.hasPrefix("--") {
+                customProperties[declaration.property] = declaration.value
+            }
             if let component = componentClass(of: element) ?? partClass(of: element) {
-                for declaration in css.declarations
-                where !PrototypeCSS.placementProperties.contains(declaration.property) {
-                    report(declaration.line, restyled(declaration.property, component))
+                for declaration in css.declarations where Self.redraws(declaration) {
+                    report(declaration.line, restyled(declaration.property, component, at: element.line, by: "style"))
                 }
             }
         }
@@ -174,9 +215,23 @@ struct PrototypeReader {
         String(path.split(separator: "?").first?.split(separator: "/").last ?? "")
     }
 
-    func restyled(_ property: String, _ className: String) -> String {
-        "sets \(property) on \(className): nothing of the page's own redraws a westron component, only where it "
-            + "stands (margin, width, grid and flex placement)"
+    /// Whether a path is a relative one to a file of westron's library: `westron/westron.css`, `../dist/westron.css`;
+    /// no scheme, host, query, fragment or leading `/`.
+    static func isLibraryPath(_ path: String, file: String) -> Bool {
+        !path.contains(":") && !path.hasPrefix("/") && !path.contains("?") && !path.contains("#")
+            && !path.contains("\\") && (path == file || path.hasSuffix("/" + file))
+    }
+
+    /// Whether a declaration on a westron component or part redraws it: anything but where it stands, and but a
+    /// custom property of the page's own, which westron's stylesheet does not read.
+    static func redraws(_ declaration: PrototypeCSS.Declaration) -> Bool {
+        !PrototypeCSS.placementProperties.contains(declaration.property) && !declaration.property.hasPrefix("--")
+    }
+
+    func restyled(_ property: String, _ className: String, at line: Int, by selector: String) -> String {
+        "sets \(property) on \(className) (line \(line), through \(selector)): nothing of the page's own redraws a "
+            + "westron component or its parts, by whatever selector, only where it stands (margin, width, grid and "
+            + "flex placement)"
     }
 
     // MARK: - CSS
@@ -197,14 +252,26 @@ struct PrototypeReader {
             for declaration in rule.declarations { checkDeclaration(declaration, roles: &roles) }
             checkRoles(roles, line: rule.line)
             guard !prelude.hasPrefix("@") else { continue }
-            let subjects = PrototypeCSS.selectors(rule.prelude).map(PrototypeCSS.subject)
-            if let westron = subjects.flatMap(\.classes).first(where: { $0.hasPrefix("westron-") }) {
-                for declaration in rule.declarations
-                where !PrototypeCSS.placementProperties.contains(declaration.property) {
-                    report(declaration.line, restyled(declaration.property, westron))
+            let selectors = PrototypeCSS.selectors(rule.prelude)
+            let subjects = selectors.map(PrototypeCSS.subject)
+            // Any rule that could select a westron component or part, under an at-rule too, sets only placement.
+            let redrawing = rule.declarations.filter(Self.redraws)
+            if !redrawing.isEmpty,
+                let hit = zip(selectors, subjects).lazy.compactMap({ selector, subject in
+                    westronElements.first(where: subject.mayMatch).map { (selector, $0) }
+                }).first
+            {
+                let name = componentClass(of: hit.1) ?? partClass(of: hit.1) ?? ""
+                for declaration in redrawing {
+                    report(declaration.line, restyled(declaration.property, name, at: hit.1.line, by: "`\(hit.0)`"))
                 }
             }
-            if !rule.conditional { rules.append((subjects, rule.declarations)) }
+            if !rule.conditional {
+                rules.append((subjects, rule.declarations))
+                for declaration in rule.declarations where declaration.property.hasPrefix("--") {
+                    customProperties[declaration.property] = declaration.value
+                }
+            }
         }
     }
 
@@ -213,6 +280,17 @@ struct PrototypeReader {
             report(
                 declaration.line,
                 "\(declaration.property) is declared again: a prototype uses westron's tokens and never redefines one")
+        }
+        for load in PrototypeCSS.loads(declaration.value) {
+            report(
+                declaration.line,
+                "\(load) in `\(declaration.property): \(declaration.value)` loads a file of its own: a prototype's "
+                    + "pictures are westron's glyphs or a stand-in, and no marker allows it")
+        }
+        if PrototypeCSS.isScaled(declaration.value), declaration.allowed == nil,
+            PrototypeCSS.rawValues(property: declaration.property, value: declaration.value).isEmpty
+        {
+            prototype.computed.append((declaration.line, "\(declaration.property): \(declaration.value)"))
         }
         for name in PrototypeCSS.references(declaration.value) where name.hasPrefix("--westron-") {
             guard let token = references.tokens[name] else {
@@ -356,7 +434,7 @@ struct PrototypeReader {
             if gap.trimmingCharacters(in: .whitespaces).isEmpty {
                 report(element.line, "data-westron-gap is empty: say what is missing, as \"<id>: not on the web yet\"")
             }
-            if !element.text.contains(PrototypeCheck.gapWords) {
+            if ancestors.contains(where: isHidden) || !visibleText(element).contains(PrototypeCheck.gapWords) {
                 report(
                     element.line,
                     "the gap \"\(gap)\" does not say, visibly, “\(PrototypeCheck.gapWords)”: a stand-in says what it is"
@@ -387,6 +465,22 @@ struct PrototypeReader {
 
         // westron's classes.
         let westron = element.classes.filter { $0.hasPrefix("westron-") }
+
+        // A native control or picture is a westron component, or a part of a stand-in; outside every screen, the
+        // page's own controls (a switch of themes) are not handed off.
+        if Self.isNative(element), westron.isEmpty, screen != nil,
+            !(ancestors + [element]).contains(where: {
+                $0.has("data-westron-gap") || $0.has("data-westron-product")
+                    || ($0.has("data-westron-system") && !$0.has("data-westron-screen"))
+            })
+        {
+            report(
+                element.line,
+                "<\(element.name)> is not a westron component: write one westron draws on the web ("
+                    + references.web.sorted().map { "westron-\($0)" }.joined(separator: ", ")
+                    + "), or put it inside a stand-in marked data-westron-gap, data-westron-system or "
+                    + "data-westron-product")
+        }
         let components = westron.filter { !$0.contains("__") }
         if components.count > 1 {
             report(element.line, "two components on one element: " + components.joined(separator: ", "))
@@ -577,19 +671,24 @@ struct PrototypeReader {
         let styles = summary(element)
         let placed = styles.isEmpty ? "" : ": " + styles.joined(separator: "; ")
         if let gap = element.attribute("data-westron-gap") {
+            // The contract's name and card, and what the stand-in shows; no call, which only the platform agent
+            // writes once the gap is answered.
             var line = indent + "- gap “\(gap)”"
             if let id = Self.gapComponent(gap), let card = references.cards[id] {
+                line += ": \(card.component), card `\(ComponentCard.path(id))`"
+            }
+            let glyphs = element.descendantsAndSelf.filter { $0.classes.contains("westron-icon") }
+                .compactMap { $0.attribute("data-glyph") }
+            if !glyphs.isEmpty {
                 line +=
-                    ": \(card.component), card `\(ComponentCard.path(id))`; its call `\(card.shortestCall ?? card.component)`"
+                    "; the stand-in shows the " + (glyphs.count == 1 ? "glyph " : "glyphs ")
+                    + glyphs.map { "`\($0)`" }.joined(separator: ", ")
             }
             var lines = [line]
             let words = element.text.replacingOccurrences(of: PrototypeCheck.gapWords, with: "")
                 .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ".·—-:")))
             if !words.isEmpty { lines.append(indent + "  - words on the stand-in: “\(words)”") }
-            for inner in element.descendantsAndSelf.dropFirst() where componentClass(of: inner) != nil {
-                lines += component(inner, depth: depth + 1, slot: "on the stand-in")
-            }
-            return lines
+            return lines + contents(element, depth: depth + 1, slot: "on the stand-in")
         }
         var heads: [String] = []
         if let part = element.attribute("data-westron-system") {
@@ -604,24 +703,95 @@ struct PrototypeReader {
             heads.append("the product's own “\(product)”, composed from westron's components")
         }
         if !heads.isEmpty {
-            var lines = [indent + "- " + heads.joined(separator: "; ") + placed]
+            if Self.isNative(element) { heads.append("drawn as a " + native(element)) }
+            var lines = [indent + "- " + heads.joined(separator: "; ") + (Self.isNative(element) ? "" : placed)]
             if let target = element.attribute("data-westron-to") { lines.append(indent + "  - " + opens(target)) }
-            if !element.ownText.isEmpty { lines.append(indent + "  - text “\(element.ownText)”") }
+            if !element.ownText.isEmpty, !Self.isNative(element) {
+                lines.append(indent + "  - text “\(element.ownText)”")
+            }
             return lines + children(&self, depth + 1)
+        }
+        if Self.isNative(element) {
+            // A stand-in's own control: what it is, not how the stand-in draws it.
+            var lines = [indent + "- " + native(element)]
+            if let target = element.attribute("data-westron-to") { lines.append(indent + "  - " + opens(target)) }
+            return lines + contents(element, depth: depth + 1)
         }
         if !element.ownText.isEmpty {
             var lines = [indent + "- text “\(element.text)”" + placed]
             if let target = element.attribute("data-westron-to") { lines.append(indent + "  - " + opens(target)) }
-            for inner in element.descendantsAndSelf.dropFirst() where componentClass(of: inner) != nil {
-                lines += component(inner, depth: depth + 1)
-            }
-            return lines
+            return lines + contents(element, depth: depth + 1)
         }
         if !styles.isEmpty {
-            let classes = element.classes.isEmpty ? "" : "." + element.classes.joined(separator: ".")
-            return [indent + "- layout `<\(element.name)\(classes)>`" + placed] + children(&self, depth + 1)
+            return [indent + "- layout `<\(Self.tag(element))>`" + placed] + children(&self, depth + 1)
+        }
+        if element.elements.isEmpty {
+            // Nothing the brief can name: said, never dropped.
+            return [
+                indent + "- not read: `<\(Self.tag(element))>`, line \(element.line): nothing the brief can name; "
+                    + "ask what it draws"
+            ]
         }
         return children(&self, depth)
+    }
+
+    /// `div.tile`: an element's name and classes.
+    static func tag(_ element: PrototypeHTML.Element) -> String {
+        element.name + (element.classes.isEmpty ? "" : "." + element.classes.joined(separator: "."))
+    }
+
+    /// A native control or picture of a stand-in: `native <button.tool>, named “More”: “…”`.
+    func native(_ element: PrototypeHTML.Element) -> String {
+        var line = "native `<\(Self.tag(element))" + (element.attribute("type").map { " type=\"\($0)\"" } ?? "")
+        line += ">`, not a westron component"
+        let name = ["aria-label", "alt", "placeholder", "title"].lazy.compactMap { element.attribute($0) }
+            .first { !$0.isEmpty }
+        if let name { line += ", named “\(name)”" }
+        if !element.text.isEmpty { line += ": “\(element.text)”" }
+        return line
+    }
+
+    /// The components and native controls inside an element whose words its own line gives: a text, a native
+    /// control, a stand-in. Each component under its own lines, each native control with what is inside it.
+    func contents(_ element: PrototypeHTML.Element, depth: Int, slot: String? = nil) -> [String] {
+        element.elements.flatMap { child -> [String] in
+            if componentClass(of: child) != nil { return component(child, depth: depth, slot: slot) }
+            if Self.isNative(child) {
+                return [String(repeating: "  ", count: depth) + "- " + native(child)]
+                    + contents(child, depth: depth + 1, slot: slot)
+            }
+            return contents(child, depth: depth, slot: slot)
+        }
+    }
+
+    /// Whether an element is not drawn: `hidden`, `aria-hidden="true"`, or `display: none` or `visibility: hidden`
+    /// from its `style` or a rule of the page's own that selects it.
+    func isHidden(_ element: PrototypeHTML.Element) -> Bool {
+        if element.has("hidden") || element.attribute("aria-hidden") == "true"
+            || ["script", "style", "template"].contains(element.name)
+        {
+            return true
+        }
+        let declarations =
+            rules.filter { $0.subjects.contains { $0.matches(element) } }.flatMap(\.declarations)
+            + (inline[ObjectIdentifier(element)] ?? [])
+        return declarations.contains { declaration in
+            let value = declaration.value.lowercased()
+            return (declaration.property == "display" && value.hasPrefix("none"))
+                || (declaration.property == "visibility" && (value == "hidden" || value == "collapse"))
+        }
+    }
+
+    /// The words of an element a reader sees: none of a hidden element's.
+    func visibleText(_ element: PrototypeHTML.Element) -> String {
+        guard !isHidden(element) else { return "" }
+        return PrototypeHTML.Element.collapsed(
+            element.children.map { node in
+                switch node {
+                case .text(let text, _): text
+                case .element(let child): " " + visibleText(child) + " "
+                }
+            }.joined())
     }
 
     func opens(_ target: String) -> String {
@@ -637,17 +807,36 @@ struct PrototypeReader {
         var head =
             indent + "- " + (slot.map { "\($0): " } ?? "")
             + "\(card.component) (`westron-\(id)`, card `\(ComponentCard.path(id))`)"
+        // A view whose call takes its glyph alone, `Icon(.tray)`, with this instance's glyph: no label, as the card's
+        // shortest call.
+        if let call = card.shortestCall,
+            call.range(of: #"^\#(card.component)\(\.[A-Za-z0-9]+\)$"#, options: .regularExpression) != nil,
+            let option = contract.options.first(where: { $0.kind.isIcons }),
+            let glyph = element.attribute(DesignSystemComponent.attribute(option.name)),
+            (element.attribute("aria-label") ?? "").isEmpty, element.text.isEmpty
+        {
+            head += ", `\(card.component)(.\(SwiftName.declared(glyph)))`"
+        }
         if let label = element.attribute("aria-label"), !label.isEmpty {
             head += ", named “\(label)”"
         } else if !element.text.isEmpty {
             head += ": “\(element.text)”"
         }
         var lines = [head]
+        let written = contract.options.compactMap { option -> (option: ComponentContract.Option, value: String)? in
+            guard let value = element.attribute(DesignSystemComponent.attribute(option.name)) else { return nil }
+            if case .bool = option.kind { return (option, value == "false" ? "false" : "true") }
+            return (option, value)
+        }
+        if let call = card.swiftUICall(written) { lines.append(indent + "  - in SwiftUI: \(call)") }
         for option in contract.options {
             guard let written = element.attribute(DesignSystemComponent.attribute(option.name)) else { continue }
             var value = written
             if case .bool = option.kind { value = written == "false" ? "false" : "true" }
-            var line = indent + "  - `\(option.name)`: `\(value)` → \(card.swiftUISpelling(option, value))"
+            let spelling = card.swiftUISpelling(option, value)
+            var line =
+                indent + "  - `\(option.name)`: `\(value)` → "
+                + (option.kind.isIcons ? "`.\(SwiftName.declared(value))` (\(spelling))" : spelling)
             if option.kind.isIcons, !references.webGlyphs.contains(value) {
                 line += " (no web glyph yet: the prototype draws the registry's default, `\(references.fallbackIcon)`)"
             }
@@ -721,8 +910,9 @@ struct PrototypeReader {
 
         var out: [String] = []
         var roles: [String] = []
-        for (property, declaration) in byProperty {
-            let names = PrototypeCSS.references(declaration.value).filter { references.tokens[$0] != nil }
+        for (property, declaration) in byProperty where !property.hasPrefix("--") {
+            let found = tokens(in: declaration.value)
+            let names = found.map(\.name)
             if PrototypeCSS.roleParts.contains(property),
                 let role = names.first.flatMap({ references.tokens[$0] }),
                 role.path.hasPrefix(AppleTokenModel.textRoleGroup + ".")
@@ -741,11 +931,24 @@ struct PrototypeReader {
             guard !names.isEmpty else { continue }
             out.append(
                 "`\(property)`: "
-                    + names.map { name -> String in
+                    + found.map { name, via -> String in
                         let token = references.tokens[name]!
                         return "`\(token.path)`" + (token.swift.map { " → `.\($0)`" } ?? "")
-                    }.joined(separator: ", "))
+                            + (via.map { " (through `\($0)`)" } ?? "")
+                    }.joined(separator: ", ")
+                    + (PrototypeCSS.isScaled(declaration.value)
+                        ? ", scaled in `\(declaration.value)`, a question (below)" : ""))
         }
         return out
+    }
+
+    /// The tokens a value names, each with the page's own custom property it is reached through, if any:
+    /// `var(--gap)` with `--gap: var(--westron-space-200)` names `--westron-space-200` through `--gap`.
+    func tokens(in value: String, via: String? = nil, depth: Int = 0) -> [(name: String, via: String?)] {
+        PrototypeCSS.references(value).flatMap { name -> [(name: String, via: String?)] in
+            if references.tokens[name] != nil { return [(name, via)] }
+            guard depth < 8, !name.hasPrefix("--westron-"), let inner = customProperties[name] else { return [] }
+            return tokens(in: inner, via: via ?? name, depth: depth + 1)
+        }
     }
 }

@@ -460,4 +460,31 @@ extension ComponentCard {
         }
         return swiftType(option).map { "\($0)" } ?? "none yet"
     }
+
+    /// The style's call with the values written, in the overload's order, `.buttonStyle(.primary, size: .m)`: the
+    /// options `swiftUISpelling` gives as parameters of the style's overload, together. Nil when none is one.
+    func swiftUICall(_ written: [(option: ComponentContract.Option, value: String)]) -> String? {
+        guard let target = targets.first, let overload = styleOverload(target.modifier) else { return nil }
+        var arguments: [String] = []
+        for parameter in overload.parameters {
+            let typeName = { (option: ComponentContract.Option) in
+                component + option.name.prefix(1).uppercased() + option.name.dropFirst()
+            }
+            guard
+                let (option, value) = written.first(where: { option, _ in
+                    contract.apple?.systemOptions[option.name] == nil
+                        && (parameter.label == option.name
+                            || (parameter.label == "_" && parameter.type.hasPrefix(typeName(option))))
+                })
+            else { continue }
+            let argument: String
+            switch option.kind {
+            case .bool: argument = value
+            case .enumeration: argument = "." + SwiftName.declared(value)
+            default: return nil
+            }
+            arguments.append(parameter.label == "_" ? argument : "\(parameter.label): \(argument)")
+        }
+        return arguments.isEmpty ? nil : "`.\(target.modifier)(\(arguments.joined(separator: ", ")))`"
+    }
 }

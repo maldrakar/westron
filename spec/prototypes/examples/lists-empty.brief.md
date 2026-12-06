@@ -2,7 +2,7 @@
 
 # todo-app: Lists, empty
 
-The brief of the prototype `spec/prototypes/examples/lists-empty.html`, for an agent that implements it on a platform (the skill `westron:implement-prototype`). Names are the contracts'; each card is in the skill's `context/`. A gap is a component westron does not have yet: ask, do not draw it from the stand-in. A question is a raw value the prototype keeps on purpose: never copy it into code.
+The brief of the prototype `spec/prototypes/examples/lists-empty.html`, for an agent that implements it on a platform (the skill `westron:implement-prototype`). Names are the contracts'; each card is in the skill's `context/`. A gap is a component westron does not have yet: ask, do not draw it from the stand-in. A question is a raw value the prototype keeps on purpose, or a token it scales: never copy it into code. A native control is a part of a stand-in, not a component to build from its look.
 
 ## Screen “Lists”, empty
 
@@ -12,26 +12,33 @@ Its root: `min-height`: raw `36rem`, a question (below); `border-radius`: `radiu
 - system `navigation-bar`, the platform's own container: the prototype draws a stand-in: `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
   - text “Lists”: text role `heading.large` → `.textRole(.heading.large)`
 - pattern `empty-state`, `patterns/empty-state.md`: `gap`: `space.within-group` → `.space.withinGroup`; `padding`: `space.page.narrow` → `.space.page.narrow`
-  - gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; its call `IconTile(.tray)`
+  - gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; the stand-in shows the glyph `bullets`
     - words on the stand-in: “IconTile”
-    - on the stand-in: Icon (`westron-icon`, card `components/icon.md`)
-      - `glyph`: `bullets` → `Westron.Icon`
+    - on the stand-in: Icon (`westron-icon`, card `components/icon.md`), `Icon(.bullets)`
+      - `glyph`: `bullets` → `.bullets` (`Westron.Icon`)
   - text “No lists yet”: `color`: `color.text.primary` → `.text.primary`; text role `heading.medium` → `.textRole(.heading.medium)`
   - text “Lists you make with New list will show up here.”: `color`: `color.text.secondary` → `.text.secondary`; text role `subheadline.regular` → `.textRole(.subheadline.regular)`
   - Button (`westron-button`, card `components/button.md`): “New list”
+    - in SwiftUI: `.buttonStyle(.primary, size: .m)`
     - `variant`: `primary` → `.buttonStyle(.primary)`
+    - `size`: `m` → `.buttonStyle(…, size: .m)`
     - opens the screen “New list”
     - placed: `margin-top`: `space.within-group` → `.space.withinGroup`
+- system `toolbar`, the platform's own container: the prototype draws a stand-in: `gap`: `space.200` → `.space200`; `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
+  - native `<button.tool type="button">`, not a westron component, named “More”: “…”
+  - system `search`, the platform's own container: the prototype draws a stand-in: `min-height`: `size.target.minimum` → `.size.target.minimum`; `border-radius`: `radius.400` → `.radius400`; `background`: `color.background.muted` → `.background.muted`; `color`: `color.text.secondary` → `.text.secondary`; text role `body.regular` → `.textRole(.body.regular)`; `padding`: `space.200` → `.space200`
+    - text “Search”
+  - system `menu`, the platform's own container: the prototype draws a stand-in; drawn as a native `<button.tool type="button">`, not a westron component, named “Add”: “+”
 
 ## Gaps
 
-- “icon-tile: not on the web yet”, line 108, on “Lists”: the contract `icon-tile`, card `components/icon-tile.md`
+- “icon-tile: not on the web yet”, line 141, on “Lists”: the contract `icon-tile`, card `components/icon-tile.md`
 
 ## Notes
 
-- “Lists”: Assumed: the bar of this screen has no add button, so the empty state gives the one action, New list (empty-state, rule 4). If the bar has one, the action goes and the message points to the bar's button.
+- “Lists”: The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu. Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty state gives the one action, New list (empty-state, rule 4).
 
 ## Questions
 
-- “Lists” opens “New list”, line 114, which the prototype does not draw: what is it, and how is it presented?
+- “Lists” opens “New list”, line 147, which the prototype does not draw: what is it, and how is it presented?
 - Line 28, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window

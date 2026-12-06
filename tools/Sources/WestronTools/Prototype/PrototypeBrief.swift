@@ -15,7 +15,8 @@ enum PrototypeBrief {
             "The brief of the prototype `\(source)`, for an agent that implements it on a platform "
                 + "(the skill `westron:implement-prototype`). Names are the contracts'; each card is in the skill's "
                 + "`context/`. A gap is a component westron does not have yet: ask, do not draw it from the stand-in. "
-                + "A question is a raw value the prototype keeps on purpose: never copy it into code.",
+                + "A question is a raw value the prototype keeps on purpose, or a token it scales: never copy it into "
+                + "code. A native control is a part of a stand-in, not a component to build from its look.",
         ]
         for screen in prototype.screens {
             lines += [
@@ -52,6 +53,11 @@ enum PrototypeBrief {
         var seen = Set<String>()
         for raw in prototype.raw where seen.insert("\(raw.line)").inserted {
             questions.append("- Line \(raw.line), `\(raw.declaration)`, a raw value: \(raw.reason)")
+        }
+        for computed in prototype.computed where seen.insert("\(computed.line)").inserted {
+            questions.append(
+                "- Line \(computed.line), `\(computed.declaration)`, a token scaled by a number: no token holds the "
+                    + "result; which token is meant, or does westron need one?")
         }
         lines += questions.isEmpty ? ["None."] : questions
         return lines.joined(separator: "\n") + "\n"
