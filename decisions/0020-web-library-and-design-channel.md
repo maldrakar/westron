@@ -584,3 +584,33 @@ owner's standing permission of 2026-12-06 (CLAUDE.md), pending the owner's confi
 5. **The environment beside the references** holds the image, the system and Playwright's version, not the browsers'
    builds point 4.3 lists: the builds follow from the version, which pins them, and the image from the version too
    (`tools/check.sh web-image` holds the workflows' image to `package.json`'s pin).
+
+## Note of 2026-12-06: open point 5, the artifact's format, as built
+
+The first new issue, #272, built the Design System artifact's tree (`platforms/web/design-system/`) and settles open
+point 5 against the type's instructions:
+
+- **Shadow per theme.** `tokens.json`'s `shadow` family takes a value per theme, as its colors do, which the type's
+  grammar allows; westron's `shadow.raised` is `none` in the dark themes, where a raised card is lighter instead.
+- **`version`.** `tokens.json` has none. The type's grammar names no `version` key (another top-level key is kept with
+  a note), and the tree is generated deterministically from the sources so that `generate --check` holds it: a commit
+  or a date written into it would change with every generation. What was published from which commit goes into the
+  index's `lastChange` at publication instead (`via`, such as `westron@<commit>`), which the publisher sets and the
+  generator does not (`platforms/web/design-system/README.md`, "Publishing").
+- **Published from `main`** while westron has no tags, on the commit the coordinator or the owner chooses
+  (`platforms/web/design-system/README.md`, "Publishing", step 1); whether it moves to releases once there are tags is
+  decided then.
+
+Three departures from point 5.1 as written, recorded:
+
+- The control heights and the hit target, `size.control.*` and `size.target.minimum`, are not in `tokens.json`: they
+  follow the pointer under `@media (pointer: coarse)`, and a value in the page's unlayered `tokens.css` would pin one
+  pointer's. `components/bundle.css` declares them, and the brand book lists them in a table.
+- Motion is not in `tokens.json`, which has no motion family; `bundle.css` declares it and the section "Motion" lists
+  it, as point 5.1 foresaw.
+- "The values are identical" holds per theme, where `data-theme` is set. Where none is, the page's `tokens.css` holds
+  the first theme's values, `light`, on `:root` and wins over the layer `westron.tokens`, which would follow the
+  person's setting, while `color-scheme: light dark` still lets the browser draw its own parts dark. So a Design
+  artifact or a prototype built on westron always sets `data-theme` on its root; the brand book and the handoff
+  section say so, and `platforms/web/tests/design-system.spec.mjs` records the unset case. The body above is
+  unchanged.

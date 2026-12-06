@@ -105,6 +105,7 @@ expect "the web's dist, catalog, script, pins and settings" web \
 expect "the web's references" web \
   platforms/web/Snapshots/chromium/button.default.light.png platforms/web/Snapshots/environment.json
 expect "the web's README and a web source" web platforms/web/README.md platforms/web/src/base.css
+expect "the Design System artifact" web platforms/web/design-system/project/tokens.json
 # Anything else under platforms/web/ but Markdown, which no list names yet, takes the job `web` too, and no Mac work.
 expect "an unknown web file: .npmrc" web platforms/web/.npmrc
 expect "an unknown web file: a build script" web platforms/web/scripts/build.mjs

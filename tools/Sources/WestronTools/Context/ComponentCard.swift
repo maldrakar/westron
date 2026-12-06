@@ -476,7 +476,7 @@ struct ComponentCard {
     }
 
     /// The Swift type an option takes, or what stands for it.
-    private func swiftType(_ option: ComponentContract.Option) -> String? {
+    func swiftType(_ option: ComponentContract.Option) -> String? {
         if let api = contract.apple?.systemOptions[option.name] { return "the system's `\(api)`" }
         let parameters =
             functions.filter { stateModifier($0.name) == nil }.flatMap(\.parameters)
@@ -629,7 +629,7 @@ struct ComponentCard {
     }
 
     /// How a product puts the component into a state.
-    private func stateHow(_ state: String) -> String {
+    func stateHow(_ state: String) -> String {
         if stateModifier(state) != nil {
             return "`.\(state)(_:)`, westron's modifier, on the component: the product passes its own state"
         }

@@ -1,0 +1,455 @@
+import Foundation
+
+/// A component of the Design System artifact (#272, decisions/0020, point 5.1): `components/<Comp>/README.md`,
+/// `preview.html`, and its part of `components/index.d.ts`, all from its contract, its web markup the web catalog's
+/// own cell (`WebMatrixCell`), so that the preview draws what the snapshot matrix checks.
+struct DesignSystemComponent {
+    let card: ComponentCard
+    let cell: WebMatrixCell
+    /// The section of the page's component table.
+    let group: String
+
+    var contract: ComponentContract { card.contract }
+    var document: JSON { card.document }
+    /// `Button`, `ListRow`: the folder's name, an ASCII identifier.
+    var name: String { AppleComponents.typeName(contract.id) }
+    var className: String { "westron-" + contract.id }
+
+    /// The groups decisions/0020 proposes, by contract id; a component not named here is in "Components".
+    static let groups = [
+        "button": "Actions", "chip": "Actions", "text-field": "Inputs", "checkbox": "Inputs", "list-row": "Lists",
+        "disclosure": "Lists", "text": "Content", "icon": "Content", "icon-tile": "Content", "rule": "Content",
+        "surface": "Content",
+    ]
+    static let defaultGroup = "Components"
+
+    static func attribute(_ option: String) -> String { "data-" + WebIcons.kebab(option) }
+
+    // MARK: - Options
+
+    /// An option's values as the markup writes them; a bool's are `true` and `false`.
+    func values(_ option: ComponentContract.Option) -> [String] {
+        switch option.kind {
+        case .enumeration(let values, _): values
+        case .bool: ["false", "true"]
+        default: []
+        }
+    }
+
+    func defaultValue(_ option: ComponentContract.Option) -> String? {
+        switch option.kind {
+        case .enumeration(_, let value): value
+        case .bool(let value): value ? "true" : "false"
+        case .tokenGroup(_, let value): value
+        case .integer(let value, _): String(value)
+        case .icons: nil
+        }
+    }
+
+    /// The first enum option, which the preview's columns take: the variant.
+    var columnOption: ComponentContract.Option? {
+        contract.options.first { if case .enumeration = $0.kind { true } else { false } }
+    }
+
+    var sizeOption: ComponentContract.Option? {
+        contract.options.first { $0.name == "size" && $0 != columnOption && !values($0).isEmpty }
+    }
+
+    /// Whether a constraint the contract makes an error forbids these options.
+    func isForbidden(_ options: [String: String]) -> Bool {
+        contract.constraints.contains { constraint in
+            constraint.forbids && constraint.slots.isEmpty
+                && constraint.when.allSatisfy { option, values in options[option].map(values.contains) ?? false }
+                && !constraint.require.allSatisfy { option, values in options[option].map(values.contains) ?? false }
+        }
+    }
+
+    /// The options at their defaults, a required enum at its first value.
+    var defaults: [String: String] {
+        var options: [String: String] = [:]
+        for option in contract.options {
+            if let value = defaultValue(option) ?? values(option).first { options[option.name] = value }
+        }
+        return options
+    }
+
+    /// The markup of one instance: the catalog's cell, the default options left out as the markup leaves them.
+    func html(_ options: [String: String], state: String? = nil) -> String {
+        var written: [String: String] = [:]
+        for option in contract.options {
+            guard let value = options[option.name] else { continue }
+            if value == defaultValue(option), case .enumeration = option.kind { continue }
+            written[option.name] = value
+        }
+        return cell.html(written, state, nil)
+    }
+
+    /// `data-variant="primary"`, `data-icon-only`.
+    func written(_ option: ComponentContract.Option, _ value: String) -> String {
+        if case .bool = option.kind {
+            return value == "true" ? Self.attribute(option.name) : "no \(Self.attribute(option.name))"
+        }
+        return "\(Self.attribute(option.name))=\"\(value)\""
+    }
+
+    // MARK: - README
+
+    /// The states as the markup sets them live, by contract state. A state not named here fails generation
+    /// (`checkStates`): whoever brings a component with another state to the web decides how its markup sets it.
+    static let liveStates = [
+        "hover": "`:hover`, under a pointer that hovers",
+        "focus": "`:focus-visible`, from the keyboard; a click draws no ring",
+        "pressed": "`:active`, while a press is held",
+        "disabled": "the native `disabled` attribute",
+        "loading": "`aria-busy=\"true\"`; `bundle.js` refuses its presses",
+    ]
+
+    /// Fails for a state `liveStates` does not know, naming the component and the state.
+    static func checkStates(_ states: [String], component id: String, source: String) throws {
+        let unknown = states.filter { liveStates[$0] == nil }
+        guard unknown.isEmpty else {
+            throw DesignSystemArtifact.Failure(
+                description: "\(source): \(id)'s "
+                    + (unknown.count == 1 ? "state " : "states ")
+                    + ContextMarkdown.list(unknown.map { "\"\($0)\"" })
+                    + " has no web spelling in DesignSystemComponent.liveStates "
+                    + "(tools/Sources/WestronTools/DesignSystem/DesignSystemComponents.swift): decide how its markup "
+                    + "sets it, live and in a still frame, and add it there")
+        }
+    }
+
+    func stateLive(_ state: String) -> String { Self.liveStates[state] ?? "" }
+
+    func stillAttributes(_ state: String) -> String {
+        WebMatrixCell.stateAttributes(state).trimmingCharacters(in: .whitespaces)
+    }
+
+    func readme(sources: [String], swiftUI: Bool = true) -> String {
+        var out = ["# \(name)", ""]
+        out += ContextMarkdown.wrap(card.summary)
+        out += ["", "## Markup", ""]
+        out += ContextMarkdown.wrap(
+            "A native element with the class `\(className)`; westron's stylesheet draws it, and nothing of the page's "
+                + "own may redraw or imitate it. The options are data attributes on it, an absent one meaning the "
+                + "default.")
+        out += ["", "```html", html(defaults), "```"]
+
+        out += ["", "## Options", ""]
+        for option in contract.options {
+            var text = "`\(option.name)`, `\(Self.attribute(option.name))`"
+            switch option.kind {
+            case .enumeration(let values, let value):
+                text +=
+                    ": " + values.map { "`\"\($0)\"`" }.joined(separator: ", ") + ". "
+                    + (value.map { "Absent: `\"\($0)\"`." } ?? "Required: every instance names one.")
+            case .bool(let value):
+                text +=
+                    ": present, empty or `\"true\"`, is true; absent is false"
+                    + (value ? ", and the default is true." : ", the default.")
+            default:
+                text += "."
+            }
+            if let description = option.description { text += " " + card.usable(description) }
+            out += ContextMarkdown.item(text)
+        }
+
+        if !contract.slots.isEmpty {
+            out += ["", "## Slots", ""]
+            let markup = html(defaults)
+            for slot in contract.slots {
+                let slotClass = "\(className)__\(slot)"
+                out += ContextMarkdown.item(
+                    markup.contains(slotClass)
+                        ? "`\(slot)`: a child `<span class=\"\(slotClass)\">`, as in the markup above."
+                        : "`\(slot)`: the element's content.")
+            }
+        }
+
+        if !contract.states.isEmpty {
+            out += ["", "## States", ""]
+            for state in contract.states {
+                let still = stillAttributes(state)
+                var text = "`\(state)`: \(stateLive(state))."
+                if still.hasPrefix("data-westron-state") {
+                    text += " `\(still)` draws it in a still frame, a mockup's or a prototype's."
+                }
+                out += ContextMarkdown.item(text)
+            }
+        }
+
+        let entries = document["constraints"]?.elements ?? []
+        if !entries.isEmpty {
+            out += ["", "## Rules", ""]
+            for (constraint, entry) in zip(contract.constraints, entries) {
+                let when =
+                    ordered(constraint.when).map { option, values in
+                        values.map { written(option, $0) }.map { "`\($0)`" }.joined(separator: " or ")
+                    } + constraint.slots.map { "a filled `\($0)` slot" }
+                let require = ordered(constraint.require).map { option, values in
+                    "`\(Self.attribute(option.name))` other than "
+                        + ContextMarkdown.list(values.map { "`\"\($0)\"`" }, conjunction: "or")
+                }
+                var text =
+                    (constraint.forbids ? "**Never**: " : "**Avoid**: ") + ContextMarkdown.list(when) + " with "
+                    + ContextMarkdown.list(require, conjunction: "or") + "."
+                if let description = entry["description"]?.string { text += " " + card.usable(description) }
+                out += ContextMarkdown.item(text)
+            }
+        }
+
+        if let accessibility = document["accessibility"] {
+            out += ["", "## Accessibility", ""]
+            var facts: [String] = []
+            if let role = accessibility["role"]?.string { facts.append("Role: `\(role)`.") }
+            if let label = accessibility["label"]?.string {
+                facts.append(label == "required" ? "Every instance needs an accessible name." : "Label: \(label).")
+            }
+            if let states = accessibility["states"]?.members, !states.isEmpty {
+                facts.append(
+                    "Announced: " + states.map { "`\($0.key)` as \($0.value.string ?? "")" }.joined(separator: ", ")
+                        + ".")
+            }
+            if !facts.isEmpty { out += ContextMarkdown.item(facts.joined(separator: " ")) }
+            if let description = accessibility["description"]?.string {
+                out += ContextMarkdown.item(card.external(description))
+            }
+        }
+
+        if let web = document["platforms"]?["web"]?["description"]?.string {
+            out += ["", "## On the web", ""] + ContextMarkdown.wrap(Self.markupAsCode(card.external(web)))
+        }
+
+        if let description = document["description"]?.string {
+            let rest = Self.markupAsCode(card.external(ContextMarkdown.firstSentence(description).rest))
+            if !rest.isEmpty { out += ["", "## Behaviour", ""] + ContextMarkdown.wrap(rest) }
+        }
+
+        if swiftUI {
+            out += ["", "## On the platforms", ""]
+            out += ContextMarkdown.wrap(
+                "What a platform agent writes for each attribute, generated from the contract; the westron skill's "
+                    + "card for `\(contract.id)` has the rest.")
+            out += ["", "| Contract | HTML | SwiftUI |", "|---|---|---|"]
+            for option in contract.options {
+                let shown = values(option).filter { $0 != defaultValue(option) }
+                for value in shown.isEmpty ? [""] : shown {
+                    out.append(
+                        "| `\(option.name)`\(value.isEmpty ? "" : ": `\(value)`") | "
+                            + (value.isEmpty ? "`\(Self.attribute(option.name))`" : "`\(written(option, value))`")
+                            + " | \(swiftUISpelling(option, value)) |")
+                }
+            }
+            for state in contract.states {
+                let html =
+                    ["hover", "focus", "pressed"].contains(state)
+                    ? "`:\(state == "pressed" ? "active" : state == "focus" ? "focus-visible" : state)`"
+                    : "`\(stillAttributes(state))`"
+                out.append("| state `\(state)` | \(html) | \(card.stateHow(state)) |")
+            }
+        }
+        out += ["", "<!-- " + generatedNote(sources) + " -->"]
+        return out.joined(separator: "\n") + "\n"
+    }
+
+    /// A contract's prose with its HTML tags, `<button class="westron-button">`, set as code outside code spans, so
+    /// that the page shows them rather than drawing them.
+    static func markupAsCode(_ text: String) -> String {
+        text.components(separatedBy: "`").enumerated().map { index, part in
+            guard index % 2 == 0 else { return part }
+            return part.replacingOccurrences(
+                of: #"<[/A-Za-z][^<>`]*>"#, with: "`$0`", options: .regularExpression)
+        }.joined(separator: "`")
+    }
+
+    func generatedNote(_ sources: [String]) -> String {
+        "Generated from \(ContextMarkdown.list(sources)) by `tools/westron generate`. Do not edit: change the sources "
+            + "and generate again (platforms/web/design-system/README.md)."
+    }
+
+    private func ordered(_ conditions: [String: [String]]) -> [(ComponentContract.Option, [String])] {
+        contract.options.compactMap { option in conditions[option.name].map { (option, $0) } }
+    }
+
+    /// The SwiftUI that a value of an option is: the system's argument, a parameter of the style's overload, or the
+    /// type the card names.
+    func swiftUISpelling(_ option: ComponentContract.Option, _ value: String) -> String {
+        let target = card.targets.first
+        if let system = contract.apple?.systemOptions[option.name] {
+            let control = target?.control ?? name
+            return value.isEmpty
+                ? "the system's `\(system)`"
+                : "`\(control)(\(option.name): .\(SwiftName.declared(value)), …)`, the system's `\(system)`"
+        }
+        if let target, let overload = card.styleOverload(target.modifier) {
+            let typeName = name + option.name.prefix(1).uppercased() + option.name.dropFirst()
+            if let parameter = overload.parameters.first(where: {
+                $0.label == option.name || ($0.label == "_" && $0.type.hasPrefix(typeName))
+            }) {
+                let argument: String
+                switch option.kind {
+                case .bool: argument = value
+                case .enumeration: argument = "." + SwiftName.declared(value)
+                default: argument = "…"
+                }
+                let call = parameter.label == "_" ? argument : "…, \(parameter.label): \(argument)"
+                return "`.\(target.modifier)(\(call))`"
+            }
+        }
+        return card.swiftType(option).map { "\($0)" } ?? "none yet"
+    }
+
+    // MARK: - Preview
+
+    /// The preview's height, row px: an estimate the page grows to fit.
+    func previewHeight(_ tables: [[String]]) -> Int {
+        let rows = tables.reduce(0) { $0 + $1.count }
+        return min(4000, max(40, 32 + tables.count * 48 + rows * 56))
+    }
+
+    /// The preview: the column option's values across, the sizes, the states and the other options' values down,
+    /// each instance the catalog's cell; combinations a constraint forbids are left out.
+    func preview(sources: [String]) -> String {
+        let columns = columnOption.map { option in values(option).map { (option, $0) } } ?? []
+        var base = defaults
+        func cells(_ options: [String: String], state: String? = nil) -> [String] {
+            if columns.isEmpty { return [isForbidden(options) ? "" : html(options, state: state)] }
+            return columns.map { option, value in
+                var options = options
+                options[option.name] = value
+                return isForbidden(options) ? "" : html(options, state: state)
+            }
+        }
+        var tables: [(label: String, rows: [(String, [String])])] = []
+        if let size = sizeOption {
+            tables.append(
+                (
+                    "Sizes",
+                    values(size).map { value in
+                        var options = base
+                        options[size.name] = value
+                        return (written(size, value), cells(options))
+                    }
+                ))
+        }
+        var states: [(String, [String])] = [("at rest", cells(base))]
+        for state in contract.states { states.append((state, cells(base, state: state))) }
+        tables.append(("States", states))
+        var others: [(String, [String])] = []
+        for option in contract.options where option != columnOption && option != sizeOption {
+            for value in values(option) where value != defaultValue(option) {
+                var options = base
+                options[option.name] = value
+                let row = cells(options)
+                if row.contains(where: { !$0.isEmpty }) { others.append((written(option, value), row)) }
+            }
+        }
+        if !others.isEmpty { tables.append(("Options", others)) }
+        base = defaults
+
+        let height = previewHeight(tables.map { $0.rows.map(\.0) })
+        var out = [
+            "<!-- @dsCard group=\"\(group)\" height=\(height) -->",
+            "<!-- " + generatedNote(sources) + " Each instance is the web catalog's own cell. -->",
+            "<!doctype html>",
+            "<html lang=\"en\">",
+            "<head>",
+            "<meta charset=\"utf-8\">",
+            "<title>\(name), preview</title>",
+            "<style>",
+            "  body { margin: 0; }",
+            "  .ds-preview { display: grid; justify-items: start; gap: var(--westron-space-300); "
+                + "padding: var(--westron-space-200); }",
+            "  .ds-preview table { border-collapse: separate; border-spacing: var(--westron-space-200) "
+                + "var(--westron-space-100); }",
+            "  .ds-preview caption, .ds-preview th { font-family: var(--westron-typography-caption-medium-font-family); "
+                + "font-size: var(--westron-typography-caption-medium-font-size); "
+                + "font-weight: var(--westron-typography-caption-medium-font-weight); "
+                + "line-height: var(--westron-typography-caption-medium-line-height); "
+                + "color: var(--westron-color-text-secondary); text-align: start; white-space: nowrap; }",
+            "  .ds-preview td { vertical-align: middle; }",
+            "</style>",
+            "</head>",
+            "<body>",
+            "<div class=\"ds-preview\" id=\"root\">",
+        ]
+        for table in tables {
+            out.append("<table>")
+            out.append("<caption>\(table.label)</caption>")
+            if !columns.isEmpty {
+                out.append(
+                    "<tr><td></td>"
+                        + columns.map { "<th scope=\"col\">\(escaped(written($0.0, $0.1)))</th>" }.joined() + "</tr>")
+            }
+            for row in table.rows {
+                out.append(
+                    "<tr><th scope=\"row\">\(escaped(row.0))</th>" + row.1.map { "<td>\($0)</td>" }.joined() + "</tr>")
+            }
+            out.append("</table>")
+        }
+        out += ["</div>", "</body>", "</html>"]
+        return out.joined(separator: "\n") + "\n"
+    }
+
+    func escaped(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
+    // MARK: - Types
+
+    /// The component's part of `index.d.ts`: its options as types, `<Comp>Props`, and its states.
+    func typeDeclarations(iconType: String) -> [String] {
+        var out = ["", "/**", " * \(name): \(card.summary)", " *", " * Markup: \(html(defaults))", " */"]
+        var props: [String] = []
+        for option in contract.options {
+            let typeName = name + option.name.prefix(1).uppercased() + option.name.dropFirst()
+            let type: String
+            switch option.kind {
+            case .enumeration(let values, _):
+                out.append("export type \(typeName) = " + values.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
+                type = typeName
+            case .bool: type = "boolean"
+            case .integer: type = "number"
+            case .icons: type = iconType
+            case .tokenGroup: type = "string"
+            }
+            let required: Bool
+            if case .enumeration(_, nil) = option.kind { required = true } else { required = false }
+            var doc = "`\(Self.attribute(option.name))`"
+            if let value = defaultValue(option) {
+                doc += "; absent: `\(value)`"
+            } else if required {
+                doc += "; required"
+            }
+            doc += "."
+            if let description = option.description {
+                doc += " " + ContextMarkdown.firstSentence(card.usable(description)).first
+            }
+            props += [
+                "  /** \(doc.replacingOccurrences(of: "*/", with: "* /")) */",
+                "  \(option.name)\(required ? "" : "?"): \(type);",
+            ]
+        }
+        if !contract.states.isEmpty {
+            out.append(
+                "/** The states: "
+                    + contract.states.map { state in
+                        let still = stillAttributes(state)
+                        return still.isEmpty ? state : "\(state) (`\(still)`)"
+                    }.joined(separator: ", ") + ". */")
+            out.append(
+                "export type \(name)State = " + contract.states.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
+        }
+        if !contract.slots.isEmpty {
+            out.append(
+                "/** The slots, children of the element: "
+                    + contract.slots.map { "`\(className)__\($0)`" }.joined(separator: ", ") + ". */")
+            out.append(
+                "export type \(name)Slot = " + contract.slots.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
+        }
+        out.append("export interface \(name)Props {")
+        out += props
+        out.append("}")
+        return out
+    }
+}
