@@ -151,14 +151,191 @@ struct RawValuesCSSTests {
                 "  flex: 1 1 0;",
                 "  order: 2;",
                 "  grid-column: 1 / -1;",
-                "  background: ButtonText;",
-                "  color: GrayText;",
                 "  transition-property: background-color, transform;",
                 "  display: inline-grid;",
                 "  white-space: nowrap;",
                 "  padding-top: env(safe-area-inset-top);",
                 "  z-index: 0;",
             ]).isEmpty)
+    }
+
+    @Test("filter amounts, matrix numbers, stroke lengths and font variations are raw; their identities are not")
+    func filtersMatricesStrokesAndVariations() throws {
+        #expect(
+            try declarations([
+                "  filter: opacity(0.5) brightness(0.8) saturate(180%) blur(4px);",
+                "  backdrop-filter: contrast(1.2) grayscale(40%) invert(0.9) sepia(1) hue-rotate(15deg);",
+                "  transform: matrix(1.1, 0, 0, 1, 10, -1);",
+                "  transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2);",
+                #"  font-variation-settings: "wght" 600, "opsz" 1;"#,
+                #"  font-feature-settings: "tnum" 1, "ss01" 0;"#,
+                "  stroke-width: 2;",
+                "  stroke-dasharray: 4 0 2;",
+                "  stroke-dashoffset: -3;",
+                "  filter: opacity(1) brightness(100%) grayscale(0) invert(0%);",
+                "  transform: matrix(-1, 0, 0, 1, 0, 0);",
+                "  stroke-width: 0;",
+            ]) == [
+                "2:opacity or scale:0.5",
+                "2:opacity or scale:0.8",
+                "2:opacity or scale:180%",
+                "2:size or spacing:4px",
+                "3:opacity or scale:1.2",
+                "3:opacity or scale:40%",
+                "3:opacity or scale:0.9",
+                "3:angle:15deg",
+                "4:opacity or scale:1.1",
+                "4:opacity or scale:10",
+                "5:opacity or scale:2",
+                "6:font:600",
+                "8:size or spacing:2",
+                "9:size or spacing:4",
+                "9:size or spacing:2",
+                "10:size or spacing:-3",
+            ])
+    }
+
+    @Test("in font every ident is a family or a hidden value but its style keywords and the system fonts")
+    func fontShorthandAndKeywords() throws {
+        #expect(
+            try declarations([
+                "  font: var(--westron-typography-body-font-size) Georgia;",
+                "  font: italic small-caps bold var(--_size) / var(--_leading) Helvetica Neue, serif;",
+                "  font: larger var(--_family);",
+                "  font-weight: bold;",
+                "  font-weight: bolder;",
+                "  font-weight: lighter;",
+                "  font-size: xx-small;",
+                "  font-size: medium;",
+                "  font-size: xxx-large;",
+                "  font-size: smaller;",
+                "  font-size: larger;",
+                "  font: caption;",
+                "  font: menu;",
+                "  font: status-bar;",
+                "  font-weight: normal;",
+                "  font-size: inherit;",
+                "  line-height: normal;",
+                "  font: italic condensed var(--_size) var(--_family);",
+            ]) == [
+                "2:font:Georgia",
+                "3:font:bold",
+                "3:font:Helvetica",
+                "3:font:Neue",
+                "3:font:serif",
+                "4:font:larger",
+                "5:font:bold",
+                "6:font:bolder",
+                "7:font:lighter",
+                "8:font:xx-small",
+                "9:font:medium",
+                "10:font:xxx-large",
+                "11:font:smaller",
+                "12:font:larger",
+            ])
+    }
+
+    @Test("a color-mix share is raw but 0% and 100%; outside color-mix the half stays layout's")
+    func colorMixShares() throws {
+        #expect(
+            try declarations([
+                "  color: color-mix(in srgb, var(--westron-color-text-primary) 50%, transparent);",
+                "  color: color-mix(in oklch, var(--westron-color-text-primary) 100%, var(--_a) 0%);",
+                "  inset-inline-start: 50%;",
+            ]) == ["2:color:50%"])
+    }
+
+    @Test("a system color is raw but under forced colors, at any depth; menu and background name fonts and properties")
+    func systemColors() throws {
+        #expect(
+            try found([
+                ".a {",
+                "  background: Canvas;",
+                "  color: ButtonText;",
+                "  outline-color: AccentColor;",
+                "  text-decoration-color: LinkText;",
+                "  --_mark: Mark;",
+                "  transition-property: background, color;",
+                "  font: menu;",
+                "}",
+                "@media (forced-colors: none) { .b { color: GrayText; } }",
+                "@media not (forced-colors: active) { .c { color: GrayText; } }",
+                "@media (forced-colors: active), print { .d { color: GrayText; } }",
+                "@layer westron.components {",
+                "  @media (forced-colors: active) {",
+                "    .e { background: ButtonText; color: Canvas; }",
+                "    @supports (color: red) {",
+                "      .f:disabled { color: GrayText; border-color: ButtonBorder; }",
+                "    }",
+                "  }",
+                "  @media (forced-colors) and (hover: hover) { .g { color: Highlight; } }",
+                "  .h { color: CanvasText; }",
+                "}",
+            ]) == [
+                "2:color:Canvas",
+                "3:color:ButtonText",
+                "4:color:AccentColor",
+                "5:color:LinkText",
+                "6:color:Mark",
+                "10:color:GrayText",
+                "11:color:GrayText",
+                "12:color:GrayText",
+                "21:color:CanvasText",
+            ])
+    }
+
+    @Test("a component's custom property may hold no bare number but 0, 1 and -1; westron's own flag may")
+    func customPropertyNumbers() throws {
+        #expect(
+            try declarations([
+                "  --_o: 0.5;",
+                "  --_weight: 600;",
+                "  --_leading: 1.4;",
+                "  --_x: calc(2 * var(--westron-space-100));",
+                "  --_on: 1;",
+                "  --_off: 0;",
+                "  --_flip: -1;",
+                "  --westron-high-contrast: 1;",
+                "  --westron-high-contrast: 0;",
+                "  --_shrink: scale(0.5);",
+            ]) == [
+                "2:number in a custom property:0.5",
+                "3:number in a custom property:600",
+                "4:number in a custom property:1.4",
+                "5:number in a custom property:2",
+                "11:opacity or scale:0.5",
+            ])
+    }
+
+    @Test("escapes are decoded before a name is read: an escaped color, unit, function or property hides nothing")
+    func escapes() throws {
+        #expect(
+            try declarations([
+                #"  color: r\65 d;"#,
+                #"  background: #f\66 f;"#,
+                #"  padding: 4p\78;"#,
+                #"  background: \72 gb(0 0 0);"#,
+                #"  font-w\65 ight: 600;"#,
+                #"  font-weight: b\6f ld;"#,
+                #"  content: "\66 f";"#,
+            ]) == [
+                #"2:color:r\65 d"#,
+                #"3:color:#f\66 f"#,
+                #"4:size or spacing:4p\78"#,
+                #"5:color:\72 gb(0 0 0)"#,
+                "6:font:600",
+                #"7:font:b\6f ld"#,
+            ])
+    }
+
+    @Test("a dimension in @import's media list is a breakpoint; its URL, layer() and supports() are not")
+    func importMediaList() throws {
+        #expect(
+            try found([
+                #"@import url("wide.css") layer(westron.wide) supports(gap: 4px) (min-width: 600px);"#,
+                #"@import "print.css" print and (max-width: 30rem);"#,
+                #"@import url("tokens.css") layer(westron.tokens);"#,
+            ]) == ["1:size or spacing:600px", "2:size or spacing:30rem"])
     }
 
     @Test("a var() fallback is checked: a raw one is raw")

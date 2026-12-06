@@ -23,8 +23,8 @@ public enum RawValues {
         public let line: Int
         public let column: Int
         public let text: String
-        /// `color`, `font`, `size or spacing`, `opacity or scale`, `animation`, in CSS also `angle` and `z-index`, or
-        /// `missingReason`.
+        /// `color`, `font`, `size or spacing`, `opacity or scale`, `animation`, in CSS also `angle`, `z-index` and
+        /// `number in a custom property`, or `missingReason`.
         public let kind: String
         /// What follows `path:line:column: ` in the output.
         public let message: String
