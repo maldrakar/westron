@@ -1,9 +1,13 @@
 # 0021. Documentation: DocC for the Swift package and a site written in westron, both generated
 
-Date: 2026-12-06. Status: proposed (#36). Written by an implementer of the coordinating agent from the issue and the
-sources as they stand at `8f8d5b10`; the coordinating agent approves it, or the owner, and its open questions go to
-the owner. The toolchain facts below were measured in a scratch copy of the repository with Xcode 27.2 (Swift 6.4.2)
-on 2026-12-06; the commands and their output are in "Appendix: measurements".
+Date: 2026-12-06. Status: accepted on 2026-12-06 (#36) by the coordinating agent under the owner's standing permission
+of 2026-12-06, recorded in CLAUDE.md ("Standing permission (the owner, 2026-12-06), for the work of a phase"); pending
+the owner's confirmation when the coordinator shows him what it decided. Written by an implementer of the coordinating
+agent from the issue and the sources as they stand at `8f8d5b10`; the coordinating agent accepted it as written and
+answered four of its open questions under the delegation, and the three that make something public or change a
+repository setting stay the owner's ("Open questions for the owner"). The toolchain facts below were measured in a
+scratch copy of the repository with Xcode 27.2 (Swift 6.4.2) on 2026-12-06; the commands and their output are in
+"Appendix: measurements".
 
 ## Context
 
@@ -339,6 +343,13 @@ for its links into DocC.
   one repository setting changed by the owner.
 
 ## Open questions for the owner
+
+The coordinating agent answered questions 3 to 6 on 2026-12-06 as recommended, under the owner's standing permission,
+pending the owner's confirmation: no picture for a component not yet on the web (3); swift-markdown, pinned exactly,
+in `tools/Package.swift` only (4); the READMEs' sections copied by heading (5); the coverage printed, with no floor
+(6). Questions 1, 2 and 7 stay open: they are the owner's, since they make something public and change a repository
+setting. Until they are answered, option 2 of point 4 holds (CI artifacts only), pieces 1 to 3 of point 6 are built,
+piece 4 waits for the owner, and piece 5 is not built.
 
 1. **Publish the site, and where?** The options are in point 4. *Recommended:* CI artifacts while the pieces land,
    then GitHub Pages from a workflow run by hand on `main`, once #42 puts the eleven components on the web, since the
