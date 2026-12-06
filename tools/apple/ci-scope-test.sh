@@ -17,7 +17,9 @@
 #     references, glyphs and any file no list names take the job `web` and no Mac work, its Markdown nothing, and a
 #     Swift path beside them what it takes alone; the contracts, tokens, icon registry and generators take `web` too),
 #     the prototypes (spec/prototypes/ and the prototype skill: no job), the raw-values lint (its core, executable and
-#     plugin take no snapshots; its settings package and the tools' tests, not package-ios),
+#     plugin take no snapshots; its settings package and the tools' tests, not package-ios), the DocC documentation
+#     (the sources of WestronUI, WestronContract and WestronTokens take docs with the rest, their catalogs docs alone,
+#     a Swift file in one format too, and a catalog in another target what its folder takes),
 #     and fail open:
 #     ci.yml, this scope or the hook's rules, an unknown top-level path or an unknown file in a known directory, each
 #     alone or among documents, run everything;
@@ -37,7 +39,8 @@
 #     a browser to an overridden revision), else one line on stderr says why, and the step audit-scope of tools/check.sh for check.sh;
 #     the steps of tools/check.sh for the web's sources, library, catalog and generated tests, the prototypes, the
 #     prototype skill and the lint's settings (raw-values for what westron-lint.json lists, generate for what it reads
-#     or writes, tools for what the tools' tests read); and in the Stop hook's own mode
+#     or writes, tools for what the tools' tests read); a DocC catalog docs and neither package nor platforms, and the
+#     package without WestronUITests beside a catalog page; and in the Stop hook's own mode
 #     (`git status`), a staged rename out of WestronUI counted under its old name too;
 #   - every repository file a test of WestronUITests reads at run time is placed by that target's rule, and no test of
 #     it reads one in another way a grep can see (#filePath with no path literal, contentsOfFile, FileManager, a
@@ -57,7 +60,7 @@ fail() {
 }
 ok() { echo "ci-scope-test: ok: $*"; }
 
-mac="apple format package package_ios tools_macos platforms catalog snapshots"
+mac="apple format package package_ios tools_macos platforms catalog docs snapshots"
 all="$mac web"
 
 # expect <label> <expected true names, space-separated, or "nothing"> <path>…: feeds the paths to the script and
@@ -116,7 +119,7 @@ expect "an unknown web file: .npmrc" web platforms/web/.npmrc
 expect "an unknown web file: a build script" web platforms/web/scripts/build.mjs
 expect "an unknown web file: tsconfig.json" web platforms/web/tsconfig.json
 expect "the web's Markdown anywhere under it" nothing platforms/web/docs/notes.md spec/icons/web/README.md
-expect "a web path and a WestronUI file" "apple format package package_ios tools_macos platforms snapshots web" \
+expect "a web path and a WestronUI file" "apple format package package_ios tools_macos platforms docs snapshots web" \
   platforms/web/generated/tokens.css "$ui/Chip/ChipStyles.swift"
 expect "the icon registry" "apple tools_macos web" spec/icons/icons.yaml
 # The prototypes (decisions/0020): the Linux job `tools` checks them, and they select no Mac work, though the hook's
@@ -129,13 +132,13 @@ expect "the prototype skill and its generated library" nothing \
   plugins/westron/skills/prototype/reference/handoff-format.md
 
 # One component.
-expect "a component's WestronUI file" "apple format package package_ios tools_macos platforms snapshots" \
+expect "a component's WestronUI file" "apple format package package_ios tools_macos platforms docs snapshots" \
   "$ui/Chip/ChipStyles.swift"
 expect "a component's catalog page" "apple format package package_ios platforms catalog snapshots" \
   "$catalog/Components/ChipPages.swift"
 expect "a component's contract" "apple package package_ios tools_macos web" spec/components/chip/chip.spec.yaml
 expect "a component: contract, code, generated, page, documents" \
-  "apple format package package_ios tools_macos platforms catalog snapshots web" \
+  "apple format package package_ios tools_macos platforms catalog docs snapshots web" \
   spec/components/chip/chip.spec.yaml spec/components/chip/decisions.md "$ui/Chip/ChipStyles.swift" \
   "$ui/Generated/Chip+Contract.swift" "$catalog/Generated/Chip+Matrix.swift" "$catalog/Components/ChipPages.swift" \
   decisions/0014-core-components-and-composition.md
@@ -156,6 +159,32 @@ expect "the lint's core" "apple format package package_ios tools_macos platforms
   platforms/apple/Sources/WestronLint/RawValues+CSS.swift
 expect "the lint's executable" "apple format package package_ios tools_macos platforms" \
   platforms/apple/Sources/westron-lint/main.swift
+
+# The DocC documentation (decisions/0021, point 5.2): the three modules' sources select docs with the rest; their
+# catalogs, platforms/apple/Sources/<Module>/<Module>.docc/, docs alone, whatever the file (an article, a picture).
+expect "a WestronUI Swift file: docs with package" \
+  "apple format package package_ios tools_macos platforms docs snapshots" "$ui/Button/ButtonStyles.swift"
+expect "a WestronContract file" "apple format package package_ios tools_macos platforms docs snapshots" \
+  platforms/apple/Sources/WestronContract/Generated/ButtonVariant.swift
+expect "a WestronTokens file" "apple format package package_ios tools_macos platforms docs snapshots" \
+  platforms/apple/Sources/WestronTokens/Westron.swift
+expect "an article of WestronUI's catalog" "apple docs" "$ui/WestronUI.docc/WestronUI.md"
+expect "WestronUI's catalog: articles and a picture" "apple docs" \
+  "$ui/WestronUI.docc/Components/Button.md" "$ui/WestronUI.docc/Resources/button.png"
+expect "the catalogs of WestronContract and WestronTokens" "apple docs" \
+  platforms/apple/Sources/WestronContract/WestronContract.docc/WestronContract.md \
+  platforms/apple/Sources/WestronTokens/WestronTokens.docc/WestronTokens.md
+# A Swift file in a catalog (a tutorial's code) is linted by format, as the hook selects it; a Markdown article is not.
+expect "a Swift file in WestronUI's catalog: format with docs" "apple format docs" \
+  "$ui/WestronUI.docc/Resources/step1.swift"
+expect "a Markdown article of WestronUI's catalog: docs alone" "apple docs" "$ui/WestronUI.docc/Articles/Theming.md"
+expect "a catalog and documents" "apple docs" \
+  "$ui/WestronUI.docc/WestronUI.md" AGENTS.md decisions/0021-documentation.md
+expect "a catalog and a WestronUI file" "apple format package package_ios tools_macos platforms docs snapshots" \
+  "$ui/WestronUI.docc/WestronUI.md" "$ui/Chip/ChipStyles.swift"
+# A catalog in any other target is no documentation's: it takes what its folder takes (no snapshots for Markdown).
+expect "a catalog in WestronCatalog" "apple package package_ios platforms catalog" \
+  "$catalog/WestronCatalog.docc/WestronCatalog.md"
 
 # tools/ only.
 expect "the tools' Swift" "apple format tools_macos web" tools/Sources/WestronTools/Generate.swift \
@@ -189,13 +218,13 @@ done
 expect "the snapshot matrix's script" snapshots tools/apple/snapshot-matrix.sh
 expect "the comparison and its test" snapshots tools/apple/snapshot-pages.swift tools/apple/snapshot-pages-test.sh
 expect "the simulator and the lock" "apple package_ios snapshots" tools/apple/simulator.sh tools/apple/lock.sh
-expect "check.sh" "apple format package package_ios platforms catalog" tools/apple/check.sh
+expect "check.sh" "apple format package package_ios platforms catalog docs" tools/apple/check.sh
 # Sourced by check.sh: what check.sh runs, by a rule and not by failing open.
-expect "the audit's retry machinery" "apple format package package_ios platforms catalog" tools/apple/a11y-retry.sh
-expect "the audit's retry machinery and its test" "apple format package package_ios platforms catalog" \
+expect "the audit's retry machinery" "apple format package package_ios platforms catalog docs" tools/apple/a11y-retry.sh
+expect "the audit's retry machinery and its test" "apple format package package_ios platforms catalog docs" \
   tools/apple/a11y-retry.sh tools/apple/a11y-retry-test.sh
-expect "the record of passes" "apple format package package_ios platforms catalog" tools/apple/check-cache.sh
-expect "the record of passes and its test" "apple format package package_ios platforms catalog" \
+expect "the record of passes" "apple format package package_ios platforms catalog docs" tools/apple/check-cache.sh
+expect "the record of passes and its test" "apple format package package_ios platforms catalog docs" \
   tools/apple/check-cache.sh tools/apple/check-cache-test.sh
 expect "the input source tool" "apple format package package_ios" tools/apple/input-source.swift
 expect "the swift-format settings" "apple format" .swift-format
@@ -204,7 +233,8 @@ expect "the lint's settings" "apple package tools_macos" westron-lint.json
 # What every check reads.
 expect "the pinned Xcode" "$mac" .xcode-version
 expect "the Xcode script" "$mac" tools/apple/xcode-env.sh
-expect "the package manifest" "apple format package package_ios tools_macos platforms catalog snapshots" Package.swift
+expect "the package manifest" "apple format package package_ios tools_macos platforms catalog docs snapshots" \
+  Package.swift
 expect "Git LFS's settings" "snapshots web" .lfsconfig .gitattributes
 
 # Fail open.
@@ -344,6 +374,9 @@ if command -v git > /dev/null 2>&1; then
     platforms/apple/Plugins/WestronLintPlugin/WestronLintPlugin.swift westron-lint.json
   expect_package "the input source tool" skip tools/apple/input-source.swift
   expect_package "documents" none AGENTS.md
+  expect_package "a DocC catalog" none "$ui/WestronUI.docc/WestronUI.md"
+  expect_package "a DocC catalog and a catalog page" skip "$ui/WestronUI.docc/WestronUI.md" \
+    "$catalog/Components/ChipPages.swift"
   expect_package "the web" none platforms/web/generated/tokens.css platforms/web/README.md
   # The Stop hook's own mode reads `git status`: a staged rename counts under both names.
   expect_package "a staged rename out of WestronUI (Stop hook)" full \
@@ -469,6 +502,16 @@ EOF
   expect_hook "the prototype skill's generated library" "tools/check.sh tools generate" \
     plugins/westron/skills/prototype/westron/westron.css
   expect_hook "the lint's settings" "$skip_package; tools/check.sh tools raw-values" westron-lint.json
+  docc_checks="$(hook_checks "$ui/WestronUI.docc/WestronUI.md" 2> /dev/null)" || true
+  if grep -qx "tools/apple/check.sh docs" <<< "$docc_checks" &&
+    ! grep -qE '^tools/apple/check\.sh (package|platforms)$' <<< "$docc_checks"; then
+    ok "the hook: a DocC catalog selects docs, and neither package nor platforms"
+  else
+    fail "the hook: a DocC catalog selects \"$(tr '\n' ' ' <<< "$docc_checks")\""
+  fi
+  expect_hook "a WestronTokens file: docs with the rest" "tools/apple/check.sh format; tools/apple/check.sh package;\
+ tools/apple/check.sh platforms; tools/apple/check.sh docs; tools/check.sh tools" \
+    platforms/apple/Sources/WestronTokens/Westron.swift
   if [ -z "$(hook_checks platforms/web/README.md 2>&1)" ]; then
     ok "the hook: the web's README selects no check"
   else

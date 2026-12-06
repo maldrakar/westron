@@ -43,6 +43,7 @@ Button slice on Apple (phase 2), before a second component (`reports/`, section 
 | `platforms/apple/Sources/WestronTokens/` | Token values as plain Swift with no imports, generated (decisions/0010) |
 | `platforms/apple/Sources/WestronContract/` | The contracts' vocabulary: the generated option enums (`ButtonVariant`, `RuleAxis`), with no imports, for a product's shared code; `WestronUI` re-exports it (decisions/0017) |
 | `platforms/apple/Sources/WestronUI/` | SwiftUI styles, components and token accessors: what products import |
+| `platforms/apple/Sources/<Module>/<Module>.docc/` | The DocC catalogs of `WestronUI`, `WestronContract` and `WestronTokens`, generated wholly by `tools/westron generate` (`DocCCatalogs`, decisions/0021): landing pages, an article per contract in WestronUI, `Components/<Name>-Component.md`, and `GettingStarted.md`, copied from `platforms/apple/README.md`; built by `tools/apple/check.sh docs` |
 | `platforms/apple/Sources/WestronCatalog/` | Registry of catalog entries and its host, and the snapshot matrices generated from the contracts; a pattern's Apple example runs there as an entry of its own, `Patterns/<Name>/`, its source the pattern's swift block (decisions/0018) |
 | `platforms/apple/Sources/WestronLint/` | The raw-values lint's core, Foundation only (decisions/0019): its rules, picked by file extension (Swift's and CSS's, which list what they take as raw; JavaScript has none), the file walk and `westron-lint.json`; the library product `WestronLint` is for `tools/`, not for a product's code |
 | `platforms/apple/Sources/westron-lint/`, `platforms/apple/Plugins/WestronLintPlugin/` | The lint's executable and the command plugin that runs it: `swift package westron-lint` in westron or in a package that depends on westron directly |
@@ -75,6 +76,11 @@ tools/apple/check.sh package      # swift build + swift test (macOS), swift pack
 tools/apple/check.sh package-ios  # the same unit tests on the iOS simulator (boots iPhone 17 or $WESTRON_SIM_DEVICE)
 tools/apple/check.sh platforms    # compile for iOS and watchOS
 tools/apple/check.sh catalog      # build the catalog app and the UI tests
+tools/apple/check.sh docs         # the DocC documentation of WestronUI, WestronContract and WestronTokens (decisions/
+                                  # 0021): symbol graphs, docc convert --warnings-as-errors with each module's coverage
+                                  # printed, a catalog <Module>.docc/ in its target's folder when there is one, merged
+                                  # and made static in .build/docs/swift/ (WESTRON_DOCS_BASE_PATH, default
+                                  # westron/swift); no simulator, no screen
 tools/apple/check.sh a11y         # accessibility audit of every catalog entry on the iOS simulator (macOS: a11y macos);
                                   # a11y ios <test>… runs some of its five tests, WESTRON_ENTRY=<id>,… some entries
                                   # WESTRON_ENTRY_SHARD=<i>/<n> then every n-th of those entries, from the i-th
@@ -120,7 +126,8 @@ tools/westron generate            # regenerate code from the sources: Apple's, t
                                   # dist/westron.css and .js, catalog/, tests/generated/), the Design System
                                   # artifact's tree (platforms/web/design-system/project/), the prototype skill's copy
                                   # of dist/ and its reference (plugins/westron/skills/prototype/westron/ and
-                                  # reference/), the agent context
+                                  # reference/), the agent context, the DocC catalogs (platforms/apple/Sources/<Module>/
+                                  # <Module>.docc/)
 tools/westron generate --check    # generated code matches a fresh generation
 tools/westron icons check         # the icon registry spec/icons/icons.yaml is valid
 tools/westron spec check          # every contract spec/components/*/*.spec.yaml passes the schema and its rules
@@ -183,11 +190,14 @@ and push to `main`. The tools run on Linux every time; the Mac jobs only for wha
 decides from the changed paths (`tools/apple/ci-scope.sh`, with the Stop hook's rules, `stop-checks.sh --rules`; a
 change to ci.yml, the scope scripts `ci-scope.sh` and `ci-scope-base.sh`, the hook or a path no rule places runs
 everything, another script only the jobs that run it, if any): on a pull request the Apple package and catalog, each
-step for its own inputs, and the accessibility audit of the components it changes; `snapshots`, which checks the
-matrix against the references in two legs side by side, macOS and iOS (about 20 min, decisions/0008, the note of
-2026-12-05 on #263), on a pull request that changes what the render reads, and on a push to `main` when it changed
-since the head of the last push run on `main` that succeeded (`tools/apple/ci-scope-base.sh`), so that a cancelled or
-failed run is checked again. Documents alone take no Mac job, nor does the web (`platforms/web/` and
+step for its own inputs, among them "Documentation (DocC)" (`check.sh docs`, its site one tar in the artifact
+`docs-swift`), which a change to a documentation catalog, `platforms/apple/Sources/<Module>/<Module>.docc/`, takes
+alone, with `format` for a Swift file in one (decisions/0021, point 5.2), and the accessibility audit of the
+components it changes;
+`snapshots`, which checks the matrix against the references in two legs side by side, macOS and iOS (about 20 min,
+decisions/0008, the note of 2026-12-05 on #263), on a pull request that changes what the render reads, and on a push to
+`main` when it changed since the head of the last push run on `main` that succeeded (`tools/apple/ci-scope-base.sh`), so
+that a cancelled or failed run is checked again. Documents alone take no Mac job, nor does the web (`platforms/web/` and
 `spec/icons/web/`), the references alone `snapshots` alone, and a push to `main` never repeats `apple` (the jobs'
 comments say why). The web has a Linux job of its own, `web` (#41, decisions/0020, point 4), in Playwright's
 container image pinned to the version `platforms/web/package.json` pins (the step `web-image` of `tools/check.sh`

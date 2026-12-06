@@ -11,7 +11,8 @@
 #   - a changed path of each kind gives exactly the entries it should (a WestronUI component's file, its generated
 #     contract and matrix, its catalog page, its contract, a self-contained Foundations page, a pattern's document
 #     and its catalog source) or none (a pattern with no example in the catalog yet, the registry, the generated
-#     registry of matrices, a shared file of WestronUI, a token file, the package manifest);
+#     registry of matrices, a shared file of WestronUI, a token file, the package manifest, a module's documentation
+#     catalog, alone or beside a component's file, and saying why);
 #   - use: a component's change also gives exactly the entries that draw it (Disclosure's: list-row; Checkbox's:
 #     list-row, list-row-in-list, disclosure; IconTile's: the pattern entries choice-list-sheet, empty-state and
 #     loading), and a pattern's change the other pattern entries that use its catalog code (EmptyState's and Errors':
@@ -161,6 +162,23 @@ run_case expect "$catalog/Generated/ComponentMatrix+All.swift" ""
 run_case expect "$ui/TokenAdapters.swift" ""
 run_case expect tokens/semantic/motion.tokens.json ""
 run_case expect Package.swift ""
+# A module's documentation catalog (decisions/0021) draws nothing: alone it gives no entry, beside a component's file
+# only that component's.
+run_case expect "$ui/WestronUI.docc/Components/Chip-Component.md" ""
+run_case expect "$ui/WestronUI.docc/WestronUI.md" ""
+run_case expect "$contract/WestronContract.docc/WestronContract.md" ""
+run_case expect platforms/apple/Sources/WestronTokens/WestronTokens.docc/WestronTokens.md ""
+run_case expect "$ui/WestronUI.docc/Components/Chip-Component.md
+$ui/Chip/ChipStyles.swift" chip "" "a WestronUI.docc article and ChipStyles.swift"
+says_docc() {
+  if printf '%s\n' "$ui/WestronUI.docc/GettingStarted.md" | "$script" 2>&1 > /dev/null |
+    grep -q "nothing on a pull request: a module's documentation catalog"; then
+    ok "a documentation catalog's path says why it gives nothing"
+  else
+    fail "a documentation catalog's path does not say why it gives nothing"
+  fi
+}
+run_case says_docc
 
 # The declared base components and every count beyond a component's own entries. Surface stands at the limit, 5, on
 # purpose (the script's header, "Use"): when it changes, look at the cut before you update this.

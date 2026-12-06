@@ -20,8 +20,9 @@
 # writing the fingerprint, in either mode.
 #
 # --rules prints what each check reads, a line `<check><TAB><extended regex of paths>` each (format, package,
-# platforms, catalog, `package-target WestronUITests`, what that test target reads, web, what the web's tests read, and
-# `tools-step <step>` for each step of tools/check.sh, the tools and the toolchain included),
+# platforms, catalog, docs, `docc-catalogs`, the DocC catalogs that package and platforms leave out, `package-target
+# WestronUITests`, what that test target reads, web, what the web's tests read, and `tools-step <step>` for each step
+# of tools/check.sh, the tools and the toolchain included),
 # and exits 0 without looking at any change. CI's scope of its Mac and web jobs (tools/apple/ci-scope.sh) reads them,
 # so the hook and CI select from one set of rules: a change of them here changes both.
 #
@@ -85,12 +86,12 @@ westron_contract='^platforms/apple/Sources/WestronContract/'
 # (`contractFile` in platforms/apple/Tests), and the catalog's tests the patterns, whose Apple example the catalog runs
 # (PatternExampleTests); the catalog app and its UI tests import WestronCatalog alone, and a
 # change of WestronUI that breaks WestronCatalog fails `package` first. The catalog also compiles the snapshot tests
-# (platforms/apple/Tests/WestronSnapshotTests, its hosted bundle CatalogSnapshotTests). The four checks are targets of
-# tools/apple/check.sh, so a change of that script runs all four; simulator.sh serves only its targets the hook does not
-# run (package-ios, a11y), and so does a11y-retry.sh, which every target loads but only those and behavior use;
-# check-cache.sh, the record of passes every target goes through, is held by its own test, which runs it as a target
-# does, and a change of it is in the files' key, so the four would find no record and run in full anyway (CI runs
-# them for it: tools/apple/ci-scope.sh). Any
+# (platforms/apple/Tests/WestronSnapshotTests, its hosted bundle CatalogSnapshotTests). These four checks and docs
+# (below) are targets of tools/apple/check.sh, so a change of that script runs all five; simulator.sh serves only its
+# targets the hook does not run (package-ios, a11y), and so does a11y-retry.sh, which every target loads but only those
+# and behavior use; check-cache.sh, the record of passes every target goes through, is held by its own test, which runs
+# it as a target does, and a change of it is in the files' key, so the five would find no record and run in full
+# anyway (CI runs them for it: tools/apple/ci-scope.sh). Any
 # other script in tools/apple/ (snapshot-matrix.sh, catalog-screenshot.sh, audit-scope.sh) runs none of them, only the
 # syntax check below; the lock and its test (lock.sh, lock-test.sh) also run the step locks of tools/check.sh,
 # audit-scope.sh, targeted-legs.sh and their tests the step audit-scope, the audit's retry machinery and its test
@@ -121,6 +122,18 @@ platforms_inputs="$package_manifest|^platforms/apple/Sources/|$apple_script|$too
 westron_ui_tests_inputs="$package_manifest|^platforms/apple/(Sources/(WestronUI|WestronTokens|WestronContract)|Tests/WestronUITests)/|^spec/(components|icons)/|$apple_script|$toolchain"
 snapshot_tests='^platforms/apple/Tests/WestronSnapshotTests/'
 catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sources/WestronCatalog/|$snapshot_tests|$apple_script|$toolchain"
+# The DocC documentation of the three public modules (tools/apple/check.sh docs, decisions/0021, point 2.5): their
+# sources, whose doc comments it builds, and their documentation catalogs,
+# platforms/apple/Sources/<Module>/<Module>.docc/, which it reads too; the manifest, check.sh and the toolchain. Nothing
+# that the package's build or tests do reads a catalog (one in a target's folder builds with no warning and is no
+# resource; decisions/0021, measured), so the rules package and platforms, and WestronUITests' choice of package,
+# leave the catalogs out (docc_catalogs). format does read one's Swift files (a tutorial's code: swift format lint
+# --recursive platforms/apple), so it keeps them. A change of a catalog alone runs, of the Apple checks, docs alone,
+# with format for a Swift file, here and on CI (tools/apple/ci-scope.sh reads both lines of --rules); here the quick
+# steps of tools/check.sh whose rules take the module's folder (tools, raw-values, api-parity, audit-scope) run too.
+docs_modules='^platforms/apple/Sources/(WestronUI|WestronContract|WestronTokens)/'
+docs_inputs="$package_manifest|$docs_modules|$apple_script|$toolchain"
+docc_catalogs="$docs_modules[^/]+\\.docc/"
 
 # The steps of tools/check.sh, each with what its command reads by default (tools/Sources, but for locks). The data:
 # the token files, the resolver and the palette; the contracts, their schema and the icon registry; not the Markdown
@@ -209,7 +222,8 @@ web_inputs='^platforms/web/(src/|dist/|generated/|design-system/project/|catalog
 
 if [ "$mode" = rules ]; then
   printf '%s\t%s\n' format "$format_inputs" package "$package_inputs" platforms "$platforms_inputs" \
-    catalog "$catalog_inputs" "package-target WestronUITests" "$westron_ui_tests_inputs" web "$web_inputs"
+    catalog "$catalog_inputs" docs "$docs_inputs" docc-catalogs "$docc_catalogs" \
+    "package-target WestronUITests" "$westron_ui_tests_inputs" web "$web_inputs"
   for entry in "${tools_steps[@]}"; do
     printf 'tools-step %s\t%s\n' "${entry%%|*}" "${entry#*|}|$tools_package|$toolchain"
   done
@@ -235,15 +249,20 @@ while IFS= read -r file; do
   [ -f "$file" ] && checks+=("jq -e . $(printf '%q' "$file") > /dev/null")
 done < <(grep -E '^platforms/apple/Snapshots/[^/]+/environment\.json$' <<< "$changed")
 has "$format_inputs" && checks+=("tools/apple/check.sh format")
-if has "$package_inputs"; then
-  if has "$westron_ui_tests_inputs"; then
+# The changes but the DocC catalogs, which only docs reads (above). Into a variable, not piped into `grep -q`, whose
+# early exit would fail the pipe under pipefail.
+code_changed="$(grep -vE "$docc_catalogs" <<< "$changed" || true)"
+has_code() { [ -n "$code_changed" ] && grep -qE "$1" <<< "$code_changed"; }
+if has_code "$package_inputs"; then
+  if has_code "$westron_ui_tests_inputs"; then
     checks+=("tools/apple/check.sh package")
   else
     checks+=("WESTRON_PACKAGE_SKIP=WestronUITests tools/apple/check.sh package")
   fi
 fi
-has "$platforms_inputs" && checks+=("tools/apple/check.sh platforms")
+has_code "$platforms_inputs" && checks+=("tools/apple/check.sh platforms")
 has "$catalog_inputs" && checks+=("tools/apple/check.sh catalog")
+has "$docs_inputs" && checks+=("tools/apple/check.sh docs")
 # What the web's tests need that a person installs once (platforms/web/README.md, "Checks"): prints why they cannot
 # run here, or nothing. Whether the browsers are there, Playwright itself answers: its registry gives the executable of
 # each browser the tests start for this machine (its pinned revision, or the one browsers.json overrides it with for
