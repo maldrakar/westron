@@ -6,24 +6,86 @@
  * mask over currentColor at 1em. A name this version does not know draws the default, bullets.
  *
  * QUESTION FOR #42: these names have no web glyph yet and draw the default, bullets:
- *   tray, sun, calendar, week, logbook, trash, briefcase, house, hourglass, pen, bag, wrench, book, folder, list,
- *   ellipsis, plus, chevron, grip, magnifier, microphone, newWindow, checkCircle, divider, flag, hash, note, expand,
- *   columns, chevronLeft, checkCircleFill, exclamationTriangleFill, infoCircleFill
+ *   list
  */
 
 /*!
  * westron's web glyphs are third-party (spec/icons/web/sources.json):
+ *   bag: Lucide 1.88.0 (lucide-static), "shopping-bag", https://lucide.dev, ISC; derived from Feather, MIT
+ *   book: Lucide 1.88.0 (lucide-static), "book-open", https://lucide.dev, ISC
+ *   briefcase: Lucide 1.88.0 (lucide-static), "briefcase", https://lucide.dev, ISC
  *   bullets: Lucide 1.88.0 (lucide-static), "list", https://lucide.dev, ISC
+ *   calendar: Lucide 1.88.0 (lucide-static), "calendar", https://lucide.dev, ISC; derived from Feather, MIT
  *   check: Lucide 1.88.0 (lucide-static), "check", https://lucide.dev, ISC; derived from Feather, MIT
+ *   checkCircle: Lucide 1.88.0 (lucide-static), "circle-check", https://lucide.dev, ISC
+ *   checkCircleFill: Tabler Icons 3.55.0 (@tabler/icons), "circle-check, filled", https://tabler.io/icons, MIT
+ *   chevron: Lucide 1.88.0 (lucide-static), "chevron-down", https://lucide.dev, ISC; derived from Feather, MIT
+ *   chevronLeft: Lucide 1.88.0 (lucide-static), "chevron-left", https://lucide.dev, ISC; derived from Feather, MIT
+ *   columns: Lucide 1.88.0 (lucide-static), "columns-3", https://lucide.dev, ISC
+ *   divider: Lucide 1.88.0 (lucide-static), "rows-2", https://lucide.dev, ISC
+ *   ellipsis: Lucide 1.88.0 (lucide-static), "ellipsis", https://lucide.dev, ISC; derived from Feather's more-horizontal, MIT
+ *   exclamationTriangleFill: Tabler Icons 3.55.0 (@tabler/icons), "alert-triangle, filled", https://tabler.io/icons, MIT
+ *   expand: Lucide 1.88.0 (lucide-static), "maximize-2", https://lucide.dev, ISC
+ *   flag: Lucide 1.88.0 (lucide-static), "flag", https://lucide.dev, ISC
+ *   folder: Lucide 1.88.0 (lucide-static), "folder", https://lucide.dev, ISC
+ *   grip: Lucide 1.88.0 (lucide-static), "menu", https://lucide.dev, ISC
+ *   hash: Lucide 1.88.0 (lucide-static), "hash", https://lucide.dev, ISC; derived from Feather, MIT
+ *   hourglass: Lucide 1.88.0 (lucide-static), "hourglass", https://lucide.dev, ISC
+ *   house: Lucide 1.88.0 (lucide-static), "house", https://lucide.dev, ISC
+ *   infoCircleFill: Tabler Icons 3.55.0 (@tabler/icons), "info-circle, filled", https://tabler.io/icons, MIT
+ *   logbook: Lucide 1.88.0 (lucide-static), "book-text", https://lucide.dev, ISC
+ *   magnifier: Lucide 1.88.0 (lucide-static), "search", https://lucide.dev, ISC; derived from Feather, MIT
+ *   microphone: Lucide 1.88.0 (lucide-static), "mic", https://lucide.dev, ISC
+ *   newWindow: Lucide 1.88.0 (lucide-static), "app-window-plus", https://lucide.dev, ISC
+ *   note: Lucide 1.88.0 (lucide-static), "notepad-text", https://lucide.dev, ISC
+ *   pen: Lucide 1.88.0 (lucide-static), "pencil", https://lucide.dev, ISC
+ *   plus: Lucide 1.88.0 (lucide-static), "plus", https://lucide.dev, ISC; derived from Feather, MIT
+ *   sun: Lucide 1.88.0 (lucide-static), "sun", https://lucide.dev, ISC
+ *   trash: Lucide 1.88.0 (lucide-static), "trash", https://lucide.dev, ISC; derived from Feather, MIT
+ *   tray: Lucide 1.88.0 (lucide-static), "inbox", https://lucide.dev, ISC
+ *   week: Lucide 1.88.0 (lucide-static), "calendar-clock", https://lucide.dev, ISC
+ *   wrench: Lucide 1.88.0 (lucide-static), "wrench", https://lucide.dev, ISC
  *   xmarkCircleFill: Tabler Icons 3.55.0 (@tabler/icons), "circle-x, filled", https://tabler.io/icons, MIT
  * Their license texts travel with dist/westron.css: dist/licenses/LICENSE-lucide.txt, LICENSE-tabler.txt
  */
 
 @layer westron.components {
   :root {
+    --westron-glyph-tray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 16 12 14 15 10 15 8 12 2 12'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11'/%3E%3C/svg%3E");
+    --westron-glyph-sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2'/%3E%3Cpath d='M12 20v2'/%3E%3Cpath d='m4.93 4.93 1.41 1.41'/%3E%3Cpath d='m17.66 17.66 1.41 1.41'/%3E%3Cpath d='M2 12h2'/%3E%3Cpath d='M20 12h2'/%3E%3Cpath d='m6.34 17.66-1.41 1.41'/%3E%3Cpath d='m19.07 4.93-1.41 1.41'/%3E%3C/svg%3E");
+    --westron-glyph-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v3'/%3E%3Cpath d='M16 2v3'/%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3C/svg%3E");
+    --westron-glyph-week: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 2v3'/%3E%3Cpath d='M17 15.5v1.7l1 .625'/%3E%3Cpath d='M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935'/%3E%3Cpath d='M3 9h9.873'/%3E%3Cpath d='M8 2v3'/%3E%3Ccircle cx='17' cy='17' r='5'/%3E%3C/svg%3E");
+    --westron-glyph-logbook: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20'/%3E%3Cpath d='M8 11h8'/%3E%3Cpath d='M8 7h6'/%3E%3C/svg%3E");
+    --westron-glyph-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 11v6'/%3E%3Cpath d='M14 11v6'/%3E%3Cpath d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/%3E%3C/svg%3E");
+    --westron-glyph-briefcase: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'/%3E%3Crect width='20' height='14' x='2' y='6' rx='2'/%3E%3C/svg%3E");
+    --westron-glyph-house: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
+    --westron-glyph-hourglass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14'/%3E%3Cpath d='M5 2h14'/%3E%3Cpath d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/%3E%3Cpath d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/%3E%3C/svg%3E");
+    --westron-glyph-pen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E");
+    --westron-glyph-bag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 10a4 4 0 0 1-8 0'/%3E%3Cpath d='M3.103 6.034h17.794'/%3E%3Cpath d='M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z'/%3E%3C/svg%3E");
+    --westron-glyph-wrench: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z'/%3E%3C/svg%3E");
+    --westron-glyph-book: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v16'/%3E%3Cpath d='M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z'/%3E%3C/svg%3E");
+    --westron-glyph-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3C/svg%3E");
     --westron-glyph-bullets: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h.01'/%3E%3Cpath d='M3 12h.01'/%3E%3Cpath d='M3 19h.01'/%3E%3Cpath d='M8 5h13'/%3E%3Cpath d='M8 12h13'/%3E%3Cpath d='M8 19h13'/%3E%3C/svg%3E");
+    --westron-glyph-ellipsis: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3C/svg%3E");
+    --westron-glyph-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
     --westron-glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    --westron-glyph-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --westron-glyph-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16'/%3E%3Cpath d='M4 12h16'/%3E%3Cpath d='M4 19h16'/%3E%3C/svg%3E");
+    --westron-glyph-magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 21-4.34-4.34'/%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3C/svg%3E");
+    --westron-glyph-microphone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19v3'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Crect x='9' y='2' width='6' height='13' rx='3'/%3E%3C/svg%3E");
+    --westron-glyph-new-window: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4v4'/%3E%3Cpath d='M16 17h6'/%3E%3Cpath d='M18 4v4'/%3E%3Cpath d='M19 14v6'/%3E%3Cpath d='M2 8h20'/%3E%3Cpath d='M22 11V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9'/%3E%3C/svg%3E");
+    --westron-glyph-check-circle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16 9-5.5 5.5L8 12'/%3E%3C/svg%3E");
+    --westron-glyph-divider: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M3 12h18'/%3E%3C/svg%3E");
+    --westron-glyph-flag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528'/%3E%3C/svg%3E");
+    --westron-glyph-hash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' x2='20' y1='9' y2='9'/%3E%3Cline x1='4' x2='20' y1='15' y2='15'/%3E%3Cline x1='10' x2='8' y1='3' y2='21'/%3E%3Cline x1='16' x2='14' y1='3' y2='21'/%3E%3C/svg%3E");
+    --westron-glyph-note: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M12 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='16' height='18' x='4' y='4' rx='2'/%3E%3Cpath d='M8 10h6'/%3E%3Cpath d='M8 14h8'/%3E%3Cpath d='M8 18h5'/%3E%3C/svg%3E");
+    --westron-glyph-expand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='m21 3-7 7'/%3E%3Cpath d='m3 21 7-7'/%3E%3Cpath d='M9 21H3v-6'/%3E%3C/svg%3E");
+    --westron-glyph-columns: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3Cpath d='M15 3v18'/%3E%3C/svg%3E");
+    --westron-glyph-chevron-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E");
+    --westron-glyph-check-circle-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-1.293 5.953a1 1 0 0 0 -1.32 -.083l-.094 .083l-3.293 3.292l-1.293 -1.292l-.094 -.083a1 1 0 0 0 -1.403 1.403l.083 .094l2 2l.094 .083a1 1 0 0 0 1.226 0l.094 -.083l4 -4l.083 -.094a1 1 0 0 0 -.083 -1.32z'/%3E%3C/svg%3E");
     --westron-glyph-xmark-circle-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-6.489 5.8a1 1 0 0 0 -1.218 1.567l1.292 1.293l-1.292 1.293l-.083 .094a1 1 0 0 0 1.497 1.32l1.293 -1.292l1.293 1.292l.094 .083a1 1 0 0 0 1.32 -1.497l-1.292 -1.293l1.292 -1.293l.083 -.094a1 1 0 0 0 -1.497 -1.32l-1.293 1.292l-1.293 -1.292l-.094 -.083z'/%3E%3C/svg%3E");
+    --westron-glyph-exclamation-triangle-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M12 1.67c.955 0 1.845 .467 2.39 1.247l.105 .16l8.114 13.548a2.914 2.914 0 0 1 -2.307 4.363l-.195 .008h-16.225a2.914 2.914 0 0 1 -2.582 -4.2l.099 -.185l8.11 -13.538a2.914 2.914 0 0 1 2.491 -1.403zm.01 13.33l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007zm-.01 -7a1 1 0 0 0 -.993 .883l-.007 .117v4l.007 .117a1 1 0 0 0 1.986 0l.007 -.117v-4l-.007 -.117a1 1 0 0 0 -.993 -.883z'/%3E%3C/svg%3E");
+    --westron-glyph-info-circle-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='currentColor'%3E%3Cpath d='M12 2c5.523 0 10 4.477 10 10a10 10 0 0 1 -19.995 .324l-.005 -.324l.004 -.28c.148 -5.393 4.566 -9.72 9.996 -9.72zm0 9h-1l-.117 .007a1 1 0 0 0 0 1.986l.117 .007v3l.007 .117a1 1 0 0 0 .876 .876l.117 .007h1l.117 -.007a1 1 0 0 0 .876 -.876l.007 -.117l-.007 -.117a1 1 0 0 0 -.764 -.857l-.112 -.02l-.117 -.006v-3l-.007 -.117a1 1 0 0 0 -.876 -.876l-.117 -.007zm.01 -3l-.127 .007a1 1 0 0 0 0 1.986l.117 .007l.127 -.007a1 1 0 0 0 0 -1.986l-.117 -.007z'/%3E%3C/svg%3E");
   }
 
   .westron-icon {
@@ -39,12 +101,140 @@
     mask: var(--_westron-icon-glyph) center / contain no-repeat;
   }
 
+  .westron-icon[data-glyph="tray"] {
+    --_westron-icon-glyph: var(--westron-glyph-tray);
+  }
+
+  .westron-icon[data-glyph="sun"] {
+    --_westron-icon-glyph: var(--westron-glyph-sun);
+  }
+
+  .westron-icon[data-glyph="calendar"] {
+    --_westron-icon-glyph: var(--westron-glyph-calendar);
+  }
+
+  .westron-icon[data-glyph="week"] {
+    --_westron-icon-glyph: var(--westron-glyph-week);
+  }
+
+  .westron-icon[data-glyph="logbook"] {
+    --_westron-icon-glyph: var(--westron-glyph-logbook);
+  }
+
+  .westron-icon[data-glyph="trash"] {
+    --_westron-icon-glyph: var(--westron-glyph-trash);
+  }
+
+  .westron-icon[data-glyph="briefcase"] {
+    --_westron-icon-glyph: var(--westron-glyph-briefcase);
+  }
+
+  .westron-icon[data-glyph="house"] {
+    --_westron-icon-glyph: var(--westron-glyph-house);
+  }
+
+  .westron-icon[data-glyph="hourglass"] {
+    --_westron-icon-glyph: var(--westron-glyph-hourglass);
+  }
+
+  .westron-icon[data-glyph="pen"] {
+    --_westron-icon-glyph: var(--westron-glyph-pen);
+  }
+
+  .westron-icon[data-glyph="bag"] {
+    --_westron-icon-glyph: var(--westron-glyph-bag);
+  }
+
+  .westron-icon[data-glyph="wrench"] {
+    --_westron-icon-glyph: var(--westron-glyph-wrench);
+  }
+
+  .westron-icon[data-glyph="book"] {
+    --_westron-icon-glyph: var(--westron-glyph-book);
+  }
+
+  .westron-icon[data-glyph="folder"] {
+    --_westron-icon-glyph: var(--westron-glyph-folder);
+  }
+
+  .westron-icon[data-glyph="ellipsis"] {
+    --_westron-icon-glyph: var(--westron-glyph-ellipsis);
+  }
+
+  .westron-icon[data-glyph="plus"] {
+    --_westron-icon-glyph: var(--westron-glyph-plus);
+  }
+
   .westron-icon[data-glyph="check"] {
     --_westron-icon-glyph: var(--westron-glyph-check);
   }
 
+  .westron-icon[data-glyph="chevron"] {
+    --_westron-icon-glyph: var(--westron-glyph-chevron);
+  }
+
+  .westron-icon[data-glyph="grip"] {
+    --_westron-icon-glyph: var(--westron-glyph-grip);
+  }
+
+  .westron-icon[data-glyph="magnifier"] {
+    --_westron-icon-glyph: var(--westron-glyph-magnifier);
+  }
+
+  .westron-icon[data-glyph="microphone"] {
+    --_westron-icon-glyph: var(--westron-glyph-microphone);
+  }
+
+  .westron-icon[data-glyph="newWindow"] {
+    --_westron-icon-glyph: var(--westron-glyph-new-window);
+  }
+
+  .westron-icon[data-glyph="checkCircle"] {
+    --_westron-icon-glyph: var(--westron-glyph-check-circle);
+  }
+
+  .westron-icon[data-glyph="divider"] {
+    --_westron-icon-glyph: var(--westron-glyph-divider);
+  }
+
+  .westron-icon[data-glyph="flag"] {
+    --_westron-icon-glyph: var(--westron-glyph-flag);
+  }
+
+  .westron-icon[data-glyph="hash"] {
+    --_westron-icon-glyph: var(--westron-glyph-hash);
+  }
+
+  .westron-icon[data-glyph="note"] {
+    --_westron-icon-glyph: var(--westron-glyph-note);
+  }
+
+  .westron-icon[data-glyph="expand"] {
+    --_westron-icon-glyph: var(--westron-glyph-expand);
+  }
+
+  .westron-icon[data-glyph="columns"] {
+    --_westron-icon-glyph: var(--westron-glyph-columns);
+  }
+
+  .westron-icon[data-glyph="chevronLeft"] {
+    --_westron-icon-glyph: var(--westron-glyph-chevron-left);
+  }
+
+  .westron-icon[data-glyph="checkCircleFill"] {
+    --_westron-icon-glyph: var(--westron-glyph-check-circle-fill);
+  }
+
   .westron-icon[data-glyph="xmarkCircleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-xmark-circle-fill);
+  }
+
+  .westron-icon[data-glyph="exclamationTriangleFill"] {
+    --_westron-icon-glyph: var(--westron-glyph-exclamation-triangle-fill);
+  }
+
+  .westron-icon[data-glyph="infoCircleFill"] {
+    --_westron-icon-glyph: var(--westron-glyph-info-circle-fill);
   }
 
   @media (forced-colors: active) {
