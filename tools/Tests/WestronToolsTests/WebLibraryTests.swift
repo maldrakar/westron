@@ -1,0 +1,138 @@
+import Foundation
+import Testing
+
+@testable import WestronTools
+
+private func path(_ relative: String) -> String { repositoryRoot.appendingPathComponent(relative).path }
+
+@Suite("Web icons, library and catalog generators")
+struct WebLibraryTests {
+    @Test("are registered after the web tokens")
+    func registered() {
+        let names = Generate.generators.map(\.name)
+        let tokens = try! #require(names.firstIndex(of: "tokens-web"))
+        for name in ["icons-web", "library-web", "catalog-web"] {
+            let index = try! #require(names.firstIndex(of: name))
+            #expect(index > tokens)
+        }
+    }
+
+    @Test("names a glyph's property in kebab case and writes its SVG as a one-line data URI")
+    func glyphNames() {
+        #expect(WebIcons.kebab("xmarkCircleFill") == "xmark-circle-fill")
+        #expect(WebIcons.propertyName("check") == "--westron-glyph-check")
+        let uri = WebIcons.dataURI("<svg fill=\"#000\">\n  <path d=\"M0 0\"/>\n</svg>")
+        #expect(uri == "data:image/svg+xml,%3Csvg fill='%23000'%3E %3Cpath d='M0 0'/%3E %3C/svg%3E")
+    }
+
+    @Test("draws the default for a name without a glyph, and names those for #42")
+    func iconsStylesheet() throws {
+        let css = try WebIcons.stylesheet(
+            names: ["bullets", "check", "trash"], fallback: "bullets",
+            glyphs: ["bullets": "<svg/>", "check": "<svg/>"], notice: ["notice line"], sources: ("icons.yaml", "web"))
+        #expect(css.contains("/*!\n * notice line\n */"))
+        #expect(css.contains("QUESTION FOR #42"))
+        #expect(css.contains(" *   trash\n"))
+        #expect(css.contains("--westron-glyph-check: url(\"data:image/svg+xml,%3Csvg/%3E\");"))
+        #expect(css.contains(".westron-icon[data-glyph] {\n    --_westron-icon-glyph: var(--westron-glyph-bullets);"))
+        #expect(css.contains(".westron-icon[data-glyph=\"check\"]"))
+        #expect(!css.contains("data-glyph=\"trash\""))
+        #expect(
+            css.contains(
+                ".westron-icon {\n    display: inline-block;\n    flex: none;\n    inline-size: 1em;\n    block-size: 1em;\n  }"
+            ))
+        #expect(css.contains("    background-color: currentColor;\n    mask:"))
+        #expect(css.contains("background-color: CanvasText;"))
+        #expect(throws: WebIcons.Failure.self) {
+            try WebIcons.stylesheet(
+                names: ["check"], fallback: "bullets", glyphs: [:], notice: [], sources: ("a", "b"))
+        }
+    }
+
+    @Test("reads the repository's glyphs and their sources; a glyph no registry icon names, or with no source, fails")
+    func iconsRun() throws {
+        let files = try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: path("spec/icons/web"))
+            .run()
+        #expect(files.map(\.path) == [WebIcons.cssFile])
+        #expect(files[0].contents.contains("--westron-glyph-xmark-circle-fill"))
+        #expect(files[0].contents.contains("  check: Lucide "))
+        #expect(files[0].contents.contains("  xmarkCircleFill: Tabler Icons "))
+        #expect(files[0].contents.contains("dist/licenses/LICENSE-lucide.txt, LICENSE-tabler.txt"))
+        let unsourced = FileManager.default.temporaryDirectory.appendingPathComponent("westron-web-icons-\(UUID())")
+        try FileManager.default.createDirectory(at: unsourced, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: unsourced) }
+        try "<svg/>".write(to: unsourced.appendingPathComponent("bullets.svg"), atomically: true, encoding: .utf8)
+        try #"{"sets": {}, "glyphs": {}}"#.write(
+            to: unsourced.appendingPathComponent(WebIcons.sourcesFile), atomically: true, encoding: .utf8)
+        #expect(throws: WebIcons.Failure.self) {
+            try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: unsourced.path).run()
+        }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("westron-web-icons-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try "<svg/>".write(to: directory.appendingPathComponent("bullets.svg"), atomically: true, encoding: .utf8)
+        try "<svg/>".write(to: directory.appendingPathComponent("noSuchIcon.svg"), atomically: true, encoding: .utf8)
+        #expect(throws: WebIcons.Failure.self) {
+            try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: directory.path).run()
+        }
+    }
+
+    @Test("puts the layer order first, then each part under its path")
+    func libraryStylesheet() {
+        let css = WebLibrary.stylesheet(
+            [("a.css", "a {}"), ("b.css", "b {}\n")], licenses: [("Lucide", "LICENSE-lucide.txt")])
+        #expect(css.contains("/*!\n * westron's stylesheet contains third-party material"))
+        #expect(css.contains("licenses/LICENSE-lucide.txt"))
+        let afterHeader = try! #require(
+            css.range(
+                of: " */\n\n", options: .backwards,
+                range: css.startIndex..<css.range(of: WebLibrary.layerOrder)!.lowerBound))
+        #expect(
+            css[afterHeader.upperBound...] == "\(WebLibrary.layerOrder)\n\n/* a.css */\n\na {}\n\n/* b.css */\n\nb {}\n"
+        )
+        #expect(WebLibrary.script("x();\n", source: "src/westron.js").hasSuffix("*/\nx();\n"))
+    }
+
+    @Test("resolves Button's bindings: by value, by case and state, and none")
+    func bindings() throws {
+        let source = path("spec/components/button/button.spec.yaml")
+        let text = try String(contentsOfFile: source, encoding: .utf8)
+        let contract = try ComponentContract(yaml: text, source: source)
+        let document = try ContractYAML.parse(text, source: source)
+        let bindings = try WebBindings(document: document, contract: contract, source: source)
+        func resolved(_ options: [String: String], _ state: String?) -> [String: String?] {
+            Dictionary(
+                uniqueKeysWithValues: bindings.resolve(options: options, state: state).map { ($0.name, $0.value) })
+        }
+        let primary = ["variant": "primary", "size": "s", "role": "default", "iconOnly": "false", "floating": "false"]
+        #expect(resolved(primary, nil)["container.height"] == "size.control.s")
+        #expect(resolved(primary, nil)["container.shape"] == "capsule")
+        #expect(resolved(primary, nil)["container.background"] == "color.background.accent")
+        #expect(resolved(primary, "hover")["container.background"] == "color.background.accent-hover")
+        var tertiary = primary
+        tertiary["variant"] = "tertiary"
+        #expect(resolved(tertiary, nil)["container.background"] == .some(nil))
+    }
+
+    @Test("draws every sheet of Button's matrix and its supplement in four themes, and writes the tests' matrix")
+    func catalog() throws {
+        let files = try WebCatalog(
+            directory: path(ContractCheck.defaultDirectory), schemaFile: path(ContractSchema.defaultFile),
+            resolverFile: path(TokenCheck.defaultResolver), registryFile: path(IconRegistry.defaultFile)
+        ).run()
+        let pages = files.filter { $0.path.hasPrefix("\(WebCatalog.catalogDirectory)/button/") }
+        #expect(pages.count == 36)
+        let page = try #require(
+            pages.first { $0.path.hasSuffix("/size-m_role-default_iconOnly-false.html") })
+        for theme in WebCatalog.themes {
+            #expect(page.contents.contains("data-theme=\"\(theme)\""))
+        }
+        #expect(page.contents.contains("data-westron-state=\"hover\""))
+        #expect(page.contents.contains(" aria-busy=\"true\""))
+        #expect(page.contents.contains(" disabled"))
+        let matrix = try #require(files.first { $0.path == WebCatalog.matrixFile })
+        let json = try JSONSerialization.jsonObject(with: Data(matrix.contents.utf8)) as? [String: Any]
+        #expect((json?["pages"] as? [Any])?.count == 36)
+        #expect(files.contains { $0.path == "\(WebCatalog.catalogDirectory)/index.html" })
+    }
+}

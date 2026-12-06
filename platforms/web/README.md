@@ -1,17 +1,152 @@
 # westron on the web
 
-Phase 6 brings westron to the web: plain CSS on native HTML elements (decisions/0020, the shape of the library, its
-names, themes, layers and files). Today this directory holds this README and `generated/tokens.css`, the tokens (#39).
-The rest of the layout decisions/0020 gives (point 3.2) arrives with Button (#41) and the other components (#42): the
-hand-written sources in `src/`, the icons in `generated/icons.css`, `dist/`, which a product takes, the catalog and
-the tests.
+westron on the web is plain CSS on native HTML elements, with one small script (decisions/0020). This directory holds
+the hand-written sources in `src/`, the generated files in `generated/`, `dist/`, `catalog/` and `tests/generated/`,
+and the checks. Button is the first component (#41); the others follow with #42.
+
+## Using it
+
+A page links the stylesheet and the script from `dist/`, which hold everything else:
+
+```html
+<link rel="stylesheet" href="westron/dist/westron.css">
+<script src="westron/dist/westron.js" defer></script>
+
+<button type="button" class="westron-button" data-variant="primary">
+  <span class="westron-button__icon"><span class="westron-icon" data-glyph="check" aria-hidden="true"></span></span>
+  <span class="westron-button__label">Save</span>
+</button>
+```
+
+No npm package is published yet (decisions/0020, point 3.1): a product copies `dist/` at a pinned commit, or links it at
+that commit from a CDN that serves GitHub files, never `main`. `dist/` needs no Node, no bundler and no framework.
+
+### Files
+
+| Path | What it is |
+|---|---|
+| `src/base.css` | hand-written: the fonts' `@font-face` rules, and the layer `westron.base`: the page's colors on `:root` and every `[data-theme]`, the resets of the native looks westron replaces, the focus ring |
+| `src/components/<id>.css` | hand-written, one file per contract, in the layer `westron.components`: `button.css` |
+| `src/westron.js` | hand-written: the behaviour a contract asks for and HTML lacks (below) |
+| `generated/tokens.css` | the tokens (below) |
+| `generated/icons.css` | the glyphs of `spec/icons/web/` as masks (below) |
+| `dist/westron.css` | generated: the layer order, then the tokens, the base, the components and the icons, concatenated |
+| `dist/westron.js` | generated: a copy of `src/westron.js` |
+| `dist/fonts/` | Onest SemiBold and Bold, Geist Mono Regular and SemiBold, as WOFF2 subsets, with their OFL licenses |
+| `dist/licenses/` | generated: the licenses of the third-party glyphs `dist/westron.css` holds, copied from `spec/icons/web/` |
+| `catalog/` | generated: the static catalog, `index.html` and one page per sheet of each contract's snapshot matrix |
+| `tests/` | the Playwright tests; `tests/generated/matrix.json`, the matrix's cells and the tokens each binds, generated |
+| `check.sh` | the checks' one entry (below) |
+| `package.json`, `package-lock.json`, `.nvmrc` | the tests' toolchain, never a dependency of `dist/` |
+
+The generated files are written by `tools/westron generate` (`tools/Sources/WestronTools/Web/`) and held by
+`tools/westron generate --check`: change their sources and generate again, never the files.
+
+### Layers and a reset
+
+Everything westron writes is in three cascade layers, in this order: `westron.tokens`, `westron.base`,
+`westron.components`. Styles a product writes outside a layer win over all of them, whatever their specificity. A
+product with layers of its own, a reset among them, places westron whole in its order, the reset before it, so that
+the reset never undoes westron's look:
+
+```css
+@layer reset, westron, product;
+```
+
+### Base
+
+`westron.base` gives `:root` and every element with `data-theme` the theme's `color` (`color.text.primary`) and
+`background-color` (`color.background.canvas`), so that a themed island draws its own ground and text (the rule in
+"Themes" below). It sets a flag, `--westron-high-contrast`, 1 under `prefers-contrast: more` or in a `-hc` theme and 0
+otherwise, which a component multiplies a width by where high contrast adds a line (Button's outline). It resets the
+native look of the elements westron styles, and draws westron's focus ring: an outline of `stroke.thick` in
+`color.border.focus`, offset by `space.25`, on `:focus-visible` (decisions/0020, point 6.2), never a shadow, so it
+stays under forced colors.
+
+### Button
+
+`<button class="westron-button">`, its options as `data-variant`, `data-size`, `data-role`, `data-icon-only` and
+`data-floating`, absent meaning the default, its slots `westron-button__icon` and `westron-button__label`, disabled the
+native `disabled`, loading `aria-busy="true"`. Its contract's `platforms.web` block,
+`spec/components/button/button.spec.yaml`, says what the web does and where it differs from Apple. `data-variant` has
+no default: a button without one of its three values draws only `westron.base`, its reset and its focus ring. The
+label's lines and the icon sit in a grid, the icon on the label's first baseline, so a label that wraps grows the
+button by its lines alone. Under a coarse pointer the button is its drawn area, at iOS's heights, and the browser's own
+touch adjustment does the rest. An icon-only button keeps its label, which the CSS hides visually and which stays its
+accessible name:
+
+```html
+<button type="button" class="westron-button" data-variant="secondary" data-icon-only>
+  <span class="westron-button__icon"><span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span></span>
+  <span class="westron-button__label">Show as list</span>
+</button>
+```
+
+### The script
+
+`westron.js` is a classic script with no dependencies. For Button it adds one capture-phase `click` listener on
+`window` that cancels and stops a click on a `button[aria-busy="true"]`, so a loading button takes no press from the
+pointer, Space, Return or a form's implicit submission, before any handler of the page or a framework sees it. Loaded
+twice, it listens once. Without it a loading button draws loading but takes presses.
+
+### Forcing a state: `data-westron-state`
+
+`data-westron-state="hover pressed focus"`, any of the three, draws those states without the pointer or the keyboard,
+wherever the CSS matches `:hover`, `:active` or `:focus-visible`. The catalog and the snapshot matrix draw their rows
+with it; a mockup's still frame may too. It is the one `data-westron-*` attribute westron's CSS matches (decisions/0020,
+point 2.3). Disabled and loading are not forced: they are `disabled` and `aria-busy="true"`, as in a product.
+
+### Fonts
+
+`base.css` declares Onest (600, 700) and Geist Mono (400, 600), the weights the text roles use, from `dist/fonts/`,
+with `font-display: swap` and the subsets' `unicode-range`. The WOFF2 files are converted once from the instances cut
+for Apple, `platforms/apple/Sources/WestronUI/Fonts/` (decisions/0011), and committed, not regenerated; on 2026-12-06
+with fontTools 4.55.3 and brotli 1.1.0, in a virtual environment outside the repository:
+
+```sh
+TEXT="U+0000-00FF,U+0100-017F,U+0300-036F,U+0400-04FF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-21FF,U+2200-22FF"
+MONO="$TEXT,U+2500-259F,U+25A0-25FF"
+pyftsubset Onest-SemiBold.ttf --unicodes="$TEXT" --layout-features='*' --flavor=woff2 \
+  --output-file=Onest-SemiBold.woff2          # and Onest-Bold; Geist Mono's two with --unicodes="$MONO"
+```
+
+The ranges are Latin, Latin Extended-A, the combining marks, Cyrillic, punctuation, currency, letterlike symbols,
+arrows and mathematical operators, and for Geist Mono box drawing and geometric shapes too; `unicode-range` repeats
+them, so a character outside falls back to the stack's next family. Onest ExtraBold, which no text role uses, is not
+converted.
+
+### Icons
+
+`generated/icons.css` draws Icon, `<span class="westron-icon" data-glyph="<name>" aria-hidden="true"></span>`, or with
+`role="img"` and `aria-label` when it has a label, as the glyph's SVG masked over `currentColor`, at 1 em, and in
+`CanvasText` under forced colors (`ButtonText` inside a Button, `GrayText` in a disabled one). An Icon without
+`data-glyph` draws nothing. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name; today `check`,
+`bullets` (the registry's default) and `xmarkCircleFill`, the ones Button's catalog draws. Every other name draws the
+default, and the file's header lists those names for #42, which gives the web its whole set.
+
+The glyphs are third-party, and `dist/westron.css` carries them as data URIs: `check` and `bullets` (Lucide's `check`
+and `list`) under Lucide's ISC license, `check` deriving from Feather (MIT), and `xmarkCircleFill` (Tabler's filled
+`circle-x`) under Tabler's MIT license. `spec/icons/web/sources.json` names each glyph's set, version, name there and
+license, and the generator fails on a glyph it does not list. It writes the notice where the glyphs travel, a `/*!`
+comment, which minifiers keep, in `icons.css` and at the head of `dist/westron.css`, and copies the license texts into
+`dist/licenses/`. So `dist/` holds third-party material of two kinds: those glyphs, with `dist/licenses/`, and the
+fonts, with their OFL licenses in `dist/fonts/`. A product that ships `dist/` ships those files with it.
+
+## Catalog
+
+`catalog/index.html` lists a page per sheet of each contract's snapshot matrix: the same combinations, sheets and
+sheet names as Apple's generated matrix, with the combinations a constraint forbids marked, and the supplements of
+the web (Button's `label-without-icon`, a label with no icon, where the loading indicator widens the button). Each
+page draws the sheet four times, a section per theme, `data-theme="light"`, `dark`, `light-hc` and `dark-hc`. The
+pages need a server for their fonts' URLs; `check.sh` starts one for the tests, and any static server at
+`platforms/web/` opens them, `python3 -m http.server -d platforms/web` among them.
 
 ## `generated/tokens.css`
 
 westron's semantic tokens as CSS custom properties, generated from `tokens/` and `tokens/westron.resolver.json` by
 `tools/westron generate` (`tools/Sources/WestronTools/Web/`). Do not edit it: change the tokens and generate again;
-`tools/westron generate --check` fails when the file and the tokens disagree. Until `dist/westron.css`, which will hold
-it (decisions/0020, point 3.1), a page links it once, before any other westron stylesheet:
+`tools/westron generate --check` fails when the file and the tokens disagree. `dist/westron.css` holds it
+(decisions/0020, point 3.1); a page that takes the tokens alone links it once, before any other westron stylesheet:
 
 ```html
 <link rel="stylesheet" href="westron/generated/tokens.css">
@@ -51,12 +186,12 @@ The file declares the order of westron's layers once, then puts every property i
 ```
 
 All three are sublayers of one layer, `westron`, so a product with layers of its own places westron whole in its
-order, `@layer reset, westron, product;`. `westron.base` (element defaults) and `westron.components` (the components)
-come with #41. Styles a product writes outside a layer win over all three, whatever their specificity, so a product
-overrides a token by declaring it again in its own stylesheet. Two limits: a `:root` override of a color that high
-contrast changes does not reach an island, an element inside the page with `data-theme`, which declares that color
-again on itself, so declare it on `[data-theme]` too; and a color written as a plain value stops switching between
-light and dark, unless it is written as `light-dark(<light>, <dark>)`.
+order ("Layers and a reset" above). `westron.base` and `westron.components` are `src/`'s. Styles a product writes
+outside a layer win over all three, whatever their specificity, so a product overrides a token by declaring it again
+in its own stylesheet. Two limits: a `:root` override of a color that high contrast changes does not reach an island,
+an element inside the page with `data-theme`, which declares that color again on itself, so declare it on
+`[data-theme]` too; and a color written as a plain value stops switching between light and dark, unless it is written
+as `light-dark(<light>, <dark>)`.
 
 ### Themes
 
@@ -93,7 +228,7 @@ a `data-theme="dark"` island inside `data-theme="light-hc"` gets standard values
 
 One rule for the components and pages: a property the browser inherits as a computed value, such as `color`, is
 resolved on the element that declares it. A themed element sets `color` and `background` from the tokens itself
-instead of inheriting them from outside; `westron.base` (#41) will do that for `[data-theme]`.
+instead of inheriting them from outside; `westron.base` does that for `:root` and `[data-theme]`.
 
 Checked on 2026-12-06 in headless WebKit 26.0 and Chromium 143 (Playwright 1.57): the computed colors of the canvas,
 a surface, primary text, a tertiary icon color and the accent fill with its label, and the overlay shadow's layers,
@@ -127,7 +262,8 @@ the same byte. There is no `@media (color-gamut: p3)` fallback either: a browser
 - **Families as stacks** (decisions/0011): a family other than a generic one is quoted, and a stack with no generic
   family that every browser has ends with one, since `ui-monospace` is Safari's only: `"Onest", system-ui, sans-serif`,
   `system-ui, sans-serif`, `"Geist Mono", ui-monospace, monospace`. The file ships no fonts: where Onest or Geist Mono
-  is missing, text falls back to the system font. The WOFF2 subsets and their `@font-face` rules come with #41.
+  is missing, text falls back to the system font. The WOFF2 subsets and their `@font-face` rules are `base.css`'s
+  ("Fonts" above).
 
 ### Motion
 
@@ -139,8 +275,9 @@ the same byte. There is no `@media (color-gamut: p3)` fallback either: a browser
   `-timing-function` is `linear()` through the spring's position at 41 evenly spaced times across it, more where 41
   would leave the easing more than 1 % from the spring at any millisecond (`SpringCurve`). A bounce overshoots on the
   web by the same amount as on Apple.
-- Reduce Motion (decisions/0013: a spring loses its bounce) is the components' (#41): the file has no
-  `prefers-reduced-motion` block yet.
+- Reduce Motion (decisions/0013: a spring loses its bounce) is the components': the file has no
+  `prefers-reduced-motion` block. Under `prefers-reduced-motion: reduce` Button drops its press scale, as Apple's
+  does, keeps the fill's fades, and stops its spinner, which then stands still with its spokes drawn.
 
 ### Density
 
@@ -164,3 +301,31 @@ The dates are the web-features dataset's (version 3.49.0, the source of Baseline
 `https://web-platform-dx.github.io/web-features-explorer/features/<id>/`, ids `light-dark`, `cascade-layers`,
 `color-scheme`, `prefers-contrast`, `linear-easing`, `color-function`, `custom-properties`, `rgb`). `light-dark()` is
 the newest, so westron's web floor is the browsers that have it.
+
+## Checks
+
+The checks run headless and need, once, Node from `.nvmrc` (an LTS line, decisions/0020, point 4.2), the locked
+packages and Playwright's browsers; installing them is a person's step, not a check's:
+
+```sh
+cd platforms/web
+npm ci                                            # the packages package-lock.json locks, into node_modules/
+npx playwright install chromium webkit firefox    # the browsers this Playwright pins, into ~/Library/Caches/ms-playwright
+```
+
+`npx playwright uninstall` removes the browsers again. Then `check.sh`, from any directory:
+
+| Command | What it does |
+|---|---|
+| `platforms/web/check.sh test` | Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
+| `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels, and its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it; prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
+| `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
+| `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |
+| `platforms/web/check.sh record` | writes `Snapshots/` and its `environment.json` again; refuses outside CI |
+| `platforms/web/check.sh environment` | the environment a render is made in: the Playwright image (`WESTRON_PLAYWRIGHT_IMAGE`), the system and Playwright's version |
+
+The tests' server is `tests/serve.mjs`, which Playwright starts on 127.0.0.1 at a port derived from the checkout's
+path (`WESTRON_WEB_PORT` sets one) and stops at the end, so worktrees side by side do not collide. Locally, render
+before and after a change and compare the two, as on Apple: the references are recorded on the CI runner only, in
+Playwright's container image pinned to the package's version (decisions/0020, point 4.3), and a render on a Mac never
+matches them. Firefox runs `test` alone, with no picture references (decisions/0020, point 4.4).
