@@ -3,11 +3,22 @@ import Foundation
 /// A file a generator produces: a path relative to the repository root and its contents.
 public struct GeneratedFile: Equatable, Sendable {
     public let path: String
+    /// The text; empty for a binary file.
     public let contents: String
+    /// The bytes written: the text's UTF-8, or a binary file's bytes.
+    public let data: Data
 
     public init(path: String, contents: String) {
         self.path = path
         self.contents = contents
+        self.data = Data(contents.utf8)
+    }
+
+    /// A binary file, such as a font a generator copies.
+    public init(path: String, data: Data) {
+        self.path = path
+        self.contents = ""
+        self.data = data
     }
 }
 
@@ -38,7 +49,7 @@ public enum Generate {
     public static let generators: [any Generator] =
         sourceGenerators + [
             AppleTokens(), AppleIcons(), AppleComponents(), AppleSnapshotMatrix(), WebTokens(), WebIcons(),
-            WebLibrary(), WebCatalog(), AgentContext(),
+            WebLibrary(), WebCatalog(), DesignSystemArtifact(), AgentContext(),
         ]
 
     /// The files of all generators and the directories they own.
@@ -120,9 +131,14 @@ public enum Generate {
 
     /// The files whose contents on disk differ from a fresh generation. `read` returns nil for a missing file.
     public static func findDrift(_ files: [GeneratedFile], read: (String) -> String?) -> [Drift] {
+        findDrift(files, readData: { read($0).map { Data($0.utf8) } })
+    }
+
+    /// The same, byte by byte, for text and binary files alike.
+    public static func findDrift(_ files: [GeneratedFile], readData read: (String) -> Data?) -> [Drift] {
         files.compactMap { file in
             guard let current = read(file.path) else { return Drift(path: file.path, reason: .missing) }
-            return current == file.contents ? nil : Drift(path: file.path, reason: .differs)
+            return current == file.data ? nil : Drift(path: file.path, reason: .differs)
         }
     }
 
@@ -139,7 +155,7 @@ public enum Generate {
     /// What `generate --check` reports: missing and changed files in generation order, then stale files.
     /// - Parameter root: the directory the paths are relative to, the repository root.
     public static func check(_ output: Output, root: URL) -> [Drift] {
-        findDrift(output.files) { try? String(contentsOf: root.appendingPathComponent($0), encoding: .utf8) }
+        findDrift(output.files, readData: { try? Data(contentsOf: root.appendingPathComponent($0)) })
             + findStale(output.files, in: output.ownedDirectories) { filesOnDisk(in: $0, root: root) }
     }
 
@@ -165,9 +181,9 @@ public enum Generate {
         var written: [String] = []
         for file in output.files {
             let url = root.appendingPathComponent(file.path)
-            if (try? String(contentsOf: url, encoding: .utf8)) == file.contents { continue }
+            if (try? Data(contentsOf: url)) == file.data { continue }
             try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(file.contents.utf8).write(to: url)
+            try file.data.write(to: url)
             written.append(file.path)
         }
         let stale = findStale(output.files, in: output.ownedDirectories) { filesOnDisk(in: $0, root: root) }

@@ -1,0 +1,13 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {"v": 1, "at": "2026-12-06T00:00:00Z"},
+  "title": "westron",
+  "namespace": "westron",
+  "libraries": [],
+  "sections": {},
+  "groups": ["Icons"],
+  "assetGroups": {"Icons": {"name": "Icons", "tile": "s", "order": ["bullets.svg", "check.svg", "xmarkCircleFill.svg"], "files": {}}},
+  "blobs": {},
+  "docs": {"readme": "project/README.md", "sections": []}
+}

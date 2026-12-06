@@ -63,6 +63,12 @@ struct GenerateTests {
                 .init(path: "changed.swift", reason: .differs),
                 .init(path: "missing.swift", reason: .missing),
             ])
+        // A binary file, such as a font, is compared by its bytes.
+        let fonts = [
+            GeneratedFile(path: "a.woff2", data: Data([0, 1])), GeneratedFile(path: "b.woff2", data: Data([2])),
+        ]
+        let bytes = ["a.woff2": Data([0, 1]), "b.woff2": Data([3])]
+        #expect(Generate.findDrift(fonts, readData: { bytes[$0] }) == [.init(path: "b.woff2", reason: .differs)])
     }
 
     @Test("a generator owns directories; two generators may own the same one; a directory outside the repository fails")
@@ -136,14 +142,14 @@ struct GenerateTests {
     }
 
     @Test(
-        "the registry: the palette, the Apple token, icon, API and matrix generators, the web's, the agent context"
+        "the registry: the palette, the Apple generators, the web's, the Design System artifact, the agent context"
     )
     func registry() {
         #expect(Generate.sourceGenerators.map(\.name) == ["tokens-palette"])
         #expect(
             Generate.generators.map(\.name) == [
                 "tokens-palette", "tokens-apple", "icons-apple", "components-apple", "matrix-apple", "tokens-web",
-                "icons-web", "library-web", "catalog-web", "agent-context",
+                "icons-web", "library-web", "catalog-web", "design-system", "agent-context",
             ])
     }
 }

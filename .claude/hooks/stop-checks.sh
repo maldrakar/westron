@@ -126,10 +126,11 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # the token files, the resolver and the palette; the contracts, their schema and the icon registry; not the Markdown
 # beside them, but for the two documents the agent context reads, spec/conventions.md and the design language, the
 # patterns (spec/patterns/, decisions/0018), which it checks and copies, and its output, the plugin's
-# plugins/westron/skills/westron/context/ and llms.txt, and the web's generated files, platforms/web/generated/
-# (generate). The rest of platforms/web/ is the web's tests' (web_inputs below, and CI's job `web`), but for its
-# toolchain's pins, package.json and package-lock.json, which the step web-image holds to the Playwright image the
-# workflows pin (ci.yml and snapshot-references.yml, which it reads too). The tools' own tests read the repository too
+# plugins/westron/skills/westron/context/ and llms.txt, and the web's generated files, platforms/web/generated/, and
+# the Design System artifact, platforms/web/design-system/, its hand-written sources and its tree (generate). The rest
+# of platforms/web/ is the web's tests' (web_inputs below, and CI's job `web`), but for its toolchain's pins,
+# package.json and package-lock.json, which the step web-image holds to the Playwright image the workflows pin (ci.yml
+# and snapshot-references.yml, which it reads too). The tools' own tests read the repository too
 # (`repositoryRoot` in tools/Tests: the tokens, the contracts and their schema, the icon registry, the two documents,
 # the patterns, the skill's hand-written SKILL.md, the sources of WestronUI and WestronContract and the generated
 # Swift, .xcode-version), so they run for those as well. The step patterns reads the patterns and, to hold them, the
@@ -149,7 +150,7 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # the same, as it selects every step, and the hook then runs plain tools/check.sh.
 tokens='^tokens/.*\.json$'
 spec='^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)'
-generated='^(platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Generated/|WestronUI/Generated/|WestronUI/Tokens\.xcassets/|WestronCatalog/Generated/)|platforms/web/generated/)'
+generated='^(platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Generated/|WestronUI/Generated/|WestronUI/Tokens\.xcassets/|WestronCatalog/Generated/)|platforms/web/(generated|design-system)/)'
 # The agent context (decisions/0016): the generator also reads the platform conventions, the design language and the
 # patterns, and writes the bundle into the skill of westron's Claude Code plugin and llms.txt at the root; the tools'
 # tests read the skill's SKILL.md.
@@ -186,9 +187,10 @@ tools_steps=(
 
 # The web's tests (platforms/web/check.sh test): the library's sources and its generated files, which they load
 # through the catalog, the catalog, the tests and their generated matrix, the script, the toolchain's pins and
-# Playwright's settings, and the web glyphs, which reach them only through generated/ and dist/ but are the web's
-# alone. Not the README, nor the references (Snapshots/), which `test` does not read: CI's job `web` checks them.
-web_inputs='^platforms/web/(src/|dist/|generated/|catalog/|tests/|check\.sh$|package(-lock)?\.json$|playwright\.config\.mjs$|\.nvmrc$)|^spec/icons/web/'
+# Playwright's settings, the Design System artifact's tree, design-system/project/, whose previews they frame, and the
+# web glyphs, which reach them only through generated/ and dist/ but are the web's alone. Not the README, nor the
+# references (Snapshots/), which `test` does not read: CI's job `web` checks them.
+web_inputs='^platforms/web/(src/|dist/|generated/|design-system/project/|catalog/|tests/|check\.sh$|package(-lock)?\.json$|playwright\.config\.mjs$|\.nvmrc$)|^spec/icons/web/'
 
 if [ "$mode" = rules ]; then
   printf '%s\t%s\n' format "$format_inputs" package "$package_inputs" platforms "$platforms_inputs" \
