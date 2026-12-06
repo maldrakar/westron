@@ -1001,6 +1001,8 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
         var description: String? = nil
         /// The configuration's theme it applies in; `nil` for both.
         var appearance: Configuration.Appearance? = nil
+        /// Whether the configuration's contrast must be increased, the `-hc` themes; `nil` for both.
+        var increasedContrast: Bool? = nil
         /// The configuration's `-WestronDynamicType` size it applies at; `nil` at every size, the system's included.
         var dynamicType: String? = nil
         /// The element's accessibility value it must have, if any.
@@ -1025,8 +1027,8 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
 
         init(
             _ scope: Scope, type: XCUIAccessibilityAuditType, reason: String, description: String? = nil,
-            appearance: Configuration.Appearance? = nil, dynamicType: String? = nil, value: String? = nil,
-            enabled: Bool? = nil,
+            appearance: Configuration.Appearance? = nil, increasedContrast: Bool? = nil, dynamicType: String? = nil,
+            value: String? = nil, enabled: Bool? = nil,
             detail: String? = nil, underKeyboard: Bool = false, elementType: XCUIElement.ElementType? = nil,
             maxWidth: CGFloat? = nil, textUnderClock: Bool = false,
             label: @escaping @Sendable (String?) -> Bool
@@ -1038,6 +1040,7 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             self.reason = reason
             self.description = description
             self.appearance = appearance
+            self.increasedContrast = increasedContrast
             self.dynamicType = dynamicType
             self.value = value
             self.enabled = enabled
@@ -1056,6 +1059,7 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             guard issue.auditType == type else { return false }
             if let description, issue.compactDescription != description { return false }
             if let appearance, configuration.appearance != appearance { return false }
+            if let increasedContrast, configuration.increasedContrast != increasedContrast { return false }
             if let dynamicType, configuration.dynamicType != dynamicType { return false }
             // A value as text: iOS gives a switch's as a string, macOS a checkbox's as a number.
             if let value, issue.element?.value.map({ "\($0)" }) != value { return false }
@@ -1304,12 +1308,51 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             //   inferred, not proven: the audit reports no colors, and it is taken to measure the tile's light ground
             //   on the canvas, since at that size the tile is a large part of the row's frame; IconTile's contract
             //   holds that ground to no contrast minimum, and the glyph carries the tile's meaning, text.secondary on
-            //   background.muted 4.74:1 and amber's on-fill on its fill 9.48:1 and more. Only those two enabled rows,
-            //   in the light theme at accessibility5, match.
+            //   background.muted 4.74:1 and amber's on-fill on its fill 9.48:1 and more. Only "Top level", enabled, in
+            //   the light theme at accessibility5, matches the first suppression below; "Website" the second.
+            // - The same rows' tiles at the default size since iOS 27.2 (#290). On the CI runner's iPhone 17, iOS 27.2
+            //   (24B8117, Xcode 27.2), 2026-12-06, runs 47640283569 and 47661658755 (both attempts): "Contrast failed" on
+            //   "Website" in testDefaultSettings and testIncreasedContrast, and "Contrast nearly passed" on "Project"
+            //   (violet) and "Reading" (pink) in testDarkAppearance; nothing on these rows in testDarkIncreasedContrast.
+            //   Not reported in run 47512708158's testIncreasedContrast (Xcode 27.1, the same image's iOS 27.0, 24A434
+            //   by the run's testDefaultSettings result bundle) nor on this Mac's iOS 27.1 (24A94425, Xcode 27.2,
+            //   2026-12-06, the default, increased-contrast and dark runs). What changed is the row's element: on
+            //   iOS 27.0 and 27.1 its frame is the words' column alone ("Core" 290 pt wide from x 80, after its tile;
+            //   "WORK" 338 pt from x 32); on iOS 27.2 it is the whole row, 362 pt from x 20, tile included, at every
+            //   size. That change is established; why it brings these findings is not. The
+            //   audit's own element screenshots (the result bundles' attachments) show the tile and the words, and
+            //   their pixels are the tokens': the ground #FFFFFF in light and #000000 in dark (the system's, under the
+            //   entry's NavigationStack), amber's fill #F3B01D, violet's #7F51C1, pink's #B54481, about 4.7% of the
+            //   frame; the words 1.1%. The fill on the ground is 1.90:1 for amber in light, under 3:1, and 3.85 and
+            //   4.11:1 for violet and pink in dark, between 3 and 4.5:1, which is what "failed" and "nearly passed"
+            //   each say; the enabled rows' other colored tiles, not reported, are 4.5:1 and more on that ground
+            //   (blue, violet, pink, orange and green in light; green, orange and amber in dark). That the audit
+            //   measures the tile's fill as the row's foreground is a correlation, not a finding, and it has
+            //   exceptions it does not explain: "Top level", the neutral tile, #22272D on #000000, 1.40:1, is not
+            //   reported in dark, nor at the default size in light (#EBEEF4 on #FFFFFF, 1.16:1); "Inbox", blue,
+            //   3.86:1 on #000000, is not reported in dark. "Core", teal, is no control case: the inactive row, drawn
+            //   at opacity.disabled, its tile #003535 on #000000 (1.56:1) and #99CECE on #FFFFFF (1.74:1), reported
+            //   "Contrast failed" in every theme and suppressed above as an inactive row. (Pixels read from the
+            //   audit's full-screen screenshots in run 47661658755.) The audit reports no colors, and no probe with
+            //   another tile was run, since iOS 27.2 is not on this Mac. What the row draws meets its minimum: the
+            //   words, text.primary, 15.02:1 on #FFFFFF and 15.63:1 on #000000; the glyphs, on-fill on the fill,
+            //   9.49:1 on amber, 5.46:1 on violet, 5.11:1 on pink; IconTile's contract holds the fill to no contrast
+            //   minimum on the ground. Only the enabled button "Website" with "Contrast failed" in the light themes, at
+            //   both sizes the audit runs, and the enabled buttons "Project" and "Reading" with "Contrast nearly
+            //   passed" in the dark theme of standard contrast, match.
             Suppression(
                 .entry("choice-list-sheet"), type: .contrast, reason: "a light tile's ground in the row's frame",
                 appearance: .light, dynamicType: "accessibility5", enabled: true, elementType: .button
-            ) { ["Top level", "Website"].contains($0 ?? "") },
+            ) { $0 == "Top level" },
+            Suppression(
+                .entry("choice-list-sheet"), type: .contrast, reason: "a light tile's ground in the row's frame",
+                description: "Contrast failed", appearance: .light, enabled: true, elementType: .button
+            ) { $0 == "Website" },
+            Suppression(
+                .entry("choice-list-sheet"), type: .contrast, reason: "a tile's fill in the row's frame (iOS 27.2)",
+                description: "Contrast nearly passed", appearance: .dark, increasedContrast: false, enabled: true,
+                elementType: .button
+            ) { ["Project", "Reading"].contains($0 ?? "") },
             // The pattern `empty-state` (spec/patterns/empty-state.md), the system's ContentUnavailableView:
             // - "Contrast failed" on the titles of the two samples with the neutral tile: "No deployments yet" in the
             //   light, dark and both high-contrast themes at the default text size, not at the accessibility sizes;
