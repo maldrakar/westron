@@ -14,6 +14,8 @@ let usage = """
            tools/westron icons check [REGISTRY.yaml]
            tools/westron spec check [FILE.spec.yaml …]
            tools/westron patterns check [FILE.md …]
+           tools/westron prototype check [FILE.html …]   (none: spec/prototypes/examples/*.html)
+           tools/westron prototype describe FILE.html
     """
 
 func printError(_ message: String) {
@@ -162,6 +164,50 @@ func checkPatterns(_ files: [String]) throws -> Int32 {
     }
 }
 
+/// Prototypes (#273, decisions/0020, point 5.3): each file against the handoff format of spec/prototypes/README.md.
+/// `describe` prints the brief of one prototype instead, when it passes.
+func checkPrototypes(_ files: [String], describe: Bool) throws -> Int32 {
+    let files = files.isEmpty && !describe ? try PrototypeCheck.files(in: PrototypeCheck.examplesDirectory) : files
+    guard !files.isEmpty, !describe || files.count == 1 else {
+        printError(usage)
+        return 2
+    }
+    let command = describe ? "prototype describe" : "prototype check"
+    do {
+        let results = try PrototypeCheck.run(files: files)
+        let problems = results.flatMap(\.report.problems)
+        let warnings = results.flatMap(\.report.warnings)
+        for problem in problems { printError(problem.description) }
+        for warning in warnings {
+            printError("\(warning.source)\(warning.line.map { ":\($0)" } ?? ""): warning: \(warning.message)")
+        }
+        guard problems.isEmpty else {
+            printError(
+                "\(command): prototypes: \(files.count), problems: \(problems.count), warnings: \(warnings.count) "
+                    + "(spec/prototypes/README.md)")
+            return 1
+        }
+        if describe, let brief = results.first?.report.brief {
+            print(brief, terminator: "")
+        } else {
+            print("\(command): prototypes: \(files.count), all valid, warnings: \(warnings.count)")
+        }
+        return 0
+    } catch let problems as AppleComponents.Problems {
+        for problem in problems.problems { printError(problem.description) }
+        printError("\(command): the contracts do not pass; run tools/westron spec check")
+        return 1
+    } catch let errors as TokenErrors {
+        for error in errors.errors { printError(error.description) }
+        printError("\(command): the tokens do not load; run tools/westron tokens check")
+        return 1
+    } catch let problems as IconRegistry.Problems {
+        for problem in problems.problems { printError(problem.description) }
+        printError("\(command): the icon registry does not load; run tools/westron icons check")
+        return 1
+    }
+}
+
 /// The WCAG 2 contrast of every declared "text/background" pair in every theme (#15). Prints the failures and a
 /// summary; with `--all`, every pair.
 func checkContrast(_ options: [String]) throws -> Int32 {
@@ -220,6 +266,10 @@ do {
         exit(try checkSpecs(Array(arguments.dropFirst(2))))
     case ("patterns", "check"):
         exit(try checkPatterns(Array(arguments.dropFirst(2))))
+    case ("prototype", "check"):
+        exit(try checkPrototypes(Array(arguments.dropFirst(2)), describe: false))
+    case ("prototype", "describe"):
+        exit(try checkPrototypes(Array(arguments.dropFirst(2)), describe: true))
     default:
         printError(usage)
         exit(2)

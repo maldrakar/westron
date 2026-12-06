@@ -133,6 +133,7 @@ A prototype is handed to an agent that implements it on a platform, which reads 
 handed off only when every component in it is westron's, written as its README shows; every value of its own is a
 token; and it carries the `data-westron-*` annotations, screens, navigation, system parts, patterns, the product's own
 parts and gaps, with what markup cannot say in `<aside data-westron-notes>`. The section "Prototype handoff" lists
-them; issue #273 in westron's repository builds the rest of the channel.
+them, and `spec/prototypes/README.md` in westron's repository is the whole format, which `tools/westron prototype
+check` holds a prototype to and from which `tools/westron prototype describe` prints the platform agent's brief.
 
 <!-- Generated from platforms/web/design-system/source/README.md and westron's sources by `tools/westron generate`. Do not edit: change the source and generate again (platforms/web/design-system/README.md). -->

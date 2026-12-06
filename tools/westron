@@ -9,6 +9,9 @@
 #   tools/westron spec check [FILE.spec.yaml …]                validate component contracts (spec/schema/)
 #   tools/westron patterns check [FILE.md …]                   validate patterns against the contracts, tokens, icons
 #                                                              and API (decisions/0018)
+#   tools/westron prototype check [FILE.html …]                hold prototypes to the handoff format (#273,
+#                                                              spec/prototypes/README.md); none: the examples
+#   tools/westron prototype describe FILE.html                 print a prototype's brief for a platform agent
 #
 # Runs from the repository root, so paths are relative to it. On macOS it uses the Xcode from .xcode-version,
 # on Linux the swift on PATH.

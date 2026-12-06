@@ -49,7 +49,7 @@ public enum Generate {
     public static let generators: [any Generator] =
         sourceGenerators + [
             AppleTokens(), AppleIcons(), AppleComponents(), AppleSnapshotMatrix(), WebTokens(), WebIcons(),
-            WebLibrary(), WebCatalog(), DesignSystemArtifact(), AgentContext(),
+            WebLibrary(), WebCatalog(), DesignSystemArtifact(), AgentContext(), PrototypeSkillLibrary(),
         ]
 
     /// The files of all generators and the directories they own.
