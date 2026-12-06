@@ -121,7 +121,11 @@ public struct WebIcons: Generator {
     }
 
     /// What a glyph must not be or hold: anything but one `<svg>` on the 24-unit grid, a color other than
-    /// `currentColor` or `none`, a style, a script or an event handler, or a reference to anything outside it.
+    /// `currentColor` or `none` (either in any case), a style, a script, an animation (`animate`, `set`,
+    /// `animateTransform`, `animateMotion`, which can set any attribute) or an event handler, an element or attribute
+    /// with a namespace prefix (`x:script`, `xmlns:x`, `xlink:href`; the root's plain `xmlns` stays), or a reference:
+    /// `url(` in any case, and every `<use>` and `href`, internal ones too, which is simpler than telling them from
+    /// external ones, and no glyph needs one.
     static func problems(in svg: String) -> [String] {
         var problems: [String] = []
         let trimmed = svg.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -132,26 +136,35 @@ public struct WebIcons: Generator {
             problems.append("its root does not begin with xmlns and viewBox=\"0 0 24 24\", as every glyph's does")
         }
         let range = NSRange(svg.startIndex..., in: svg)
-        let element = try! NSRegularExpression(pattern: #"<\s*(script|style|image|foreignObject|iframe|a)\b"#)
+        let element = try! NSRegularExpression(
+            pattern:
+                #"<\s*(script|style|image|foreignObject|iframe|a|use|animate|animateTransform|animateMotion|set)\b"#,
+            options: .caseInsensitive)
         for match in element.matches(in: svg, range: range) {
             problems.append("a <\(svg[Range(match.range(at: 1), in: svg)!])> element")
+        }
+        let prefixed = try! NSRegularExpression(pattern: #"<\s*/?\s*([A-Za-z_][A-Za-z0-9_.-]*:[A-Za-z0-9_:.-]*)"#)
+        for match in prefixed.matches(in: svg, range: range) {
+            problems.append("a <\(svg[Range(match.range(at: 1), in: svg)!])> element: a namespace prefix")
         }
         let attribute = try! NSRegularExpression(pattern: #"([A-Za-z_:][A-Za-z0-9_:.-]*)\s*=\s*("[^"]*"|'[^']*')"#)
         let colors: Set = ["fill", "stroke", "color", "stop-color", "flood-color", "lighting-color"]
         for match in attribute.matches(in: svg, range: range) {
             let name = String(svg[Range(match.range(at: 1), in: svg)!]).lowercased()
             let value = String(svg[Range(match.range(at: 2), in: svg)!].dropFirst().dropLast())
-            if colors.contains(name), value != "currentColor", value != "none" {
+            if name.contains(":") {
+                problems.append("\(name): an attribute with a namespace prefix")
+            } else if colors.contains(name), !["currentcolor", "none"].contains(value.lowercased()) {
                 problems.append("\(name)=\"\(value)\": a color other than currentColor")
             } else if name.hasPrefix("on") {
                 problems.append("\(name): an event handler")
             } else if name == "style" {
                 problems.append("a style attribute")
-            } else if name == "href" || name.hasSuffix(":href") {
+            } else if name == "href" {
                 problems.append("\(name)=\"\(value)\": a reference")
             }
         }
-        if svg.contains("url(") { problems.append("a url() reference") }
+        if svg.lowercased().contains("url(") { problems.append("a url() reference") }
         return problems
     }
 

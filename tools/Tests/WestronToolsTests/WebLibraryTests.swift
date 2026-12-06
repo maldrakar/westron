@@ -54,6 +54,7 @@ struct WebLibraryTests {
         let root = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\""
         #expect(WebIcons.problems(in: root + " fill=\"currentColor\"><path d=\"M0 0h1\"/></svg>\n").isEmpty)
         #expect(WebIcons.problems(in: root + " fill=\"none\" stroke=\"currentColor\"><path d=\"M0 0\"/></svg>").isEmpty)
+        #expect(WebIcons.problems(in: root + " fill=\"currentcolor\"><path d=\"M0 0\"/></svg>").isEmpty)
         let bad = [
             root + " fill=\"#000\"><path d=\"M0 0\"/></svg>",
             root + "><path stroke='red' d=\"M0 0\"/></svg>",
@@ -63,6 +64,12 @@ struct WebLibraryTests {
             root + "><path style=\"fill: blue\" d=\"M0 0\"/></svg>",
             root + "><path fill=\"url(#g)\" d=\"M0 0\"/></svg>",
             root + "><image xlink:href=\"a.png\"/></svg>",
+            root + "><x:script xmlns:x=\"http://www.w3.org/2000/svg\">alert(1)</x:script></svg>",
+            root + "><x:style xmlns:x=\"http://www.w3.org/2000/svg\">path { fill: red }</x:style></svg>",
+            root + "><path clip-path=\"URL(#c)\" d=\"M0 0\"/></svg>",
+            root + "><path d=\"M0 0\"><animate attributeName=\"fill\" to=\"#f00\"/></path></svg>",
+            root + "><path d=\"M0 0\"><set attributeName=\"href\" to=\"https://example.com/\"/></path></svg>",
+            root + "><use href=\"#a\"/></svg>",
             "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><path d=\"M0 0\"/></svg>",
             "<path d=\"M0 0\"/>",
         ]
