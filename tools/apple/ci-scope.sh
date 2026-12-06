@@ -17,7 +17,9 @@
 #   tools_macos  Tools tests on macOS (swift test --package-path tools)
 #   platforms    Compile for iOS and watchOS (check.sh platforms)
 #   catalog      Catalog and UI tests (check.sh catalog)
-#   apple        any of the six above: the job `apple` runs at all
+#   docs         Documentation (DocC) (check.sh docs): the sources of WestronUI, WestronContract and WestronTokens,
+#                their documentation catalogs, the manifest, check.sh and the toolchain (decisions/0021, point 5.2)
+#   apple        any of the seven above: the job `apple` runs at all
 #   snapshots    the job `snapshots`, both its legs (macOS and iOS)
 #   web          the job `web`, on Linux: the web's tests and its snapshot matrix against platforms/web/Snapshots/
 #                (not a Mac job, but decided here, so that one script maps a change to every job it needs)
@@ -32,7 +34,12 @@
 # the web's own paths, which no list names yet (an .npmrc, a build script), starts it too, as the web's README says:
 # so it fails open there, as the Mac names do for a path no rule places. Markdown never.
 #
-# One source of the rules: format, package, platforms, catalog and the tools' tests (the step `tools` of
+# The DocC catalogs of the three public modules, platforms/apple/Sources/<Module>/<Module>.docc/ (the hook's line
+# `docc-catalogs`), are read by docs alone (decisions/0021, point 5.2): they are taken out of the changes before the
+# other Mac names are chosen, as the web's paths are, so a catalog alone starts the job `apple` with its documentation
+# step and nothing else, about 3–5 minutes of one runner where it would otherwise start the whole job.
+#
+# One source of the rules: format, package, platforms, catalog, docs and the tools' tests (the step `tools` of
 # tools/check.sh) select as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
 # --rules), but for two scripts tools/apple/check.sh sources, a11y-retry.sh and check-cache.sh (since #250 and #254):
 # a change to either selects here what a change to check.sh selects (sourced_by_check below), since every Mac job that
@@ -91,6 +98,8 @@ format_rule="$(rule format)"
 package_rule="$(rule package)"
 platforms_rule="$(rule platforms)"
 catalog_rule="$(rule catalog)"
+docs_rule="$(rule docs)"
+docc_catalogs="$(rule docc-catalogs)"
 tools_rule="$(rule 'tools-step tools')"
 web_rule="$(rule web)"
 
@@ -117,15 +126,18 @@ web_ci_rule="$web_rule|$web_only|^(\.lfsconfig|\.gitattributes)$"
 web_ci_rule+="|^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)|^tokens/.*\.json$"
 web_ci_rule+="|^tools/(Package\.(swift|resolved)$|Sources/|westron$)"
 
-# The changes a Mac job could read: the web's and the prototypes' own paths taken out (above).
-mac_changed="$(grep -vE "$web_only|$prototypes_only" <<< "$changed" || true)"
+# The changes a Mac job could read: the web's and the prototypes' own paths taken out (above); and those docs reads,
+# the DocC catalogs taken out of the rest (above).
+docs_changed="$(grep -vE "$web_only|$prototypes_only" <<< "$changed" || true)"
+mac_changed="$(grep -vE "$docc_catalogs" <<< "$docs_changed" || true)"
 has() { [ -n "$mac_changed" ] && grep -qE "$1" <<< "$mac_changed"; }
 
 if has "$rules_themselves"; then
   grep -E "$rules_themselves" <<< "$changed" | sed 's/^/ci-scope: the rules change, everything runs: /' >&2
   everything=true
 fi
-placed="$format_rule|$package_rule|$platforms_rule|$catalog_rule|$tools_rule|$simulator_scripts|$snapshot_rule"
+placed="$format_rule|$package_rule|$platforms_rule|$catalog_rule|$docs_rule|$tools_rule|$simulator_scripts"
+placed+="|$snapshot_rule"
 unplaced="$(grep -vE "$placed|$mac_reads_none" <<< "$changed" || true)"
 if [ -n "$unplaced" ]; then
   sed 's/^/ci-scope: no rule places it, everything runs: /' <<< "$unplaced" >&2
@@ -147,6 +159,10 @@ package_ios="$(flag "$package_rule|$simulator_scripts" "$package_only")"
 tools_macos="$(flag "$tools_rule")"
 platforms="$(flag "$platforms_rule")"
 catalog="$(flag "$catalog_rule")"
+docs=false
+if [ "$everything" = true ] || { [ -n "$docs_changed" ] && grep -qE "$docs_rule" <<< "$docs_changed"; }; then
+  docs=true
+fi
 snapshots=false
 # Markdown under what the render reads draws nothing. Filtered into a variable, not piped into `grep -q`: that stops
 # reading at its first match, the grep before it dies of SIGPIPE, and pipefail would fail the pipeline, so a long
@@ -156,7 +172,7 @@ if [ "$everything" = true ] || { [ -n "$render_paths" ] && grep -qvE '\.md$' <<<
   snapshots=true
 fi
 apple=false
-case "$format$package$package_ios$tools_macos$platforms$catalog" in *true*) apple=true ;; esac
+case "$format$package$package_ios$tools_macos$platforms$catalog$docs" in *true*) apple=true ;; esac
 # The same filter, the same reason: Markdown draws nothing on the web either.
 web=false
 web_paths="$(grep -E "$web_ci_rule" <<< "$changed" || true)"
@@ -165,4 +181,4 @@ if [ "$everything" = true ] || { [ -n "$web_paths" ] && grep -qvE '\.md$' <<< "$
 fi
 
 printf '%s\n' "apple=$apple" "format=$format" "package=$package" "package_ios=$package_ios" \
-  "tools_macos=$tools_macos" "platforms=$platforms" "catalog=$catalog" "snapshots=$snapshots" "web=$web"
+  "tools_macos=$tools_macos" "platforms=$platforms" "catalog=$catalog" "docs=$docs" "snapshots=$snapshots" "web=$web"

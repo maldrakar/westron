@@ -173,6 +173,25 @@ with <n> tests in <m> suites passed"); `ButtonShortcutTests` is macOS-only, so i
 although it needs a simulator: an incremental run takes about 12 s locally, and an iOS-only failure should stop the
 same command that stops a macOS one. Only the accessibility audit, half an hour long, stays out of `all`.
 
+## Documentation (DocC)
+
+`tools/apple/check.sh docs` builds the DocC documentation of the three public modules, `WestronUI`, `WestronContract`
+and `WestronTokens`, with the toolchain alone and no package dependency (decisions/0021, point 2.5): `swift package
+dump-symbol-graph --skip-synthesized-members`; into a copy of WestronUI's graph, the doc comments of the symbols it
+re-exports, taken from WestronTokens' and WestronContract's graphs (`/usr/bin/jq`), so that WestronUI's archive
+documents the tokens and option enums its import gives; `xcrun docc convert --warnings-as-errors` per module, with its
+catalog `Sources/<Module>/<Module>.docc/` when there is one, which prints DocC's coverage summary; `docc merge` into
+`.build/docs/westron.doccarchive`; and the static-hosting transform into `.build/docs/swift/` for the base path
+`WESTRON_DOCS_BASE_PATH` (default `westron/swift`), its root page a redirect to `documentation/`. A broken symbol link,
+a missing resource or a malformed doc comment fails it. It takes no lock on the simulator or the screen, only the
+checkout's package lock for the symbol graphs, so that it never rebuilds under a `package` run's tests; after a build
+it takes about 4 s here, about 12 s with no build (2026-12-06). Logs: `.build/logs/docs-symbol-graph.log` and
+`docs-<Module>.log`. `all` runs it, CI's job `apple` runs it as the step "Documentation (DocC)" and uploads
+`.build/docs/swift/` as the artifact `docs-swift`, and the Stop hook and the test gate run it for a change to the three
+modules, a catalog, `Package.swift`, `check.sh` or the toolchain. A catalog is read by nothing else, so a change to one
+alone runs this check alone, here and on CI. To read the output, run it with `WESTRON_DOCS_BASE_PATH=swift`, serve `.build/docs/` with any static
+server and open `/swift/`, or open `.build/docs/westron.doccarchive` in Xcode.
+
 ## One run at a time: the simulator and the screen
 
 Several agents run these scripts on one Mac at once, each in a worktree of its own, and two test runs on one simulator
@@ -196,9 +215,9 @@ every worktree and session. `tools/apple/lock-test.sh` tests the helper without 
 
 The same check over the same files used to run two to four times: the implementer, the test gate, a reviewer and the
 coordinator, each in a worktree of its own. So `tools/apple/check.sh` remembers a pass (`tools/apple/check-cache.sh`):
-`format`, `package`, `package-ios`, `platforms`, `catalog`, `a11y` and `behavior`, and `all` through its parts. When
-the same check passed before with the same key, it does not run; one line says so, and that it is a remembered pass,
-not a run:
+`format`, `package`, `package-ios`, `platforms`, `catalog`, `docs`, `a11y` and `behavior`, and `all` through its parts.
+When the same check passed before with the same key, it does not run; one line says so, and that it is a remembered
+pass, not a run:
 
 ```
 check.sh: format: not run; it passed on these same files, arguments and toolchain on 2026-12-05 04:31:12 MSK in

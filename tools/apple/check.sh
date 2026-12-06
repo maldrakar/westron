@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks for the Swift part of westron. CI runs the checks of `all` that a change touches (tools/apple/ci-scope.sh), and
-# a11y and behavior in jobs of their own; the agent's Stop hook runs format, package, platforms and catalog, each only
-# when the changes touch what it checks.
+# a11y and behavior in jobs of their own; the agent's Stop hook runs format, package, platforms, catalog and docs, each
+# only when the changes touch what it checks.
 #
 #   tools/apple/check.sh package     swift build --build-tests + swift test (macOS), locally in three processes side by
 #                                    side, on CI and with WESTRON_PACKAGE_SHARDS=1 in one (package_tests), swift
@@ -11,6 +11,10 @@
 #   tools/apple/check.sh package-ios the package's unit tests on the iOS simulator (iPhone 17 or $WESTRON_SIM_DEVICE)
 #   tools/apple/check.sh platforms   compile the package for iOS and watchOS
 #   tools/apple/check.sh catalog     build the catalog and UI tests for the iOS simulator and macOS
+#   tools/apple/check.sh docs        the DocC documentation of WestronUI, WestronContract and WestronTokens, with
+#                                    --warnings-as-errors, each module's coverage printed, merged and transformed for
+#                                    static hosting into .build/docs/swift/ (WESTRON_DOCS_BASE_PATH, default
+#                                    westron/swift; decisions/0021, point 2.5)
 #   tools/apple/check.sh a11y [ios|macos] [test …]
 #                                    accessibility audit of every catalog entry (default: the iOS simulator), in the
 #                                    configurations named (testDefaultSettings testAccessibilityDynamicType
@@ -36,7 +40,7 @@
 #                                    again at its end, an interrupted one too (#154)
 #   tools/apple/check.sh format      swift format lint without changes, tools/ included
 #   tools/apple/check.sh fix-format  swift format that rewrites the files, tools/ included
-#   tools/apple/check.sh all         everything except fix-format, a11y and behavior (package-ios included)
+#   tools/apple/check.sh all         everything except fix-format, a11y and behavior (package-ios and docs included)
 #   tools/apple/check.sh forget      forget every remembered pass (below)
 #
 # package-ios, a11y and behavior queue for the iOS simulator, and on macOS for the Mac's screen, while another run
@@ -431,6 +435,114 @@ catalog() {
       return 1
     fi
   done
+}
+
+# The DocC documentation of the three public modules (decisions/0021, point 2.5), with no package dependency: SwiftPM's
+# symbol graphs and the toolchain's `docc`, macOS only (WestronUI imports SwiftUI). No simulator, no screen. Steps:
+#   1. `swift package dump-symbol-graph --skip-synthesized-members` (not the members SwiftUI's protocols give every
+#      type: 509 pages for WestronUI against 4,147), under this checkout's package lock (package_lock), so that it never
+#      rebuilds under the tests of a `package` run, whose shards read the build's products with SwiftPM's lock ignored;
+#   2. WestronUI's main graph carries the symbols of the modules it re-exports (`@_exported import`), WestronTokens' and
+#      WestronContract's, with no doc comment: a copy of it takes each such symbol's comment from its own module's graph
+#      by precise identifier (jq), so that WestronUI's archive documents what its import gives (266 symbols; members
+#      with an abstract 23 % without the fill, 73 % with it, 2026-12-06);
+#   3. `docc convert --warnings-as-errors` per module, with its catalog when there is one,
+#      platforms/apple/Sources/<Module>/<Module>.docc/: a broken symbol link, a missing resource or a malformed doc
+#      comment fails it; DocC's coverage summary is printed (point 2.4: printed, no floor); the archives in
+#      .build/docs/<Module>.doccarchive;
+#   4. `docc merge` of the three into .build/docs/westron.doccarchive, its landing page named "westron";
+#   5. `docc process-archive transform-for-static-hosting` into .build/docs/swift/, for the base path
+#      WESTRON_DOCS_BASE_PATH (default westron/swift, the project site's, point 4); the transform leaves the root
+#      index.html on the base `/`, so it is replaced by a redirect to documentation/, the merged landing page.
+# Logs: .build/logs/docs-symbol-graph.log and docs-<Module>.log.
+docs_modules=(WestronUI WestronContract WestronTokens)
+docs() {
+  local out=.build/docs logs=.build/logs graphs module catalog log base="${WESTRON_DOCS_BASE_PATH:-westron/swift}"
+  local args file archives=()
+  mkdir -p "$logs"
+  rm -rf "$out"
+  mkdir -p "$out/symbol-graphs"
+  echo "== docs: symbol graphs (swift package dump-symbol-graph)"
+  package_lock
+  log="$logs/docs-symbol-graph.log"
+  if ! swift package dump-symbol-graph --skip-synthesized-members > "$log" 2>&1; then
+    grep -E "error:|warning:" "$log" | tail -40 >&2 || true
+    echo "check.sh: docs: dump-symbol-graph failed, log: $log" >&2
+    return 1
+  fi
+  westron_unlock "$(package_lock_key)"
+  # SwiftPM names the folder it wrote, one file a module and one a module it extends (WestronUI@SwiftUICore), and
+  # empties it first.
+  graphs="$(sed -n 's/^Files written to //p' "$log" | tail -1)"
+  if [ -z "$graphs" ] || [ ! -f "$graphs/WestronUI.symbols.json" ]; then
+    echo "check.sh: docs: dump-symbol-graph named no folder with WestronUI's graph (\"$graphs\"), log: $log" >&2
+    return 1
+  fi
+  for module in "${docs_modules[@]}"; do
+    mkdir -p "$out/symbol-graphs/$module"
+    cp "$graphs/$module.symbols.json" "$out/symbol-graphs/$module/"
+    for file in "$graphs/$module"@*.symbols.json; do
+      [ ! -f "$file" ] || cp "$file" "$out/symbol-graphs/$module/"
+    done
+  done
+  /usr/bin/jq --slurpfile tokens "$graphs/WestronTokens.symbols.json" \
+    --slurpfile contract "$graphs/WestronContract.symbols.json" '
+    ([$tokens[0].symbols[], $contract[0].symbols[]] | map(select(.docComment != null)
+      | {key: .identifier.precise, value: .docComment}) | from_entries) as $docs
+    | .symbols |= map(if .docComment == null and $docs[.identifier.precise] != null
+      then .docComment = $docs[.identifier.precise] else . end)' \
+    "$graphs/WestronUI.symbols.json" > "$out/symbol-graphs/WestronUI/WestronUI.symbols.json"
+  echo "docs: WestronUI: $(/usr/bin/jq '[.symbols[] | select(.docComment != null)] | length' \
+    "$graphs/WestronUI.symbols.json") symbols with a doc comment in its graph, $(/usr/bin/jq \
+    '[.symbols[] | select(.docComment != null)] | length' "$out/symbol-graphs/WestronUI/WestronUI.symbols.json")" \
+    "with those of the modules it re-exports"
+  for module in "${docs_modules[@]}"; do
+    catalog="platforms/apple/Sources/$module/$module.docc"
+    log="$logs/docs-$module.log"
+    args=()
+    if [ -d "$catalog" ]; then
+      args+=("$catalog")
+      echo "== docs: $module (docc convert, the catalog $catalog)"
+    else
+      echo "== docs: $module (docc convert, no catalog: the symbols alone)"
+    fi
+    args+=(--additional-symbol-graph-dir "$out/symbol-graphs/$module" --warnings-as-errors
+      --experimental-documentation-coverage --coverage-summary-level brief
+      --fallback-display-name "$module" --fallback-bundle-identifier "dev.westron.$module"
+      --output-path "$out/$module.doccarchive")
+    if ! xcrun docc convert "${args[@]}" > "$log" 2>&1; then
+      grep -v '^[[:space:]]*$' "$log" | tail -40 >&2
+      echo "check.sh: docs: docc convert of $module failed, log: $log" >&2
+      return 1
+    fi
+    grep -v '^[[:space:]]*$' "$log" || true
+    archives+=("$out/$module.doccarchive")
+  done
+  echo "== docs: docc merge into $out/westron.doccarchive"
+  xcrun docc merge "${archives[@]}" --synthesized-landing-page-name westron --output-path "$out/westron.doccarchive"
+  echo "== docs: static hosting under /${base#/} into $out/swift"
+  xcrun docc process-archive transform-for-static-hosting "$out/westron.doccarchive" --output-path "$out/swift" \
+    --hosting-base-path "$base"
+  if [ ! -f "$out/swift/documentation/index.html" ]; then
+    echo "check.sh: docs: the static output has no documentation/index.html to redirect to" >&2
+    return 1
+  fi
+  cat > "$out/swift/index.html" << 'EOF'
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>westron: Swift documentation</title>
+<meta http-equiv="refresh" content="0; url=documentation/">
+<link rel="canonical" href="documentation/">
+</head>
+<body>
+<p><a href="documentation/">westron's Swift documentation</a></p>
+</body>
+</html>
+EOF
+  echo "docs: $(find "$out/swift" -type f | wc -l | tr -d ' ') files, $(du -sh "$out/swift" | cut -f1 | tr -d ' ')" \
+    "in $out/swift, for the base path /${base#/}"
 }
 
 # The CatalogAccessibilityAuditTests UI test: performAccessibilityAudit on every catalog entry in several
@@ -1408,6 +1520,7 @@ case "${1:-}" in
   package-ios) check_cache_run package-ios.log package-ios package_ios ;;
   platforms) check_cache_run - platforms platforms ;;
   catalog) check_cache_run catalog-build.log catalog catalog ;;
+  docs) check_cache_run 'docs-*.log' docs docs ;;
   a11y) shift; check_cache_run 'a11y-*.log' a11y a11y "$@" ;;
   behavior)
     shift
@@ -1422,6 +1535,7 @@ case "${1:-}" in
     check_cache_run package-ios.log package-ios package_ios
     check_cache_run - platforms platforms
     check_cache_run catalog-build.log catalog catalog
+    check_cache_run 'docs-*.log' docs docs
     ;;
   *) sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
