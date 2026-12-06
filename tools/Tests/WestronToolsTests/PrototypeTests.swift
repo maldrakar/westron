@@ -71,13 +71,18 @@ struct PrototypeTests {
         #expect(brief.contains("in SwiftUI: `.buttonStyle(.primary, size: .m)`"))
         #expect(brief.contains("`variant`: `primary` → `.buttonStyle(.primary)`"))
         #expect(brief.contains("Drawn in: light, dark."))
-        // A gap names its contract and card and what the stand-in shows, never a call of its own.
+        // A gap that names a contract names its card and what the stand-in shows as its content, never a call: neither
+        // the component's nor its parts', since it is built with the component from its card.
         #expect(
             brief.contains(
                 "gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; the stand-in shows "
-                    + "the glyph `bullets`"))
+                    + "as its content the glyph `bullets`"))
+        #expect(brief.contains("IconTile is westron's, missing only on the web: build it with IconTile from its card"))
         #expect(!brief.contains("IconTile(."))
-        #expect(brief.contains("Icon (`westron-icon`, card `components/icon.md`), `Icon(.bullets)`"))
+        #expect(!brief.contains("Icon(.bullets)"))
+        #expect(!brief.contains("A gap is a component westron does not have yet"))
+        // The device the page draws each screen in is not the screen's: no radius on its root.
+        #expect(!brief.contains("radius.sheet"))
         #expect(brief.contains("system `toolbar`, the platform's own container"))
         #expect(
             brief.contains(
@@ -340,6 +345,42 @@ struct PrototypeTests {
         let brief = try #require(check(standIn).brief)
         #expect(brief.contains("native `<input type=\"text\">`, not a westron component, named “Name”"))
         #expect(brief.contains("not read: `<hr>`"))
+    }
+
+    @Test("a gap that names no contract is a question and an issue draft; one that names a contract is built with it")
+    func gapKinds() throws {
+        let missing = page(
+            #"<div data-westron-gap="calendar: not in westron">Calendar · Not a westron component yet \#(button)</div>"#
+        )
+        #expect(problems(missing).isEmpty)
+        let brief = try #require(check(missing).brief)
+        #expect(
+            brief.contains(
+                "gap “calendar: not in westron”: no contract names it, a component westron does not have: ask the "
+                    + "person, and draft an issue"))
+        #expect(brief.contains("on “Home”: no contract names it: ask the person, and draft an issue"))
+        // Its contents are westron's components as they are, with their calls.
+        #expect(brief.contains("on the stand-in: Button (`westron-button`"))
+        let tile = page(
+            #"<div data-westron-gap="icon-tile: not on the web yet">IconTile · Not a westron component yet \#(button)</div>"#
+        )
+        let tileBrief = try #require(check(tile).brief)
+        #expect(
+            tileBrief.contains("the contract `icon-tile`, card `components/icon-tile.md`: build it with that component")
+        )
+        // A contract's stand-in names what it shows as content, with no call.
+        #expect(tileBrief.contains("the stand-in shows, as content: Button “Save”"))
+        #expect(!tileBrief.contains(".buttonStyle("))
+    }
+
+    @Test("data-westron-toggle is reserved for Disclosure, which is not on the web yet: a warning")
+    func toggle() {
+        let report = check(
+            page(
+                #"<button type="button" data-westron-toggle aria-expanded="true" data-westron-product="Folder">Work</button>"#
+            ))
+        #expect(report.problems.isEmpty, "\(report.problems)")
+        #expect(report.warnings.contains { $0.message.contains("data-westron-toggle is reserved for Disclosure") })
     }
 
     @Test("a raw value in any spelling is a problem; a scaled token is a question")

@@ -38,6 +38,7 @@ that commit from a CDN that serves GitHub files, never `main`. `dist/` needs no 
 | `tests/` | the Playwright tests; `tests/generated/matrix.json`, the matrix's cells and the tokens each binds, generated |
 | `check.sh` | the checks' one entry (below) |
 | `package.json`, `package-lock.json`, `.nvmrc` | the tests' toolchain, never a dependency of `dist/` |
+| `design-system/` | the Design System artifact for Claude (#272): `source/`, its hand-written brand book and handoff section, and `project/`, its tree, generated; its `README.md` says how it is published |
 
 The generated files are written by `tools/westron generate` (`tools/Sources/WestronTools/Web/`) and held by
 `tools/westron generate --check`: change their sources and generate again, never the files.

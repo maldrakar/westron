@@ -45,7 +45,9 @@ In westron's own repository, link `platforms/web/dist/` instead of a copy.
 3. **Never restyle or imitate a westron component.** On a westron element, set only where it stands: margins, width,
    grid and flex placement. Where westron lacks a component, draw a plain stand-in from tokens that says, visibly,
    **Not a westron component yet**, and mark it `data-westron-gap="<what is missing>"`; for a contract not on the web
-   yet, `data-westron-gap="<id>: not on the web yet"`. Never draw a lookalike.
+   yet, `data-westron-gap="<id>: not on the web yet"`, whose stand-in shows its content (a glyph, words) and whose
+   options, which it cannot show, you write in the notes: the platform agent builds that component from its card.
+   Never draw a lookalike.
 4. **The system's containers are stand-ins.** Bars, sheets, menus, alerts, search and swipe actions are the
    platform's own: draw a plain stand-in marked `data-westron-system="<part>"`. A native control or picture that is
    no westron component (`<input>`, `<button>`, `<a href>`, `<img>`, `<select>`, `<details>` and the like) stands only

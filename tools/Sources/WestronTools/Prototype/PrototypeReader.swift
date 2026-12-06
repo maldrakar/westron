@@ -442,6 +442,13 @@ struct PrototypeReader {
         if element.has("data-westron-notes"), element.name != "aside" {
             report(element.line, "data-westron-notes on a <\(element.name)>: notes are an <aside data-westron-notes>")
         }
+        if element.has("data-westron-toggle") {
+            // Reserved for Disclosure's button (decisions/0020, point 2.2), which reaches the web with #42.
+            warn(
+                element.line,
+                "data-westron-toggle is reserved for Disclosure, which comes to the web with #42: until then "
+                    + "westron.js folds nothing, so say in the notes what the button folds")
+        }
         if let gap = element.attribute("data-westron-gap") {
             if gap.trimmingCharacters(in: .whitespaces).isEmpty {
                 report(element.line, "data-westron-gap is empty: say what is missing, as \"<id>: not on the web yet\"")
@@ -690,24 +697,36 @@ struct PrototypeReader {
         let styles = summary(element)
         let placed = styles.isEmpty ? "" : ": " + styles.joined(separator: "; ")
         if let gap = element.attribute("data-westron-gap") {
-            // The contract's name and card, and what the stand-in shows; no call, which only the platform agent
-            // writes once the gap is answered.
-            var line = indent + "- gap “\(gap)”"
-            if let id = Self.gapComponent(gap), let card = references.cards[id] {
-                line += ": \(card.component), card `\(ComponentCard.path(id))`"
+            // Two kinds. A gap that names a contract is westron's component, missing only on the web: its name, its
+            // card and what the stand-in shows as its content, and no call, neither the component's nor its parts',
+            // since it is built with the component from its card, not from the stand-in. A gap that names none is a
+            // component westron does not have: a question and an issue draft, and the stand-in's contents as they are.
+            let words = element.text.replacingOccurrences(of: PrototypeCheck.gapWords, with: "")
+                .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ".·—-:")))
+            guard let id = Self.gapComponent(gap), let card = references.cards[id] else {
+                var lines = [
+                    indent + "- gap “\(gap)”: no contract names it, a component westron does not have: ask the person, "
+                        + "and draft an issue; do not build it from the stand-in"
+                ]
+                if !words.isEmpty { lines.append(indent + "  - words on the stand-in: “\(words)”") }
+                return lines + contents(element, depth: depth + 1, slot: "on the stand-in")
             }
+            var line = indent + "- gap “\(gap)”: \(card.component), card `\(ComponentCard.path(id))`"
             let glyphs = element.descendantsAndSelf.filter { $0.classes.contains("westron-icon") }
                 .compactMap { $0.attribute("data-glyph") }
             if !glyphs.isEmpty {
                 line +=
-                    "; the stand-in shows the " + (glyphs.count == 1 ? "glyph " : "glyphs ")
+                    "; the stand-in shows as its content the " + (glyphs.count == 1 ? "glyph " : "glyphs ")
                     + glyphs.map { "`\($0)`" }.joined(separator: ", ")
             }
-            var lines = [line]
-            let words = element.text.replacingOccurrences(of: PrototypeCheck.gapWords, with: "")
-                .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ".·—-:")))
+            var lines = [
+                line,
+                indent + "  - \(card.component) is westron's, missing only on the web: build it with \(card.component) "
+                    + "from its card, not from the stand-in's parts; its options, which the stand-in cannot show, from "
+                    + "the notes, or ask",
+            ]
             if !words.isEmpty { lines.append(indent + "  - words on the stand-in: “\(words)”") }
-            return lines + contents(element, depth: depth + 1, slot: "on the stand-in")
+            return lines + standInContents(element, depth: depth + 1)
         }
         var heads: [String] = []
         if let part = element.attribute("data-westron-system") {
@@ -780,6 +799,26 @@ struct PrototypeReader {
                     + contents(child, depth: depth + 1, slot: slot)
             }
             return contents(child, depth: depth, slot: slot)
+        }
+    }
+
+    /// What a stand-in for a contract's component shows inside it, as that component's content: each westron component
+    /// by its name and words, with no call and no options, and each native control as one, so that nothing invites
+    /// building the component from the stand-in's parts. Its glyphs are on the gap's own line.
+    func standInContents(_ element: PrototypeHTML.Element, depth: Int) -> [String] {
+        let indent = String(repeating: "  ", count: depth)
+        return element.elements.flatMap { child -> [String] in
+            if let id = componentID(of: child), let card = references.cards[id] {
+                if id == "icon" { return [] }
+                return [
+                    indent + "- the stand-in shows, as content: \(card.component)"
+                        + (child.text.isEmpty ? "" : " “\(child.text)”")
+                ]
+            }
+            if Self.isNative(child) {
+                return [indent + "- " + native(child)] + standInContents(child, depth: depth + 1)
+            }
+            return standInContents(child, depth: depth)
         }
     }
 

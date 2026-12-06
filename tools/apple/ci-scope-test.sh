@@ -16,6 +16,8 @@
 #     (platforms/web/ and spec/icons/web/: its sources, generated files, catalog, tests, script, toolchain's pins,
 #     references, glyphs and any file no list names take the job `web` and no Mac work, its Markdown nothing, and a
 #     Swift path beside them what it takes alone; the contracts, tokens, icon registry and generators take `web` too),
+#     the prototypes (spec/prototypes/ and the prototype skill: no job), the raw-values lint (its core, executable and
+#     plugin take no snapshots; its settings package and the tools' tests, not package-ios),
 #     and fail open:
 #     ci.yml, this scope or the hook's rules, an unknown top-level path or an unknown file in a known directory, each
 #     alone or among documents, run everything;
@@ -32,7 +34,10 @@
 #     snapshot and catalog tests, a pattern, the lint), none for the web, whose generated tokens select the step
 #     generate and the web's tests, which run only where their toolchain is installed, as Playwright's registry
 #     answers (stubbed; and, where node is on the PATH, the hook's own query against a stand-in registry that resolves
-#     a browser to an overridden revision), else one line on stderr says why, and the step audit-scope of tools/check.sh for check.sh; and in the Stop hook's own mode
+#     a browser to an overridden revision), else one line on stderr says why, and the step audit-scope of tools/check.sh for check.sh;
+#     the steps of tools/check.sh for the web's sources, library, catalog and generated tests, the prototypes, the
+#     prototype skill and the lint's settings (raw-values for what westron-lint.json lists, generate for what it reads
+#     or writes, tools for what the tools' tests read); and in the Stop hook's own mode
 #     (`git status`), a staged rename out of WestronUI counted under its old name too;
 #   - every repository file a test of WestronUITests reads at run time is placed by that target's rule, and no test of
 #     it reads one in another way a grep can see (#filePath with no path literal, contentsOfFile, FileManager, a
@@ -114,6 +119,14 @@ expect "the web's Markdown anywhere under it" nothing platforms/web/docs/notes.m
 expect "a web path and a WestronUI file" "apple format package package_ios tools_macos platforms snapshots web" \
   platforms/web/generated/tokens.css "$ui/Chip/ChipStyles.swift"
 expect "the icon registry" "apple tools_macos web" spec/icons/icons.yaml
+# The prototypes (decisions/0020): the Linux job `tools` checks them, and they select no Mac work, though the hook's
+# rules give them to the tools' tests and to generate.
+expect "the prototypes' handoff format" nothing spec/prototypes/README.md
+expect "a prototype example and its brief" nothing \
+  spec/prototypes/examples/lists-empty.html spec/prototypes/examples/lists-empty.brief.md
+expect "the prototype skill and its generated library" nothing \
+  plugins/westron/skills/prototype/SKILL.md plugins/westron/skills/prototype/westron/westron.css \
+  plugins/westron/skills/prototype/reference/handoff-format.md
 
 # One component.
 expect "a component's WestronUI file" "apple format package package_ios tools_macos platforms snapshots" \
@@ -137,6 +150,12 @@ expect "the catalog app" "apple catalog snapshots" platforms/apple/Catalog/Catal
 # The raw-values lint's plugin and settings: the hook's rules give them to the tools' tests too (decisions/0019).
 expect "the lint's plugin" "apple format package package_ios tools_macos" \
   platforms/apple/Plugins/WestronLintPlugin/WestronLintPlugin.swift
+# The lint's core and executable draw nothing: no snapshots, but the builds for iOS and watchOS (platforms,
+# package-ios), which compile every target of the package.
+expect "the lint's core" "apple format package package_ios tools_macos platforms" \
+  platforms/apple/Sources/WestronLint/RawValues+CSS.swift
+expect "the lint's executable" "apple format package package_ios tools_macos platforms" \
+  platforms/apple/Sources/westron-lint/main.swift
 
 # tools/ only.
 expect "the tools' Swift" "apple format tools_macos web" tools/Sources/WestronTools/Generate.swift \
@@ -180,7 +199,7 @@ expect "the record of passes and its test" "apple format package package_ios pla
   tools/apple/check-cache.sh tools/apple/check-cache-test.sh
 expect "the input source tool" "apple format package package_ios" tools/apple/input-source.swift
 expect "the swift-format settings" "apple format" .swift-format
-expect "the lint's settings" "apple package package_ios tools_macos" westron-lint.json
+expect "the lint's settings" "apple package tools_macos" westron-lint.json
 
 # What every check reads.
 expect "the pinned Xcode" "$mac" .xcode-version
@@ -332,13 +351,14 @@ if command -v git > /dev/null 2>&1; then
   expect_package "a staged rename within the catalog (Stop hook)" skip \
     --stop-rename "$catalog/Components/Moved.swift" "$catalog/Components/Renamed.swift"
   # The web's tests run only where their toolchain is installed: in the scratch repository it is not, so the hook
-  # lists the step generate alone and says on stderr why the tests did not run.
+  # lists the steps tools (whose tests read the generated tokens) and generate alone and says on stderr why the tests
+  # did not run.
   web_checks="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2> /dev/null)" || true
   web_reason="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2>&1 > /dev/null)" || true
-  if [ "$web_checks" = "tools/check.sh generate" ]; then
-    ok "the hook: the web's generated tokens select the step generate, and no web test without its toolchain"
+  if [ "$web_checks" = "tools/check.sh tools generate" ]; then
+    ok "the hook: the web's generated tokens select the steps tools and generate, and no web test without its toolchain"
   else
-    fail "the hook: the web's paths select \"$(tr '\n' ' ' <<< "$web_checks")\", expected \"tools/check.sh generate\""
+    fail "the hook: the web's paths select \"$(tr '\n' ' ' <<< "$web_checks")\", expected \"tools/check.sh tools generate\""
   fi
   if grep -q '^stop-checks: not run: platforms/web/check\.sh test: no packages in platforms/web/node_modules' \
     <<< "$web_reason"; then
@@ -362,8 +382,8 @@ if command -v git > /dev/null 2>&1; then
   }
   install_hint="(\`npx playwright install chromium webkit firefox\` in platforms/web)"
   web_ready="$(PATH="$scratch/bin:$PATH" web_hook web_toolchain platforms/web/src/components/button.css)" || true
-  if [ "$web_ready" = "platforms/web/check.sh test" ]; then
-    ok "the hook: a web source with the browsers installed selects the web's tests alone"
+  if [ "$web_ready" = $'platforms/web/check.sh test\ntools/check.sh tools raw-values generate' ]; then
+    ok "the hook: a web source with the browsers installed selects the web's tests, and tools, raw-values and generate"
   else
     fail "the hook: a web source with the browsers installed selects \"$(tr '\n' ' ' <<< "$web_ready")\""
   fi
@@ -412,14 +432,14 @@ EOF
       mkdir -p "$scratch/browsers/$browser"
       : > "$scratch/browsers/$browser/run"
     done
-    web_ready="$(web_hook web_registry platforms/web/src/components/button.css)" || true
+    web_ready="$(web_hook web_registry platforms/web/tests/button.spec.mjs)" || true
     if [ "$web_ready" = "platforms/web/check.sh test" ]; then
       ok "the hook's query: WebKit at its overridden revision counts as installed"
     else
       fail "the hook's query: with WebKit at its overridden revision, the hook says \"$web_ready\""
     fi
     rm "$scratch/browsers/webkit-2251/run"
-    web_ready="$(web_hook web_registry platforms/web/src/components/button.css)" || true
+    web_ready="$(web_hook web_registry platforms/web/tests/button.spec.mjs)" || true
     expected="stop-checks: not run: platforms/web/check.sh test: Playwright's browsers are not installed:"
     if [ "$web_ready" = "$expected $scratch/browsers/webkit-2251 $install_hint" ]; then
       ok "the hook's query: WebKit missing at its overridden revision, the line names it"
@@ -429,6 +449,26 @@ EOF
   else
     echo "ci-scope-test: skipped: the hook's own query of Playwright's registry, which needs node"
   fi
+  expect_hook() { # expect_hook <label> <expected checks, "; " between them> <path>…: the hook's stdout, not stderr
+    local label="$1" want="$2" got
+    shift 2
+    got="$(hook_checks "$@" 2> /dev/null | awk '{ printf "%s%s", sep, $0; sep = "; " }')" || true
+    if [ "$got" = "$want" ]; then ok "the hook: $label → $want"; else fail "the hook: $label → \"$got\", expected \"$want\""; fi
+  }
+  # What westron-lint.json lists (the web's CSS), what generate reads or writes (the web's sources, library, catalog,
+  # generated tests, the prototypes and the prototype skill), and what the tools' tests read (PrototypeTests: the
+  # examples, their briefs, the skill's SKILL.md; the web's CSS).
+  expect_hook "a web source" "tools/check.sh tools raw-values generate" platforms/web/src/components/button.css
+  expect_hook "the web's library" "tools/check.sh tools generate" platforms/web/dist/westron.css platforms/web/dist/westron.js
+  expect_hook "the web's catalog and generated tests" "tools/check.sh generate" \
+    platforms/web/catalog/index.html platforms/web/tests/generated/matrix.json
+  expect_hook "the prototypes' handoff format" "tools/check.sh tools generate" spec/prototypes/README.md
+  expect_hook "a prototype example and its brief" "tools/check.sh tools generate" \
+    spec/prototypes/examples/lists-empty.html spec/prototypes/examples/lists-empty.brief.md
+  expect_hook "the prototype skill" "tools/check.sh tools generate" plugins/westron/skills/prototype/SKILL.md
+  expect_hook "the prototype skill's generated library" "tools/check.sh tools generate" \
+    plugins/westron/skills/prototype/westron/westron.css
+  expect_hook "the lint's settings" "$skip_package; tools/check.sh tools raw-values" westron-lint.json
   if [ -z "$(hook_checks platforms/web/README.md 2>&1)" ]; then
     ok "the hook: the web's README selects no check"
   else

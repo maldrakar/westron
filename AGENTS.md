@@ -17,9 +17,12 @@ UI reads and runs (decisions/0016): the Claude Code plugin `westron` in `plugins
 generated from the sources (#37), with `llms.txt` for other agents; five patterns in `spec/patterns/` (#35,
 decisions/0018); `WestronContract`, the contracts' option enums for a product's shared code (#162, decisions/0017); and
 the rules for consumer repositories (#38, decisions/0019): `WestronLint` and its package plugin, `swift package
-westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 (web) is next: the web library, then the design
-channel built on it, the Design System artifact and prototypes for a platform agent, then documentation (#36)
-(decisions/0020).
+westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 "Web" is under way, led by the coordinator under
+the owner's standing permission (CLAUDE.md), and not closed: done are the decision on the web library and the design
+channel (#40, decisions/0020), the tokens as CSS custom properties (#39), Button with the catalog, the Playwright
+tests, CI's job `web` and its snapshot references (#41), the raw-values lint's rules for CSS (#277), the Design System
+artifact's tree (#272), and prototypes with their handoff to a platform agent (#273). Left in the phase: the other ten
+components on the web (#42), the focus ring's tokens (#156), and documentation (#36).
 Order matters more than speed:
 tokens (phase 1), then the contract schema, API generation, the parity lint, the snapshot matrix and the end-to-end
 Button slice on Apple (phase 2), before a second component (`reports/`, section "Work plan").
@@ -113,7 +116,9 @@ swift package westron-lint        # the same lint through the root package's com
 tools/westron lint api-parity     # WestronUI's and WestronContract's public API is exactly what the contracts give
 tools/westron generate            # regenerate code from the sources: Apple's, the web's (platforms/web/generated/,
                                   # dist/westron.css and .js, catalog/, tests/generated/), the Design System
-                                  # artifact's tree (platforms/web/design-system/project/), the agent context
+                                  # artifact's tree (platforms/web/design-system/project/), the prototype skill's copy
+                                  # of dist/ and its reference (plugins/westron/skills/prototype/westron/ and
+                                  # reference/), the agent context
 tools/westron generate --check    # generated code matches a fresh generation
 tools/westron icons check         # the icon registry spec/icons/icons.yaml is valid
 tools/westron spec check          # every contract spec/components/*/*.spec.yaml passes the schema and its rules

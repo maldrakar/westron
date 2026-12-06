@@ -21,12 +21,19 @@
       padding: var(--westron-space-400);
     }
 
+    /* The page's drawing of a phone around each screen: its height and rounded corners are the device's, not the
+       screen's, so they stand outside the screen's root and the brief does not give them to the screen. */
+    .device {
+      display: grid;
+      /* westron-lint: allow the frame stands for a phone's screen on this page; the product's screen takes the window */
+      min-height: 36rem;
+      overflow: hidden;
+      border-radius: var(--westron-radius-sheet);
+    }
+
     .screen {
       display: grid;
       grid-template-rows: auto 1fr auto;
-      /* westron-lint: allow the frame stands for a phone's screen on this page; the product's screen takes the window */
-      min-height: 36rem;
-      border-radius: var(--westron-radius-sheet);
       background: var(--westron-color-background-canvas);
       color: var(--westron-color-text-primary);
       font-family: var(--westron-typography-body-regular-font-family);
@@ -133,58 +140,62 @@
   </style>
 </head>
 <body>
-  <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="light">
-    <header class="bar" data-westron-system="navigation-bar">
-      <h1 class="bar-title">Lists</h1>
-    </header>
-    <div class="empty" data-westron-pattern="empty-state">
-      <div class="tile" data-westron-gap="icon-tile: not on the web yet">
-        <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
-        <span>IconTile · Not a westron component yet</span>
+  <div class="device">
+    <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="light">
+      <header class="bar" data-westron-system="navigation-bar">
+        <h1 class="bar-title">Lists</h1>
+      </header>
+      <div class="empty" data-westron-pattern="empty-state">
+        <div class="tile" data-westron-gap="icon-tile: not on the web yet">
+          <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
+          <span>IconTile · Not a westron component yet</span>
+        </div>
+        <h2 class="empty-title">No lists yet</h2>
+        <p class="empty-message">Lists you make with New list will show up here.</p>
+        <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
+          <span class="westron-button__label">New list</span>
+        </button>
       </div>
-      <h2 class="empty-title">No lists yet</h2>
-      <p class="empty-message">Lists you make with New list will show up here.</p>
-      <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
-        <span class="westron-button__label">New list</span>
-      </button>
-    </div>
-    <footer class="toolbar" data-westron-system="toolbar">
-      <button type="button" class="tool" aria-label="More">…</button>
-      <div class="search" data-westron-system="search">Search</div>
-      <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
-    </footer>
-    <aside data-westron-notes hidden>
-      The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
-      Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
-      state gives the one action, New list (empty-state, rule 4).
-    </aside>
-  </section>
+      <footer class="toolbar" data-westron-system="toolbar">
+        <button type="button" class="tool" aria-label="More">…</button>
+        <div class="search" data-westron-system="search">Search</div>
+        <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+      </footer>
+      <aside data-westron-notes hidden>
+        The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
+        Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
+        state gives the one action, New list (empty-state, rule 4).
+      </aside>
+    </section>
+  </div>
 
-  <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="dark">
-    <header class="bar" data-westron-system="navigation-bar">
-      <h1 class="bar-title">Lists</h1>
-    </header>
-    <div class="empty" data-westron-pattern="empty-state">
-      <div class="tile" data-westron-gap="icon-tile: not on the web yet">
-        <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
-        <span>IconTile · Not a westron component yet</span>
+  <div class="device">
+    <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="dark">
+      <header class="bar" data-westron-system="navigation-bar">
+        <h1 class="bar-title">Lists</h1>
+      </header>
+      <div class="empty" data-westron-pattern="empty-state">
+        <div class="tile" data-westron-gap="icon-tile: not on the web yet">
+          <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
+          <span>IconTile · Not a westron component yet</span>
+        </div>
+        <h2 class="empty-title">No lists yet</h2>
+        <p class="empty-message">Lists you make with New list will show up here.</p>
+        <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
+          <span class="westron-button__label">New list</span>
+        </button>
       </div>
-      <h2 class="empty-title">No lists yet</h2>
-      <p class="empty-message">Lists you make with New list will show up here.</p>
-      <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
-        <span class="westron-button__label">New list</span>
-      </button>
-    </div>
-    <footer class="toolbar" data-westron-system="toolbar">
-      <button type="button" class="tool" aria-label="More">…</button>
-      <div class="search" data-westron-system="search">Search</div>
-      <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
-    </footer>
-    <aside data-westron-notes hidden>
-      The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
-      Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
-      state gives the one action, New list (empty-state, rule 4).
-    </aside>
-  </section>
+      <footer class="toolbar" data-westron-system="toolbar">
+        <button type="button" class="tool" aria-label="More">…</button>
+        <div class="search" data-westron-system="search">Search</div>
+        <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+      </footer>
+      <aside data-westron-notes hidden>
+        The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
+        Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
+        state gives the one action, New list (empty-state, rule 4).
+      </aside>
+    </section>
+  </div>
 </body>
 </html>
