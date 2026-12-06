@@ -3302,14 +3302,20 @@
     print-color-adjust: exact;
   }
 
+  /*
+   * The glyph's mask has its size, 1em square, the box's width, and not contain: beside a <textarea> sized by its
+   * content, a mask sized from the image's own dimensions let Chromium on Linux lay a page's text out a pixel higher
+   * or lower from one render to the next, the root's 34 px text and the lines around it (the snapshot matrix, root
+   * 32 px). The same square, centred in the line's box.
+   */
   .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-leading-icon]::before {
     order: -1;
-    mask: var(--_westron-text-field-leading-glyph) center / contain no-repeat;
+    mask: var(--_westron-text-field-leading-glyph) center / 1em 1em no-repeat; /* westron-lint: allow the glyph's box */
   }
 
   .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-trailing-icon]::after {
     order: 1;
-    mask: var(--_westron-text-field-trailing-glyph) center / contain no-repeat;
+    mask: var(--_westron-text-field-trailing-glyph) center / 1em 1em no-repeat; /* westron-lint: allow the glyph's box */
   }
 
   /* placeholder.color, at full opacity in every engine. */
