@@ -186,9 +186,10 @@ and push to `main`. The tools run on Linux every time; the Mac jobs only for wha
 decides from the changed paths (`tools/apple/ci-scope.sh`, with the Stop hook's rules, `stop-checks.sh --rules`; a
 change to ci.yml, the scope scripts `ci-scope.sh` and `ci-scope-base.sh`, the hook or a path no rule places runs
 everything, another script only the jobs that run it, if any): on a pull request the Apple package and catalog, each
-step for its own inputs, among them "Documentation (DocC)" (`check.sh docs`, its output the artifact `docs-swift`),
-which a change to a documentation catalog, `platforms/apple/Sources/<Module>/<Module>.docc/`, takes alone, with
-`format` for a Swift file in one (decisions/0021, point 5.2), and the accessibility audit of the components it changes;
+step for its own inputs, among them "Documentation (DocC)" (`check.sh docs`, its site one tar in the artifact
+`docs-swift`), which a change to a documentation catalog, `platforms/apple/Sources/<Module>/<Module>.docc/`, takes
+alone, with `format` for a Swift file in one (decisions/0021, point 5.2), and the accessibility audit of the
+components it changes;
 `snapshots`, which checks the matrix against the references in two legs side by side, macOS and iOS (about 20 min,
 decisions/0008, the note of 2026-12-05 on #263), on a pull request that changes what the render reads, and on a push to
 `main` when it changed since the head of the last push run on `main` that succeeded (`tools/apple/ci-scope-base.sh`), so

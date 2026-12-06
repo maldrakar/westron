@@ -187,15 +187,18 @@ a missing resource or a malformed doc comment fails it. It takes no lock on the 
 checkout's package lock for the symbol graphs, so that it never rebuilds under a `package` run's tests; after a build
 it takes about 4 s here, about 12 s with no build (2026-12-06). Logs: `.build/logs/docs-symbol-graph.log`,
 `docs-<Module>.log`, `docs-merge.log` and `docs-static.log`. `all` runs it, CI's job `apple` runs it as the step
-"Documentation (DocC)" and uploads `.build/docs/swift/` as the artifact `docs-swift`, and the Stop hook and the test
-gate run it for a change to the three modules, a catalog, `Package.swift`, `check.sh` or the toolchain. No other Apple
-check reads a catalog but `format`, which reads a Swift file in one (a tutorial's code), so a change to a catalog alone
-runs, of the Apple checks, this one alone, with `format` for a Swift file, on CI as in the hook; the hook also runs the
-quick steps of `tools/check.sh` whose rules take the module's folder (`tools`, `raw-values`, `api-parity`,
-`audit-scope`). To read the output, run it for real, `WESTRON_CHECK_CACHE=0 tools/apple/check.sh docs` (a remembered
-pass writes nothing, and `.build/docs/` holds what the last real run in this checkout made, perhaps of other files),
-with `WESTRON_DOCS_BASE_PATH=swift`; then serve `.build/docs/` with any static server and open `/swift/`, or open
-`.build/docs/westron.doccarchive` in Xcode.
+"Documentation (DocC)" and uploads `.build/docs/swift/` as one tar, `docs-swift.tar` in the artifact `docs-swift`
+(DocC names some files with a colon, which an artifact refuses; a failed upload is a warning, not a failed check), and
+the Stop hook and the test gate run it for a change to the three modules, a catalog, `Package.swift`, `check.sh` or
+the toolchain. No other Apple check reads a catalog but `format`, which reads a Swift file in one (a tutorial's code),
+so a change to a catalog alone runs, of the Apple checks, this one alone, with `format` for a Swift file, on CI as in
+the hook; the hook also runs the quick steps of `tools/check.sh` whose rules take the module's folder (`tools`,
+`raw-values`, `api-parity`, `audit-scope`). To read the output, run it for real, `WESTRON_CHECK_CACHE=0
+tools/apple/check.sh docs` (a remembered pass writes nothing, and `.build/docs/` holds what the last real run in this
+checkout made, perhaps of other files), with `WESTRON_DOCS_BASE_PATH=swift`; then serve `.build/docs/` with any static
+server and open `/swift/`, or open `.build/docs/westron.doccarchive` in Xcode. CI's site is built for the default base
+path: unpack the artifact's tar into an empty folder `westron/` (`tar -xf docs-swift.tar -C westron`), serve the
+folder above it and open `/westron/swift/`.
 
 ## One run at a time: the simulator and the screen
 
