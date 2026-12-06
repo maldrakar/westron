@@ -812,7 +812,8 @@ it base (2026-11-24); and Button's implementation and page, until the pattern `e
 implementation's to 6 and the owner declared Button base (2026-11-27). `tools/apple/audit-scope-test.sh` pins
 every count; `tools/apple/audit-scope.sh --uses` prints them with the units each entry reaches the change through. Everything else gives nothing: shared paths (tokens, the shared files
 of WestronUI, the catalog's host, the audit test, the scripts) touch every entry and wait for the nightly run, or for
-a targeted run by hand on the branch of the entries the change needs (above). The audit is skipped when there is
+a targeted run by hand on the branch of the entries the change needs (above); a module's documentation catalog,
+`Sources/<Module>/<Module>.docc/`, draws no entry at all. The audit is skipped when there is
 nothing to audit, and on a push to `main`. The script reads the registry, `Catalog.entries` in `Catalog.swift`, from its array literals and its `append(.<name>)` lines (an
 entry some OS lacks); a registry it reads nothing from fails the job, and `tools/check.sh audit-scope`
 (`tools/apple/audit-scope-test.sh`) checks that it reads every entry the catalog declares.

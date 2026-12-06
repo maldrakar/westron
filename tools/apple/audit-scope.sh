@@ -23,6 +23,10 @@
 #   - a page of WestronCatalog's Foundations, or its root, that declares entries and shares nothing with other files
 #     (every other type it declares is used by no other file of WestronCatalog, and it extends no type but
 #     CatalogEntry) → those entries;
+#   - a path in a module's documentation catalog, `platforms/apple/Sources/<Module>/<Module>.docc/` (WestronUI,
+#     WestronContract, WestronTokens; spelled as the hook's rule `docc-catalogs`), is no component and draws nothing
+#     → nothing (decisions/0021, point 5.2: a catalog's change takes the documentation step alone); the scan of "Use"
+#     below leaves its files out too;
 #   - anything else → nothing. Shared paths (tokens, the shared files of WestronUI, the catalog's host and its shared
 #     pages, the audit test, tools/apple/, Package.swift, the workflows) touch every entry: the nightly full audit
 #     (.github/workflows/accessibility-audit.yml) covers them, and on a branch it can be run by hand, targeted at the
@@ -117,6 +121,8 @@ ui=platforms/apple/Sources/WestronUI
 contract=platforms/apple/Sources/WestronContract
 catalog=platforms/apple/Sources/WestronCatalog
 registry="$catalog/Catalog.swift"
+# The documentation catalogs of the three public modules (decisions/0021), as .claude/hooks/stop-checks.sh spells them.
+docc_catalogs='^platforms/apple/Sources/(WestronUI|WestronContract|WestronTokens)/[^/]+\.docc/'
 # The limit (see "Use" above): at most this many entries beyond a component's own; one leg of the audit when it was
 # set, two since legs hold 3 (leg_size).
 fan_out_limit=5
@@ -218,7 +224,7 @@ uses_table() {
   local components files
   components="$(find "$catalog/Components" -name '*Pages.swift' | sed -E 's|.*/([^/]+)Pages\.swift$|\1|' | sort)"
   files="$({
-    find "$ui" "$contract" "$catalog/Components" "$catalog/Foundations" -name '*.swift'
+    find "$ui" "$contract" "$catalog/Components" "$catalog/Foundations" -name '*.swift' -not -path '*.docc/*'
     if [ -d "$catalog/Patterns" ]; then find "$catalog/Patterns" -name '*.swift'; fi
     for file in "$catalog"/*.swift; do
       if [ -n "$(declared "$file")" ]; then echo "$file"; fi
@@ -574,6 +580,10 @@ fi
 pages="" uses=""
 while IFS= read -r path || [ -n "$path" ]; do
   [ -n "$path" ] || continue
+  if [[ "$path" =~ $docc_catalogs ]]; then
+    note "$path → nothing on a pull request: a module's documentation catalog, no component, draws no entry"
+    continue
+  fi
   page="" why="shared or outside the catalog" use=""
   case "$path" in
     "$ui"/Generated/*+Contract.swift | "$contract"/Generated/*+Contract.swift)
