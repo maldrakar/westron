@@ -101,13 +101,17 @@ a token, `var(--westron-<token path>)`, a name `platforms/web/generated/tokens.c
   `-font-weight`, `-line-height` and `-letter-spacing`; no font, size, weight or opacity of its own;
 - a custom property of the page's own (`--gap`) holds tokens and nothing else: `--gap: var(--westron-space-200)`;
   the brief names the token where the property is used; `--o: 0.4` is a raw value like any other;
-- no `--westron-*` property declared again;
+- no `--westron-*` property declared again, and none of the custom properties westron's stylesheet reads of its own
+  (`--_button-fill`, `--_button-padding`; `prototype check` names each), on any element: custom properties inherit,
+  so `main { --_button-fill: … }` redraws every button in it; a page's own property takes a name the stylesheet does
+  not read;
 - a token scaled by a number, `calc(var(--westron-space-200) * 2)`, is allowed, and the brief asks about it: no token
   holds the result;
-- on a westron component or part, only where it stands: margins, width, grid and flex placement, `order`; never its
-  colors, borders, padding or font, which are the component's. This holds for every rule that could select one,
-  whatever its selector says: `.cta` on a `westron-button`, `main button`, `[data-variant]`, a class on a
-  `westron-button__label`, under `@media` too, and its `style`.
+- on a westron component or part, only where it stands: margins, width, grid and flex placement, `order`, and
+  `box-sizing: border-box`, which the components set themselves (so a reset `* { box-sizing: border-box; }` is
+  fine); never its colors, borders, padding or font, which are the component's. This holds for every rule that
+  could select one, whatever its selector says: `.cta` on a `westron-button`, `main button`, `[data-variant]`, a
+  class on a `westron-button__label`, under `@media` too, and its `style`.
 
 A raw value kept on purpose carries `/* westron-lint: allow <reason> */` on its line or alone on the line above
 (decisions/0019's marker); a marker with no reason is a problem. The brief lists each as a **question**, and the

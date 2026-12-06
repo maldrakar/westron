@@ -68,6 +68,9 @@ public enum PrototypeCheck {
         let web: Set<String>
         /// `button__label`: the parts `westron.css` draws.
         let webParts: Set<String>
+        /// The custom properties `westron.css` reads but does not take from the tokens, `--_button-fill`: a page that
+        /// sets one, on any element, redraws the components under it, since custom properties inherit.
+        let libraryProperties: Set<String>
         let icons: Set<String>
         /// The names with a web glyph; the others draw the registry's default on the web today.
         let webGlyphs: Set<String>
@@ -139,6 +142,8 @@ public enum PrototypeCheck {
         let ids = Set(cards.map(\.contract.id))
         let web = ids.filter { drawn.contains($0) }
         let parts = Set(drawn.filter { $0.contains("__") })
+        let read = Set(PrototypeCSS.matches(#"var\(\s*(--[A-Za-z0-9_-]+)"#, in: css, group: 1))
+            .filter { !$0.hasPrefix("--westron-") }
 
         // The tokens: every custom property `tokens.css` declares, by the token it is.
         let tokensCSS = try WebTokens(resolverFile: resolverFile).run().map(\.contents).joined(separator: "\n")
@@ -172,6 +177,7 @@ public enum PrototypeCheck {
         }
         return References(
             cards: Dictionary(uniqueKeysWithValues: cards.map { ($0.contract.id, $0) }), web: web, webParts: parts,
+            libraryProperties: read,
             icons: Set(glyphs.registry.icons.map(\.name)), webGlyphs: Set(glyphs.svgs.keys),
             fallbackIcon: glyphs.registry.fallback, tokens: tokens, patterns: patterns)
     }

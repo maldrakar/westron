@@ -222,10 +222,16 @@ struct PrototypeReader {
             && !path.contains("\\") && (path == file || path.hasSuffix("/" + file))
     }
 
-    /// Whether a declaration on a westron component or part redraws it: anything but where it stands, and but a
-    /// custom property of the page's own, which westron's stylesheet does not read.
+    /// Whether a declaration on a westron component or part redraws it: anything but where it stands and
+    /// `box-sizing: border-box`, which the components set themselves. A custom property is not judged here: the
+    /// ones westron's stylesheet reads (`--_button-fill`, `--westron-…`) are rejected wherever the page declares them,
+    /// since they inherit (`checkDeclaration`), and the page's own, `--gap`, draw nothing by themselves.
     static func redraws(_ declaration: PrototypeCSS.Declaration) -> Bool {
-        !PrototypeCSS.placementProperties.contains(declaration.property) && !declaration.property.hasPrefix("--")
+        if PrototypeCSS.placementProperties.contains(declaration.property) || declaration.property.hasPrefix("--") {
+            return false
+        }
+        let borderBox = declaration.value.trimmingCharacters(in: .whitespaces).lowercased() == "border-box"
+        return !(declaration.property == "box-sizing" && borderBox)
     }
 
     func restyled(_ property: String, _ className: String, at line: Int, by selector: String) -> String {
@@ -280,6 +286,12 @@ struct PrototypeReader {
             report(
                 declaration.line,
                 "\(declaration.property) is declared again: a prototype uses westron's tokens and never redefines one")
+        } else if references.libraryProperties.contains(declaration.property) {
+            report(
+                declaration.line,
+                "\(declaration.property) is a custom property westron.css reads: a page declares it nowhere, since it "
+                    + "inherits and redraws every westron component under the element it is set on; a property of "
+                    + "the page's own takes a name westron's stylesheet does not read")
         }
         for load in PrototypeCSS.loads(declaration.value) {
             report(
@@ -642,9 +654,16 @@ struct PrototypeReader {
     mutating func readScreen(_ root: PrototypeHTML.Element, name: String, ancestors: [PrototypeHTML.Element]) {
         let theme = (ancestors + [root]).last { $0.has("data-theme") }?.attribute("data-theme") ?? Self.noTheme
         var ground = summary(root)
+        var heads: [String] = []
         if let part = root.attribute("data-westron-system") {
-            ground.insert("presented as the system's `\(part)`", at: 0)
+            heads.append("presented as the system's `\(part)`")
         }
+        if let pattern = root.attribute("data-westron-pattern") {
+            heads.append(
+                "the pattern `\(pattern)`, `patterns/\(pattern).md`"
+                    + (references.patterns[pattern] == true ? "" : " (proposed, not in the skill's context yet)"))
+        }
+        ground.insert(contentsOf: heads, at: 0)
         var lines: [String] = []
         for child in root.elements { lines += outline(child, depth: 0, screen: name) }
         prototype.screens.append(

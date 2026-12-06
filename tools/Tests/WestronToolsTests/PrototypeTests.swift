@@ -277,6 +277,51 @@ struct PrototypeTests {
         #expect(problems(page(cta, style: ".other { color: var(--westron-color-text-primary); }")).isEmpty)
     }
 
+    @Test("a custom property westron.css reads is the page's to set nowhere; the page's own and a box-sizing reset are")
+    func libraryProperties() throws {
+        #expect(references.libraryProperties.contains("--_button-fill"))
+        #expect(!references.libraryProperties.contains { $0.hasPrefix("--westron-") })
+        let cta = button.replacingOccurrences(of: #"class="westron-button""#, with: #"class="westron-button cta""#)
+        for (body, style, property) in [
+            (
+                cta,
+                ".cta { --_button-fill: var(--westron-color-background-muted); "
+                    + "--_button-foreground: var(--westron-color-text-secondary); }", "--_button-fill"
+            ),
+            (button, "main button { --_button-padding: var(--westron-space-400); }", "--_button-padding"),
+            (button, "main { --_button-fill: var(--westron-color-background-muted); }", "--_button-fill"),
+            (#"<p class="a">x</p>"#, ".a { --_button-fill: var(--westron-color-background-muted); }", "--_button-fill"),
+        ] {
+            #expect(
+                problems(page(body, style: style)).contains {
+                    $0.contains("\(property) is a custom property westron.css reads")
+                },
+                "\(style)")
+        }
+        let inline = page(#"<div style="--_button-height: var(--westron-space-400)">"# + button + "</div>")
+        #expect(problems(inline).contains { $0.contains("--_button-height is a custom property westron.css reads") })
+        // A property of the page's own, and the reset every page writes, are fine.
+        let allowed = page(
+            #"<div class="a">"# + button + "</div>",
+            style:
+                "* { box-sizing: border-box; } .a { --gap: var(--westron-space-200); display: grid; gap: var(--gap); }"
+        )
+        #expect(problems(allowed).isEmpty)
+        #expect(
+            problems(page(button, style: "* { box-sizing: content-box; }")).contains {
+                $0.contains("sets box-sizing on westron-button")
+            })
+    }
+
+    @Test("a screen's root names the pattern it follows in the brief")
+    func rootPattern() throws {
+        let text = page(button).replacingOccurrences(
+            of: #"<main data-westron-screen="Home">"#,
+            with: #"<main data-westron-screen="Home" data-westron-pattern="form">"#)
+        #expect(problems(text).isEmpty)
+        #expect(try #require(check(text).brief).contains("Its root: the pattern `form`, `patterns/form.md`"))
+    }
+
     @Test("a native control or picture is a westron component or part of a stand-in, and describe lists it")
     func natives() throws {
         for probe in [
