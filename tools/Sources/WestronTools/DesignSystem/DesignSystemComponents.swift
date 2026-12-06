@@ -112,6 +112,7 @@ struct DesignSystemComponent {
         "hover": "`:hover`, under a pointer that hovers",
         "focus": "`:focus-visible`, from the keyboard; a click draws no ring",
         "pressed": "`:active`, while a press is held",
+        "checked": "the native `checked` attribute or property of the checkbox, which a press toggles",
         "disabled": "the native `disabled` attribute",
         "loading": "`aria-busy=\"true\"`; `bundle.js` refuses its presses",
     ]

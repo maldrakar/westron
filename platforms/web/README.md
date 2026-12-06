@@ -3,7 +3,7 @@
 westron on the web is plain CSS on native HTML elements, with one small script (decisions/0020). This directory holds
 the hand-written sources in `src/`, the generated files in `generated/`, `dist/`, `catalog/` and `tests/generated/`,
 and the checks. Button was the first component (#41); Text and Icon followed (#42), then Surface, Rule and IconTile,
-and the other five follow with #42.
+and Checkbox, Chip and TextField; Disclosure and ListRow follow with #42.
 
 ## Using it
 
@@ -27,7 +27,7 @@ that commit from a CDN that serves GitHub files, never `main`. `dist/` needs no 
 | Path | What it is |
 |---|---|
 | `src/base.css` | hand-written: the fonts' `@font-face` rules, and the layer `westron.base`: the page's colors on `:root` and every `[data-theme]`, the list's color that `data-category` sets ("The list's color" below), the resets of the native looks westron replaces, the focus ring |
-| `src/components/<id>.css` | hand-written, one file per contract, in the layer `westron.components`: `button.css`, `text.css`, `icon.css`, `surface.css`, `rule.css`, `icon-tile.css` |
+| `src/components/<id>.css` | hand-written, one file per contract, in the layer `westron.components`: `button.css`, `text.css`, `icon.css`, `surface.css`, `rule.css`, `icon-tile.css`, `checkbox.css`, `chip.css`, `text-field.css` |
 | `src/westron.js` | hand-written: the behaviour a contract asks for and HTML lacks (below) |
 | `generated/tokens.css` | the tokens (below) |
 | `generated/icons.css` | the glyphs of `spec/icons/web/` as masks (below) |
@@ -134,13 +134,40 @@ and `aria-label` when it stands without its list's name. Its side is 1.5 times t
 Beside a title on its first baseline, or inline in a line of text, its centre sits on the middle of the line. With
 no label to give, an empty one among them, the product writes the decorative tile.
 
+### Checkbox
+
+A native `<input type="checkbox">`, drawn round. With its label beside it:
+`<label class="westron-checkbox" data-variant="check"><input type="checkbox" class="westron-checkbox__input"><span
+class="westron-checkbox__label">Buy milk</span></label>`; with the label hidden, as in a row whose title is a separate
+text, the bare `<input type="checkbox" class="westron-checkbox" data-variant="check" aria-label="Buy milk">`. The
+circle is 1.2 line heights of the text around it, set its role on the check or an ancestor; the input's box is the hit
+area, a square of at least the target. The list's color comes from `data-category`.
+
+### Chip
+
+Three forms, by the element: selectable, `<label class="westron-chip" data-variant="chip">` around `<input
+type="checkbox" class="westron-chip__input">`, the optional `westron-chip__icon` and `westron-chip__label`; pressable,
+`<button type="button" class="westron-chip" data-variant="chip">` with the same slots; static, a `<span>` with them.
+The hit area of the first two reaches the target above and below the capsule as a margin, so a wrapping bar's rows
+move apart. A lit chip shows the check in the icon's place, or before a label of text alone; its fill is the list's
+from `data-category`, or the accent.
+
+### TextField
+
+A bare `<input class="westron-text-field" data-variant="framed" aria-label="List name" placeholder="Untitled">`, or a
+`<textarea>` for several lines. A field with a glyph is a `<label class="westron-text-field" data-variant="framed"
+data-leading-icon="magnifier">` around `<input class="westron-text-field__input" aria-label="Search">`: the label
+draws the fill, the glyphs (its `::before` and `::after`, from `generated/icons.css`) and the ring, and a press on a
+glyph focuses the field. The field is named by `aria-label` or the product's `<label for>`; the placeholder is no name.
+
 ### The list's color: `data-category`
 
 `data-category="teal"`, one of the twelve list colors, on a tile or any element around it gives the list's color to
 every component inside that reads it, the closest one winning (`spec/conventions.md`, "Context a style reads"). An
-unknown name, or none, is each reader's default: the neutral tile, and so is the inside of any element with a
+unknown name, or none, is each reader's default: the neutral tile, the accent of a check or a lit chip, and so is the inside of any element with a
 `data-category` of the product's own. `base.css` maps the names to private custom properties,
-`--_westron-category-fill` and `--_westron-category-on-fill`; IconTile reads them, and Checkbox and Chip will. A
+`--_westron-category-fill`, `--_westron-category-on-fill`, `--_westron-category-control` and
+`--_westron-category-on-control`; IconTile reads the fill, Chip the fill when checked, Checkbox the control. A
 `data-theme` set inside that element still switches light and dark, but not contrast: the list's color keeps the
 contrast resolved where `data-category` stands. The twelve names are the tokens' `color.category.<name>`, and a test
 of `tools/` holds `base.css`, the catalog and the tests to them.
@@ -155,9 +182,11 @@ twice, it listens once. Without it a loading button draws loading but takes pres
 ### Forcing a state: `data-westron-state`
 
 `data-westron-state="hover pressed focus"`, any of the three, draws those states without the pointer or the keyboard,
-wherever the CSS matches `:hover`, `:active` or `:focus-visible`. The catalog and the snapshot matrix draw their rows
+wherever the CSS matches `:hover`, `:active` or `:focus-visible`. It goes on the element that carries the class, also
+where that is a `<label>` around the native control (Checkbox, a selectable Chip, a TextField with a glyph). The catalog and the snapshot matrix draw their rows
 with it; a mockup's still frame may too. It is the one `data-westron-*` attribute westron's CSS matches (decisions/0020,
-point 2.3). Disabled and loading are not forced: they are `disabled` and `aria-busy="true"`, as in a product.
+point 2.3). Disabled, checked and loading are not forced: they are `disabled`, `checked` and `aria-busy="true"`, on the native
+control, as in a product.
 
 ### Fonts
 
@@ -388,7 +417,7 @@ npx playwright install chromium webkit firefox    # the browsers this Playwright
 
 | Command | What it does |
 |---|---|
-| `platforms/web/check.sh test` | every `tests/*.spec.mjs` but the matrix's and compare's, so a component's spec runs once it exists: Text's five font parts held to its role's token in every cell and theme, its color the context's, its semantics kept, its sizes following the root font size (`tests/text.spec.mjs`); Icon's box at its scale of the text, centred on the capitals, in its context's color, a labeled one an image, forced colors (`tests/icon.spec.mjs`); Surface's fill, corner, line and shadow by its bindings in every theme, every shadow token's value a valid layer after the line, its role the element's, forced colors and a focused surface's ring under them (`tests/surface.spec.mjs`); Rule's thickness, length, color and capsule on both axes, across centred columns and grids, a labelled rule's label, gap and line whatever its attributes, hidden or a heading named whole, print, forced colors (`tests/rule.spec.mjs`); IconTile's side, corner and its own glyph by the line height and scale, an unknown glyph the default, the twelve list colors and the closest `data-category`, centred on a title's line and inline, labeled an image, print and forced colors (`tests/icon-tile.spec.mjs`); Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set; and the glyphs (`tests/icons.spec.mjs`): every registry name resolves to a mask the browser decodes. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
+| `platforms/web/check.sh test` | every `tests/*.spec.mjs` but the matrix's and compare's, so a component's spec runs once it exists: Text's five font parts held to its role's token in every cell and theme, its color the context's, its semantics kept, its sizes following the root font size (`tests/text.spec.mjs`); Icon's box at its scale of the text, centred on the capitals, in its context's color, a labeled one an image, forced colors (`tests/icon.spec.mjs`); Surface's fill, corner, line and shadow by its bindings in every theme, every shadow token's value a valid layer after the line, its role the element's, forced colors and a focused surface's ring under them (`tests/surface.spec.mjs`); Rule's thickness, length, color and capsule on both axes, across centred columns and grids, a labelled rule's label, gap and line whatever its attributes, hidden or a heading named whole, print, forced colors (`tests/rule.spec.mjs`); IconTile's side, corner and its own glyph by the line height and scale, an unknown glyph the default, the twelve list colors and the closest `data-category`, centred on a title's line and inline, labeled an image, print and forced colors (`tests/icon-tile.spec.mjs`); Checkbox's ring, disc, mark, motion and hit area by its bindings in every cell and theme, its circle following its text, the list colors, the label, the keyboard, disabled, reduced motion, print and forced colors (`tests/checkbox.spec.mjs`); Chip's three forms, each its element, held to its bindings in every cell, lit in the accent's steps or the list's fill, the check, the ellipsis, the hit area's margin and a tap in it, the keyboard, hover and press, disabled, print and forced colors (`tests/chip.spec.mjs`); TextField's fill, shape, padding, text, placeholder, glyphs and ring by its bindings in every cell, an inline field's context, the glyphs' place right to left, typing, a press on a glyph, a growing `<textarea>`, disabled, print and forced colors (`tests/text-field.spec.mjs`); Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted, and each component's accessibility block on its cells; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set; and the glyphs (`tests/icons.spec.mjs`): every registry name resolves to a mask the browser decodes. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
 | `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels; its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it, and no element or run of text of the section may reach past its box, which clips it, so a sheet wider than the page fails rather than being cut (a section is never narrower than the least its table takes, and grows past the page at a large root font size); prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
 | `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
 | `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |

@@ -692,8 +692,14 @@ struct PrototypeReader {
                 + (description.isEmpty ? "" : ": " + ContextMarkdown.firstSentence(description).first)
             if constraint.forbids { report(element.line, message) } else { warn(element.line, message) }
         }
-        if card.document["accessibility"]?["label"]?.string == "required", element.text.isEmpty,
-            (element.attribute("aria-label") ?? "").isEmpty, (element.attribute("aria-labelledby") ?? "").isEmpty
+        // The name is the element's words or its aria-label, or, where the element wraps its native control (a
+        // TextField with a glyph, a check or a selectable chip in a <label>), the control's aria-label.
+        func named(_ element: PrototypeHTML.Element) -> Bool {
+            !(element.attribute("aria-label") ?? "").isEmpty || !(element.attribute("aria-labelledby") ?? "").isEmpty
+        }
+        let control = element.descendantsAndSelf.dropFirst().first { $0.classes.contains(className + "__input") }
+        if card.document["accessibility"]?["label"]?.string == "required", element.text.isEmpty, !named(element),
+            !(control.map(named) ?? false)
         {
             report(element.line, "\(className) has no words and no aria-label: its contract requires a label")
         }

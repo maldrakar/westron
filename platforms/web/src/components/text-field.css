@@ -1,0 +1,203 @@
+/*
+ * TextField (spec/components/text-field/text-field.spec.yaml, platforms.web): westron's style on a native <input>, or a
+ * <textarea> for several lines, which keep editing, selection, input methods and the keyboard. Two forms
+ * (decisions/0020, point 2.2):
+ *
+ *   <input class="westron-text-field" data-variant="framed" aria-label="List name" placeholder="Untitled">
+ *
+ *   <label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier">
+ *     <input type="search" class="westron-text-field__input" aria-label="Search" placeholder="Search">
+ *   </label>
+ *
+ * A field without a glyph is the bare <input> or <textarea> with the class and the options. An <input> takes no
+ * children, so a field with a glyph is a <label> around it that carries the class and the options and draws the
+ * fill, the glyphs and the ring; the input inside is westron-text-field__input, with no frame of its own. The label
+ * makes a press on a glyph or the padding one on the field, which it focuses, and adds no name: the input keeps its
+ * own, aria-label or a <label for> of the product's. The glyphs are the label's ::before (leadingIcon) and ::after
+ * (trailingIcon), masks over color.text.secondary that take no press of their own and are not in the accessibility
+ * tree; generated/icons.css gives each its glyph from the registry.
+ *
+ * Options: data-variant (no default: without framed or inline only westron.base's reset draws), data-size (m when
+ * absent), data-leading-icon, data-trailing-icon. lines is the element, as on Apple it is the system field's axis:
+ * a <textarea> is multiple, an <input> single. States: :focus-visible, which a text field matches whenever it has
+ * focus, and the native disabled; data-westron-state="focus" on the element that carries the class forces the ring.
+ *
+ * FIELD is .westron-text-field:is([data-variant="framed"], [data-variant="inline"]); FRAMED its framed variant;
+ * MULTIPLE is :is(textarea, :has(> textarea)).
+ */
+
+@layer westron.components {
+  .westron-text-field {
+    /* container.height, container.paddingHorizontal, container.paddingVertical and container.gap at size m. */
+    --_text-field-height: var(--westron-size-control-m);
+    --_text-field-padding: var(--westron-space-250);
+    --_text-field-padding-block: var(--westron-space-100);
+    --_text-field-gap: var(--westron-space-100);
+  }
+
+  .westron-text-field[data-size="s"] {
+    --_text-field-height: var(--westron-size-control-s);
+    --_text-field-padding: var(--westron-space-200);
+    --_text-field-padding-block: var(--westron-space-50);
+  }
+
+  .westron-text-field[data-variant="framed"][data-size="s"] {
+    --_text-field-gap: var(--westron-space-75);
+  }
+
+  .westron-text-field[data-size="l"] {
+    --_text-field-height: var(--westron-size-control-l);
+    --_text-field-padding: var(--westron-space-300);
+    --_text-field-padding-block: var(--westron-space-150);
+  }
+
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    vertical-align: middle;
+    /* The ring, drawn when focused (focusRing.color and focusRing.width), is an outline: forced colors keep it. */
+    outline-offset: 0;
+  }
+
+  /* inline: no fill, no outline, no padding, in the text role and the color of its context. */
+  .westron-text-field[data-variant="inline"] {
+    color: inherit;
+  }
+
+  /*
+   * framed: filled with color.background.muted, body.regular in color.text.primary; one line is a capsule at least
+   * container.height high, several lines a rounded rectangle held off its edges by container.paddingVertical. In high
+   * contrast an outline, color.border.strong at stroke.thin, in every state (the description).
+   */
+  .westron-text-field[data-variant="framed"] {
+    min-block-size: var(--_text-field-height);
+    padding-block: 0;
+    padding-inline: var(--_text-field-padding);
+    border-radius: 9999px; /* westron-lint: allow the contract's capsule, a shape and no token */
+    color: var(--westron-color-text-primary);
+    background-color: var(--westron-color-background-muted);
+    box-shadow: inset 0 0 0 calc(var(--westron-high-contrast) * var(--westron-stroke-thin))
+      var(--westron-color-border-strong);
+    font-family: var(--westron-typography-body-regular-font-family);
+    font-size: var(--westron-typography-body-regular-font-size);
+    font-weight: var(--westron-typography-body-regular-font-weight);
+    line-height: var(--westron-typography-body-regular-line-height);
+    letter-spacing: var(--westron-typography-body-regular-letter-spacing);
+  }
+
+  .westron-text-field[data-variant="framed"]:is(textarea, :has(> textarea)) {
+    padding-block: var(--_text-field-padding-block);
+    border-radius: var(--westron-radius-150);
+  }
+
+  /* A <textarea> grows a line at a time where the browser sizes a field by its content, and is never resized by hand. */
+  :is(textarea.westron-text-field, .westron-text-field > textarea.westron-text-field__input) {
+    field-sizing: content;
+    resize: none;
+  }
+
+  /* The element around a field with a glyph: the glyphs and the input in a row, the input taking what is left. */
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):has(> .westron-text-field__input) {
+    display: inline-flex;
+    align-items: center;
+    column-gap: var(--_text-field-gap);
+    cursor: text;
+  }
+
+  /* On several lines, the glyphs stand beside the first line. */
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):has(> textarea.westron-text-field__input) {
+    align-items: start;
+  }
+
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]) > .westron-text-field__input {
+    flex: 1;
+    align-self: stretch;
+    min-inline-size: 0;
+    outline: none;
+  }
+
+  /* leadingIcon and trailingIcon: the text's own size, in a line's box beside the first line, in color.text.secondary. */
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-leading-icon]::before,
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-trailing-icon]::after {
+    content: "";
+    flex: none;
+    inline-size: 1em; /* westron-lint: allow the text's own size, the glyph's fixed scale */
+    block-size: 1lh;
+    background-color: var(--westron-color-text-secondary);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-leading-icon]::before {
+    order: -1;
+    mask: var(--_westron-text-field-leading-glyph) center / contain no-repeat;
+  }
+
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-trailing-icon]::after {
+    order: 1;
+    mask: var(--_westron-text-field-trailing-glyph) center / contain no-repeat;
+  }
+
+  /* placeholder.color, at full opacity in every engine. */
+  :is(.westron-text-field, .westron-text-field > .westron-text-field__input)::placeholder {
+    color: var(--westron-color-text-placeholder);
+    opacity: 1;
+  }
+
+  /* A search field shows no clear mark or decoration of the engine's: a glyph never acts, and nothing else does. */
+  :is(.westron-text-field, .westron-text-field > .westron-text-field__input)::-webkit-search-cancel-button,
+  :is(.westron-text-field, .westron-text-field > .westron-text-field__input)::-webkit-search-decoration {
+    appearance: none;
+  }
+
+  /* focusRing: stroke.thick in color.border.focus, touching a framed field's edge; an inline field's lies space.50 out. */
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):is(
+      :focus-visible,
+      :has(> .westron-text-field__input:focus-visible),
+      [data-westron-state~="focus"]
+    ) {
+    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
+  }
+
+  .westron-text-field[data-variant="inline"] {
+    outline-offset: var(--westron-space-50);
+  }
+
+  /* container.opacity: the whole field at opacity.disabled, its glyphs included. */
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):is(
+      :disabled,
+      :has(> .westron-text-field__input:disabled)
+    ) {
+    opacity: var(--westron-opacity-disabled);
+  }
+
+  /*
+   * Forced colors: a transparent border keeps a framed field's edge, the system drawing it in its own color, inside
+   * the same box; the glyphs take the field's text color, GrayText when disabled.
+   */
+  @media (forced-colors: active) {
+    .westron-text-field[data-variant="framed"] {
+      border: var(--westron-stroke-thin) solid transparent;
+      padding-inline: calc(var(--_text-field-padding) - var(--westron-stroke-thin));
+    }
+
+    .westron-text-field[data-variant="framed"]:is(textarea, :has(> textarea)) {
+      padding-block: calc(var(--_text-field-padding-block) - var(--westron-stroke-thin));
+    }
+
+    .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-leading-icon]::before,
+    .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-trailing-icon]::after {
+      forced-color-adjust: none;
+      background-color: FieldText;
+    }
+
+    .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):has(
+        > .westron-text-field__input:disabled
+      )[data-leading-icon]::before,
+    .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):has(
+        > .westron-text-field__input:disabled
+      )[data-trailing-icon]::after {
+      background-color: GrayText;
+    }
+  }
+}

@@ -169,8 +169,8 @@ struct PrototypeTests {
     func components() {
         #expect(problems(page(button)).isEmpty)
         #expect(
-            problems(page(#"<div class="westron-chip">Work</div>"#)).contains {
-                $0.contains("Chip is not on the web yet")
+            problems(page(#"<div class="westron-list-row">Work</div>"#)).contains {
+                $0.contains("ListRow is not on the web yet")
             })
         let tile = #"<span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>"#
         #expect(problems(page(tile)).isEmpty)
@@ -388,6 +388,31 @@ struct PrototypeTests {
             })
     }
 
+    @Test("Checkbox, Chip and TextField in each of their forms are components, their native controls their parts")
+    func formControls() throws {
+        let forms = """
+            <label class="westron-checkbox" data-variant="check"><input type="checkbox" class="westron-checkbox__input" checked><span class="westron-checkbox__label">Buy milk</span></label>
+            <input type="checkbox" class="westron-checkbox" data-variant="check" aria-label="Call the plumber" data-category="teal">
+            <label class="westron-chip" data-variant="chip"><input type="checkbox" class="westron-chip__input"><span class="westron-chip__icon"><span class="westron-icon" data-glyph="hash" aria-hidden="true"></span></span><span class="westron-chip__label">Work</span></label>
+            <button type="button" class="westron-chip" data-variant="chip"><span class="westron-chip__label">Add a tag</span></button>
+            <span class="westron-chip" data-variant="chip"><span class="westron-chip__label">Home</span></span>
+            <input class="westron-text-field" data-variant="framed" aria-label="List name" placeholder="Untitled">
+            <label class="westron-text-field" data-variant="inline" data-size="s" data-leading-icon="magnifier"><input type="search" class="westron-text-field__input" aria-label="Search"></label>
+            <textarea class="westron-text-field" data-variant="framed" aria-label="Notes"></textarea>
+            """
+        let report = check(page(forms))
+        #expect(report.problems.isEmpty, "\(report.problems)")
+        let brief = try #require(report.brief)
+        for name in ["Checkbox", "Chip", "TextField"] { #expect(brief.contains(name), "\(name)") }
+        #expect(
+            problems(
+                page(
+                    #"<label class="westron-text-field" data-variant="framed" data-leading-icon="planet"><input class="westron-text-field__input" aria-label="x"></label>"#
+                )
+            )
+            .contains { $0.contains("planet") })
+    }
+
     @Test("a screen's root names the pattern it follows in the brief")
     func rootPattern() throws {
         let text = page(button).replacingOccurrences(
@@ -409,7 +434,7 @@ struct PrototypeTests {
                 "\(probe)")
         }
         let standIn = page(
-            #"<div data-westron-gap="text-field: not on the web yet"><input type="text" placeholder="Name"> Not a westron component yet</div><hr>"#
+            #"<div data-westron-gap="list-row: not on the web yet"><input type="text" placeholder="Name"> Not a westron component yet</div><hr>"#
         )
         #expect(problems(standIn).isEmpty)
         let brief = try #require(check(standIn).brief)

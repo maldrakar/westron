@@ -4,7 +4,9 @@
 /// A binding is a token, a shape (`capsule`), a map from the values of one option to tokens (`{ s: …, m: …, l: … }`),
 /// or cases, of which the first whose `when` matches gives the token, `null` for none, and no case matching gives the
 /// binding's own `token` beside its cases (Rule's `line.color`), or none without one.
-/// A key a `when` leaves out matches any value; `state` matches the state, and rest is no state.
+/// A key a `when` leaves out matches any value; `state` matches the state, and rest is no state. A `state` of the form
+/// `{ all: [checked, pressed] }` (Chip's) matches only a combination in every state it names, which the matrix, a
+/// state a row, never draws.
 struct WebBindings: Equatable {
     enum Binding: Equatable {
         case token(String)
@@ -17,6 +19,8 @@ struct WebBindings: Equatable {
         /// By option, or `state`, the values it matches.
         let when: [String: Set<String>]
         let token: String?
+        /// By key, `state`, the values all of which it requires at once.
+        var all: [String: Set<String>] = [:]
     }
 
     /// In the contract's order.
@@ -41,7 +45,12 @@ struct WebBindings: Equatable {
                 var read: [Case] = []
                 for (index, entry) in cases.enumerated() {
                     var when: [String: Set<String>] = [:]
+                    var all: [String: Set<String>] = [:]
                     for condition in entry["when"]?.members ?? [] {
+                        if let list = condition.value["all"], let values = Self.values(list) {
+                            all[condition.key] = values
+                            continue
+                        }
                         guard let values = Self.values(condition.value) else {
                             throw ContractProblem(
                                 source: source, path: at.key("cases").index(index).key("when").key(condition.key),
@@ -49,7 +58,7 @@ struct WebBindings: Equatable {
                         }
                         when[condition.key] = values
                     }
-                    read.append(Case(when: when, token: entry["token"]?.string))
+                    read.append(Case(when: when, token: entry["token"]?.string, all: all))
                 }
                 bindings.append((member.key, .cases(read, otherwise: member.value["token"]?.string)))
             } else if let map = member.value.members {
@@ -106,6 +115,11 @@ struct WebBindings: Equatable {
                             if key == Self.stateKey { return state.map(values.contains) ?? false }
                             return options[key].map(values.contains) ?? false
                         }
+                            && item.all.allSatisfy { key, values in
+                                let entered: Set<String> =
+                                    key == Self.stateKey ? Set(state.map { [$0] } ?? []) : Set(options[key].map { [$0] } ?? [])
+                                return values.isSubset(of: entered)
+                            }
                     }.map(\.token) ?? otherwise
                 )
             }

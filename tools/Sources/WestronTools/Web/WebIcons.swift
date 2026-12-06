@@ -226,9 +226,9 @@ public struct WebIcons: Generator {
 
     /// The elements that carry an icons option, each with the attribute that names its glyph and the private custom
     /// property the glyph's mask reads (decisions/0020, point 2.2, "How a glyph named by an icons option is drawn"):
-    /// Icon draws it on itself, IconTile on its `::before`, which inherits the property. Carriers that share an
-    /// attribute and a property share one rule per name. The next one, TextField's `data-leading-icon` and
-    /// `data-trailing-icon`, adds its own lines here.
+    /// Icon draws it on itself, IconTile on its `::before`, which inherits the property, and TextField its leading
+    /// glyph on its `::before` and its trailing one on its `::after`. Carriers that share an attribute and a property
+    /// share one rule per name.
     struct Carrier: Equatable {
         let classes: [String]
         let attribute: String
@@ -246,7 +246,13 @@ public struct WebIcons: Generator {
 
     static let carriers = [
         Carrier(
-            classes: ["westron-icon", "westron-icon-tile"], attribute: "data-glyph", property: "--_westron-icon-glyph")
+            classes: ["westron-icon", "westron-icon-tile"], attribute: "data-glyph", property: "--_westron-icon-glyph"),
+        Carrier(
+            classes: ["westron-text-field"], attribute: "data-leading-icon",
+            property: "--_westron-text-field-leading-glyph"),
+        Carrier(
+            classes: ["westron-text-field"], attribute: "data-trailing-icon",
+            property: "--_westron-text-field-trailing-glyph"),
     ]
 
     static func stylesheet(
@@ -266,7 +272,8 @@ public struct WebIcons: Generator {
             " * Icon on the web: <span class=\"westron-icon\" data-glyph=\"<name>\" aria-hidden=\"true\"></span>, the glyph a",
             " * mask over currentColor at 1em. A name this version does not know draws the default, \(fallback).",
             " * IconTile, <span class=\"westron-icon-tile\" data-glyph=\"<name>\">, takes the same glyph property, and",
-            " * src/components/icon-tile.css draws it.",
+            " * src/components/icon-tile.css draws it. TextField's data-leading-icon and data-trailing-icon set their own,",
+            " * which src/components/text-field.css draws.",
         ]
         if !missing.isEmpty {
             lines += [

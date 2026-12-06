@@ -5,7 +5,8 @@
  * Icon on the web: <span class="westron-icon" data-glyph="<name>" aria-hidden="true"></span>, the glyph a
  * mask over currentColor at 1em. A name this version does not know draws the default, bullets.
  * IconTile, <span class="westron-icon-tile" data-glyph="<name>">, takes the same glyph property, and
- * src/components/icon-tile.css draws it.
+ * src/components/icon-tile.css draws it. TextField's data-leading-icon and data-trailing-icon set their own,
+ * which src/components/text-field.css draws.
  *
  * QUESTION FOR #42: these names have no web glyph yet and draw the default, bullets:
  *   list
@@ -110,140 +111,420 @@
     --_westron-icon-glyph: var(--westron-glyph-bullets);
   }
 
+  .westron-text-field[data-leading-icon] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-bullets);
+  }
+
+  .westron-text-field[data-trailing-icon] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-bullets);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="tray"] {
     --_westron-icon-glyph: var(--westron-glyph-tray);
+  }
+
+  .westron-text-field[data-leading-icon="tray"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-tray);
+  }
+
+  .westron-text-field[data-trailing-icon="tray"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-tray);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="sun"] {
     --_westron-icon-glyph: var(--westron-glyph-sun);
   }
 
+  .westron-text-field[data-leading-icon="sun"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-sun);
+  }
+
+  .westron-text-field[data-trailing-icon="sun"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-sun);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="calendar"] {
     --_westron-icon-glyph: var(--westron-glyph-calendar);
+  }
+
+  .westron-text-field[data-leading-icon="calendar"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-calendar);
+  }
+
+  .westron-text-field[data-trailing-icon="calendar"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-calendar);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="week"] {
     --_westron-icon-glyph: var(--westron-glyph-week);
   }
 
+  .westron-text-field[data-leading-icon="week"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-week);
+  }
+
+  .westron-text-field[data-trailing-icon="week"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-week);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="logbook"] {
     --_westron-icon-glyph: var(--westron-glyph-logbook);
+  }
+
+  .westron-text-field[data-leading-icon="logbook"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-logbook);
+  }
+
+  .westron-text-field[data-trailing-icon="logbook"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-logbook);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="trash"] {
     --_westron-icon-glyph: var(--westron-glyph-trash);
   }
 
+  .westron-text-field[data-leading-icon="trash"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-trash);
+  }
+
+  .westron-text-field[data-trailing-icon="trash"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-trash);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="briefcase"] {
     --_westron-icon-glyph: var(--westron-glyph-briefcase);
+  }
+
+  .westron-text-field[data-leading-icon="briefcase"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-briefcase);
+  }
+
+  .westron-text-field[data-trailing-icon="briefcase"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-briefcase);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="house"] {
     --_westron-icon-glyph: var(--westron-glyph-house);
   }
 
+  .westron-text-field[data-leading-icon="house"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-house);
+  }
+
+  .westron-text-field[data-trailing-icon="house"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-house);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="hourglass"] {
     --_westron-icon-glyph: var(--westron-glyph-hourglass);
+  }
+
+  .westron-text-field[data-leading-icon="hourglass"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-hourglass);
+  }
+
+  .westron-text-field[data-trailing-icon="hourglass"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-hourglass);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="pen"] {
     --_westron-icon-glyph: var(--westron-glyph-pen);
   }
 
+  .westron-text-field[data-leading-icon="pen"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-pen);
+  }
+
+  .westron-text-field[data-trailing-icon="pen"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-pen);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="bag"] {
     --_westron-icon-glyph: var(--westron-glyph-bag);
+  }
+
+  .westron-text-field[data-leading-icon="bag"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-bag);
+  }
+
+  .westron-text-field[data-trailing-icon="bag"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-bag);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="wrench"] {
     --_westron-icon-glyph: var(--westron-glyph-wrench);
   }
 
+  .westron-text-field[data-leading-icon="wrench"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-wrench);
+  }
+
+  .westron-text-field[data-trailing-icon="wrench"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-wrench);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="book"] {
     --_westron-icon-glyph: var(--westron-glyph-book);
+  }
+
+  .westron-text-field[data-leading-icon="book"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-book);
+  }
+
+  .westron-text-field[data-trailing-icon="book"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-book);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="folder"] {
     --_westron-icon-glyph: var(--westron-glyph-folder);
   }
 
+  .westron-text-field[data-leading-icon="folder"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-folder);
+  }
+
+  .westron-text-field[data-trailing-icon="folder"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-folder);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="ellipsis"] {
     --_westron-icon-glyph: var(--westron-glyph-ellipsis);
+  }
+
+  .westron-text-field[data-leading-icon="ellipsis"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-ellipsis);
+  }
+
+  .westron-text-field[data-trailing-icon="ellipsis"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-ellipsis);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="plus"] {
     --_westron-icon-glyph: var(--westron-glyph-plus);
   }
 
+  .westron-text-field[data-leading-icon="plus"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-plus);
+  }
+
+  .westron-text-field[data-trailing-icon="plus"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-plus);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="check"] {
     --_westron-icon-glyph: var(--westron-glyph-check);
+  }
+
+  .westron-text-field[data-leading-icon="check"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-check);
+  }
+
+  .westron-text-field[data-trailing-icon="check"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-check);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="chevron"] {
     --_westron-icon-glyph: var(--westron-glyph-chevron);
   }
 
+  .westron-text-field[data-leading-icon="chevron"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-chevron);
+  }
+
+  .westron-text-field[data-trailing-icon="chevron"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-chevron);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="grip"] {
     --_westron-icon-glyph: var(--westron-glyph-grip);
+  }
+
+  .westron-text-field[data-leading-icon="grip"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-grip);
+  }
+
+  .westron-text-field[data-trailing-icon="grip"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-grip);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="magnifier"] {
     --_westron-icon-glyph: var(--westron-glyph-magnifier);
   }
 
+  .westron-text-field[data-leading-icon="magnifier"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-magnifier);
+  }
+
+  .westron-text-field[data-trailing-icon="magnifier"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-magnifier);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="microphone"] {
     --_westron-icon-glyph: var(--westron-glyph-microphone);
+  }
+
+  .westron-text-field[data-leading-icon="microphone"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-microphone);
+  }
+
+  .westron-text-field[data-trailing-icon="microphone"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-microphone);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="newWindow"] {
     --_westron-icon-glyph: var(--westron-glyph-new-window);
   }
 
+  .westron-text-field[data-leading-icon="newWindow"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-new-window);
+  }
+
+  .westron-text-field[data-trailing-icon="newWindow"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-new-window);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="checkCircle"] {
     --_westron-icon-glyph: var(--westron-glyph-check-circle);
+  }
+
+  .westron-text-field[data-leading-icon="checkCircle"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-check-circle);
+  }
+
+  .westron-text-field[data-trailing-icon="checkCircle"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-check-circle);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="divider"] {
     --_westron-icon-glyph: var(--westron-glyph-divider);
   }
 
+  .westron-text-field[data-leading-icon="divider"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-divider);
+  }
+
+  .westron-text-field[data-trailing-icon="divider"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-divider);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="flag"] {
     --_westron-icon-glyph: var(--westron-glyph-flag);
+  }
+
+  .westron-text-field[data-leading-icon="flag"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-flag);
+  }
+
+  .westron-text-field[data-trailing-icon="flag"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-flag);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="hash"] {
     --_westron-icon-glyph: var(--westron-glyph-hash);
   }
 
+  .westron-text-field[data-leading-icon="hash"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-hash);
+  }
+
+  .westron-text-field[data-trailing-icon="hash"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-hash);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="note"] {
     --_westron-icon-glyph: var(--westron-glyph-note);
+  }
+
+  .westron-text-field[data-leading-icon="note"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-note);
+  }
+
+  .westron-text-field[data-trailing-icon="note"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-note);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="expand"] {
     --_westron-icon-glyph: var(--westron-glyph-expand);
   }
 
+  .westron-text-field[data-leading-icon="expand"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-expand);
+  }
+
+  .westron-text-field[data-trailing-icon="expand"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-expand);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="columns"] {
     --_westron-icon-glyph: var(--westron-glyph-columns);
+  }
+
+  .westron-text-field[data-leading-icon="columns"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-columns);
+  }
+
+  .westron-text-field[data-trailing-icon="columns"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-columns);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="chevronLeft"] {
     --_westron-icon-glyph: var(--westron-glyph-chevron-left);
   }
 
+  .westron-text-field[data-leading-icon="chevronLeft"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-chevron-left);
+  }
+
+  .westron-text-field[data-trailing-icon="chevronLeft"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-chevron-left);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="checkCircleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-check-circle-fill);
+  }
+
+  .westron-text-field[data-leading-icon="checkCircleFill"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-check-circle-fill);
+  }
+
+  .westron-text-field[data-trailing-icon="checkCircleFill"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-check-circle-fill);
   }
 
   :is(.westron-icon, .westron-icon-tile)[data-glyph="xmarkCircleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-xmark-circle-fill);
   }
 
+  .westron-text-field[data-leading-icon="xmarkCircleFill"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-xmark-circle-fill);
+  }
+
+  .westron-text-field[data-trailing-icon="xmarkCircleFill"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-xmark-circle-fill);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="exclamationTriangleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-exclamation-triangle-fill);
   }
 
+  .westron-text-field[data-leading-icon="exclamationTriangleFill"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-exclamation-triangle-fill);
+  }
+
+  .westron-text-field[data-trailing-icon="exclamationTriangleFill"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-exclamation-triangle-fill);
+  }
+
   :is(.westron-icon, .westron-icon-tile)[data-glyph="infoCircleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-info-circle-fill);
+  }
+
+  .westron-text-field[data-leading-icon="infoCircleFill"] {
+    --_westron-text-field-leading-glyph: var(--westron-glyph-info-circle-fill);
+  }
+
+  .westron-text-field[data-trailing-icon="infoCircleFill"] {
+    --_westron-text-field-trailing-glyph: var(--westron-glyph-info-circle-fill);
   }
 
   @media (forced-colors: active) {

@@ -1,0 +1,275 @@
+/*
+ * Checkbox (spec/components/checkbox/checkbox.spec.yaml, platforms.web): westron's round check on a native
+ * <input type="checkbox">, drawn with appearance: none. Two forms, as TextField has (decisions/0020, point 2.2):
+ *
+ *   <label class="westron-checkbox" data-variant="check">
+ *     <input type="checkbox" class="westron-checkbox__input">
+ *     <span class="westron-checkbox__label">Buy milk</span>
+ *   </label>
+ *
+ *   <input type="checkbox" class="westron-checkbox" data-variant="check" aria-label="Buy milk">
+ *
+ * With its label drawn, the <label> around the input carries the class and the options, and the input inside is
+ * westron-checkbox__input: a press anywhere on the label toggles, and the label's words are the input's name. With
+ * the label hidden (the contract's hiddenLabel), the bare input carries them and aria-label names it. data-variant
+ * is required, as the contract gives it no default; without it only westron.base's reset draws.
+ *
+ * The input's box is the hit area, a square of size.target.minimum and size.control.m, or of the circle where it is
+ * larger; the circle is its ::before, the ring and the disc, and the mark its ::after, so that both take presses as
+ * the input does. The circle is 1.2 line heights of the text around it (Apple's 1.2 × the line height) and the mark
+ * 0.55 of it. States: :checked, :active, :focus-visible, the native disabled; data-westron-state="pressed focus" on
+ * the element that carries the class forces them. The list's color is data-category on the check or any ancestor
+ * (westron.base).
+ *
+ * CIRCLE is :is(input.westron-checkbox[data-variant="check"], .westron-checkbox[data-variant="check"] >
+ * .westron-checkbox__input), the input in either form; CHECK is .westron-checkbox[data-variant="check"], the element
+ * that carries the class, which presses and dims as one.
+ */
+
+@layer westron.components {
+  .westron-checkbox {
+    /* The circle's diameter and the hit area's side, resolved where they are used, in the text there. */
+    --_checkbox-diameter: 1.2lh; /* westron-lint: allow the circle's diameter, 1.2 line heights of its text (P10) */
+    --_checkbox-side: max(
+      var(--westron-size-target-minimum),
+      var(--westron-size-control-m),
+      var(--_checkbox-diameter)
+    );
+  }
+
+  /* The label drawn beside the circle, its first line centred on the circle, space.50 from the hit area. */
+  .westron-checkbox[data-variant="check"]:not(input) {
+    display: inline-grid;
+    grid-template-columns: auto minmax(0, auto);
+    align-items: start;
+    column-gap: var(--westron-space-50);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform var(--westron-motion-press-duration) var(--westron-motion-press-timing-function)
+      var(--westron-motion-press-delay);
+  }
+
+  .westron-checkbox[data-variant="check"]:not(input) > .westron-checkbox__label {
+    min-inline-size: 0;
+    margin-block-start: calc((var(--_checkbox-side) - 1lh) / 2);
+  }
+
+  :is(
+      input.westron-checkbox[data-variant="check"],
+      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+    ) {
+    /* ring.color, ring.width; the ring is color.border.strong in high contrast (the contract's description). */
+    --_checkbox-ring: var(--westron-color-border-default);
+    /* disc.background and mark.color: the list's control color, or the accent with none. */
+    --_checkbox-disc: var(--_westron-category-control, var(--westron-color-background-accent));
+    --_checkbox-mark: var(--_westron-category-on-control, var(--westron-color-text-on-accent));
+    position: relative;
+    box-sizing: border-box;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--_checkbox-side);
+    block-size: var(--_checkbox-side);
+    outline: none;
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* The circle: the ring at rest, a disc of its own size when checked. */
+  :is(
+      input.westron-checkbox[data-variant="check"],
+      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+    )::before {
+    content: "";
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    inline-size: var(--_checkbox-diameter);
+    block-size: var(--_checkbox-diameter);
+    border-radius: 50%; /* westron-lint: allow a circle, a shape and no token */
+    /* The ring, inside the circle; in high contrast a second ring of the strong color over it. */
+    box-shadow:
+      inset 0 0 0 calc(var(--westron-high-contrast) * var(--westron-stroke-regular)) var(--westron-color-border-strong),
+      inset 0 0 0 var(--westron-stroke-regular) var(--_checkbox-ring);
+    background-color: transparent;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    /* disc.uncheckMotion: unchecking fades the disc out, with no pop. */
+    transition-property: background-color, box-shadow;
+    transition-duration: var(--westron-motion-fade-duration);
+    transition-timing-function: var(--westron-motion-fade-timing-function);
+    transition-delay: var(--westron-motion-fade-delay);
+  }
+
+  /* The mark: the registry's check glyph, 0.55 of the circle, in mark.color. */
+  :is(
+      input.westron-checkbox[data-variant="check"],
+      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+    )::after {
+    content: "";
+    grid-area: 1 / 1;
+    inline-size: calc(var(--_checkbox-diameter) * 0.55); /* westron-lint: allow the mark's part of its circle (P8) */
+    block-size: calc(var(--_checkbox-diameter) * 0.55); /* westron-lint: allow the mark's part of its circle (P8) */
+    background-color: var(--_checkbox-mark);
+    mask: var(--westron-glyph-check) center / contain no-repeat;
+    opacity: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    transition: opacity var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function)
+      var(--westron-motion-fade-delay);
+  }
+
+  :is(
+      input.westron-checkbox[data-variant="check"],
+      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+    ):checked::before {
+    box-shadow: none;
+    background-color: var(--_checkbox-disc);
+    transition: none;
+  }
+
+  :is(
+      input.westron-checkbox[data-variant="check"],
+      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+    ):checked::after {
+    opacity: 1;
+    transition: none;
+  }
+
+  /*
+   * mark.checkMotion: checking pops the disc and its mark in from 80 % with motion.check, whose spring carries them
+   * past full size and back; reduced motion keeps the fill appearing, with no scale.
+   */
+  :is(
+      input.westron-checkbox[data-variant="check"],
+      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+    ):checked::before,
+  :is(
+      input.westron-checkbox[data-variant="check"],
+      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+    ):checked::after {
+    animation: westron-checkbox-appear var(--westron-motion-check-duration) var(--westron-motion-check-timing-function)
+      var(--westron-motion-check-delay);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      ):checked::before,
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      ):checked::after {
+      animation-name: westron-checkbox-pop;
+    }
+  }
+
+  @keyframes westron-checkbox-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes westron-checkbox-pop {
+    from {
+      opacity: 0;
+      scale: 0.8; /* westron-lint: allow the contract's pop, from 80 % */
+    }
+  }
+
+  /* The focus ring around the circle, stroke.thick in color.border.focus, space.25 off it. */
+  :is(
+      input.westron-checkbox[data-variant="check"]:is(:focus-visible, [data-westron-state~="focus"]),
+      .westron-checkbox[data-variant="check"]:is(
+          :has(> .westron-checkbox__input:focus-visible),
+          [data-westron-state~="focus"]
+        )
+        > .westron-checkbox__input
+    )::before {
+    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
+    outline-offset: var(--westron-space-25);
+  }
+
+  /* container.pressMotion: a press scales the whole check, its label included, to 98 %; reduced motion drops it. */
+  input.westron-checkbox[data-variant="check"] {
+    transition: transform var(--westron-motion-press-duration) var(--westron-motion-press-timing-function)
+      var(--westron-motion-press-delay);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .westron-checkbox[data-variant="check"]:is(:active, [data-westron-state~="pressed"]):not(
+        :disabled,
+        :has(> .westron-checkbox__input:disabled)
+      ) {
+      transform: scale(0.98); /* westron-lint: allow the contract's press scale, 98 % */
+    }
+  }
+
+  /* container.opacity: the whole check at opacity.disabled, its label included, with no colors of its own. */
+  .westron-checkbox[data-variant="check"]:is(:disabled, :has(> .westron-checkbox__input:disabled)) {
+    opacity: var(--westron-opacity-disabled);
+  }
+
+  /*
+   * Forced colors drop the ring's shadow and the disc's fill: the ring is a border the system draws in its own color,
+   * and a checked circle is the system's highlight with the mark in its text color, GrayText when disabled.
+   */
+  @media (forced-colors: active) {
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      )::before {
+      forced-color-adjust: none;
+      border: var(--westron-stroke-regular) solid CanvasText;
+    }
+
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      ):checked::before {
+      border-color: Highlight;
+      background-color: Highlight;
+    }
+
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      )::after {
+      forced-color-adjust: none;
+      background-color: HighlightText;
+    }
+
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      ):disabled::before {
+      border-color: GrayText;
+    }
+
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      ):disabled:checked::before {
+      background-color: GrayText;
+    }
+
+    :is(
+        input.westron-checkbox[data-variant="check"],
+        .westron-checkbox[data-variant="check"] > .westron-checkbox__input
+      ):disabled::after {
+      background-color: Canvas;
+    }
+
+    :is(
+        input.westron-checkbox[data-variant="check"]:is(:focus-visible, [data-westron-state~="focus"]),
+        .westron-checkbox[data-variant="check"]:is(
+            :has(> .westron-checkbox__input:focus-visible),
+            [data-westron-state~="focus"]
+          )
+          > .westron-checkbox__input
+      )::before {
+      outline-color: Highlight;
+    }
+  }
+}

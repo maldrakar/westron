@@ -31,6 +31,36 @@ export interface ButtonProps {
 }
 
 /**
+ * Checkbox: The round check that marks a task or a subtask done: westron's style on the platform's own toggle, which keeps its role, its value and its keyboard.
+ *
+ * Markup: <label class="westron-checkbox" data-variant="check"><input type="checkbox" class="westron-checkbox__input"><span class="westron-checkbox__label">Buy milk</span></label>
+ */
+export type CheckboxVariant = "check";
+/** The states: checked (`checked`), pressed (`data-westron-state="pressed"`), focus (`data-westron-state="focus"`), disabled (`disabled`). */
+export type CheckboxState = "checked" | "pressed" | "focus" | "disabled";
+/** The slots, children of the element: `westron-checkbox__label`. */
+export type CheckboxSlot = "label";
+export interface CheckboxProps {
+  /** `data-variant`; required. The round check; the only variant. */
+  variant: CheckboxVariant;
+}
+
+/**
+ * Chip: A compact capsule with a short label and an optional leading icon: a tag, a filter, a value.
+ *
+ * Markup: <label class="westron-chip" data-variant="chip"><input type="checkbox" class="westron-chip__input"><span class="westron-chip__icon"><span class="westron-icon" data-glyph="hash" aria-hidden="true"></span></span><span class="westron-chip__label">Work</span></label>
+ */
+export type ChipVariant = "chip";
+/** The states: checked (`checked`), hover (`data-westron-state="hover"`), focus (`data-westron-state="focus"`), pressed (`data-westron-state="pressed"`), disabled (`disabled`). */
+export type ChipState = "checked" | "hover" | "focus" | "pressed" | "disabled";
+/** The slots, children of the element: `westron-chip__label`, `westron-chip__icon`. */
+export type ChipSlot = "label" | "icon";
+export interface ChipProps {
+  /** `data-variant`; required. The chip; the only variant, so that a call reads .toggleStyle(.chip), .buttonStyle(.chip) and .labelStyle(.chip). */
+  variant: ChipVariant;
+}
+
+/**
  * Icon: An icon of westron's registry, drawn as the platform's own glyph image: westron adds the names, how a glyph is drawn and what assistive technology hears of it (design-language/07, decisions/0011).
  *
  * Markup: <span class="westron-icon" data-glyph="tray" aria-hidden="true"></span>
@@ -102,4 +132,29 @@ export type TextSlot = "label";
 export interface TextProps {
   /** `data-role`; required. No default: every call of the role names one. */
   role: TextRole;
+}
+
+/**
+ * TextField: A field a person types text into: westron's style on the platform's own text field, which keeps editing, selection, input methods, the keyboard and the system's text input.
+ *
+ * Markup: <div style="display: grid; gap: var(--westron-space-200); inline-size: 14em; padding: var(--westron-space-100)"><input class="westron-text-field" data-variant="framed" style="inline-size: 100%" aria-label="List name" placeholder="Untitled"><input class="westron-text-field" data-variant="framed" style="inline-size: 100%" aria-label="List name" placeholder="Untitled" value="Groceries"></div>
+ */
+export type TextFieldVariant = "framed" | "inline";
+export type TextFieldSize = "s" | "m" | "l";
+export type TextFieldLines = "single" | "multiple";
+/** The states: focus (`data-westron-state="focus"`), disabled (`disabled`). */
+export type TextFieldState = "focus" | "disabled";
+/** The slots: `label`, the element's content; `placeholder`, the element's content. */
+export type TextFieldSlot = "label" | "placeholder";
+export interface TextFieldProps {
+  /** `data-variant`; required. No default: every use names its variant. */
+  variant: TextFieldVariant;
+  /** `data-size`; absent: `m`. framed: the height is size.control.s, m or l, 24, 32 and 40 with a pointer (macOS), 28, 36 and 50 on iOS and iPadOS, 44 on watchOS, as a minimum, so the field grows with its text; its padding follows the size, and its text is body.regular at every size. */
+  size?: TextFieldSize;
+  /** `data-lines`; absent: `single`. single is a field of one line, whose text scrolls sideways, such as a list's name; multiple is a field whose text wraps and which grows a line at a time, such as a card's notes. */
+  lines?: TextFieldLines;
+  /** `data-leading-icon`. The glyph at the field's start, a name of the icon registry that names what the field is for, never an action, or none, which draws no glyph there and gives the text that room. */
+  leadingIcon?: IconName;
+  /** `data-trailing-icon`. The glyph at the field's end, a name of the icon registry that names what the field is for, never an action, or none, such as a number sign at the end of a field that holds a tag's name. */
+  trailingIcon?: IconName;
 }

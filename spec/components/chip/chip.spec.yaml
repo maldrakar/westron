@@ -206,16 +206,42 @@ platforms:
   web:
     strategy: style-on-system-control
     bases:
-      selectable: button
+      selectable: input
       pressable: button
       static: span
     description: >-
-      Provisional until phase 6 (#40): the selectable form is a native <button> with aria-pressed, the pressable form
-      a native <button>, the static form a <span>, each with westron's CSS. aria-pressed makes the button the web's
-      toggle button, announced as pressed or not pressed in most screen readers, the web's words for on and off;
-      whether the selectable form is a toggle button or a checkbox on the web is phase 6's. The focus ring is an
-      outline in focusRing.color and focusRing.width on :focus-visible. The capsule is a border-radius of half the
-      height or more.
+      One look in three forms, each the native element of its job, which the product picks by the markup it writes,
+      with westron's CSS. Selectable: a <label class="westron-chip" data-variant="chip"> around <input
+      type="checkbox" class="westron-chip__input">, the optional <span class="westron-chip__icon"> with an Icon in it
+      and <span class="westron-chip__label">, its checked state, keyboard (Space) and form value the browser's
+      checkbox; the label's words are the input's name. A checkbox, not a <button> with aria-pressed: it is the web's
+      own toggle with a value, announced as checked or not checked, as macOS's representation of the chip is a
+      checkbox, and it needs no script to keep its state. Pressable: a native <button type="button"> with the same
+      slots. Static: a <span> with the same slots, which takes no state and no press. data-variant is required, as the
+      contract gives it no default; without it only westron.base draws. checked is the input's :checked, disabled the
+      native disabled on the input or the button, hover :hover under a pointer that hovers (@media (hover: hover)),
+      pressed :active and focus :focus-visible of the button or of the input inside the label; data-westron-state="hover
+      pressed focus" on the element that carries the class forces them for the catalog. The capsule is a
+      border-radius of 9999px, its height size.control.s or a line of footnote.strong where that is more, padding
+      space.125 and gap space.50; the label is one line, cut at its end with an ellipsis where the chip is given less
+      than it needs. The icon is the symbol's small scale, 0.8em of footnote.strong, on the label's first baseline, as
+      Button's is. A checked chip hides the icon and draws the registry's check in its place, which keeps the chip's
+      width, or, with a label of text alone, before the label, which the chip grows by with the gap; the check is a
+      mask on a pseudo-element, in no accessibility tree, and fades in with motion.fade. The list's color is
+      data-category="<name>" on the chip or any ancestor, the closest one winning, its fill and on-fill for a checked
+      chip in every state (westron.base); an unknown name, or none, is the accent's three steps. The hit area of the
+      selectable and pressable forms is at least size.target.minimum high, laid out as a vertical margin around the
+      capsule that the input, stretched over the chip and its margin, or the button's ::after takes presses in, so
+      the rows of a wrapping bar move apart rather than share it, and the capsule is at least size.target.minimum
+      wide. The focus ring is an outline around the capsule, focusRing.color and focusRing.width, space.25 off it, as
+      Button's; westron.base's ring tokens are #156's. The high-contrast outline follows the themes' high-contrast
+      flag. The check prints (print-color-adjust). Under forced colors a transparent border keeps the capsule's edge
+      inside the same box, the system drawing it, and the check takes the chip's text color, CanvasText, GrayText when
+      disabled. No JavaScript. Differences from Apple: the focus ring is westron's, where Apple's is the system's, so
+      the focusRing bindings apply here; the selectable form is a checkbox everywhere, where iOS announces a switch;
+      the horizontal minimum widens the drawn capsule, where Apple widens the hit area around it; hover starts in the
+      hit area's margin, where macOS tests the pointer against the drawn capsule; the accessibility shape is the
+      element's box, the capsule's, with the selectable form's input over the margin.
   linux:
     strategy: style-on-system-control
     bases:

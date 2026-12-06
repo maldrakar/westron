@@ -31,7 +31,8 @@ struct WebMatrixCell: Sendable {
 
     /// The cells by component id.
     static let all: [String: WebMatrixCell] = [
-        "button": button, "icon": icon, "icon-tile": iconTile, "rule": rule, "surface": surface, "text": text,
+        "button": button, "checkbox": checkbox, "chip": chip, "icon": icon, "icon-tile": iconTile, "rule": rule,
+        "surface": surface, "text": text, "text-field": textField,
     ]
 
     /// The attributes of an element's options, `data-<option>="<value>"`, in the order given, leaving out the values
@@ -50,14 +51,34 @@ struct WebMatrixCell: Sendable {
             + color.replacingOccurrences(of: ".", with: "-") + ")\">\(text)</p>"
     }
 
+    /// Which of a state's attributes a cell's element takes: a component whose native control is a part inside the
+    /// element that carries its class (Checkbox's and a selectable Chip's input, a TextField's with a glyph) puts the
+    /// native ones on that part and the forced one on the element.
+    enum StateCarrier: Sendable {
+        /// Every attribute, on the one element that is both.
+        case both
+        /// The native control's own: checked, disabled, aria-busy.
+        case native
+        /// `data-westron-state`, on the element that carries the class.
+        case forced
+    }
+
     /// The states a native element shows by its own attributes, and the rest forced through `data-westron-state`
-    /// (decisions/0020, point 2.2): the attributes a cell's element takes for `state`.
-    static func stateAttributes(_ state: String?) -> String {
+    /// (decisions/0020, point 2.2): the attributes a cell's element takes for `state`, those of `carrier` only.
+    static func stateAttributes(_ state: String?, on carrier: StateCarrier = .both) -> String {
+        let native: Bool
+        let attribute: String
         switch state {
-        case nil: ""
-        case "disabled": " disabled"
-        case "loading": " aria-busy=\"true\""
-        case let state?: " data-westron-state=\"\(WebIcons.kebab(state))\""
+        case nil: return ""
+        case "checked": (native, attribute) = (true, " checked")
+        case "disabled": (native, attribute) = (true, " disabled")
+        case "loading": (native, attribute) = (true, " aria-busy=\"true\"")
+        case let state?: (native, attribute) = (false, " data-westron-state=\"\(WebIcons.kebab(state))\"")
+        }
+        switch carrier {
+        case .both: return attribute
+        case .native: return native ? attribute : ""
+        case .forced: return native ? "" : attribute
         }
     }
 

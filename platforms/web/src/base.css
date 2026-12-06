@@ -96,70 +96,108 @@
   [data-category] {
     --_westron-category-fill: initial;
     --_westron-category-on-fill: initial;
+    --_westron-category-control: initial;
+    --_westron-category-on-control: initial;
   }
 
   [data-category="blue"] {
     --_westron-category-fill: var(--westron-color-category-blue-fill);
     --_westron-category-on-fill: var(--westron-color-category-blue-on-fill);
+    --_westron-category-control: var(--westron-color-category-blue-control);
+    --_westron-category-on-control: var(--westron-color-category-blue-on-control);
   }
 
   [data-category="sky"] {
     --_westron-category-fill: var(--westron-color-category-sky-fill);
     --_westron-category-on-fill: var(--westron-color-category-sky-on-fill);
+    --_westron-category-control: var(--westron-color-category-sky-control);
+    --_westron-category-on-control: var(--westron-color-category-sky-on-control);
   }
 
   [data-category="teal"] {
     --_westron-category-fill: var(--westron-color-category-teal-fill);
     --_westron-category-on-fill: var(--westron-color-category-teal-on-fill);
+    --_westron-category-control: var(--westron-color-category-teal-control);
+    --_westron-category-on-control: var(--westron-color-category-teal-on-control);
   }
 
   [data-category="emerald"] {
     --_westron-category-fill: var(--westron-color-category-emerald-fill);
     --_westron-category-on-fill: var(--westron-color-category-emerald-on-fill);
+    --_westron-category-control: var(--westron-color-category-emerald-control);
+    --_westron-category-on-control: var(--westron-color-category-emerald-on-control);
   }
 
   [data-category="green"] {
     --_westron-category-fill: var(--westron-color-category-green-fill);
     --_westron-category-on-fill: var(--westron-color-category-green-on-fill);
+    --_westron-category-control: var(--westron-color-category-green-control);
+    --_westron-category-on-control: var(--westron-color-category-green-on-control);
   }
 
   [data-category="olive"] {
     --_westron-category-fill: var(--westron-color-category-olive-fill);
     --_westron-category-on-fill: var(--westron-color-category-olive-on-fill);
+    --_westron-category-control: var(--westron-color-category-olive-control);
+    --_westron-category-on-control: var(--westron-color-category-olive-on-control);
   }
 
   [data-category="amber"] {
     --_westron-category-fill: var(--westron-color-category-amber-fill);
     --_westron-category-on-fill: var(--westron-color-category-amber-on-fill);
+    --_westron-category-control: var(--westron-color-category-amber-control);
+    --_westron-category-on-control: var(--westron-color-category-amber-on-control);
   }
 
   [data-category="orange"] {
     --_westron-category-fill: var(--westron-color-category-orange-fill);
     --_westron-category-on-fill: var(--westron-color-category-orange-on-fill);
+    --_westron-category-control: var(--westron-color-category-orange-control);
+    --_westron-category-on-control: var(--westron-color-category-orange-on-control);
   }
 
   [data-category="red"] {
     --_westron-category-fill: var(--westron-color-category-red-fill);
     --_westron-category-on-fill: var(--westron-color-category-red-on-fill);
+    --_westron-category-control: var(--westron-color-category-red-control);
+    --_westron-category-on-control: var(--westron-color-category-red-on-control);
   }
 
   [data-category="pink"] {
     --_westron-category-fill: var(--westron-color-category-pink-fill);
     --_westron-category-on-fill: var(--westron-color-category-pink-on-fill);
+    --_westron-category-control: var(--westron-color-category-pink-control);
+    --_westron-category-on-control: var(--westron-color-category-pink-on-control);
   }
 
   [data-category="violet"] {
     --_westron-category-fill: var(--westron-color-category-violet-fill);
     --_westron-category-on-fill: var(--westron-color-category-violet-on-fill);
+    --_westron-category-control: var(--westron-color-category-violet-control);
+    --_westron-category-on-control: var(--westron-color-category-violet-on-control);
   }
 
   [data-category="indigo"] {
     --_westron-category-fill: var(--westron-color-category-indigo-fill);
     --_westron-category-on-fill: var(--westron-color-category-indigo-on-fill);
+    --_westron-category-control: var(--westron-color-category-indigo-control);
+    --_westron-category-on-control: var(--westron-color-category-indigo-on-control);
   }
 
-  /* The native looks westron replaces, so that a binding with no value draws nothing. */
-  .westron-button {
+  /*
+   * The native looks westron replaces, so that a binding with no value draws nothing: the native element of each
+   * component, itself or the part inside the element around it (a checkbox or a field with a label or a glyph).
+   */
+  :is(
+    .westron-button,
+    button.westron-chip,
+    input.westron-checkbox,
+    .westron-checkbox__input,
+    .westron-chip__input,
+    input.westron-text-field,
+    textarea.westron-text-field,
+    .westron-text-field__input
+  ) {
     appearance: none;
     margin: 0;
     border: 0;
@@ -173,9 +211,15 @@
 
   /*
    * The focus ring: an outline, never a shadow, so forced colors keep it (design-language/04). Its width and offset are
-   * decisions/0020's proposal (point 6.2), pending #156: stroke.thick, offset by space.25.
+   * decisions/0020's proposal (point 6.2), pending #156: stroke.thick, offset by space.25. A selectable chip draws it
+   * around the label that holds its checkbox; Checkbox draws it around its circle (checkbox.css) and TextField at
+   * the field's edge (text-field.css).
    */
-  :where(.westron-button):is(:focus-visible, [data-westron-state~="focus"]) {
+  :where(.westron-button, .westron-chip):is(
+      :focus-visible,
+      :has(> .westron-chip__input:focus-visible),
+      [data-westron-state~="focus"]
+    ) {
     outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
     outline-offset: var(--westron-space-25);
   }

@@ -155,9 +155,36 @@ platforms:
     strategy: style-on-system-control
     base: input
     description: >-
-      Provisional until phase 6 (#40): a native <input type="checkbox"> drawn round with westron's CSS
-      (appearance: none), checked with :checked. The focus ring is an outline in focusRing.color and focusRing.width
-      on :focus-visible.
+      A native <input type="checkbox"> drawn round with westron's CSS (appearance: none), its checked state, keyboard
+      and form value the browser's. Two forms of markup, by whether the label is drawn: with the label beside the
+      circle, a <label class="westron-checkbox" data-variant="check"> around <input type="checkbox"
+      class="westron-checkbox__input"> and <span class="westron-checkbox__label">, so that a press anywhere on the
+      label toggles and the label's words are the input's name; with it hidden (hiddenLabel), the bare <input
+      type="checkbox" class="westron-checkbox" data-variant="check" aria-label="…">, as in a row whose title is a
+      separate text. data-variant is required, as the contract gives it no default; without it only westron.base's
+      reset draws. checked is :checked, disabled the native disabled, pressed :active and focus :focus-visible;
+      data-westron-state="pressed focus" on the element that carries the class forces them for the catalog. The
+      circle is the input's ::before and the mark its ::after, the registry's check glyph as a mask, so both take
+      presses as the input does and neither is in the accessibility tree. The circle's diameter is 1.2 line heights
+      of the text around it, 1.2lh, the text role set on the check or an ancestor, and the mark 0.55 of it; the input's
+      box is the hit area, a square of at least size.target.minimum and size.control.m, or of the circle where that
+      is larger, the circle centred in it, and the label stands space.50 from it, its first line centred on the
+      circle. The list's color is data-category="<name>" on the check or any ancestor, the closest one winning, its
+      control and on-control (westron.base); an unknown name, or none, is the accent. Checking pops the disc and the
+      mark in from 80 % with motion.check, which reduced motion keeps as a fade with no scale; unchecking fades the
+      disc out with motion.fade; a press scales the whole check, its label included, to 98 % with motion.press, which
+      reduced motion drops. The focus ring is an outline around the circle, focusRing.color and focusRing.width,
+      space.25 off it; westron.base's ring tokens are #156's. The high-contrast ring follows the themes'
+      high-contrast flag, as Button's outline does. The circle and the mark print (print-color-adjust). Under forced
+      colors the ring is a border in CanvasText, a checked circle Highlight with its mark in HighlightText, GrayText
+      when disabled, and the focus ring Highlight. No JavaScript. Differences from Apple: the focus ring is westron's,
+      where Apple's is the system's, so the focusRing bindings apply here; the label's gap is space.50 fixed, from
+      the hit area, as Apple's is; the hit area is the input's box alone, the label's own box taking presses through
+      the <label>, where Apple's square takes them and the label beside it too through its button; the role is the
+      browser's checkbox, a toggle announced as checked or not checked, where iOS announces a switch; a check with no
+      drawn label is the bare input named by aria-label, the product hiding the separate title (aria-hidden) as on
+      Apple; a check in a disabled row, which Apple dims through the row, is dimmed only by its own disabled until
+      ListRow is on the web (#42).
   linux:
     strategy: style-on-system-control
     base: GtkCheckButton
