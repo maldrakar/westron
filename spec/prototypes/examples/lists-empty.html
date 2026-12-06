@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>todo-app: Lists, empty</title>
+  <!-- In westron's repository the library is platforms/web/dist/; in a product, the copy the skill puts beside the
+       prototype, westron/westron.css (plugins/westron/skills/prototype/SKILL.md). -->
+  <link rel="stylesheet" href="../../../platforms/web/dist/westron.css">
+  <script src="../../../platforms/web/dist/westron.js" defer></script>
+  <style>
+    html {
+      background: var(--westron-color-background-sunken);
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--westron-space-400);
+      margin: 0;
+      padding: var(--westron-space-400);
+    }
+
+    .screen {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      /* westron-lint: allow the frame stands for a phone's screen on this page; the product's screen takes the window */
+      min-height: 36rem;
+      border-radius: var(--westron-radius-sheet);
+      background: var(--westron-color-background-canvas);
+      color: var(--westron-color-text-primary);
+      font-family: var(--westron-typography-body-regular-font-family);
+      font-size: var(--westron-typography-body-regular-font-size);
+      font-weight: var(--westron-typography-body-regular-font-weight);
+      line-height: var(--westron-typography-body-regular-line-height);
+      letter-spacing: var(--westron-typography-body-regular-letter-spacing);
+    }
+
+    .bar {
+      padding: var(--westron-space-200) var(--westron-space-page-narrow);
+    }
+
+    .bar-title {
+      margin: 0;
+      font-family: var(--westron-typography-heading-large-font-family);
+      font-size: var(--westron-typography-heading-large-font-size);
+      font-weight: var(--westron-typography-heading-large-font-weight);
+      line-height: var(--westron-typography-heading-large-line-height);
+      letter-spacing: var(--westron-typography-heading-large-letter-spacing);
+    }
+
+    .empty {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: var(--westron-space-within-group);
+      padding: var(--westron-space-page-narrow);
+      text-align: center;
+    }
+
+    .tile {
+      display: grid;
+      justify-items: center;
+      gap: var(--westron-space-50);
+      padding: var(--westron-space-100);
+      border: var(--westron-stroke-thin) dashed var(--westron-color-border-strong);
+      border-radius: var(--westron-radius-150);
+      background: var(--westron-color-background-muted);
+      color: var(--westron-color-text-secondary);
+      font-family: var(--westron-typography-caption-medium-font-family);
+      font-size: var(--westron-typography-caption-medium-font-size);
+      font-weight: var(--westron-typography-caption-medium-font-weight);
+      line-height: var(--westron-typography-caption-medium-line-height);
+      letter-spacing: var(--westron-typography-caption-medium-letter-spacing);
+    }
+
+    .empty-title {
+      margin: 0;
+      color: var(--westron-color-text-primary);
+      font-family: var(--westron-typography-heading-medium-font-family);
+      font-size: var(--westron-typography-heading-medium-font-size);
+      font-weight: var(--westron-typography-heading-medium-font-weight);
+      line-height: var(--westron-typography-heading-medium-line-height);
+      letter-spacing: var(--westron-typography-heading-medium-letter-spacing);
+    }
+
+    .empty-message {
+      margin: 0;
+      color: var(--westron-color-text-secondary);
+      font-family: var(--westron-typography-subheadline-regular-font-family);
+      font-size: var(--westron-typography-subheadline-regular-font-size);
+      font-weight: var(--westron-typography-subheadline-regular-font-weight);
+      line-height: var(--westron-typography-subheadline-regular-line-height);
+      letter-spacing: var(--westron-typography-subheadline-regular-letter-spacing);
+    }
+
+    .empty .westron-button {
+      margin-top: var(--westron-space-within-group);
+    }
+  </style>
+</head>
+<body>
+  <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="light">
+    <header class="bar" data-westron-system="navigation-bar">
+      <h1 class="bar-title">Lists</h1>
+    </header>
+    <div class="empty" data-westron-pattern="empty-state">
+      <div class="tile" data-westron-gap="icon-tile: not on the web yet">
+        <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
+        <span>IconTile · Not a westron component yet</span>
+      </div>
+      <h2 class="empty-title">No lists yet</h2>
+      <p class="empty-message">Lists you make with New list will show up here.</p>
+      <button type="button" class="westron-button" data-variant="primary" data-westron-to="New list">
+        <span class="westron-button__label">New list</span>
+      </button>
+    </div>
+    <aside data-westron-notes hidden>
+      Assumed: the bar of this screen has no add button, so the empty state gives the one action, New list
+      (empty-state, rule 4). If the bar has one, the action goes and the message points to the bar's button.
+    </aside>
+  </section>
+
+  <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="dark">
+    <header class="bar" data-westron-system="navigation-bar">
+      <h1 class="bar-title">Lists</h1>
+    </header>
+    <div class="empty" data-westron-pattern="empty-state">
+      <div class="tile" data-westron-gap="icon-tile: not on the web yet">
+        <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
+        <span>IconTile · Not a westron component yet</span>
+      </div>
+      <h2 class="empty-title">No lists yet</h2>
+      <p class="empty-message">Lists you make with New list will show up here.</p>
+      <button type="button" class="westron-button" data-variant="primary" data-westron-to="New list">
+        <span class="westron-button__label">New list</span>
+      </button>
+    </div>
+    <aside data-westron-notes hidden>
+      Assumed: the bar of this screen has no add button, so the empty state gives the one action, New list
+      (empty-state, rule 4). If the bar has one, the action goes and the message points to the bar's button.
+    </aside>
+  </section>
+</body>
+</html>

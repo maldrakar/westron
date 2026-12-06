@@ -270,32 +270,9 @@ struct DesignSystemComponent {
         contract.options.compactMap { option in conditions[option.name].map { (option, $0) } }
     }
 
-    /// The SwiftUI that a value of an option is: the system's argument, a parameter of the style's overload, or the
-    /// type the card names.
+    /// The SwiftUI that a value of an option is (`ComponentCard.swiftUISpelling`).
     func swiftUISpelling(_ option: ComponentContract.Option, _ value: String) -> String {
-        let target = card.targets.first
-        if let system = contract.apple?.systemOptions[option.name] {
-            let control = target?.control ?? name
-            return value.isEmpty
-                ? "the system's `\(system)`"
-                : "`\(control)(\(option.name): .\(SwiftName.declared(value)), …)`, the system's `\(system)`"
-        }
-        if let target, let overload = card.styleOverload(target.modifier) {
-            let typeName = name + option.name.prefix(1).uppercased() + option.name.dropFirst()
-            if let parameter = overload.parameters.first(where: {
-                $0.label == option.name || ($0.label == "_" && $0.type.hasPrefix(typeName))
-            }) {
-                let argument: String
-                switch option.kind {
-                case .bool: argument = value
-                case .enumeration: argument = "." + SwiftName.declared(value)
-                default: argument = "…"
-                }
-                let call = parameter.label == "_" ? argument : "…, \(parameter.label): \(argument)"
-                return "`.\(target.modifier)(\(call))`"
-            }
-        }
-        return card.swiftType(option).map { "\($0)" } ?? "none yet"
+        card.swiftUISpelling(option, value)
     }
 
     // MARK: - Preview
@@ -451,5 +428,36 @@ struct DesignSystemComponent {
         out += props
         out.append("}")
         return out
+    }
+}
+
+extension ComponentCard {
+    /// The SwiftUI that a value of an option is: the system's argument, a parameter of the style's overload, or the
+    /// type the card names. One mapping for the Design System artifact's table "On the platforms" and the prototype
+    /// handoff's brief (`PrototypeBrief`).
+    func swiftUISpelling(_ option: ComponentContract.Option, _ value: String) -> String {
+        let target = targets.first
+        if let system = contract.apple?.systemOptions[option.name] {
+            let control = target?.control ?? component
+            return value.isEmpty
+                ? "the system's `\(system)`"
+                : "`\(control)(\(option.name): .\(SwiftName.declared(value)), …)`, the system's `\(system)`"
+        }
+        if let target, let overload = styleOverload(target.modifier) {
+            let typeName = component + option.name.prefix(1).uppercased() + option.name.dropFirst()
+            if let parameter = overload.parameters.first(where: {
+                $0.label == option.name || ($0.label == "_" && $0.type.hasPrefix(typeName))
+            }) {
+                let argument: String
+                switch option.kind {
+                case .bool: argument = value
+                case .enumeration: argument = "." + SwiftName.declared(value)
+                default: argument = "…"
+                }
+                let call = parameter.label == "_" ? argument : "…, \(parameter.label): \(argument)"
+                return "`.\(target.modifier)(\(call))`"
+            }
+        }
+        return swiftType(option).map { "\($0)" } ?? "none yet"
     }
 }

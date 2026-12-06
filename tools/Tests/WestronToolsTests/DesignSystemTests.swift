@@ -345,7 +345,7 @@ struct DesignSystemTests {
         #expect(!readme.contains("{{"))
         #expect(!readme.hasPrefix("#"))
         #expect(readme.contains("**Button** (`westron-button`"))
-        #expect(readme.contains("#42") && readme.contains("#273"))
+        #expect(readme.contains("#42") && readme.contains("spec/prototypes/README.md"))
         #expect(readme.contains("Not a westron component yet"))
         let tokens = try DesignSystemTokens(
             Resolution(resolverFile: path(TokenCheck.defaultResolver)), fonts: [], meta: .object([]))

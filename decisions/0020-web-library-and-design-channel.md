@@ -614,3 +614,36 @@ Three departures from point 5.1 as written, recorded:
   artifact or a prototype built on westron always sets `data-theme` on its root; the brand book and the handoff
   section say so, and `platforms/web/tests/design-system.spec.mjs` records the unset case. The body above is
   unchanged.
+
+## Note of 2026-12-06: prototypes and their handoff (#273)
+
+#273 builds point 5.2's skill and point 5.3's handoff; the format is `spec/prototypes/README.md`. Its implementer
+made these choices, pending the coordinator's review and the owner's confirmation:
+
+1. **Open point 6 is settled: a command of `tools/westron`**, `prototype check` and `prototype describe`, not a
+   browser script. The command reads the contracts, the cards of the agent context, the web library, the icon
+   registry, the tokens and the patterns in one process, and prints a brief whose option spellings come from the same
+   mapping as the Design System's table "On the platforms" (`ComponentCard.swiftUISpelling`), which a browser script
+   would have to generate again. The HTML parser the open point feared is a small reader of a strict subset, written
+   in Foundation (decisions/0009 holds: no new dependency). The cost the open point named stays: a product without a
+   Swift toolchain cannot run it; a Swift product runs it from the checkout SwiftPM keeps,
+   `.build/checkouts/westron/tools/westron`. A browser script stays possible later, generated from the same sources.
+2. **The record is the markup and its `data-westron-*` attributes, not a manifest** (point 5.3 as written): they sit
+   on the elements they describe, so the statement cannot drift from the picture; the stylesheet ignores them; a
+   manifest would repeat the markup in a file nothing keeps true. Two annotations are filled in: a stand-in for what
+   westron lacks says, visibly, "Not a westron component yet", which the check requires of every
+   `data-westron-gap`, and a component not yet on the web is the gap `<id>: not on the web yet`; and
+   `data-westron-system` on a screen's root says how the screen is presented.
+3. **Departure from point 5.2: the library is linked, not inlined.** A prototype is one HTML file beside a copy of
+   `dist/` (`westron/westron.css`, `westron/westron.js`, the fonts), which the generator `prototype-skill-library`
+   writes into `plugins/westron/skills/prototype/westron/` and the skill copies next to the page. The check reads one
+   page and holds the link to `westron.css`; inlining the stylesheet, the script and the fonts into one file for
+   publishing as an artifact is left to when a prototype is first published, and the check would then accept the
+   inlined copy.
+4. **Text is a plain element with a text role's five tokens**, not a gap, though Text is not on the web: the role is
+   a token, and the brief names it with its Swift spelling, `.textRole(.heading.medium)`.
+5. **Themes are copies of a screen side by side**, each root with its own `data-theme`; the check requires the
+   copies to draw the same, and the brief names the screen once with the themes it is drawn in.
+6. **Not built from point 5.3's work items**: the web section of each card, the `--westron-` names in the token
+   pages and a handoff section in `SKILL.md` (a skill of its own, `westron:implement-prototype`, takes its place).
+   The brief names each token's custom property and Swift member instead, for the tokens a prototype uses.

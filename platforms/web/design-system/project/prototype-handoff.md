@@ -6,14 +6,17 @@ reads it screen by screen, with westron's skill: each `westron-<id>` to that com
 platform gives (`data-variant="primary" data-size="m"` to `.buttonStyle(.primary, size: .m)`, `aria-busy="true"` to
 `.loading(true)`), each token to its accessor, each pattern to its rules, each system part to the platform's own
 container, each part of the product's own to a view composed from westron, and each gap to an issue draft. It then
-compares a screenshot of its screen with the prototype by eye. Issue #273 in westron's repository builds this
-channel; this section is its contract so far.
+compares a screenshot of its screen with the prototype by eye. The whole format is `spec/prototypes/README.md` in
+westron's repository: `tools/westron prototype check` holds a prototype to it, and `tools/westron prototype describe`
+prints the brief the platform agent works from. In Claude Code, the plugin's skills `westron:prototype` and
+`westron:implement-prototype` write a prototype and build it on a platform.
 
 ## When a prototype can be handed off
 
 - **Every component is westron's**, written as its README shows: the class `westron-<id>`, options as data
   attributes, states as the element's own (`:hover`, `disabled`, `aria-busy="true"`, `aria-expanded`), slots as
-  `westron-<id>__<slot>` children. Nothing redraws or imitates a westron component.
+  `westron-<id>__<slot>` children. Nothing redraws or imitates a westron component: where one is missing, a plain
+  stand-in drawn from tokens says, visibly, "Not a westron component yet" and carries `data-westron-gap`.
 - **Every value in its own CSS is a token**, `var(--westron-…)`: the layout around the components, its gaps, margins,
   colors and text. A raw value it keeps on purpose carries `/* westron-lint: allow <reason> */`.
 - **Its theme is set**: `data-theme="light"`, `"dark"`, `"light-hc"` or `"dark-hc"` on its `<html>` element, so that
@@ -22,7 +25,9 @@ channel; this section is its contract so far.
 - **It is annotated** with the attributes below. westron's stylesheet ignores them, but for
   `data-westron-state`, which draws a forced state.
 - **What markup cannot say**, a gesture, an animation's intent, a rule about the data, is written in
-  `<aside data-westron-notes>` beside the screen it is about.
+  `<aside data-westron-notes>` inside the screen it is about.
+- **Each theme it is shown in is a copy of the screen**, side by side, each root with its own `data-theme`; the copies
+  draw the same.
 
 ## The annotations
 
@@ -34,25 +39,40 @@ channel; this section is its contract so far.
 | `data-westron-system="<part>"` | a plain stand-in for what the platform's system draws | `navigation-bar`, `toolbar`, `tab-bar`, `sidebar`, `sheet`, `popover`, `alert`, `menu`, `context-menu`, `search` or `swipe-actions`: the platform agent writes the system's own container |
 | `data-westron-pattern="<id>"` | the root of a pattern's instance | which pattern it follows: `choice-list-sheet`, `empty-state`, `errors`, `form` or `loading` |
 | `data-westron-product="<name>"` | a composition of the product's own, built inside from westron's components | a part the product composes, not a westron component |
-| `data-westron-gap="<what is missing>"` | where westron lacks something, such as a component not on the web yet | a gap, which becomes an issue draft |
+| `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet"; for a component not on the web yet, `"<id>: not on the web yet"` | a gap, which becomes an issue draft |
 
 Bars, sheets, menus and alerts are the system's on every platform: draw them as plain stand-ins marked with
 `data-westron-system`, never as westron components.
 
 ## An example
 
+The pilot's Lists screen with no list yet, one theme's copy; its page's `<style>` gives each class its tokens
+(`spec/prototypes/examples/lists-empty.html` in westron's repository).
+
 ```html
 <html lang="en" data-theme="light">
 …
-<section data-westron-screen="Lists">
-  <header data-westron-system="navigation-bar">Lists</header>
-  <div data-westron-pattern="empty-state">
-    <p>Nothing here yet</p>
-    <button type="button" class="westron-button" data-variant="primary" data-westron-to="New list">
-      <span class="westron-button__label">Add list</span>
+<section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="light">
+  <header class="bar" data-westron-system="navigation-bar">
+    <h1 class="bar-title">Lists</h1>
+  </header>
+  <div class="empty" data-westron-pattern="empty-state">
+    <div class="tile" data-westron-gap="icon-tile: not on the web yet">
+      <span class="westron-icon" data-glyph="bullets" aria-hidden="true"></span>
+      <span>IconTile · Not a westron component yet</span>
+    </div>
+    <h2 class="empty-title">No lists yet</h2>
+    <p class="empty-message">Lists you make with New list will show up here.</p>
+    <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
+      <span class="westron-button__label">New list</span>
     </button>
   </div>
-  <aside data-westron-notes>Pull to refresh reloads the lists.</aside>
+  <footer class="toolbar" data-westron-system="toolbar">
+    <button type="button" class="tool" aria-label="More">…</button>
+    <div class="search" data-westron-system="search">Search</div>
+    <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+  </footer>
+  <aside data-westron-notes hidden>The bar's + opens a menu, so the empty state gives the one action.</aside>
 </section>
 ```
 
