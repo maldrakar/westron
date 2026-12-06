@@ -2,8 +2,8 @@
 # The web library's checks (platforms/web/README.md, "Checks"), headless, with the packages package-lock.json locks.
 #
 #   platforms/web/check.sh test [<playwright args>…]   Button's computed styles, behaviour and accessibility, and
-#                                                     the Design System artifact's previews, in Chromium, WebKit
-#                                                     and Firefox (--project=webkit: one browser)
+#                                                     the Design System artifact's previews and the glyphs, in
+#                                                     Chromium, WebKit and Firefox (--project=webkit: one browser)
 #   platforms/web/check.sh render [--out <dir>]       the snapshot matrix in Chromium and WebKit, into <dir>
 #                                                     (default .build/snapshot-matrix); prints the index page's path
 #   platforms/web/check.sh compare <before> <after>   two renders, picture by picture; exit 1 when one differs
@@ -58,7 +58,8 @@ environment() {
 
 case "$command" in
   test)
-    exec "${playwright[@]}" tests/button.spec.mjs tests/a11y.spec.mjs tests/design-system.spec.mjs "$@"
+    exec "${playwright[@]}" tests/button.spec.mjs tests/a11y.spec.mjs tests/design-system.spec.mjs \
+      tests/icons.spec.mjs "$@"
     ;;
   render)
     out=".build/snapshot-matrix"

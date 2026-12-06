@@ -121,14 +121,19 @@ converted.
 `generated/icons.css` draws Icon, `<span class="westron-icon" data-glyph="<name>" aria-hidden="true"></span>`, or with
 `role="img"` and `aria-label` when it has a label, as the glyph's SVG masked over `currentColor`, at 1 em, and in
 `CanvasText` under forced colors (`ButtonText` inside a Button, `GrayText` in a disabled one). An Icon without
-`data-glyph` draws nothing. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name; today `check`,
-`bullets` (the registry's default) and `xmarkCircleFill`, the ones Button's catalog draws. Every other name draws the
-default, and the file's header lists those names for #42, which gives the web its whole set.
+`data-glyph` draws nothing. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name: every name has one
+but `list`, which neither set draws as the registry describes it (decisions/0011, note of 2026-12-06). A name without
+a glyph, and one this version does not know, draws the registry's default, `bullets`, and the file's header lists the
+names without one. Each SVG is one `<svg>` on the 24-unit grid, `viewBox="0 0 24 24"`, drawn in `currentColor` alone
+(Lucide's as strokes of 2 units, Tabler's as fills); the generator refuses one that holds another color, a style, a
+script, an event handler or a reference outside it, and `tests/icons.spec.mjs` holds that every registry name resolves
+to a mask the browser decodes.
 
-The glyphs are third-party, and `dist/westron.css` carries them as data URIs: `check` and `bullets` (Lucide's `check`
-and `list`) under Lucide's ISC license, `check` deriving from Feather (MIT), and `xmarkCircleFill` (Tabler's filled
-`circle-x`) under Tabler's MIT license. `spec/icons/web/sources.json` names each glyph's set, version, name there and
-license, and the generator fails on a glyph it does not list. It writes the notice where the glyphs travel, a `/*!`
+The glyphs are third-party, and `dist/westron.css` carries them as data URIs: the outlined ones from Lucide
+(`lucide-static` 1.88.0) under Lucide's ISC license, ten of them deriving from Feather (MIT), and the filled ones,
+`…Fill`, from Tabler's filled set (`@tabler/icons` 3.55.0) under Tabler's MIT license. `spec/icons/web/sources.json`
+names each glyph's set, version, name there and license, and the generator fails on a glyph it does not list. It
+writes the notice where the glyphs travel, a `/*!`
 comment, which minifiers keep, in `icons.css` and at the head of `dist/westron.css`, and copies the license texts into
 `dist/licenses/`. So `dist/` holds third-party material of two kinds: those glyphs, with `dist/licenses/`, and the
 fonts, with their OFL licenses in `dist/fonts/`. A product that ships `dist/` ships those files with it.

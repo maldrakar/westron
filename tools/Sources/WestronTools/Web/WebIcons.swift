@@ -7,8 +7,9 @@ import Foundation
 /// - Each name with a web glyph is a custom property, `--westron-glyph-<name in kebab-case>`, holding the SVG as a
 ///   data URI; `[data-glyph="<name>"]` picks it. An Icon without `data-glyph` draws nothing.
 /// - A name the registry has but `spec/icons/web/` does not, and a name this version does not know, draw the registry's
-///   default, as on Apple; the file lists the names without a web glyph in its header, a question for #42, which
-///   gives the web its whole set.
+///   default, as on Apple; the file lists the names without a web glyph in its header, a question for #42.
+/// - A glyph draws in `currentColor` alone, on the 24-unit grid, with nothing that runs or loads (`problems(in:)`):
+///   the mask takes its shape and nothing else, and the stylesheet carries it into a product's pages.
 /// - The glyphs are third-party: `spec/icons/web/sources.json` names each one's set, its name there and its license,
 ///   and the license texts lie beside them. The file's notice, a `/*!` comment that minifiers keep, names them, and
 ///   `WebLibrary` copies the texts into `dist/licenses/`.
@@ -73,7 +74,11 @@ public struct WebIcons: Generator {
             guard names.contains(name) else {
                 throw Failure(description: "\(glyphDirectory)/\(file): no icon of \(registryFile) is named \(name)")
             }
-            svgs[name] = try String(contentsOfFile: "\(glyphDirectory)/\(file)", encoding: .utf8)
+            let svg = try String(contentsOfFile: "\(glyphDirectory)/\(file)", encoding: .utf8)
+            if let problem = Self.problems(in: svg).first {
+                throw Failure(description: "\(glyphDirectory)/\(file): \(problem)")
+            }
+            svgs[name] = svg
         }
         let sourcesPath = "\(glyphDirectory)/\(Self.sourcesFile)"
         let sources: Sources
@@ -113,6 +118,41 @@ public struct WebIcons: Generator {
                     names: glyphs.registry.icons.map(\.name), fallback: glyphs.registry.fallback, glyphs: glyphs.svgs,
                     notice: Self.notice(glyphs.sources), sources: (registryFile, glyphDirectory)))
         ]
+    }
+
+    /// What a glyph must not be or hold: anything but one `<svg>` on the 24-unit grid, a color other than
+    /// `currentColor` or `none`, a style, a script or an event handler, or a reference to anything outside it.
+    static func problems(in svg: String) -> [String] {
+        var problems: [String] = []
+        let trimmed = svg.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.hasPrefix("<svg ") || !trimmed.hasSuffix("</svg>") || trimmed.dropFirst().contains("<svg") {
+            problems.append("not one <svg> element")
+        }
+        if !trimmed.hasPrefix("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"") {
+            problems.append("its root does not begin with xmlns and viewBox=\"0 0 24 24\", as every glyph's does")
+        }
+        let range = NSRange(svg.startIndex..., in: svg)
+        let element = try! NSRegularExpression(pattern: #"<\s*(script|style|image|foreignObject|iframe|a)\b"#)
+        for match in element.matches(in: svg, range: range) {
+            problems.append("a <\(svg[Range(match.range(at: 1), in: svg)!])> element")
+        }
+        let attribute = try! NSRegularExpression(pattern: #"([A-Za-z_:][A-Za-z0-9_:.-]*)\s*=\s*("[^"]*"|'[^']*')"#)
+        let colors: Set = ["fill", "stroke", "color", "stop-color", "flood-color", "lighting-color"]
+        for match in attribute.matches(in: svg, range: range) {
+            let name = String(svg[Range(match.range(at: 1), in: svg)!]).lowercased()
+            let value = String(svg[Range(match.range(at: 2), in: svg)!].dropFirst().dropLast())
+            if colors.contains(name), value != "currentColor", value != "none" {
+                problems.append("\(name)=\"\(value)\": a color other than currentColor")
+            } else if name.hasPrefix("on") {
+                problems.append("\(name): an event handler")
+            } else if name == "style" {
+                problems.append("a style attribute")
+            } else if name == "href" || name.hasSuffix(":href") {
+                problems.append("\(name)=\"\(value)\": a reference")
+            }
+        }
+        if svg.contains("url(") { problems.append("a url() reference") }
+        return problems
     }
 
     /// The third-party notice, a line a glyph, then where the license texts are.

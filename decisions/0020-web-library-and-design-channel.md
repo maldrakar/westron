@@ -692,3 +692,21 @@ checked against the generated `platforms/web/generated/tokens.css`, `platforms/w
    have, a question to the person and an issue draft. The handoff format (`spec/prototypes/README.md`), the brief
    `tools/westron prototype describe` prints, the Design System's handoff section and the skill
    `westron:implement-prototype` say so.
+
+## Note of 2026-12-06: the owner's confirmations
+
+On 2026-12-06 the owner confirmed, on the coordinating agent's recommendation, what the coordinating agent had
+accepted under the owner's standing permission in phase 6 so far. The body and the notes above are unchanged; where
+they say "pending the owner's confirmation" of these, read "confirmed by the owner on 2026-12-06":
+
+1. **This decision**, accepted by the coordinating agent (the status at its head).
+2. **Button's `platforms.web` block** (`spec/components/button/button.spec.yaml`), approved by the coordinating agent
+   with #41 (point 6.1). With it the owner confirmed that the web Button's label stays at label.font's size at every
+   pointer, 15 px at m, also at the control heights a fine pointer gives, which are macOS's, though macOS draws the
+   system's text style there, 11 pt: under a mouse the web's button is wider and its text larger than macOS's, and
+   equal to iOS's. The block already records the difference; the contract does not change.
+3. **The web's snapshot references** (`platforms/web/Snapshots/`), recorded on the CI runner and accepted at the second
+   gate in the job `web` (point 4.5, the note on the web's CI above).
+
+The web's icon set, which point 3.3 leaves to #42, is the owner's decision of the same day, recorded in
+decisions/0011, "Note of 2026-12-06: the web's icon set".
