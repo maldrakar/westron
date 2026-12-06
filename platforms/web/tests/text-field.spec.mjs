@@ -285,10 +285,9 @@ test("disabled takes no focus and dims the whole field, its glyphs included", as
   expect(await computed(page, "#off-input", "opacity")).toBe("1");
 });
 
-test("several lines grow with their text where the engine sizes a field by its content, and are not resized by hand", async ({ page, browserName }) => {
+test("several lines grow with their text where the engine sizes a field by its content, and are not resized by hand", async ({ page }) => {
   await behaviour(page);
   expect(await computed(page, "#notes", "resize")).toBe("none");
-  test.skip(browserName !== "chromium", "field-sizing: content is Chromium's alone so far");
   const before = (await page.locator("#notes").boundingBox()).height;
   await page.locator("#notes").fill("Milk\nApples\nBread");
   const after = (await page.locator("#notes").boundingBox()).height;
@@ -296,47 +295,74 @@ test("several lines grow with their text where the engine sizes a field by its c
   expect(after - before).toBeCloseTo(2 * line, 0);
 });
 
-test("a layout that offers less height squeezes no field: several lines keep their lines, one line container.height", async ({ page }) => {
+/** Runs in the page: each field's height, its control's line, whether the control scrolls, and container.height at m. */
+const heights = (page, ids) =>
+  page.evaluate((ids) => {
+    const probe = document.createElement("div");
+    probe.style.blockSize = "var(--westron-size-control-m)";
+    document.body.append(probe);
+    const target = probe.getBoundingClientRect().height;
+    probe.remove();
+    return Object.fromEntries(
+      ids.map((id) => {
+        const field = document.getElementById(id);
+        const control = field.localName === "label" ? field.querySelector("textarea, input") : field;
+        const height = field.getBoundingClientRect().height;
+        return [id, { height, target, line: parseFloat(getComputedStyle(control).lineHeight), scrolls: control.scrollHeight > control.clientHeight + 1 }];
+      }),
+    );
+  }, ids);
+
+const groceries = "Milk\nBread\nApples\nEggs\nButter\nCheese\nTea\nRice";
+
+test("a product's max-block-size limits several lines, which scroll past it", async ({ page }) => {
+  await mount(
+    page,
+    `<div style="inline-size: 20em">
+       <textarea id="bare" class="westron-text-field" data-variant="framed" aria-label="Notes" style="max-block-size: 6em">${groceries}</textarea>
+       <label id="wrapped" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><textarea id="wrapped-input" class="westron-text-field__input" aria-label="Notes" style="max-block-size: 6em">${groceries}</textarea></label>
+       <textarea id="inline" class="westron-text-field" data-variant="inline" aria-label="Notes" style="max-block-size: 6em">${groceries}</textarea>
+     </div>`,
+  );
+  const sizes = await heights(page, ["bare", "wrapped-input", "inline"]);
+  for (const id of ["bare", "wrapped-input", "inline"]) {
+    const limit = 6 * parseFloat(await computed(page, `#${id}`, "font-size"));
+    expect(sizes[id].height, `${id}'s height`).toBeCloseTo(limit, 0);
+    expect(sizes[id].scrolls, `${id} scrolls`).toBe(true);
+  }
+});
+
+test("a layout that offers less height squeezes several lines to container.height, and they scroll; one line keeps it", async ({ page }) => {
   await mount(
     page,
     `<div style="display: flex; flex-direction: column; block-size: 60px; inline-size: 20em">
-       <textarea id="bare" class="westron-text-field" data-variant="framed" aria-label="Notes" rows="4">Milk\nBread\nApples\nEggs</textarea>
+       <textarea id="bare" class="westron-text-field" data-variant="framed" aria-label="Notes">${groceries}</textarea>
      </div>
      <div style="display: flex; flex-direction: column; block-size: 60px; inline-size: 20em">
-       <label id="wrapped" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><textarea class="westron-text-field__input" aria-label="Notes" rows="4">Milk\nBread\nApples\nEggs</textarea></label>
+       <label id="wrapped" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><textarea class="westron-text-field__input" aria-label="Notes">${groceries}</textarea></label>
+     </div>
+     <div style="display: flex; flex-direction: column; block-size: 10px; inline-size: 20em">
+       <textarea id="bare-10" class="westron-text-field" data-variant="framed" aria-label="Notes">${groceries}</textarea>
+       <label id="wrapped-10" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><textarea class="westron-text-field__input" aria-label="Notes">${groceries}</textarea></label>
      </div>
      <div style="display: flex; flex-direction: column; block-size: 10px; inline-size: 20em">
        <input id="one" class="westron-text-field" data-variant="framed" aria-label="Title">
        <label id="one-wrapped" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><input class="westron-text-field__input" aria-label="Search"></label>
-     </div>
-     <div style="display: flex; block-size: 10px; inline-size: 20em">
-       <textarea id="in-row" class="westron-text-field" data-variant="inline" aria-label="Notes" rows="4" style="align-self: start">Milk\nBread\nApples\nEggs</textarea>
      </div>`,
   );
-  const sizes = await page.evaluate(() =>
-    Object.fromEntries(
-      ["bare", "wrapped", "one", "one-wrapped", "in-row"].map((id) => {
-        const field = document.getElementById(id);
-        const control = field.localName === "label" ? field.querySelector("textarea, input") : field;
-        const style = getComputedStyle(field);
-        const height = field.getBoundingClientRect().height;
-        const probe = document.createElement("div");
-        probe.style.blockSize = "var(--westron-size-control-m)";
-        document.body.append(probe);
-        const target = probe.getBoundingClientRect().height;
-        probe.remove();
-        return [id, { height, target, line: parseFloat(getComputedStyle(control).lineHeight), padding: parseFloat(style.paddingTop) + parseFloat(style.paddingBottom), scrolls: control.scrollHeight > control.clientHeight + 1 }];
-      }),
-    ),
-  );
-  for (const id of ["bare", "wrapped", "in-row"]) {
-    expect(sizes[id].scrolls, `${id} scrolls`).toBe(false);
-    expect(sizes[id].height, `${id}'s height`).toBeGreaterThanOrEqual(4 * sizes[id].line + sizes[id].padding - 0.5);
+  const sizes = await heights(page, ["bare", "wrapped", "bare-10", "wrapped-10", "one", "one-wrapped"]);
+  for (const id of ["bare", "wrapped"]) {
+    expect(sizes[id].height, `${id}'s height`).toBeCloseTo(60, 1);
+    expect(sizes[id].scrolls, `${id} scrolls`).toBe(true);
+  }
+  for (const id of ["bare-10", "wrapped-10"]) {
+    expect(sizes[id].height, `${id}'s height`).toBeCloseTo(sizes[id].target, 1);
+    expect(sizes[id].scrolls, `${id} scrolls`).toBe(true);
   }
   for (const id of ["one", "one-wrapped"]) expect(sizes[id].height, `${id}'s height`).toBeGreaterThanOrEqual(sizes[id].target - 0.05);
 });
 
-test("several lines fill the width they are given and keep it while the person types", async ({ page, browserName }) => {
+test("several lines fill the width they are given and keep it while the person types", async ({ page }) => {
   await mount(
     page,
     `<div id="column" style="display: flex; flex-direction: column; align-items: start; inline-size: 20em">
@@ -354,10 +380,8 @@ test("several lines fill the width they are given and keep it while the person t
   await page.locator("#wrapped-input").fill("Milk");
   await page.locator("#inline").fill("Milk, bread, apples, eggs, butter and a great deal of cheese for the week");
   for (const id of ["bare", "wrapped", "inline"]) expect(await width(id), `${id} while typing`).toBeCloseTo(column, 1);
-  if (browserName === "chromium") {
-    const line = parseFloat(await computed(page, "#inline", "line-height"));
-    expect((await page.locator("#inline").boundingBox()).height).toBeGreaterThan(1.5 * line);
-  }
+  const line = parseFloat(await computed(page, "#inline", "line-height"));
+  expect((await page.locator("#inline").boundingBox()).height).toBeGreaterThan(1.5 * line);
 });
 
 test("the glyphs follow the text and the root font size", async ({ page }) => {

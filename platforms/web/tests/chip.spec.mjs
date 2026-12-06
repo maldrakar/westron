@@ -131,6 +131,7 @@ function measureChips({ cells, sections, supplement, categories }) {
           check("icon.font", getComputedStyle(glyphElement).fontSize, probe({ "font-size": v(tokens["icon.font"], "font-size") }, "font-size"));
           const size = 0.8 * parseFloat(getComputedStyle(glyphElement).fontSize);
           if (!near(parseFloat(getComputedStyle(glyphElement).width), size)) problems.push(`${at}: the icon is ${getComputedStyle(glyphElement).width}, expected ${size}px`);
+          check("the icon's alignment", getComputedStyle(glyphElement).verticalAlign, "baseline");
         }
 
         // The check: in the icon's place, the icon faded out under it, or before a label of text alone, where unlit it

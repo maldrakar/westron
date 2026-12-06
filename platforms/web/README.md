@@ -161,9 +161,12 @@ data-leading-icon="magnifier">` around `<input class="westron-text-field__input"
 draws the fill, the glyphs (its `::before` and `::after`, from `generated/icons.css`) and the ring, and a press on a
 glyph focuses the field. The field is named by `aria-label` or the product's `<label for>`; the placeholder is no name.
 Several lines fill the width they are given, so that a `<textarea>` grows in lines and not in width as the person
-types (`field-sizing: content`, Chromium so far): the product may set its own `inline-size` or flex basis, and gives
-the field a width where its container sizes itself by its content (an auto grid column, an inline-block, a float). A
-layout that offers less height squeezes no field: one line keeps container.height, several lines their content.
+types, where the browser has `field-sizing`: the product may set its own `inline-size` or flex basis, and gives the
+field a width where its container sizes itself by its content (an auto grid column, an inline-block, a float). A
+product's `max-block-size`, on the `<textarea>` itself, limits its lines, and it scrolls past them. A layout that offers
+less height does not squeeze a framed field of one line below container.height; one of several lines it squeezes, as
+any `<textarea>`, a framed one down to container.height, and the lines scroll (a difference from Apple, recorded in
+the contract): give it room, or a `max-block-size`.
 
 ### The list's color: `data-category`
 

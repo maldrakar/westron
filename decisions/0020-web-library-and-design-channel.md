@@ -933,13 +933,20 @@ table of point 2.2, whose `aria-pressed` for a selectable chip point 3 corrects.
    `::after` glyphs; the ring is drawn on the label when the control inside has `:focus-visible`, which a text field
    matches whenever it has focus, the body's `:focus-within` in effect. The control keeps its own name, `aria-label`
    or the product's `<label for>`. Several lines, the bare `<textarea>` or the `<label>` around one, fill the width
-   they are given (`inline-size: 100%`), so that a `<textarea>` grows with `field-sizing: content` where the engine
-   has it (Chromium so far) a line at a time and not in width, and keeps the product's rows elsewhere; it is never
-   resized by hand. A product's own width or flex basis wins; in a container that sizes itself by its content, an
-   auto grid column, an inline-block or a float, the product gives the field or the container a width. A layout that
-   offers less height squeezes no field: one line's minimum is `min-block-size`, container.height or a line, and
-   several lines keep their content (`min-block-size: min-content`), since a `<textarea>` scrolls and a flex or grid
-   item that scrolls has no automatic minimum.
+   they are given (`inline-size: 100%`), so that a `<textarea>` grows with `field-sizing: content` where the browser
+   has it, a line at a time and not in width, and keeps the product's rows elsewhere; it is never resized by hand. A
+   product's own width or flex basis wins; in a container that sizes itself by its content, an auto grid column, an
+   inline-block or a float, the product gives the field or the container a width. A product's `max-block-size`, on
+   the bare `<textarea>` or the one inside the `<label>`, limits a field of several lines, which scrolls past it. A
+   framed field's minimum is `min-block-size`, container.height or a line, which replaces a flex or grid item's
+   automatic minimum, so that a layout that offers less height does not squeeze one line. Several lines get no
+   minimum of their content: one (`min-block-size: min-content`) would beat a product's `max-block-size` in Chromium
+   and WebKit, and would not hold in a grid row of a fixed height anyway. So a layout that offers a field of several
+   lines less height than its lines, a flex column or a grid row of a fixed height, squeezes it as it does any
+   `<textarea>`, a framed one down to container.height, an inline one to the height offered (Firefox keeps an inline
+   one's lines in a flex column), and its lines scroll; the product gives it room, or limits it with
+   `max-block-size`. Apple's field takes its text's height there, and TextField's `platforms.web` records the
+   difference.
 5. **A state's attributes go where the native control is** (`WebMatrixCell.stateAttributes(_:on:)`): checked and
    disabled on the input, `data-westron-state` on the element that carries the class, which is the same element for
    Button. `checked` is a state a native element shows by its own attribute, as disabled is, and the Design System's

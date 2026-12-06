@@ -2746,6 +2746,8 @@
   .westron-chip[data-variant="chip"] > .westron-chip__icon > .westron-icon {
     inline-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's chip draws */
     block-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's chip draws */
+    /* Icon's centering on the capitals taken back in a slot that places the icon, as Button's (button.css). */
+    vertical-align: baseline;
   }
 
   /*
@@ -3220,10 +3222,11 @@
    * container.height high, several lines a rounded rectangle held off its edges by container.paddingVertical. In high
    * contrast an outline, color.border.strong at stroke.thin, in every state (the description).
    *
-   * A layout that offers the field less height does not squeeze it. min-block-size replaces a flex or grid item's
-   * automatic minimum, so one line's is container.height or its line, 1lh, whichever is more; several lines keep their
-   * content (below), held off the top by container.paddingVertical and off the bottom by it or by what a single line
-   * lacks of container.height, whichever is more.
+   * The minimum height, container.height or a line, 1lh, whichever is more, replaces a flex or grid item's automatic
+   * minimum, so that a layout that offers less height does not squeeze one line. Several lines are held off the top by
+   * container.paddingVertical and off the bottom by it or by what a single line lacks of container.height, whichever is
+   * more; a layout that offers them less height than their lines squeezes them to that minimum, and they scroll, as a
+   * native <textarea> does (the contract's platforms.web).
    */
   .westron-text-field[data-variant="framed"] {
     /* westron-lint: allow a line of the field's own text, its content, which the minimum keeps */
@@ -3254,13 +3257,11 @@
 
   /*
    * Several lines fill the width they are given, as Apple's field takes the width offered, so that a field sized by
-   * its content grows in lines and not in width as the person types; a product's own width or flex wins. They keep
-   * their content as their minimum: a <textarea> scrolls, and a flex or grid item that scrolls has no automatic
-   * minimum, so that without one a layout that offers less height would squeeze its lines.
+   * its content grows in lines and not in width as the person types; a product's own width or flex wins. A product's
+   * max-block-size limits their height, and they scroll past it.
    */
   .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):is(textarea, :has(> textarea)) {
     inline-size: 100%;
-    min-block-size: min-content;
   }
 
   /* A <textarea> grows a line at a time where the browser sizes a field by its content, and is never resized by hand. */
