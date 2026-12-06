@@ -1,0 +1,77 @@
+<!doctype html>
+<!--
+  The page template of westron's site (decisions/0021, point 3.1), hand-written. `tools/westron site` fills each
+  placeholder once: the page's title, the path back to the site's root, the navigation, the page's content and the
+  footer with the commit it was built from. The pages are written in westron's web library, dist/westron.css and
+  dist/westron.js; site.css lays them out, with tokens only, and comes first, since it sets the order of the layers.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<link rel="stylesheet" href="{{root}}site.css">
+<link rel="stylesheet" href="{{root}}dist/westron.css">
+<script>
+  // The theme switch: a choice kept in this browser, set as data-theme on the root before the page draws, so that
+  // it does not flash. "System" removes it, and the page follows the system's appearance and contrast.
+  (function () {
+    var key = "westron-site-theme";
+    var themes = ["light", "dark", "light-hc", "dark-hc"];
+    var stored = null;
+    try {
+      stored = window.localStorage.getItem(key);
+    } catch (error) {}
+    if (themes.indexOf(stored) < 0) stored = null;
+    if (stored) document.documentElement.setAttribute("data-theme", stored);
+    document.addEventListener("DOMContentLoaded", function () {
+      var select = document.getElementById("site-theme");
+      if (!select) return;
+      select.value = stored || "";
+      select.addEventListener("change", function () {
+        var theme = select.value;
+        if (theme) {
+          document.documentElement.setAttribute("data-theme", theme);
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+        }
+        try {
+          if (theme) window.localStorage.setItem(key, theme);
+          else window.localStorage.removeItem(key);
+        } catch (error) {}
+      });
+    });
+  })();
+</script>
+<script src="{{root}}dist/westron.js" defer></script>
+</head>
+<body class="site">
+<a class="site-skip" href="#content">Skip to the content</a>
+<header class="site-header">
+  <p class="site-name"><a href="{{root}}index.html">westron</a></p>
+  <!-- The navigation follows the content: this link reaches it without passing every link and control of the page. -->
+  <a class="site-to-nav" href="#site-nav">Contents</a>
+  <label class="site-theme">
+    <span>Theme</span>
+    <select id="site-theme">
+      <option value="">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="light-hc">Light, high contrast</option>
+      <option value="dark-hc">Dark, high contrast</option>
+    </select>
+  </label>
+</header>
+<div class="site-layout">
+<main class="site-main" id="content">
+{{main}}
+</main>
+<nav class="site-nav" id="site-nav" aria-label="Contents">
+{{nav}}
+</nav>
+</div>
+<footer class="site-footer">
+{{footer}}
+</footer>
+</body>
+</html>

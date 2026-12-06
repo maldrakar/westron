@@ -241,6 +241,25 @@ page draws the sheet four times, a section per theme, `data-theme="light"`, `dar
 pages need a server for their fonts' URLs; `check.sh` starts one for the tests, and any static server at
 `platforms/web/` opens them, `python3 -m http.server -d platforms/web` among them.
 
+## Site
+
+westron's documentation site (decisions/0021, point 3) is written in this library, its third consumer after the
+catalog and the Design System artifact. `site/page.html` is the template of every page (the navigation, the theme
+switch, which sets `data-theme` on the page and keeps the choice in `localStorage`, and the footer with the commit),
+and `site/site.css` the layout, hand-written with tokens only and held by the raw-values lint as `src/` is. The site
+loads `site.css` before `dist/westron.css` and declares its layer, `site`, below westron's, so a component's own rules
+win wherever they meet the site's. The tools build it, not Node:
+
+```sh
+tools/westron site --out .build/site                            # without swift/
+python3 -m http.server -d .build/site                           # any static server opens it
+tools/westron site --out .build/site --swift .build/docs/swift  # with DocC's output, from tools/apple/check.sh docs
+```
+
+It copies `catalog/` and `dist/` as they are, draws each component on the web live from the Design System artifact's
+preview tables, and checks every link after it builds (`tools/check.sh site`). The output is not committed; CI keeps
+the build of its job `tools` as the artifact `site-web`.
+
 ## `generated/tokens.css`
 
 westron's semantic tokens as CSS custom properties, generated from `tokens/` and `tokens/westron.resolver.json` by
@@ -476,7 +495,8 @@ The hand-written CSS, `src/base.css` and `src/components/*.css`, takes its value
 `tools/westron lint raw-values` (a step of `tools/check.sh`, which CI runs) reads its `.css` files with `WestronLint`'s
 CSS rules (decisions/0019, point 2.7; decisions/0020, point 4.1), and the repository's post-edit hook after each edit
 of one. `src/westron.js` is not linted: the lint has no rules for JavaScript, and the script sets no look. The
-generated files, `generated/` and `dist/`, are not listed.
+generated files, `generated/` and `dist/`, are not listed. The site's layout, `site/site.css`, is listed too
+(`platforms/web/site`), and `tools/check.sh raw-values` holds it; the post-edit hook does not run on it.
 
 A value no token can carry takes the marker, with its reason, on its line or alone on the line above:
 

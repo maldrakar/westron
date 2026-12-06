@@ -103,51 +103,7 @@ public struct DesignSystemArtifact: Generator {
             let js = library.first(where: { $0.path.hasSuffix("/westron.js") })
         else { throw Failure(description: "the web library wrote no westron.css or westron.js") }
         let glyphs = try WebIcons(registryFile: iconsFile, glyphDirectory: glyphDirectory).load()
-
-        let checked = try AppleComponents.checkedContracts(
-            directory: contractsDirectory, schemaFile: schemaFile, resolverFile: resolverFile)
-        let contractTexts = try checked.contracts.map { entry in
-            (text: try String(contentsOfFile: entry.source, encoding: .utf8), source: entry.source)
-        }
-        let cards = try AgentContext.cards(
-            AgentContext.Sources(
-                contracts: contractTexts, icons: glyphs.registry, conventions: "", chapters: [], readme: nil),
-            textRoles: [])
-        let componentDirectory = "\(webDirectory)/src/components"
-        var components: [(component: DesignSystemComponent, sources: [String])] = []
-        var missing: [ComponentCard] = []
-        for card in cards {
-            let stylesheet = "\(componentDirectory)/\(card.contract.id).css"
-            guard FileManager.default.fileExists(atPath: stylesheet) else {
-                missing.append(card)
-                continue
-            }
-            guard let cell = WebMatrixCell.all[card.contract.id] else {
-                throw Failure(
-                    description: "\(stylesheet): \(card.contract.id) has no web catalog cell (WebMatrixCells.swift), "
-                        + "which its preview draws")
-            }
-            try DesignSystemComponent.checkStates(
-                card.contract.states, component: card.contract.id, source: card.source)
-            try DesignSystemComponent.checkSystemOptions(
-                card.contract.apple?.systemOptions ?? [:], ownComponent: card.targets.isEmpty,
-                component: card.contract.id, source: card.source)
-            // The values of a token option or an icons option, as the matrix resolves them.
-            let matrix = try SnapshotMatrix(
-                card.contract, source: card.source, tokens: checked.tokens, icons: glyphs.registry.icons.map(\.name))
-            let listed = Dictionary(
-                uniqueKeysWithValues: matrix.axes.filter { $0.tokenGroup != nil || $0.isIcons }.map {
-                    ($0.name, $0.values)
-                })
-            components.append(
-                (
-                    DesignSystemComponent(
-                        card: card, cell: cell,
-                        group: DesignSystemComponent.groups[card.contract.id] ?? DesignSystemComponent.defaultGroup,
-                        listed: listed),
-                    [card.source, stylesheet, "tools/Sources/WestronTools/Web/WebMatrixCells.swift"]
-                ))
-        }
+        let (components, missing, cards) = try webComponents(registry: glyphs.registry)
 
         let chapters = try FileManager.default.contentsOfDirectory(atPath: designLanguageDirectory).sorted()
             .filter { $0.hasSuffix(".md") && $0.prefix(2).allSatisfy(\.isNumber) }
@@ -288,6 +244,60 @@ public struct DesignSystemArtifact: Generator {
         }
         add("design-system.json", Self.text(Self.index(icons: icons.map { $0 + ".svg" })) + "\n")
         return files
+    }
+
+    /// The components with a web implementation, `src/components/<id>.css`, each with the sources its files name, in
+    /// the contracts' order; the cards of those with none; and every card. westron's site draws the same components
+    /// (decisions/0021, point 3.1).
+    func webComponents(registry: IconRegistry) throws -> (
+        components: [(component: DesignSystemComponent, sources: [String])], missing: [ComponentCard],
+        cards: [ComponentCard]
+    ) {
+        let checked = try AppleComponents.checkedContracts(
+            directory: contractsDirectory, schemaFile: schemaFile, resolverFile: resolverFile)
+        let contractTexts = try checked.contracts.map { entry in
+            (text: try String(contentsOfFile: entry.source, encoding: .utf8), source: entry.source)
+        }
+        let cards = try AgentContext.cards(
+            AgentContext.Sources(
+                contracts: contractTexts, icons: registry, conventions: "", chapters: [], readme: nil),
+            textRoles: [])
+        let componentDirectory = "\(webDirectory)/src/components"
+        var components: [(component: DesignSystemComponent, sources: [String])] = []
+        var missing: [ComponentCard] = []
+        for card in cards {
+            let stylesheet = "\(componentDirectory)/\(card.contract.id).css"
+            guard FileManager.default.fileExists(atPath: stylesheet) else {
+                missing.append(card)
+                continue
+            }
+            guard let cell = WebMatrixCell.all[card.contract.id] else {
+                throw Failure(
+                    description: "\(stylesheet): \(card.contract.id) has no web catalog cell (WebMatrixCells.swift), "
+                        + "which its preview draws")
+            }
+            try DesignSystemComponent.checkStates(
+                card.contract.states, component: card.contract.id, source: card.source)
+            try DesignSystemComponent.checkSystemOptions(
+                card.contract.apple?.systemOptions ?? [:], ownComponent: card.targets.isEmpty,
+                component: card.contract.id, source: card.source)
+            // The values of a token option or an icons option, as the matrix resolves them.
+            let matrix = try SnapshotMatrix(
+                card.contract, source: card.source, tokens: checked.tokens, icons: registry.icons.map(\.name))
+            let listed = Dictionary(
+                uniqueKeysWithValues: matrix.axes.filter { $0.tokenGroup != nil || $0.isIcons }.map {
+                    ($0.name, $0.values)
+                })
+            components.append(
+                (
+                    DesignSystemComponent(
+                        card: card, cell: cell,
+                        group: DesignSystemComponent.groups[card.contract.id] ?? DesignSystemComponent.defaultGroup,
+                        listed: listed),
+                    [card.source, stylesheet, "tools/Sources/WestronTools/Web/WebMatrixCells.swift"]
+                ))
+        }
+        return (components, missing, cards)
     }
 
     // MARK: - Paths

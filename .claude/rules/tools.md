@@ -17,7 +17,8 @@ paths:
 - A new dependency only if things are noticeably worse without it, added with the first code that needs it and pinned
   to an exact version (`exact:`). In use: swift-json-schema (DTCG validation), Yams (the icon registry, then the
   contracts), swift-syntax (the API parity lint reads WestronUI's declarations with Swift's own parser, #21; its
-  version is the one swift-json-schema resolves, so both use one copy).
+  version is the one swift-json-schema resolves, so both use one copy), swift-markdown (westron's site renders the
+  agent context's Markdown, decisions/0021, point 3.1).
 - Color conversion is our own code, tested against reference values (decisions/0009).
 - Bash scripts: `set -euo pipefail`; on macOS they get Xcode through `source tools/apple/xcode-env.sh`.
   Apple-only scripts live in `tools/apple/`. JSON in scripts is parsed with `jq` or `plutil`, which ship with macOS.

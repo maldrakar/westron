@@ -162,8 +162,12 @@ docc_catalogs="$docs_modules[^/]+\\.docc/"
 # step a11y-retry reads only the audit's retry
 # machinery and its test, plain bash with xcrun stubbed; the step check-cache reads only the record of passes and its
 # test, plain bash and git; the step pages reads the snapshot matrix's page builder and
-# its test, which compiles it (macOS only; skipped on Linux). A change of the tools or of the toolchain selects them all
-# the same, as it selects every step, and the hook then runs plain tools/check.sh.
+# its test, which compiles it (macOS only; skipped on Linux); the step site (decisions/0021, point 3) reads what the
+# agent context is generated from, the web library and its catalog, which it copies, and its own template and
+# layout, platforms/web/site/; not the READMEs whose sections it copies, so that a document alone selects no check, as
+# for the DocC catalogs' copy of platforms/apple/README.md (CI's job tools runs every step). A change of the tools
+# or of the toolchain selects them all the same, as it selects every step, and the hook then runs plain
+# tools/check.sh.
 tokens='^tokens/.*\.json$'
 spec='^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)'
 generated='^(platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Generated/|WestronUI/Generated/|WestronUI/Tokens\.xcassets/|WestronCatalog/Generated/)|platforms/web/(generated|design-system)/)'
@@ -186,6 +190,9 @@ lint_core='^platforms/apple/Sources/WestronLint/'
 lint_entry_code='^platforms/apple/(Sources/westron-lint|Plugins)/'
 lint_entry="$lint_entry_code|^westron-lint\.json$"
 web_src='^platforms/web/src/'
+# westron's site (decisions/0021, point 3): its page template and its layout CSS, which the raw-values lint holds too.
+web_site='^platforms/web/site/'
+site_inputs="$web_site|^platforms/web/(src|dist|catalog|generated)/"
 # The web and the prototypes (decisions/0020): the generator reads the web's hand-written sources and the web glyphs
 # (under spec/icons/) and writes the library (dist/), the catalog and the tests' generated matrix; it reads the
 # prototypes' handoff format and examples and writes the prototype skill's copy of dist/ and its reference/. The web's
@@ -195,8 +202,8 @@ web_src='^platforms/web/src/'
 web_generate='^(platforms/web/(src|dist|catalog|tests/generated)/|spec/prototypes/|plugins/westron/skills/prototype/)'
 web_tools_reads='^(platforms/web/(src|dist|generated|design-system)/|spec/prototypes/|plugins/westron/skills/prototype/)'
 tools_steps=(
-  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$lint_core|$lint_entry|$web_tools_reads|^Package\.swift$"
-  "raw-values|$westron_ui|$web_src|$lint_core|$lint_entry"
+  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$lint_core|$lint_entry|$web_tools_reads|$web_site|^Package\.swift$"
+  "raw-values|$westron_ui|$web_src|$web_site|$lint_core|$lint_entry"
   "generate|$tokens|$spec|$generated|$web_generate|$agent_context_inputs|$agent_context_outputs|$skill|$plugin_block|$lint_core"
   "tokens|$tokens"
   "contrast|$tokens"
@@ -204,6 +211,7 @@ tools_steps=(
   "spec|$spec|$tokens"
   "patterns|^spec/patterns/|$spec|$tokens"
   "api-parity|$westron_ui|$westron_contract|$spec"
+  "site|$tokens|$spec|$agent_context_inputs|$skill|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$site_inputs"
   "locks|^tools/apple/lock(-test)?\.sh$"
   "audit-scope|^tools/apple/(audit-scope|targeted-legs)(-test)?\.sh$|$apple_script|^platforms/apple/Catalog/CatalogUITests/|^\.github/workflows/accessibility-audit\.yml$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
   "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$|$apple_script"

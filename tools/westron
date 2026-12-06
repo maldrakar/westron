@@ -12,6 +12,8 @@
 #   tools/westron prototype check [FILE.html …]                hold prototypes to the handoff format (#273,
 #                                                              spec/prototypes/README.md); none: the examples
 #   tools/westron prototype describe FILE.html                 print a prototype's brief for a platform agent
+#   tools/westron site --out DIR [--swift DIR] [--commit SHA]  build westron's documentation site and check its
+#                                                              links (decisions/0021, point 3)
 #
 # Runs from the repository root, so paths are relative to it. On macOS it uses the Xcode from .xcode-version,
 # on Linux the swift on PATH.
