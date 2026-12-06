@@ -666,7 +666,7 @@ owner's standing permission of 2026-12-06 (CLAUDE.md), pending the owner's confi
 
 ## Note of 2026-12-06: what the implementation found
 
-Building #39 and #41 showed four places where the body above says less, or other, than what was built. Each was
+Building #39, #41 and #273 showed five places where the body above says less, or other, than what was built. Each was
 checked against the generated `platforms/web/generated/tokens.css`, `platforms/web/README.md` and
 `platforms/web/tests/`. The body above is unchanged.
 
@@ -684,3 +684,11 @@ checked against the generated `platforms/web/generated/tokens.css`, `platforms/w
 4. **In the tests, WebKit moves focus by Tab only with Alt.** Playwright's WebKit, like Safari, moves Tab only between
    text fields unless "Press Tab to highlight each item" is on, so the keyboard tests press `Alt+Tab` there and `Tab`
    in Chromium and Firefox (`platforms/web/tests/button.spec.mjs`).
+5. **A gap is one of two kinds**, which refines point 5.3, where every `data-westron-gap` becomes an issue draft. A
+   gap that names a contract, `<id>: not on the web yet`, is westron's component, missing only on the web (the
+   example's `icon-tile`, `IconTile` on Apple, which the empty-state pattern prescribes): the platform agent builds it
+   with that component from its card, its options, which the stand-in cannot show, from the prototype's notes or
+   asked, and never from the stand-in's parts. Only a gap that names no contract is a component westron does not
+   have, a question to the person and an issue draft. The handoff format (`spec/prototypes/README.md`), the brief
+   `tools/westron prototype describe` prints, the Design System's handoff section and the skill
+   `westron:implement-prototype` say so.

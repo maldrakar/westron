@@ -17,7 +17,7 @@
 #     references, glyphs and any file no list names take the job `web` and no Mac work, its Markdown nothing, and a
 #     Swift path beside them what it takes alone; the contracts, tokens, icon registry and generators take `web` too),
 #     the prototypes (spec/prototypes/ and the prototype skill: no job), the raw-values lint (its core, executable and
-#     plugin take no snapshots; its settings package alone),
+#     plugin take no snapshots; its settings package and the tools' tests, not package-ios),
 #     and fail open:
 #     ci.yml, this scope or the hook's rules, an unknown top-level path or an unknown file in a known directory, each
 #     alone or among documents, run everything;
@@ -199,7 +199,7 @@ expect "the record of passes and its test" "apple format package package_ios pla
   tools/apple/check-cache.sh tools/apple/check-cache-test.sh
 expect "the input source tool" "apple format package package_ios" tools/apple/input-source.swift
 expect "the swift-format settings" "apple format" .swift-format
-expect "the lint's settings" "apple package" westron-lint.json
+expect "the lint's settings" "apple package tools_macos" westron-lint.json
 
 # What every check reads.
 expect "the pinned Xcode" "$mac" .xcode-version
@@ -459,7 +459,7 @@ EOF
   # generated tests, the prototypes and the prototype skill), and what the tools' tests read (PrototypeTests: the
   # examples, their briefs, the skill's SKILL.md; the web's CSS).
   expect_hook "a web source" "tools/check.sh tools raw-values generate" platforms/web/src/components/button.css
-  expect_hook "the web's library" "tools/check.sh generate" platforms/web/dist/westron.css platforms/web/dist/westron.js
+  expect_hook "the web's library" "tools/check.sh tools generate" platforms/web/dist/westron.css platforms/web/dist/westron.js
   expect_hook "the web's catalog and generated tests" "tools/check.sh generate" \
     platforms/web/catalog/index.html platforms/web/tests/generated/matrix.json
   expect_hook "the prototypes' handoff format" "tools/check.sh tools generate" spec/prototypes/README.md
@@ -468,7 +468,7 @@ EOF
   expect_hook "the prototype skill" "tools/check.sh tools generate" plugins/westron/skills/prototype/SKILL.md
   expect_hook "the prototype skill's generated library" "tools/check.sh tools generate" \
     plugins/westron/skills/prototype/westron/westron.css
-  expect_hook "the lint's settings" "$skip_package; tools/check.sh raw-values" westron-lint.json
+  expect_hook "the lint's settings" "$skip_package; tools/check.sh tools raw-values" westron-lint.json
   if [ -z "$(hook_checks platforms/web/README.md 2>&1)" ]; then
     ok "the hook: the web's README selects no check"
   else
