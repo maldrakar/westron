@@ -57,10 +57,18 @@ struct DocCCatalogsTests {
             cursor = found.upperBound
             #expect(files.contains { $0.path.hasSuffix("/WestronUI.docc/Components/\(name)-Component.md") }, "\(id)")
         }
-        // Then the token kinds, the icons last.
+        // Then the token kinds, the icons last; their accessors, members of the system's types, are linked above the
+        // Topics, never curated, and so is a component's call, in its article alone.
         let icons = try #require(landing.contents.range(of: "\n### Icons\n"))
         #expect(icons.lowerBound > cursor)
-        #expect(landing.contents.contains("- ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``"))
+        let topics = try #require(landing.contents.range(of: "\n## Topics\n"))
+        let accessors = try #require(landing.contents.range(of: "\n## Token accessors\n"))
+        #expect(accessors.upperBound < topics.lowerBound)
+        let curated = landing.contents[topics.upperBound...]
+        #expect(
+            !curated.contains("SwiftUICore/") && !curated.contains("CoreFoundation/") && !curated.contains("Swift/"))
+        #expect(!landing.contents.contains("buttonStyle"))
+        #expect(curated.contains("- ``Westron/Icon``"))
         #expect(landing.contents.contains("- ``Westron/Icon/systemName``"))
         #expect(landing.contents.contains("- ``CoreFoundation/CGFloat/space``"))
         #expect(landing.contents.contains("- ``SwiftUICore/Color/init(_:)-(Westron.Color)``"))
@@ -72,15 +80,25 @@ struct DocCCatalogsTests {
         let files = try generator().run()
         let button = try #require(files.first { $0.path.hasSuffix("/Components/Button-Component.md") })
         #expect(button.contents.hasPrefix("# Button\n\n<!-- Generated from spec/components/button/button.spec.yaml "))
-        for heading in ["## Options", "## States", "## Accessibility", "## On Apple", "## Topics", "### The call"] {
+        for heading in [
+            "## Options", "## States", "## Accessibility", "## On Apple", "## In SwiftUI", "## Topics", "### Its types",
+        ] {
             #expect(button.contents.contains("\n\(heading)\n"), "\(heading)")
         }
         #expect(button.contents.contains("(\(DocCCatalogs.siteURL)components/button.html)"))
-        #expect(button.contents.contains("- ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``"))
-        #expect(button.contents.contains("- ``ButtonVariant``"))
-        // The agent context's pointers to its own files are not in the archive.
+        // The call is linked above the Topics, which curate its types alone.
+        let topics = try #require(button.contents.range(of: "\n## Topics\n"))
+        let call = try #require(
+            button.contents.range(of: "- ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``"))
+        #expect(call.upperBound < topics.lowerBound)
+        #expect(button.contents[topics.upperBound...].contains("- ``ButtonVariant``"))
+        #expect(!button.contents[topics.upperBound...].contains("SwiftUICore/"))
+        // The agent context's pointers to its own files are not in the archive, and what the prose cites is placed.
         #expect(!button.contents.contains("../tokens/"))
         #expect(!button.contents.contains("the details file"))
+        #expect(!button.contents.contains("component's card"))
+        #expect(button.contents.contains("What the text below cites is in westron's repository"))
+        #expect(button.contents.contains("`spec/components/button/decisions/`"))
         let icon = try #require(files.first { $0.path.hasSuffix("/Components/Icon-Component.md") })
         #expect(icon.contents.contains("- ``Icon/init(_:label:)-(Westron.Icon,LocalizedStringKey)``"))
         #expect(icon.contents.contains("- ``Icon/init(_:label:)-(Westron.Icon,S)``"))
@@ -120,6 +138,91 @@ struct DocCCatalogsTests {
         #expect(DocCCatalogs.docC(["```swift", "@State var x = 0", "```"]) == ["```swift", "@State var x = 0", "```"])
     }
 
+    @Test("the prose escapes what Markdown would read, outside code spans, links and the Topics")
+    func escaped() throws {
+        #expect(
+            DocCCatalogs.escapingMarkup(#"On Apple, _body(configuration:) reads @Environment(\.isFocused), a *mark*."#)
+                == #"On Apple, \_body(configuration:) reads @Environment(\\.isFocused), a \*mark\*."#)
+        #expect(
+            DocCCatalogs.escapingMarkup(#"`Text("\(name)")` and `` a_b `` and [a_b](../x_y.html) and **bold**"#)
+                == #"`Text("\(name)")` and `` a_b `` and [a\_b](../x_y.html) and **bold**"#)
+        #expect(
+            DocCCatalogs.escapingMarkup("a Binding<Bool>, <https://x.org/a_b> and <doc:A_B>")
+                == #"a Binding\<Bool>, <https://x.org/a_b> and <doc:A_B>"#)
+        #expect(
+            DocCCatalogs.escapingMarkup(#"TextField("Search", text: $query)"#)
+                == #"TextField(\"Search\", text: $query)"#)
+        #expect(DocCCatalogs.escapingMarkup(lines: ["```", "a_b", "```", "a_b"]) == ["```", "a_b", "```", #"a\_b"#])
+        // Every article: no `_`, `*` (but the generator's `**`), `\` or `<` outside a code span, a link or a symbol
+        // link's line that Markdown would read.
+        let articles = try generator().run().filter { $0.path.contains("/Components/") }
+        #expect(articles.count == 11)
+        for file in articles {
+            var fenced = false
+            for line in file.contents.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
+                if line.drop(while: { $0 == " " }).hasPrefix("```") {
+                    fenced.toggle()
+                    continue
+                }
+                guard !fenced, !line.hasPrefix("<!--"), !line.hasPrefix("- ``"), !line.hasPrefix("- <doc:") else {
+                    continue
+                }
+                #expect(Self.unescaped(line).isEmpty, "\(file.path): \(line)")
+            }
+        }
+    }
+
+    /// The characters of a line that Markdown would read as markup: outside code spans and a link's target, a `_`, a
+    /// lone `*`, a `\` before no punctuation, a `<` that starts no autolink.
+    static func unescaped(_ line: String) -> [Character] {
+        let characters = Array(line)
+        var found: [Character] = []
+        var index = 0
+        while index < characters.count {
+            let character = characters[index]
+            if character == "`" {
+                var run = 0
+                while index + run < characters.count, characters[index + run] == "`" { run += 1 }
+                let fence = String(repeating: "`", count: run)
+                let rest = String(characters[(index + run)...])
+                guard let close = rest.range(of: fence) else { return found + ["`"] }
+                index += run + rest.distance(from: rest.startIndex, to: close.upperBound)
+                continue
+            }
+            if character == "]", index + 1 < characters.count, characters[index + 1] == "(" {
+                index = (characters[index...].firstIndex(of: ")") ?? characters.count) + 1
+                continue
+            }
+            switch character {
+            case "\\":
+                let next = index + 1 < characters.count ? characters[index + 1] : " "
+                if next.isASCII, next.isPunctuation || next.isSymbol {
+                    index += 2
+                    continue
+                }
+                found.append(character)
+            case "_", "\"": found.append(character)
+            case "*":
+                let double =
+                    (index + 1 < characters.count && characters[index + 1] == "*")
+                    || (index > 0 && characters[index - 1] == "*")
+                if !double { found.append(character) }
+            case "<":
+                let rest = String(characters[(index + 1)...])
+                if rest.hasPrefix("http") || rest.hasPrefix("doc:"),
+                    let close = characters[index...].firstIndex(of: ">")
+                {
+                    index = close + 1
+                    continue
+                }
+                found.append(character)
+            default: break
+            }
+            index += 1
+        }
+        return found
+    }
+
     @Test("the getting-started article copies the README's section by its heading")
     func gettingStarted() throws {
         let readme = try String(contentsOfFile: path(DocCCatalogs.readmeFile), encoding: .utf8)
@@ -133,6 +236,26 @@ struct DocCCatalogsTests {
         } throws: { error in
             "\(error)".contains("no section \"## Adding the package\"")
         }
+        // A heading's marker inside fenced code does not end the section.
+        let fenced = """
+            # README
+
+            ## Adding the package
+
+            Add it:
+
+            ```sh
+            # a comment
+            ## not a heading
+            ```
+
+            After the code.
+
+            ## Next
+            """
+        let copied = try DocCCatalogs.gettingStarted(fenced, source: DocCCatalogs.readmeFile)
+        #expect(copied.contains("## not a heading\n```\n\nAfter the code."))
+        #expect(!copied.contains("## Next"))
     }
 
     @Test("a token type no kind holds, or a system type with no module, fails generation")
@@ -166,6 +289,17 @@ struct DocCCatalogsTests {
             try symbols.link(.init(container: "Gauge", name: "init", parameters: []))
         } throws: { error in
             "\(error)".contains("no module for `Gauge`")
+        }
+        // Through the generator's own path: a component's call that extends a type the table does not place.
+        var unplaced = placed
+        unplaced.cards = try generatorCards()
+        unplaced.readme = "## Adding the package\n\nAdd it.\n"
+        _ = try DocCCatalogs.files(unplaced)
+        unplaced.systemModules["Toggle"] = nil
+        #expect {
+            try DocCCatalogs.files(unplaced)
+        } throws: { error in
+            "\(error)".contains("DocCSymbols.systemModules has no module for `Toggle`")
         }
         #expect(
             try symbols.link(.init(container: "View", name: "loading", parameters: [.init(label: "_", type: "Bool")]))

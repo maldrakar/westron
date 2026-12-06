@@ -6,9 +6,14 @@ source and generate again (decisions/0021). -->
 The round check that marks a task or a subtask done: westron's style on the platform's own toggle, which keeps its role,
 its value and its keyboard.
 
-From westron's contract `checkbox`, approved: on Apple, a style on `SwiftUI.Toggle`. The symbols of its call are under
-Topics. Its page on westron's site, with the whole contract and the component on each platform:
+From westron's contract `checkbox`, approved: on Apple, a style on `SwiftUI.Toggle`. The symbols of its call are linked
+under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Checkbox](https://maldrakar.github.io/westron/components/checkbox.html).
+
+What the text below cites is in westron's repository: a decision with a number is the component's own, in
+`spec/components/checkbox/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
+contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
+as `container.padding` is a binding of the contract to a token.
 
 ## Options
 
@@ -40,8 +45,8 @@ assistive technology, so the name is read once. In disabled, the check is announ
 
 .toggleStyle(.check) on the system Toggle, with the text role set on the toggle, so that the label and the circle share
 it: Toggle(task.title, isOn: $task.isDone).toggleStyle(.check).textRole(.body.regular). checked is configuration.isOn.
-The list's color reaches the style through the environment: .category(_:), a shared modifier that takes a
-Westron.Category? (nil, the default, is the accent) and cascades like .tint(_:), set once around a list's rows:
+The list's color reaches the style through the environment: .category(\_:), a shared modifier that takes a
+Westron.Category? (nil, the default, is the accent) and cascades like .tint(\_:), set once around a list's rows:
 .category(Westron.Category(rawValue: list.color)). It is named for what it sets, not for the check, so that every
 westron control that takes the list's color reads it; the contract declares that it reads it (`reads: category`), and
 the API parity lint expects the shared modifier from the contracts that read it (decisions/0001, P15 and its revision of
@@ -56,7 +61,7 @@ target, so that no hit area shrank). A row whose title is a separate text writes
 westron's initializer of the system Toggle that takes no label view and requires the accessible name, Toggle(isOn:
 $task.isDone, accessibilityLabel: task.title).toggleStyle(.check), with a localized twin for a LocalizedStringKey; the
 separate title is hidden from assistive technology, so the name is read once. Its label is an EmptyView that carries the
-name (.accessibilityLabel(_:)), so the style draws the circle's hit area alone, with no gap, and the system Toggle of
+name (.accessibilityLabel(\_:)), so the style draws the circle's hit area alone, with no gap, and the system Toggle of
 the representation takes the name from it: the same on every OS, measured on iOS 17.5 and 26.3 (decisions/0002).
 .labelsHidden() also hides the label, and keeps it as the name, only from iOS 18, macOS 15 and watchOS 11, where a
 custom style sees it (labelsVisibility); on iOS 17, macOS 14 and watchOS 10 the style draws the label beside the circle,
@@ -81,7 +86,8 @@ square (decisions/0002); macOS 14 runs the same code, not measured. The hit area
 above size.target.minimum, the recommended 28. Keyboard focus, measured with the Mac's keyboard navigation off: neither
 westron's check nor a system Toggle in checkbox style takes focus, from Tab or from code; with .focusable() added, both
 take focus and show the system's ring, and Space toggles neither. With keyboard navigation on, Tab and Space are
-unverified, pending the owner's run of CheckboxBehaviorTests.testKeyboardFocusAndSpace (decisions/0001, "Open points").
+unverified, pending the owner's run of CheckboxBehaviorTests.testKeyboardFocusAndSpace (decisions/0001, \"Open
+points\").
 
 ### watchOS
 
@@ -89,16 +95,16 @@ No keyboard focus to draw. The style is the same code as on iOS, the system Togg
 it compiles for watchOS 10; nothing was measured on watchOS, VoiceOver included. The hit area is at least 44 pt,
 size.target.minimum and size.control.m.
 
-## Topics
-
-### The call
+## In SwiftUI
 
 - ``SwiftUICore/View/toggleStyle(_:)-(CheckboxVariant)``
 - ``SwiftUICore/View/category(_:)``
 - ``SwiftUI/Toggle/init(isOn:accessibilityLabel:)-(Binding<Bool>,LocalizedStringKey)``
 - ``SwiftUI/Toggle/init(isOn:accessibilityLabel:)-(Binding<Bool>,S)``
 
-### Its values
+## Topics
+
+### Its types
 
 - ``CheckboxVariant``
 - ``Westron/Category``

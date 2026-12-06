@@ -328,6 +328,8 @@ struct ComponentCard {
         var icons: String?
         /// Where the contract's prose on accessibility and Apple is, after "which parts are read in what order:".
         var details: String
+        /// What says where another component lets a call set a role in its slot.
+        var otherComponent = "that component's card"
 
         /// The agent context's files, relative to a card.
         static var context: Pointers {
@@ -558,7 +560,7 @@ struct ComponentCard {
                     + (optional ? "by default `nil`, no glyph." : "every use names one.")
             }
             if let description = option.description { text += " " + usable(description) }
-            text += textRoleSlotsNote(option)
+            text += textRoleSlotsNote(option, pointers)
             text += restrictions(option)
             out += ContextMarkdown.item(text)
         }
@@ -567,7 +569,7 @@ struct ComponentCard {
 
     /// For the option of text roles on a system view, the slots other components draw in a role their contracts bind
     /// there: a text a product puts in one takes that role with no call of its own, so "every use" is every call.
-    private func textRoleSlotsNote(_ option: ComponentContract.Option) -> String {
+    private func textRoleSlotsNote(_ option: ComponentContract.Option, _ pointers: Pointers) -> String {
         guard case .tokenGroup(let group, _) = option.kind, group == AppleTokenModel.textRoleGroup,
             contract.apple?.strategy == SystemStyles.extensionStrategy, !textRoleSlots.isEmpty,
             let modifier = functions.first(where: { $0.extends == "View" && stateModifier($0.name) == nil })?.name
@@ -577,7 +579,7 @@ struct ComponentCard {
         }
         return " What a product puts in a slot that a westron component draws in a role of its own, a text or an "
             + "icon, takes that role with no `.\(modifier)(_:)`: " + ContextMarkdown.list(slots)
-            + "; a call sets another role there only where that component's card allows it."
+            + "; a call sets another role there only where \(pointers.otherComponent) allows it."
     }
 
     /// What each Apple OS draws for the values it does not offer, from the contract's `platforms` block.

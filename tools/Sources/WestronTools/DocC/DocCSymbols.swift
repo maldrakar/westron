@@ -9,7 +9,8 @@ import Foundation
 /// their parameter types, as DocC wants for overloads.
 struct DocCSymbols {
     /// The module of each system type westron extends, which a link to an extension names first. DocC's build holds
-    /// it: an extension of a type missing here fails generation, one with the wrong module fails `check.sh docs`.
+    /// it: an extension of a type missing here fails generation (`link` throws, on every path that builds a link), one
+    /// with the wrong module fails `check.sh docs`. `DocCCatalogs.Sources.systemModules` carries it, for the tests.
     static let systemModules: [String: String] = [
         "View": "SwiftUICore", "Text": "SwiftUICore", "Color": "SwiftUICore", "Font": "SwiftUICore",
         "Image": "SwiftUICore", "Animation": "SwiftUICore", "Shape": "SwiftUICore", "InsettableShape": "SwiftUICore",
@@ -38,11 +39,12 @@ struct DocCSymbols {
         KindEntry(title: "Icons", types: ["Icon"]),
     ]
 
-    /// A kind's links: on WestronUI's landing page, its types, the SwiftUI accessors and the adapters; on
-    /// WestronTokens', its types alone.
+    /// A kind's links: its types, which the landing pages curate, and on WestronUI's its SwiftUI accessors and
+    /// adapters, which it links in its prose: members of the system's types, curated nowhere, so that DocC keeps the
+    /// pages of the types and modules they extend.
     struct Kind {
         let title: String
-        let ui: [String]
+        let accessors: [String]
         let types: [String]
     }
 
@@ -70,6 +72,7 @@ struct DocCSymbols {
     }
 
     let sources: DocCCatalogs.Sources
+    let modules: [String: String]
     /// The views of westron's own components, which a link names with no module.
     let ownTypes: Set<String>
     /// The paths more than one known declaration has.
@@ -77,6 +80,7 @@ struct DocCSymbols {
 
     init(_ sources: DocCCatalogs.Sources) throws {
         self.sources = sources
+        modules = sources.systemModules
         ownTypes = Set(sources.cards.flatMap { $0.views.map(\.type) })
         var counts: [String: Set<String>] = [:]
         for symbol in sources.cards.flatMap({ Self.call($0) }) + sources.adapters.map(Self.symbol) {
@@ -124,10 +128,11 @@ struct DocCSymbols {
         let root = String(symbol.container.split(separator: ".").first ?? "")
         var path = symbol.path
         if !root.isEmpty, root != ContextNames.namespace, !ownTypes.contains(root) {
-            guard let module = Self.systemModules[root] else {
+            guard let module = modules[root] else {
                 throw DocCCatalogs.Failure(
                     description: "DocCSymbols.systemModules has no module for `\(root)`, which `\(symbol.path)` "
-                        + "extends: add the module that declares it, as DocC's symbol graph of WestronUI names it")
+                        + "extends: add to the table the module that declares `\(root)`, as DocC's symbol graph of "
+                        + "WestronUI names it")
             }
             path = module + "/" + path
         }
@@ -138,11 +143,15 @@ struct DocCSymbols {
     /// `` ``Westron/Color`` `` for `Color`.
     static func tokenType(_ name: String) -> String { "``\(ContextNames.namespace)/\(name)``" }
 
-    /// The links of a component's call.
-    func call(_ card: ComponentCard) -> [String] {
-        // Every link here comes from a declaration of the parity lint's model, which never fails `link`'s table for a
-        // type the generator places itself; a system type outside the table is caught by the landing page first.
-        Self.call(card).compactMap { try? link($0) }
+    /// The links of a component's call: its views, their initializers, its modifiers.
+    /// - Throws: `DocCCatalogs.Failure` for an extension of a system type `systemModules` does not place.
+    func call(_ card: ComponentCard) throws -> [String] {
+        try Self.call(card).map(link)
+    }
+
+    /// The links of a component's own views, `` ``Icon`` ``: the types of its call, which a Topics section curates.
+    func views(_ card: ComponentCard) -> [String] {
+        card.views.map { "``\($0.type)``" }
     }
 
     /// The links of a component's values: its option enums, then the token types its call takes.
@@ -179,7 +188,7 @@ struct DocCSymbols {
         var out: [Kind] = []
         for entry in Self.kindTable {
             let qualified = Set(entry.types.map { ContextNames.namespace + "." + $0 })
-            var ui = entry.types.map(Self.tokenType)
+            var ui: [String] = []
             if let statics = entry.statics {
                 ui += try roots(statics).map { try link(Symbol(container: statics, name: $0, parameters: nil)) }
             }
@@ -204,7 +213,7 @@ struct DocCSymbols {
                     try link(Symbol(container: AppleIcons.iconType, name: AppleIcons.systemNameMember, parameters: nil))
                 )
             }
-            out.append(Kind(title: entry.title, ui: ui, types: entry.types.map(Self.tokenType)))
+            out.append(Kind(title: entry.title, accessors: ui, types: entry.types.map(Self.tokenType)))
         }
         return out
     }

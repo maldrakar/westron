@@ -5,14 +5,18 @@ import Foundation
 /// dependencies from the revision it pins, shows them, and `tools/apple/check.sh docs` builds them with
 /// `--warnings-as-errors`. The generator owns the three folders wholly: a file in one that it did not write is stale.
 ///
-/// - `WestronUI.md`, the landing page: the module's abstract and its Topics, a group of "Essentials" with the article
-///   on adding the package, then one group per component in the contracts' order, each with the component's article
-///   and the symbols of its call, then the token accessors by kind, then the icons;
+/// - `WestronUI.md`, the landing page: the module's abstract, the token accessors by kind linked in its prose, the
+///   icons last, and its Topics, a group of "Essentials" with the article on adding the package, then one group per
+///   component in the contracts' order, each with the component's article and the types of its call, then the token
+///   types by kind;
 /// - `Components/<Name>-Component.md` in WestronUI, one article per contract: its summary, options, states,
 ///   accessibility and the Apple rows of its platforms block, from the model of the agent context's card and details
-///   file (`ComponentCard`), so the two never say different things; then its Topics, the symbols of its call, and a
-///   link to its page on westron's site. A file named `<Name>.md` would collide with the view of an own component
-///   (`Icon`, `ListRow`), which DocC refuses (decisions/0021, note of 2026-12-06);
+///   file (`ComponentCard`), so the two never say different things, its prose escaped where Markdown would read it;
+///   then the symbols of its call, linked, a link to its page on westron's site, and its Topics, the types of its call.
+///   A file named `<Name>.md` would collide with the view of an own component (`Icon`, `ListRow`), which DocC refuses
+///   (decisions/0021, note of 2026-12-06). The members of the system's types (`View.buttonStyle`, `CGFloat.space100`)
+///   are linked and never curated: curated everywhere, they would leave the pages of the types and modules they
+///   extend empty, which DocC drops while every member's breadcrumb still points there;
 /// - `GettingStarted.md` in WestronUI: `platforms/apple/README.md`'s section "Adding the package", copied by heading;
 /// - `WestronContract.md`: a group per contract with its option enums; `WestronTokens.md`: a group per kind of token.
 ///
@@ -87,6 +91,8 @@ public struct DocCCatalogs: Generator {
         var adaptersSource = APIParity.defaultSources + "/" + APIParity.adaptersFile
         var tokenTypesSource = sourcesRoot + "/WestronTokens"
         var readmeSource = DocCCatalogs.readmeFile
+        /// The modules of the system's types (`DocCSymbols.systemModules`).
+        var systemModules = DocCSymbols.systemModules
     }
 
     public func run() throws -> [GeneratedFile] {
@@ -178,10 +184,101 @@ public struct DocCCatalogs: Generator {
     }
 
     /// A page: its title, the generated notice, its abstract and the rest.
+    static func page(title: String, sources: [String], abstract: [String], body: [String]) -> String {
+        let out = ["# \(title)", ""] + header(sources) + [""] + docC(abstract + body)
+        return out.joined(separator: "\n") + "\n"
+    }
+
     static func page(title: String, sources: [String], abstract: String, body: [String]) -> String {
-        var out = ["# \(title)", ""] + header(sources) + [""] + ContextMarkdown.wrap(abstract)
-        out += body
-        return docC(out).joined(separator: "\n") + "\n"
+        page(title: title, sources: sources, abstract: ContextMarkdown.wrap(abstract), body: body)
+    }
+
+    /// A line of the contract's prose with what Markdown would read as markup escaped: a backslash, `_`, a lone `*`,
+    /// a `<` that starts no autolink, `Binding<Bool>`, and a `"`, which DocC would curl, `Text("Search")`. The
+    /// contracts write Swift's spellings in their prose, not in code spans, and the agent context keeps them so. Code
+    /// spans and a link's target stay as they are, and so do the generator's own `**` and a list item's or a heading's
+    /// marker, which no escape reaches: the contracts write no emphasis, and `ComponentCard` writes only `**`.
+    static func escapingMarkup(_ line: String) -> String {
+        let characters = Array(line)
+        var out = ""
+        var index = 0
+        while index < characters.count {
+            let character = characters[index]
+            switch character {
+            case "`":
+                var run = 0
+                while index + run < characters.count, characters[index + run] == "`" { run += 1 }
+                var close = index + run
+                var found: Int?
+                while close < characters.count {
+                    guard characters[close] == "`" else {
+                        close += 1
+                        continue
+                    }
+                    var length = 0
+                    while close + length < characters.count, characters[close + length] == "`" { length += 1 }
+                    if length == run {
+                        found = close
+                        break
+                    }
+                    close += length
+                }
+                let end = (found ?? index) + run
+                out += String(characters[index..<end])
+                index = end
+                continue
+            case "]" where index + 1 < characters.count && characters[index + 1] == "(":
+                // A link's target, to its closing parenthesis.
+                var depth = 0
+                var end = index + 1
+                while end < characters.count {
+                    if characters[end] == "(" { depth += 1 }
+                    if characters[end] == ")" {
+                        depth -= 1
+                        if depth == 0 { break }
+                    }
+                    end += 1
+                }
+                end = min(end, characters.count - 1)
+                out += String(characters[index...end])
+                index = end + 1
+                continue
+            case "\\", "_", "\"":
+                out += "\\" + String(character)
+            case "*":
+                let double =
+                    (index + 1 < characters.count && characters[index + 1] == "*")
+                    || (index > 0 && characters[index - 1] == "*")
+                out += double ? "*" : "\\*"
+            case "<":
+                let rest = String(characters[(index + 1)...])
+                if rest.hasPrefix("http") || rest.hasPrefix("doc:"),
+                    let close = characters[index...].firstIndex(of: ">")
+                {
+                    // An autolink, to its closing bracket.
+                    out += String(characters[index...close])
+                    index = close + 1
+                    continue
+                }
+                out += "\\<"
+            default:
+                out.append(character)
+            }
+            index += 1
+        }
+        return out
+    }
+
+    /// `escapingMarkup` on every line outside fenced code.
+    static func escapingMarkup(lines: [String]) -> [String] {
+        var fenced = false
+        return lines.map { line in
+            if line.drop(while: { $0 == " " }).hasPrefix("```") {
+                fenced.toggle()
+                return line
+            }
+            return fenced ? line : escapingMarkup(line)
+        }
     }
 
     /// A Topics section of groups, each a title and its links; an empty group is left out.
@@ -215,13 +312,16 @@ public struct DocCCatalogs: Generator {
             }
             return result + ns.substring(from: last)
         }
-        // The paragraphs outside fenced code, each wrapped again where a line of it starts with `@`.
+        // The paragraphs outside fenced code, each wrapped again where a line of it starts with `@`, or where escaping
+        // the prose (`escapingMarkup`) made a line longer than the width; not a paragraph that holds a nested list.
         var out: [String] = []
         var paragraph: [String] = []
         fenced = false
         func flush() {
             let item = paragraph.first?.hasPrefix("- ") == true
-            if paragraph.contains(where: { $0.drop { $0 == " " }.hasPrefix("@") }) {
+            let nested = paragraph.dropFirst().contains { $0.trimmingCharacters(in: .whitespaces).hasPrefix("- ") }
+            let long = paragraph.contains { $0.count > ContextMarkdown.width && !$0.contains("](") }
+            if paragraph.contains(where: { $0.drop { $0 == " " }.hasPrefix("@") }) || (long && !nested) {
                 let text = paragraph.map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
                 out += wrapAvoidingDirectives(
                     item ? String(text.dropFirst(2)) : text, first: item ? "- " : "", rest: item ? "  " : "")
@@ -277,20 +377,22 @@ public struct DocCCatalogs: Generator {
         var groups: [(title: String, links: [String])] = [("Essentials", ["<doc:\(gettingStartedName)>"])]
         for card in sources.cards {
             groups.append(
-                (card.component, ["<doc:\(articleName(card.component))>"] + symbols.call(card) + symbols.values(card)))
+                (card.component, ["<doc:\(articleName(card.component))>"] + symbols.views(card) + symbols.values(card)))
         }
-        for kind in try symbols.kinds() {
-            groups.append((kind.title, kind.ui))
-        }
-        let body =
+        let kinds = try symbols.kinds()
+        var body =
             [""]
             + ContextMarkdown.wrap(
                 "`import WestronUI` also gives the option enums of `WestronContract` and the token values of "
-                    + "`WestronTokens`, which it re-exports, so a view needs no other import. Below, each component has "
-                    + "an article, from its contract, and the symbols of its call; then come the token accessors by "
-                    + "kind, and the icons. Why westron looks and behaves as it does, what each token is for, and the "
-                    + "web library are on [westron's site](\(siteURL)).")
-            + topics(groups)
+                    + "`WestronTokens`, which it re-exports, so a view needs no other import. Under Topics, each "
+                    + "component has an article, from its contract, with the symbols of its call; below, the SwiftUI "
+                    + "accessors of the tokens by kind, and the icons. Why westron looks and behaves as it does, what "
+                    + "each token is for, and the web library are on [westron's site](\(siteURL)).")
+        body += ["", "## Token accessors"]
+        for kind in kinds where !kind.accessors.isEmpty {
+            body += ["", "### \(kind.title) in SwiftUI", ""] + kind.accessors.map { "- " + $0 }
+        }
+        body += topics(groups + kinds.map { ($0.title, $0.types) })
         return page(
             title: "``WestronUI``",
             sources: [
@@ -304,13 +406,21 @@ public struct DocCCatalogs: Generator {
 
     /// A component's article.
     static func article(_ card: ComponentCard, symbols: DocCSymbols) throws -> String {
-        let pointers = ComponentCard.Pointers(
+        var pointers = ComponentCard.Pointers(
             tokenPage: { _ in nil }, icons: nil, details: "the rest of this section and the section On Apple")
+        pointers.otherComponent = "that component's article"
         var body = [""]
         body += ContextMarkdown.wrap(
             "From westron's contract `\(card.contract.id)`, \(card.contract.status): on Apple, \(card.strategySummary). "
-                + "The symbols of its call are under Topics. Its page on westron's site, with the whole contract and "
-                + "the component on each platform: [\(card.component)](\(sitePage(card.contract.id))).")
+                + "The symbols of its call are linked under In SwiftUI. Its page on westron's site, with the whole "
+                + "contract and the component on each platform: [\(card.component)](\(sitePage(card.contract.id))).")
+        body += [""]
+        body += ContextMarkdown.wrap(
+            "What the text below cites is in westron's repository: a decision with a number is the component's own, "
+                + "in `spec/components/\(card.contract.id)/decisions/`, unless it names the repository's `decisions/`; "
+                + "`spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design "
+                + "language's, `design-language/`; and a dotted name such as `container.padding` is a binding of the "
+                + "contract to a token.")
         body += card.optionsSection(pointers)
         body += card.statesSection()
         var accessibility = card.accessibilitySection(pointers)
@@ -322,12 +432,15 @@ public struct DocCCatalogs: Generator {
         body += card.appleSection()
         let output = catalogDirectory("WestronUI") + "/Components/\(articleName(card.component)).md"
         // A link of the contract's prose to a file of westron's repository is not in the archive: its text stays.
-        body = ContextMarkdown.rewritingLinksOutsideCode(
-            body.joined(separator: "\n"), from: card.source, to: output, map: [:]
-        ).components(separatedBy: "\n")
-        body += topics([("The call", symbols.call(card)), ("Its values", symbols.values(card))])
+        body = escapingMarkup(
+            lines: ContextMarkdown.rewritingLinksOutsideCode(
+                body.joined(separator: "\n"), from: card.source, to: output, map: [:]
+            ).components(separatedBy: "\n"))
+        body += ["", "## In SwiftUI", ""] + (try symbols.call(card)).map { "- " + $0 }
+        body += topics([("Its types", symbols.views(card) + symbols.values(card))])
         return page(
-            title: card.component, sources: [card.source], abstract: card.usable(card.summary), body: body)
+            title: card.component, sources: [card.source],
+            abstract: escapingMarkup(lines: ContextMarkdown.wrap(card.usable(card.summary))), body: body)
     }
 
     /// The getting-started article: the README's section, copied by its heading.
@@ -340,7 +453,16 @@ public struct DocCCatalogs: Generator {
                     + "WestronUI's \(gettingStartedName).md (DocCCatalogs, decisions/0021, point 1.4): rename it back, "
                     + "or change DocCCatalogs.gettingStartedSection with it")
         }
-        let end = lines[(start + 1)...].firstIndex { $0.hasPrefix("# ") || $0.hasPrefix("## ") } ?? lines.count
+        // The section ends at the next heading of its level or above, outside fenced code.
+        var end = lines.count
+        var fenced = false
+        for index in (start + 1)..<lines.count {
+            if lines[index].drop(while: { $0 == " " }).hasPrefix("```") { fenced.toggle() }
+            if !fenced, lines[index].hasPrefix("# ") || lines[index].hasPrefix("## ") {
+                end = index
+                break
+            }
+        }
         var section = Array(lines[(start + 1)..<end])
         while section.first?.isEmpty == true { section.removeFirst() }
         while section.last?.isEmpty == true { section.removeLast() }

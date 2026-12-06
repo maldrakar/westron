@@ -204,9 +204,12 @@ The three catalogs, `Sources/WestronUI/WestronUI.docc/`, `Sources/WestronContrac
 `Sources/WestronTokens/WestronTokens.docc/`, are generated, wholly, by `tools/westron generate` (`DocCCatalogs`,
 decisions/0021, point 2.3), and not edited by hand: a file in one that the generator did not write is stale to
 `generate --check`. WestronUI's holds its landing page, a group per component in the contracts' order, each with its
-article and the symbols of its call, then the token accessors by kind and the icons; an article per contract,
+article, its own views and the types its call takes, then the token types by kind, the icons last, and above them the
+section "Token accessors", which links WestronUI's accessors by kind; an article per contract,
 `Components/<Name>-Component.md`, from the model of the agent context's card (a file named `<Name>.md` would collide
-with an own component's view, which DocC refuses); and `GettingStarted.md`, the section "Adding the package" above,
+with an own component's view, which DocC refuses), its prose escaped where Markdown would read Swift's spellings, and
+the symbols of its call linked under "In SwiftUI". A member of a system type is linked, never curated, so that DocC
+keeps the pages of the types and modules it extends (decisions/0021, note of 2026-12-06); and `GettingStarted.md`, the section "Adding the package" above,
 copied by its heading, so renaming that heading fails generation. WestronContract's and WestronTokens' hold their
 landing pages, a group per contract with its option enums and a group per kind of token. The symbol links come from
 the API the parity lint holds WestronUI to, the reviewed adapters of `TokenAdapters.swift`, the token model and the

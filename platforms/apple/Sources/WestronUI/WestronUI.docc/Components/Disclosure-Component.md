@@ -7,8 +7,13 @@ The collapse chevron of a group that folds and unfolds: westron's style on the p
 keeps its role, its expanded or collapsed value and its binding.
 
 From westron's contract `disclosure`, approved: on Apple, a style on `SwiftUI.DisclosureGroup`. The symbols of its call
-are under Topics. Its page on westron's site, with the whole contract and the component on each platform:
+are linked under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Disclosure](https://maldrakar.github.io/westron/components/disclosure.html).
+
+What the text below cites is in westron's repository: a decision with a number is the component's own, in
+`spec/components/disclosure/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
+contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
+as `container.padding` is a binding of the contract to a token.
 
 ## Options
 
@@ -36,12 +41,12 @@ The platform's own disclosure: one element, the chevron, in the cell's frame, wi
 disclosure control has and its value, expanded or collapsed, where the platform gives one, in the platform's words;
 named by the label's text, or by the row's title when the label is a list's row; activating it toggles the group. On a
 platform whose own disclosure control is a button that SwiftUI gives no value (iOS, measured), the chevron is that
-button and its value is the state in words, "Expanded" or "Collapsed", localized, as Button's loading is
-(decisions/0001, "Measured"). The chevron is never named after its glyph or its action ("Expand", "Fold"): the role and
-the value say what it does, as the system's own disclosure triangle does. The label stays its own element or elements,
-with its own action if it has one, read before the chevron, so the label's words are read twice in a row, once for the
-label and once as the chevron's name (decisions/0001, Q4, kept). The glyph itself is decorative and hidden. The content
-is read only while the group is expanded. In disabled, the chevron is announced as unavailable.
+button and its value is the state in words, \"Expanded\" or \"Collapsed\", localized, as Button's loading is
+(decisions/0001, \"Measured\"). The chevron is never named after its glyph or its action (\"Expand\", \"Fold\"): the
+role and the value say what it does, as the system's own disclosure triangle does. The label stays its own element or
+elements, with its own action if it has one, read before the chevron, so the label's words are read twice in a row, once
+for the label and once as the chevron's name (decisions/0001, Q4, kept). The glyph itself is decorative and hidden. The
+content is read only while the group is expanded. In disabled, the chevron is announced as unavailable.
 
 ## On Apple
 
@@ -59,18 +64,18 @@ automatic style, a disclosure triangle whose value is 1 expanded and 0 collapsed
 whose press (AXPress) is the cell's own toggle, in its motion, as the system's press is lost when a ListRow draws the
 cell again in its own representation (measured); on iOS the system's Button on the label, as the system's
 DisclosureGroup is a button with no value there and loses its button inside a representation, with accessibilityValue
-"Expanded" or "Collapsed" from WestronUI's string catalog (decisions/0001, "Measured"). On macOS the system also gives
-the label of any DisclosureGroup style the disclosure role and the group's value, so a ListRow label reads as a
+\"Expanded\" or \"Collapsed\" from WestronUI's string catalog (decisions/0001, \"Measured\"). On macOS the system also
+gives the label of any DisclosureGroup style the disclosure role and the group's value, so a ListRow label reads as a
 disclosure triangle; on iOS it stays a button. The style passes itself to the content's groups, which SwiftUI would
 otherwise draw in the automatic style again. The style hands the cell to its label through ListRow's package-internal
 environment value; a ListRow that draws it says so through a preference, and for any other label the style lays the cell
 out after the label itself. The focus ring is the system's, on macOS on the circle (contentShape .focusEffect), so the
 focusRing bindings do not apply, as for Button, Chip and ListRow; on iOS, where only Full Keyboard Access focuses, the
-system draws its own around the cell. The context alignsLeaves is .disclosureAlignsLeaves(_: Bool = true), set through
+system draws its own around the cell. The context alignsLeaves is .disclosureAlignsLeaves(\_: Bool = true), set through
 the environment and cascading; a ListRow reads it and draws the hidden cell. The style applies to every DisclosureGroup
 under the modifier, OutlineGroup's included; inside a List the contract does not promise westron's look (decisions/0001,
-Q5, and "Measured": what a List does with it on iOS and macOS). The pilot's tree is recursive DisclosureGroups in a lazy
-stack.
+Q5, and \"Measured\": what a List does with it on iOS and macOS). The pilot's tree is recursive DisclosureGroups in a
+lazy stack.
 
 ### iOS
 
@@ -83,7 +88,7 @@ The cell is at least 28 pt high and across. With the Mac's keyboard navigation o
 toggles it, as the system button's activation; with the chevron focused the Right and Left arrows expand and collapse
 it, mirrored right to left, as an outline's disclosure triangle does (onMoveCommand). With keyboard navigation off, the
 chevron takes no focus, as a system button takes none, and the behaviour tests skip the keyboard (decisions/0001,
-"Measured").
+\"Measured\").
 
 ### watchOS
 
@@ -91,13 +96,13 @@ Unavailable. SwiftUI has no DisclosureGroup and no DisclosureGroupStyle on watch
 unavailable) in the SwiftUI interface of Xcode 27.1), so the component does not exist there: nothing of it is generated
 or compiled for watchOS. #34 decides the watch's subset, and a product folds there by other means.
 
-## Topics
-
-### The call
+## In SwiftUI
 
 - ``SwiftUICore/View/disclosureAlignsLeaves(_:)``
 - ``SwiftUICore/View/disclosureGroupStyle(_:)``
 
-### Its values
+## Topics
+
+### Its types
 
 - ``DisclosureVariant``

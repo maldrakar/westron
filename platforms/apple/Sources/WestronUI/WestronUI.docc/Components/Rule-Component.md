@@ -6,9 +6,14 @@ generate again (decisions/0021). -->
 A straight line that separates two groups, or marks where a dragged item would land: westron's own line, the same on
 every platform, rather than the system's separator, whose thickness and color the system fixes.
 
-From westron's contract `rule`, approved: on Apple, westron's own view. The symbols of its call are under Topics. Its
-page on westron's site, with the whole contract and the component on each platform:
+From westron's contract `rule`, approved: on Apple, westron's own view. The symbols of its call are linked under In
+SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Rule](https://maldrakar.github.io/westron/components/rule.html).
+
+What the text below cites is in westron's repository: a decision with a number is the component's own, in
+`spec/components/rule/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
+contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
+as `container.padding` is a binding of the contract to a token.
 
 ## Options
 
@@ -32,7 +37,7 @@ screen.
 
 ## On Apple
 
-A view named Rule: Rule(), Rule(axis: .vertical), Rule(purpose: .insertion), and Rule("Work") with a label, or
+A view named Rule: Rule(), Rule(axis: .vertical), Rule(purpose: .insertion), and Rule(\"Work\") with a label, or
 Rule(area.name) for a label that is not localized, as Text and Label take their titles. The initializers with a label
 take no axis and no purpose, so a labelled rule is a horizontal separator by construction. A type named Divider would
 collide with SwiftUI.Divider in every file that imports SwiftUI (decisions/0003, point 3). The line is a filled
@@ -50,20 +55,21 @@ them (iOS 26.3, #205); on macOS, where the line is hidden alone, it is no elemen
 CI runner, macOS 27.0.1, run 46377596595, 2026-11-30). Hidden, the line still counts in the frame of an element that
 combines it with words, which takes the whole combined view's frame, as a decorative Icon's place does (Icon's and
 IconTile's contracts, #182), so that frame spans the line's place: a section that can be chosen, a pressable ListRow
-whose title is Rule("WORK"), is one element of 338 × 44 pt on the iPhone 17 simulator, the frame of the row's words'
+whose title is Rule(\"WORK\"), is one element of 338 × 44 pt on the iPhone 17 simulator, the frame of the row's words'
 column, which ListRow lays out across the row's width inside its padding and slots, with a line in it or without. On
 watchOS a rule is drawn as on the other OSes.
 
-## Topics
-
-### The call
+## In SwiftUI
 
 - ``Rule``
 - ``Rule/init(axis:purpose:)``
 - ``Rule/init(_:)-(LocalizedStringKey)``
 - ``Rule/init(_:)-(S)``
 
-### Its values
+## Topics
 
+### Its types
+
+- ``Rule``
 - ``RuleAxis``
 - ``RulePurpose``

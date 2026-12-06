@@ -7,8 +7,13 @@ A field a person types text into: westron's style on the platform's own text fie
 input methods, the keyboard and the system's text input.
 
 From westron's contract `text-field`, approved: on Apple, a style on `SwiftUI.TextField`. The symbols of its call are
-under Topics. Its page on westron's site, with the whole contract and the component on each platform:
+linked under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [TextField](https://maldrakar.github.io/westron/components/text-field.html).
+
+What the text below cites is in westron's repository: a decision with a number is the component's own, in
+`spec/components/text-field/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
+contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
+as `container.padding` is a binding of the contract to a token.
 
 ## Options
 
@@ -50,18 +55,18 @@ under Topics. Its page on westron's site, with the whole contract and the compon
 - **Every instance needs an accessible name**: the label the system's own initializer of `TextField` takes, its title or
   the view of its `label:`. westron adds no parameter for it. Name what it does or holds, never what it looks like.
 
-Every field has an accessible label that names what it holds ("List name"), also where no label is visible; a
+Every field has an accessible label that names what it holds (\"List name\"), also where no label is visible; a
 placeholder is not a label, since it disappears as the person types. The text is the field's value. In disabled, the
 field is announced as unavailable. A glyph at the start or the end is decorative and hidden: it never names the field,
-and a magnifier does not make it a search field. A field a person searches with is named for what it searches ("Search",
-"Search lists") and announced as a search field wherever the platform has that role: the product says so, as it gives
-the label, since westron cannot tell from a glyph what a field is for (platforms).
+and a magnifier does not make it a search field. A field a person searches with is named for what it searches
+(\"Search\", \"Search lists\") and announced as a search field wherever the platform has that role: the product says so,
+as it gives the label, since westron cannot tell from a glyph what a field is for (platforms).
 
 ## On Apple
 
 .textFieldStyle(.framed, size: .s) on the system TextField, and on SecureField, which takes the same modifier. lines is
 the system field's own axis, so no enum is generated for it and the overload takes no lines: argument:
-TextField(_:text:axis:) with .vertical is multiple, any other field single. A TextFieldStyle has no public way to read
+TextField(\_:text:axis:) with .vertical is multiple, any other field single. A TextFieldStyle has no public way to read
 the axis, so the style reads it from the field it is given, the configuration, whose stored axis reflection (Mirror)
 finds, measured with Xcode 27.1 on iOS 17.5, iOS 26.3 and macOS 26.7; where reflection finds no axis, the style draws
 single (decisions/0002, pending the owner's confirmation). The shapes are SwiftUI's Capsule and a RoundedRectangle, both
@@ -71,56 +76,56 @@ field of one line took 36 pt for its 65, a framed multiline one 36 for 142 and a
 multiline field takes its text's height, and a product's fixed-height frame does not squeeze it into scrolling: the
 field spills past the frame. A product bounds a multiline field with lineLimit, not with a fixed-height frame; here
 westron's field differs from the system's, which scrolls inside such a frame. The style is a TextFieldStyle, which
-SwiftUI declares with only the underscored requirement _body(configuration:). The probe of #30 with Xcode 27.1, run on
+SwiftUI declares with only the underscored requirement \_body(configuration:). The probe of #30 with Xcode 27.1, run on
 iOS 26.3 and macOS 26.7 and compiled for iOS 17, macOS 14 and watchOS 10 (no older runtime and no watch runtime to run
 on): the requirement is not isolated to the main actor, so the conformance is @preconcurrency with a main-actor witness,
 and the style applies; the configuration is the system field, drawn inside the style in the system's plain style, which
 has no bezel and no focus ring of its own; focus is read with a @FocusState the style binds to the field,
-since @Environment(\.isFocused) in the style describes the field's ancestors and stays false, and a product's own
-.focused(_:) on the field keeps working beside it. A tap or a click on a framed field's padding focuses it. A call
+since @Environment(\\.isFocused) in the style describes the field's ancestors and stays false, and a product's own
+.focused(\_:) on the field keeps working beside it. A tap or a click on a framed field's padding focuses it. A call
 without size: takes it from controlSize (spec/conventions.md). The placeholder is the system field's own prompt, and so
-is a multiline field, TextField(_:text:axis:) with .vertical, such as a card's notes. The label: on iOS 26.3, and on
+is a multiline field, TextField(\_:text:axis:) with .vertical, such as a card's notes. The label: on iOS 26.3, and on
 macOS 26.7 outside a Form, the system field with a prompt exposes no accessibility label from its title, with westron's
 style or without it, and the prompt is only its placeholder value (measured in #30; inside a macOS Form the title
 becomes a static text and the field's title element in the accessibility tree), so the product gives the field its name
-itself: TextField("List name", text: $name, prompt: Text("Untitled")).accessibilityLabel("List name"). The placeholder's
-color differs from the contract on Apple: a TextFieldStyle cannot set the prompt's color (neither foregroundStyle at any
-level nor tint reaches it), so the prompt is drawn in the system's placeholder color, not color.text.placeholder, which
-stays bound for the platforms that can apply it. Against background.canvas it measures 1.72:1 on iOS in light and 2.42:1
-in dark, and about 3.9:1 on macOS in light, where color.text.placeholder gives 5.27:1 and 6.22:1: on Apple the
-placeholder misses chapter 08's contrast target for text. Decided on 2026-11-19 under the owner's delegation of
-2026-11-18, pending the owner's confirmation, as is the label above; westron drawing its own prompt, an API change,
-stays open for the owner (decisions/0001). westron's focus ring is drawn outside the field's laid out frame, so a
-focused field needs room around it that no clipping parent and no close neighbor takes: on framed stroke.thick beyond
-the field's edge on every side, the ring touching the edge with no gap (the owner's decision of 2026-11-20,
-decisions/0002), on inline space.100 across and space.50 up and down beyond the field (a proposal of the implementation,
-decisions/0001, I4). Corners are continuous. leadingIcon and trailingIcon are labeled arguments of the overload,
-Westron.Icon? with nil as their default: .textFieldStyle(.framed, leadingIcon: .magnifier, trailingIcon: .hash). They
-cannot come through the field's label, as Button's icon does: a TextFieldStyle is given the field alone, whose label is
-its title, and has no public way to read the label's parts. Like the variant and the size they reach every field the
-modifier is set on, in a container too. The style draws each glyph as Icon draws a decorative one, hidden from assistive
-technology, at .imageScale(.medium), which it sets itself, as Button and Chip set their icons', so a context's
-.imageScale(_:) does not reach it. Each glyph stands beside the system field in one layout, which offers the field the
-row's width less each glyph and its gap, sizes the row by the field alone and stands each glyph on the field's first
-text baseline, inside the fill, the high-contrast outline, the focus ring and the area that focuses the field on a tap
-or a click. The row fits a glyph to its room in the same layout pass: the fill reaches past the row, the system field,
-by the field's vertical padding and, where the minimum height is more, half the rest, and an inline field's first line
-is the box of a line of its text role on its first baseline. Every field with a glyph, framed or inline, lays that line
-out and never draws it. It is no element of XCUITest's hierarchy where its test looks: an element of type other with no
-value and nothing under it, with no name or a field's, and with no size or inside a field's frame. On iOS, before #205,
-hidden alone, it was such an element in a lazy stack, directly in the window and in a List's cell, with no name at the
-field's leading padding or with the name the product gave the field and no size, and none was recorded in a plain stack
-inside a ScrollView (iOS 26.3). On macOS, where it is hidden alone, the CI runner, macOS 27.0.1, saw no such element
-(runs 46349297499 and 46385622583); there a framed field's frame is its text area alone, so an element outside a field's
-frame is not measured on macOS: at a framed field's padding, or in a leading glyph's place, framed or inline, where the
-line is laid at the row's origin, outside the system field. A fitted glyph is placed in the room it is given at its own
-width, and its drawing is scaled to that room by a visual effect, which changes no layout. On iOS an empty field of
-several lines gives a first baseline near its top; the row takes the lower of it and a line's baseline at the field's
-top. The gap scales with Dynamic Type relative to the field's text style: framed's body.regular, and on inline body's
-too, not the context's, since a TextFieldStyle cannot read the text style of its context (SwiftUI's font in the
-environment is opaque, and .textRole(_:) sets no value a style reads); so an inline field in heading.small or
-footnote.regular has the gap a body field has at the same Dynamic Type size, while its glyph is the context's size. The
-system field keeps one place in the style's views whether it has glyphs or not, so a product that adds or removes a
+itself: TextField(\"List name\", text: $name, prompt: Text(\"Untitled\")).accessibilityLabel(\"List name\"). The
+placeholder's color differs from the contract on Apple: a TextFieldStyle cannot set the prompt's color (neither
+foregroundStyle at any level nor tint reaches it), so the prompt is drawn in the system's placeholder color, not
+color.text.placeholder, which stays bound for the platforms that can apply it. Against background.canvas it measures
+1.72:1 on iOS in light and 2.42:1 in dark, and about 3.9:1 on macOS in light, where color.text.placeholder gives 5.27:1
+and 6.22:1: on Apple the placeholder misses chapter 08's contrast target for text. Decided on 2026-11-19 under the
+owner's delegation of 2026-11-18, pending the owner's confirmation, as is the label above; westron drawing its own
+prompt, an API change, stays open for the owner (decisions/0001). westron's focus ring is drawn outside the field's laid
+out frame, so a focused field needs room around it that no clipping parent and no close neighbor takes: on framed
+stroke.thick beyond the field's edge on every side, the ring touching the edge with no gap (the owner's decision of
+2026-11-20, decisions/0002), on inline space.100 across and space.50 up and down beyond the field (a proposal of the
+implementation, decisions/0001, I4). Corners are continuous. leadingIcon and trailingIcon are labeled arguments of the
+overload, Westron.Icon? with nil as their default: .textFieldStyle(.framed, leadingIcon: .magnifier, trailingIcon:
+.hash). They cannot come through the field's label, as Button's icon does: a TextFieldStyle is given the field alone,
+whose label is its title, and has no public way to read the label's parts. Like the variant and the size they reach
+every field the modifier is set on, in a container too. The style draws each glyph as Icon draws a decorative one,
+hidden from assistive technology, at .imageScale(.medium), which it sets itself, as Button and Chip set their icons', so
+a context's .imageScale(\_:) does not reach it. Each glyph stands beside the system field in one layout, which offers
+the field the row's width less each glyph and its gap, sizes the row by the field alone and stands each glyph on the
+field's first text baseline, inside the fill, the high-contrast outline, the focus ring and the area that focuses the
+field on a tap or a click. The row fits a glyph to its room in the same layout pass: the fill reaches past the row, the
+system field, by the field's vertical padding and, where the minimum height is more, half the rest, and an inline
+field's first line is the box of a line of its text role on its first baseline. Every field with a glyph, framed or
+inline, lays that line out and never draws it. It is no element of XCUITest's hierarchy where its test looks: an element
+of type other with no value and nothing under it, with no name or a field's, and with no size or inside a field's frame.
+On iOS, before #205, hidden alone, it was such an element in a lazy stack, directly in the window and in a List's cell,
+with no name at the field's leading padding or with the name the product gave the field and no size, and none was
+recorded in a plain stack inside a ScrollView (iOS 26.3). On macOS, where it is hidden alone, the CI runner, macOS
+27.0.1, saw no such element (runs 46349297499 and 46385622583); there a framed field's frame is its text area alone, so
+an element outside a field's frame is not measured on macOS: at a framed field's padding, or in a leading glyph's place,
+framed or inline, where the line is laid at the row's origin, outside the system field. A fitted glyph is placed in the
+room it is given at its own width, and its drawing is scaled to that room by a visual effect, which changes no layout.
+On iOS an empty field of several lines gives a first baseline near its top; the row takes the lower of it and a line's
+baseline at the field's top. The gap scales with Dynamic Type relative to the field's text style: framed's body.regular,
+and on inline body's too, not the context's, since a TextFieldStyle cannot read the text style of its context (SwiftUI's
+font in the environment is opaque, and .textRole(\_:) sets no value a style reads); so an inline field in heading.small
+or footnote.regular has the gap a body field has at the same Dynamic Type size, while its glyph is the context's size.
+The system field keeps one place in the style's views whether it has glyphs or not, so a product that adds or removes a
 glyph while the person types, such as one shown only while the field is empty, keeps the same field and its focus. Each
 glyph and its gap are drawn at the context's Dynamic Type size held to xxxLarge (.dynamicTypeSize(...xxxLarge) on them,
 not on the field), and the field leaves them the room they take there; at the accessibility sizes the glyph is centred
@@ -128,9 +133,9 @@ on the box of a line of the field's text role at the text's size, aligned on the
 Dynamic Type, so nothing changes there. A search field on Apple is this field where the product places its search
 itself, in a bar or a pane of its own, named and given the system's trait for a search field by the product, with its
 prompt in color.text.placeholder, since a search field's only visible name is its placeholder (the system's own
-placeholder color measures 1.69:1 on the fill in light and 2.43:1 in dark on iOS): TextField("Search", text: $query,
-prompt: Text("Search").foregroundStyle(.text.placeholder)).textFieldStyle(.framed, leadingIcon: .magnifier)
-.accessibilityLabel("Search").accessibilityAddTraits(.isSearchField). macOS ignores the prompt's color (the macos
+placeholder color measures 1.69:1 on the fill in light and 2.43:1 in dark on iOS): TextField(\"Search\", text: $query,
+prompt: Text(\"Search\").foregroundStyle(.text.placeholder)).textFieldStyle(.framed, leadingIcon: .magnifier)
+.accessibilityLabel(\"Search\").accessibilityAddTraits(.isSearchField). macOS ignores the prompt's color (the macos
 block), so there the placeholder stays the system's, the open point of decisions/0001. Where the system places the
 search, SwiftUI's .searchable (the navigation bar, the toolbar, the top of a sidebar, and from iOS 26 a bottom toolbar),
 the field is the system's, with its own magnifier, dictation and Cancel, and takes no westron style: SwiftUI has no
@@ -145,8 +150,8 @@ target, focuses it; a one-off probe of #30 found the reach ending between 16 and
 focuses a field from its padding, is what takes these touches: with it removed, a tap on the padding and one at the
 target missed. A tap on a glyph is taken by the same gesture and focuses the field. The style grows no frame of its own
 on iOS. A product reaches color.text.placeholder by coloring its prompt itself: prompt:
-Text("Untitled").foregroundStyle(.text.placeholder). A field's accessibility frame is the whole field westron draws, its
-padding and glyphs included, with a glyph or without, and an inline field's is the room it is laid out in, within a
+Text(\"Untitled\").foregroundStyle(.text.placeholder). A field's accessibility frame is the whole field westron draws,
+its padding and glyphs included, with a glyph or without, and an inline field's is the room it is laid out in, within a
 point across and up and down; macOS differs (the macos block).
 
 ### macOS
@@ -154,13 +159,13 @@ point across and up and down; macOS differs (the macos block).
 westron's focus ring replaces the system's, so focus is drawn in color.border.focus rather than in the accent color the
 person chose in System Settings. The system draws no ring because the style draws the field in the system's plain style,
 which has none; focusEffectDisabled() does not turn off the ring of the default, bezeled field (the probe of #30). This
-is the owner's decision for this component (its decisions/0001); design-language/08 ("Keyboard and focus"), 09 ("What
-stays with the system", macOS) and spec/conventions.md ("States the system control has") record the exception. At s the
-field takes clicks in at least 28 pt around its drawn 24 pt, as chapter 08 asks, with no exception like Button's. macOS
-26 ignores a color the product sets on its prompt, so there the placeholder is always the system's. A disabled field's
-text is dimmed twice: the system field draws it in its own disabled text color under westron's opacity.disabled, (57,
-60, 66) against background.canvas (17, 19, 24) in dark where text.primary at opacity.disabled alone would be (96, 101,
-108); the fill, westron's, is at opacity.disabled alone. Recorded on 2026-11-19 under the owner's delegation of
+is the owner's decision for this component (its decisions/0001); design-language/08 (\"Keyboard and focus\"), 09 (\"What
+stays with the system\", macOS) and spec/conventions.md (\"States the system control has\") record the exception. At s
+the field takes clicks in at least 28 pt around its drawn 24 pt, as chapter 08 asks, with no exception like Button's.
+macOS 26 ignores a color the product sets on its prompt, so there the placeholder is always the system's. A disabled
+field's text is dimmed twice: the system field draws it in its own disabled text color under westron's opacity.disabled,
+(57, 60, 66) against background.canvas (17, 19, 24) in dark where text.primary at opacity.disabled alone would be (96,
+101, 108); the fill, westron's, is at opacity.disabled alone. Recorded on 2026-11-19 under the owner's delegation of
 2026-11-18, pending the owner's confirmation. A defect of SwiftUI on macOS (#99, #113) can lay the system field out at
 another font's line height: SwiftUI takes a field's line height from a cache of the three fonts it measured last, keyed
 by the font object's address, so a font made where a freed one was takes that one's height, and a field of one line, or
@@ -216,13 +221,13 @@ system field; the Swift enum keeps every size and the style falls back to m. lea
 watch and draw nothing there, a difference the contract cannot restrict, since no platform restriction names an option
 whose values are icons; #34 decides the watch's subset.
 
-## Topics
-
-### The call
+## In SwiftUI
 
 - ``SwiftUICore/View/textFieldStyle(_:size:leadingIcon:trailingIcon:)``
 
-### Its values
+## Topics
+
+### Its types
 
 - ``TextFieldVariant``
 - ``TextFieldSize``

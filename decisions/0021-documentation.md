@@ -439,21 +439,46 @@ What building `DocCCatalogs` found that point 2.3 did not say, or said in a way 
   ``` `` .`default` `` ``` as a symbol link and fails on it, and a line that starts with `@ScaledMetric` as a directive.
   The generator writes such a span as `` `.default` `` and wraps a paragraph again so that no line starts with `@`;
   the card's constraints, which carry most such spans, are not in the article (they are in the agent context's card).
+- **The prose is escaped, not put in code spans.** The contracts write Swift's spellings in their prose, outside code
+  spans (`Text.textRole(_:)`, `@Environment(\.isFocused)`, `Text("\(name)")`), and DocC reads them as Markdown: `_`
+  and `*` as emphasis, a backslash as an escape, `<` as markup, `"` as a quote to curl. In the articles, and in them
+  alone, the generator escapes each of these outside code spans, links and the symbol links' lines
+  (`DocCCatalogs.escapingMarkup`), and wraps a paragraph again where that made a line too long; the contracts and the
+  agent context keep their bytes. Code spans would have needed the generator to tell Swift from English in the prose,
+  which nothing in the contracts marks. What stays markup is the generator's own `**` before an accessibility
+  requirement, the one strong span six articles have; no article has an emphasis.
 - **The article's pointers are its own.** The card's sections point to the agent context's other files
-  (`../tokens/…`, `../icons.md`, "the details file"); in the article a token or icon option names its group alone,
-  and the accessibility prose and the Apple rows follow in the article itself.
+  (`../tokens/…`, `../icons.md`, "the details file", "that component's card"); in the article a token or icon option
+  names its group alone, the accessibility prose and the Apple rows follow in the article itself, and another
+  component is "that component's article". What the contracts' prose cites stays as written, and one generated
+  sentence of each article's overview places it in westron's repository: a numbered decision is the component's own,
+  in `spec/components/<id>/decisions/`, unless it names `decisions/`; `spec/conventions.md`; a chapter of
+  `design-language/`; a dotted name, a binding of the contract to a token.
 - **Order and symbols.** "The contracts' order" is the order of their paths, as the agent context lists them (Button,
-  Checkbox, Chip, Disclosure, Icon, IconTile, ListRow, Rule, Surface, Text, TextField). A component's group holds its
-  article, the symbols of its call (its views and their initializers, its modifiers, its hidden-label initializers)
-  and its values (its option enums, then the `Westron.*` types its call takes). The token kinds are a table of the
-  generator over the types WestronTokens declares in `Westron` (Colors, List colors, Text roles, Lengths, Numbers,
-  Motion, Shadows, Themes, Icons last); each holds its types, WestronUI's generated statics at the top of its tree
-  (`CGFloat.space100`, `CGFloat.radius`), the reviewed adapters of `TokenAdapters.swift` that take its values, and a
-  component's one-argument modifier that does (`.category(_:)`, `.textRole(_:)`). A type added to `Westron`, or a
-  system type extended with no module in the table, fails generation until the tables place it. Overloads that share
-  a path take DocC's parameter types, `` ``Icon/init(_:label:)-(Westron.Icon,S)`` ``.
+  Checkbox, Chip, Disclosure, Icon, IconTile, ListRow, Rule, Surface, Text, TextField). A component's group on the
+  landing page holds its article, its own views and its values (its option enums, then the `Westron.*` types its call
+  takes). The symbols of its call (its views and their initializers, its modifiers, its hidden-label initializers) are
+  linked in its article, under "In SwiftUI", and curated nowhere. The token kinds are a table of the generator over
+  the types WestronTokens declares in `Westron` (Colors, List colors, Text roles, Lengths, Numbers, Motion, Shadows,
+  Themes, Icons last); each kind's Topics group holds its types, and the landing page's section "Token accessors"
+  links, under a heading per kind, WestronUI's generated statics at the top of its tree (`CGFloat.space100`,
+  `CGFloat.radius`), the reviewed adapters of `TokenAdapters.swift` that take its values, and a component's
+  one-argument modifier that does (`.category(_:)`, `.textRole(_:)`). A type added to `Westron`, or a system type
+  extended with no module in the table, fails generation until the tables place it, on every path that builds a link.
+  Overloads that share a path take DocC's parameter types, `` ``Icon/init(_:label:)-(Westron.Icon,S)`` ``.
+- **Members of the system's types are linked, not curated.** Curated in Topics, every member of an extended type
+  (`View`, `Text`, `Color`, `CGFloat`, `Toggle`, `Label`, twelve types in all) leaves DocC nothing to curate on that
+  type's extension page, and DocC drops it and its module's page (`SwiftUICore`, `SwiftUI`, `CoreFoundation`,
+  `Swift`), while each member's breadcrumb still points there: a 404 on the published site. A Topics section on such a
+  page is refused as an empty extension page. A link in prose curates nothing, so the call and the accessors are links
+  there, and the sixteen pages stay, curated by DocC under "Extended Modules", each member under its type, as on
+  `main`.
+- **A component's values are curated twice.** A value type stands in every group that takes it, so `Westron/Icon` and
+  `Westron/Category` appear under several components and under their kind in the navigator. Chosen so that each group
+  lists what its call takes; each type still has one page of its own.
 - **The site's address.** A component's page is `https://maldrakar.github.io/westron/components/<id>.html`, from one
   constant (`DocCCatalogs.siteURL`), the recommended answer to open question 2; nothing answers there until piece 4.
 - **Measured.** `WESTRON_CHECK_CACHE=0 tools/apple/check.sh docs` with the catalogs: exit 0; abstracts unchanged
-  (WestronUI members 73 %, WestronTokens 74 %, WestronContract 0 %), curated WestronUI types 47 % and members 19 %,
-  WestronContract types 100 %, WestronTokens types 26 %.
+  (WestronUI types 66/78, members 73 %, WestronTokens 74 %, WestronContract 0 %), with the twelve extension pages of
+  the system's types still counted among WestronUI's 78 types; curated WestronUI types 33 % (26/78) and members 0 %,
+  since the members are linked in prose, WestronContract types 100 %, WestronTokens types 26 %.

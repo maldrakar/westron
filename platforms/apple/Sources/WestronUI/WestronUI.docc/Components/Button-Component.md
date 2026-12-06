@@ -5,9 +5,14 @@ and generate again (decisions/0021). -->
 
 A push button that runs an action: westron's style on the platform's own button, with a label and a leading icon.
 
-From westron's contract `button`, approved: on Apple, a style on `SwiftUI.Button`. The symbols of its call are under
-Topics. Its page on westron's site, with the whole contract and the component on each platform:
+From westron's contract `button`, approved: on Apple, a style on `SwiftUI.Button`. The symbols of its call are linked
+under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Button](https://maldrakar.github.io/westron/components/button.html).
+
+What the text below cites is in westron's repository: a decision with a number is the component's own, in
+`spec/components/button/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
+contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
+as `container.padding` is a binding of the contract to a token.
 
 ## Options
 
@@ -45,8 +50,8 @@ Topics. Its page on westron's site, with the whole contract and the component on
   the view of its `label:`, such as a `Label`, whose title is the name also where only its icon is drawn. westron adds
   no parameter for it. Name what it does or holds, never what it looks like.
 
-The label is the accessible name, also when iconOnly hides it, and names the action ("More", not "Ellipsis"). An icon
-beside a visible label is decorative and hidden. In loading, assistive technology announces the label and busy; in
+The label is the accessible name, also when iconOnly hides it, and names the action (\"More\", not \"Ellipsis\"). An
+icon beside a visible label is decorative and hidden. In loading, assistive technology announces the label and busy; in
 disabled, the button is announced as unavailable.
 
 ## On Apple
@@ -62,7 +67,7 @@ square frame it draws a circle. The icon beside the label is set to .imageScale(
 an HStack aligned on .firstTextBaseline; icon-only draws the glyph at the same small scale. The high-contrast outline
 follows colorSchemeContrast, as Surface's line does. floating is a labeled argument too, .buttonStyle(.secondary, size:
 .l, iconOnly: true, floating: true). A floating secondary's glass is glassEffect(.regular.interactive(isInteractive),
-in: Capsule()) inside if #available(iOS 26, macOS 26, watchOS 26, *), isInteractive false while the button is disabled
+in: Capsule()) inside if #available(iOS 26, macOS 26, watchOS 26, \*), isInteractive false while the button is disabled
 or loading. Its underlay is the background behind the label,
 Capsule().fill(color.background.surface).opacity(opacity.underlay), opaque where accessibilityReduceTransparency is on
 (the coordinating agent's decision under the owner's delegation of 2026-11-28, confirmed by the owner on 2026-12-01),
@@ -75,7 +80,7 @@ which the constraints forbid, draws as the same button not floating, silently: n
 spec/conventions.md's open question 3 is open. These two looks by OS version are one contract: the platforms block has
 no field for an OS version, so this description is the record of the difference (decisions/0015). westron adds no
 GlassEffectContainer, glassEffectID or glassEffectUnion: a product that sets floating buttons side by side, or morphs
-one into another, writes the system's own around them from OS 26. The shadow is View.shadow(_:), as Surface's.
+one into another, writes the system's own around them from OS 26. The shadow is View.shadow(\_:), as Surface's.
 
 ### iOS
 
@@ -123,14 +128,14 @@ owner's confirmation (decisions/0003).
 
 One size, m: the Swift enum keeps every size and the style falls back to m. No pointer, so no hover.
 
-## Topics
-
-### The call
+## In SwiftUI
 
 - ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``
 - ``SwiftUICore/View/loading(_:)``
 
-### Its values
+## Topics
+
+### Its types
 
 - ``ButtonVariant``
 - ``ButtonSize``
