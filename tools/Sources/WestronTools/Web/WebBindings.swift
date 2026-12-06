@@ -116,8 +116,8 @@ struct WebBindings: Equatable {
                             return options[key].map(values.contains) ?? false
                         }
                             && item.all.allSatisfy { key, values in
-                                let entered: Set<String> =
-                                    key == Self.stateKey ? Set(state.map { [$0] } ?? []) : Set(options[key].map { [$0] } ?? [])
+                                let value = key == Self.stateKey ? state : options[key]
+                                let entered: Set<String> = Set(value.map { [$0] } ?? [])
                                 return values.isSubset(of: entered)
                             }
                     }.map(\.token) ?? otherwise
