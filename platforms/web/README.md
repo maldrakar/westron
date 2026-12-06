@@ -2,7 +2,7 @@
 
 westron on the web is plain CSS on native HTML elements, with one small script (decisions/0020). This directory holds
 the hand-written sources in `src/`, the generated files in `generated/`, `dist/`, `catalog/` and `tests/generated/`,
-and the checks. Button is the first component (#41); the others follow with #42.
+and the checks. Button was the first component (#41); Text and Icon followed (#42), and the other eight follow with #42.
 
 ## Using it
 
@@ -26,7 +26,7 @@ that commit from a CDN that serves GitHub files, never `main`. `dist/` needs no 
 | Path | What it is |
 |---|---|
 | `src/base.css` | hand-written: the fonts' `@font-face` rules, and the layer `westron.base`: the page's colors on `:root` and every `[data-theme]`, the resets of the native looks westron replaces, the focus ring |
-| `src/components/<id>.css` | hand-written, one file per contract, in the layer `westron.components`: `button.css` |
+| `src/components/<id>.css` | hand-written, one file per contract, in the layer `westron.components`: `button.css`, `text.css`, `icon.css` |
 | `src/westron.js` | hand-written: the behaviour a contract asks for and HTML lacks (below) |
 | `generated/tokens.css` | the tokens (below) |
 | `generated/icons.css` | the glyphs of `spec/icons/web/` as masks (below) |
@@ -82,6 +82,26 @@ accessible name:
   <span class="westron-button__label">Show as list</span>
 </button>
 ```
+
+### Text
+
+`class="westron-text"` on any element that holds text, its role as `data-role`, the token's path:
+`<h2 class="westron-text" data-role="heading.medium">Lists</h2>`. A role sets the typography token's five parts,
+family, size, weight, line height and letter spacing, and nothing else: the color is the context's, and the element
+keeps its own semantics, so a heading is an `<h2>` and a paragraph a `<p>`, whatever role draws it. The class resets
+the element's margins to 0. `data-role` is required: without it the element draws the font it has without westron,
+the one it inherits or, for a heading, the browser's own size and weight, a misuse `tools/westron prototype check`
+reports. Its contract's `platforms.web` block,
+`spec/components/text/text.spec.yaml`, says where it differs from Apple.
+
+### Icon
+
+`<span class="westron-icon" data-glyph="tray" aria-hidden="true"></span>`, decorative, or with `role="img"` and
+`aria-label` in place of `aria-hidden` when it means something no text beside it says. Its box is 1 em, the text's own
+size, and `data-scale="small"` or `"large"` makes it 0.8 em or 1.29 em, SF Symbols' image scales. Inline, its box is
+centred on the middle of the text's capitals (`0.5cap`), as an SF Symbol sits beside text; a flex or grid item, as in
+Button's icon slot, is placed by its container instead. The glyph and its color are `generated/icons.css`'s ("Icons"
+below); `src/components/icon.css` adds the scale and the alignment.
 
 ### The script
 
@@ -142,7 +162,10 @@ fonts, with their OFL licenses in `dist/fonts/`. A product that ships `dist/` sh
 
 `catalog/index.html` lists a page per sheet of each contract's snapshot matrix: the same combinations, sheets and
 sheet names as Apple's generated matrix, with the combinations a constraint forbids marked, and the supplements of
-the web (Button's `label-without-icon`, a label with no icon, where the loading indicator widens the button). Each
+the web (Button's `label-without-icon`, a label with no icon, where the loading indicator widens the button; Icon's
+`beside-text` and `color-roles`, as Apple's, the icon in four text roles and in five colors of its context, each on
+one page of its own rows). A contract with an icons option and no states, Icon, has its glyphs as the rows, as on
+Apple; any other has rest and each state alone. Each
 page draws the sheet four times, a section per theme, `data-theme="light"`, `dark`, `light-hc` and `dark-hc`. The
 pages need a server for their fonts' URLs; `check.sh` starts one for the tests, and any static server at
 `platforms/web/` opens them, `python3 -m http.server -d platforms/web` among them.
@@ -323,8 +346,8 @@ npx playwright install chromium webkit firefox    # the browsers this Playwright
 
 | Command | What it does |
 |---|---|
-| `platforms/web/check.sh test` | Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set; and the glyphs (`tests/icons.spec.mjs`): every registry name resolves to a mask the browser decodes. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
-| `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels, and its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it; prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
+| `platforms/web/check.sh test` | every `tests/*.spec.mjs` but the matrix's and compare's, so a component's spec runs once it exists: Text's five font parts held to its role's token in every cell and theme, its color the context's, its semantics kept, its sizes following the root font size (`tests/text.spec.mjs`); Icon's box at its scale of the text, centred on the capitals, in its context's color, a labeled one an image, forced colors (`tests/icon.spec.mjs`); Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set; and the glyphs (`tests/icons.spec.mjs`): every registry name resolves to a mask the browser decodes. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
+| `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels; its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it, and no element or run of text of the section may reach past its box, which clips it, so a sheet wider than the page fails rather than being cut (a section is never narrower than the least its table takes, and grows past the page at a large root font size); prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
 | `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
 | `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |
 | `platforms/web/check.sh record` | writes into `Snapshots/` the pictures with no reference or beyond the tolerance of theirs (Playwright's `--update-snapshots=changed`, with the thresholds above), removes the references the matrix no longer makes, and writes `environment.json` again; refuses outside CI |

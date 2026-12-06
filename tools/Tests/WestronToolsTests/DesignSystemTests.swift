@@ -324,6 +324,22 @@ struct DesignSystemTests {
         #expect(types.contains("export type IconName = \"tray\""))
     }
 
+    @Test("spells Icon's scale as the system's modifier and Text's role as its call; a required option is required")
+    func ownComponentSpelling() throws {
+        let icon = try text("components/Icon/README.md")
+        #expect(icon.contains("`.imageScale(.small)`, the system's `SwiftUI.Image.Scale`"))
+        #expect(!icon.contains("Icon(scale:"))
+        // The README wraps its lines, so the sentence is read as one line.
+        let flat = { (text: String) in text.replacingOccurrences(of: "\n", with: " ") }
+        #expect(flat(icon).contains("an absent one meaning its default, but `data-glyph`, which has none"))
+        let role = try text("components/Text/README.md")
+        #expect(role.contains("`.textRole(_:)`, a `Westron.TextRole`"))
+        #expect(flat(role).contains("`data-role`, which has no default: every instance writes it."))
+        #expect(!flat(role).contains("an absent one meaning"))
+        let button = try text("components/Button/README.md")
+        #expect(flat(button).contains("an absent one meaning its default, but `data-variant`, which has none"))
+    }
+
     @Test("fails on a state with no web spelling, naming the component and the state")
     func unknownState() throws {
         try DesignSystemComponent.checkStates(
@@ -336,6 +352,26 @@ struct DesignSystemTests {
             #expect(failure.description.contains("list-row"))
             #expect(failure.description.contains("\"selected\""))
             #expect(!failure.description.contains("\"hover\""))
+        }
+    }
+
+    @Test("fails on an own component's system option with no environment modifier, naming the contract and option")
+    func unknownSystemOption() throws {
+        try DesignSystemComponent.checkSystemOptions(
+            ["scale": "SwiftUI.Image.Scale"], ownComponent: true, component: "icon", source: "icon.spec.yaml")
+        // A system control's own option is its argument, not a modifier: no table entry needed.
+        try DesignSystemComponent.checkSystemOptions(
+            ["controlSize": "SwiftUI.ControlSize"], ownComponent: false, component: "button", source: "button.spec.yaml"
+        )
+        do {
+            try DesignSystemComponent.checkSystemOptions(
+                ["scale": "SwiftUI.Image.Scale", "size": "SwiftUI.ControlSize"], ownComponent: true,
+                component: "icon-tile", source: "icon-tile.spec.yaml")
+            Issue.record("a system option with no environment modifier passed")
+        } catch let failure as DesignSystemArtifact.Failure {
+            #expect(failure.description.contains("icon-tile.spec.yaml"))
+            #expect(failure.description.contains("\"size\" (SwiftUI.ControlSize)"))
+            #expect(!failure.description.contains("\"scale\""))
         }
     }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The web library's checks (platforms/web/README.md, "Checks"), headless, with the packages package-lock.json locks.
 #
-#   platforms/web/check.sh test [<playwright args>…]   Button's computed styles, behaviour and accessibility, and
-#                                                     the Design System artifact's previews and the glyphs, in
+#   platforms/web/check.sh test [<playwright args>…]   each component's computed styles, behaviour and accessibility,
+#                                                     and the Design System artifact's previews and the glyphs, in
 #                                                     Chromium, WebKit and Firefox (--project=webkit: one browser)
 #   platforms/web/check.sh render [--out <dir>]       the snapshot matrix in Chromium and WebKit, into <dir>
 #                                                     (default .build/snapshot-matrix); prints the index page's path
@@ -58,8 +58,15 @@ environment() {
 
 case "$command" in
   test)
-    exec "${playwright[@]}" tests/button.spec.mjs tests/a11y.spec.mjs tests/design-system.spec.mjs \
-      tests/icons.spec.mjs "$@"
+    # Every spec but the matrix's and compare's, which render and compare do: a component's spec is run once it exists.
+    specs=()
+    for spec in tests/*.spec.mjs; do
+      case "$spec" in
+        tests/matrix.spec.mjs | tests/compare.spec.mjs) ;;
+        *) specs+=("$spec") ;;
+      esac
+    done
+    exec "${playwright[@]}" "${specs[@]}" "$@"
     ;;
   render)
     out=".build/snapshot-matrix"

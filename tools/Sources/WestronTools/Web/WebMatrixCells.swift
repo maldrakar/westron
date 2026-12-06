@@ -10,15 +10,24 @@ struct WebMatrixCell: Sendable {
         let title: String
         /// Whether a sheet with these fixed values, by axis, gets this supplement.
         let applies: @Sendable ([String: String]) -> Bool
+        /// The row axis's values it draws, in place of the sheet's: one page for the sheets that split the rows, its
+        /// id without their `_rows-<n>` (Icon's `beside-text_all`, as Apple's catalog names it). Nil: the sheet's
+        /// rows, a page per sheet.
+        var rows: [String]? = nil
+        /// What each cell draws, for the sheet's note.
+        var note: String? = nil
     }
 
     let supplements: [Supplement]
     /// The markup of a cell: the options by name, the state (nil at rest) and the supplement (nil on the contract's
     /// sheets).
     let html: @Sendable (_ options: [String: String], _ state: String?, _ supplement: String?) -> String
+    /// How the markup fills a slot that is neither a child `westron-<id>__<slot>` nor the element's content, by slot,
+    /// for the Design System's README (Icon's label, an attribute).
+    var slots: [String: String] = [:]
 
     /// The cells by component id.
-    static let all: [String: WebMatrixCell] = ["button": button]
+    static let all: [String: WebMatrixCell] = ["button": button, "icon": icon, "text": text]
 
     /// The states a native element shows by its own attributes, and the rest forced through `data-westron-state`
     /// (decisions/0020, point 2.2): the attributes a cell's element takes for `state`.
@@ -55,4 +64,75 @@ struct WebMatrixCell: Sendable {
             let label = "<span class=\"westron-button__label\">\(destructive ? "Delete" : "Save")</span>"
             return "<button type=\"button\" class=\"westron-button\"\(attributes)>\(icon)\(label)</button>"
         })
+}
+
+extension WebMatrixCell {
+    /// Text's cell, as `TextMatrixCell` on Apple: short words in Latin and Cyrillic in the role, in the sheet's
+    /// text.primary, wrapping in its column.
+    static let text = WebMatrixCell(
+        supplements: [],
+        html: { options, _, _ in
+            let role = options["role"].map { " data-role=\"\($0)\"" } ?? ""
+            return "<p class=\"westron-text\"\(role)>\(textSample)</p>"
+        })
+
+    /// The words `TextRoleSample` draws on Apple, each narrower than a column of a sheet in heading.large.
+    static let textSample = "Tasks · Дела"
+
+    /// Icon's cell, as `IconMatrixCell` on Apple: the glyph at the scale, decorative, in the sheet's body.regular and
+    /// text.primary. Its supplements are Apple's: `beside-text`, the glyph inline before a word in four roles,
+    /// and `color-roles`, the glyph in five color roles.
+    static let icon = WebMatrixCell(
+        supplements: [
+            Supplement(
+                id: "beside-text", title: "beside text", applies: { _ in true }, rows: ["tray", "check", "chevron"],
+                note: "The role is not a contract option: the icon takes the font of its text, inline before a word. "
+                    + "Each cell, top down: " + iconSampleRoles.joined(separator: ", ") + "."),
+            Supplement(
+                id: "color-roles", title: "color roles", applies: { _ in true },
+                rows: ["tray", "sun", "pen", "check", "chevron", "flag"],
+                note: "The color is not a contract option: the icon takes its context's color. Each cell: "
+                    + (iconColorRoles + ["text.on-accent on background.accent"]).joined(separator: ", ") + "."),
+        ],
+        html: { options, _, supplement in
+            func glyph(_ style: String = "") -> String {
+                var attributes = options["glyph"].map { " data-glyph=\"\($0)\"" } ?? ""
+                if let scale = options["scale"], scale != "medium" { attributes += " data-scale=\"\(scale)\"" }
+                return "<span class=\"westron-icon\"\(attributes) aria-hidden=\"true\"\(style)></span>"
+            }
+            switch supplement {
+            case "beside-text":
+                // As `IconBesideText`: the icon inline before a word, space50 apart, the role the paragraph's.
+                let gap = " style=\"margin-inline-end: var(--westron-space-50)\""
+                return iconSampleRoles.map { role in
+                    "<p class=\"westron-text\" data-role=\"\(role)\" style=\"white-space: nowrap\">\(glyph(gap))Aa</p>"
+                }.joined()
+            case "color-roles":
+                // As `IconColorRoles`: two lines, the last glyph on background.accent in text.on-accent.
+                let colored = iconColorRoles.map { role in
+                    glyph(" style=\"color: var(--westron-color-\(role.replacingOccurrences(of: ".", with: "-")))\"")
+                }
+                let onAccent =
+                    "<span style=\"display: inline-flex; padding: var(--westron-space-25); border-radius: "
+                    + "var(--westron-radius-100); color: var(--westron-color-text-on-accent); background-color: "
+                    + "var(--westron-color-background-accent)\">\(glyph())</span>"
+                let line = "display: flex; align-items: center; gap: var(--westron-space-75)"
+                return "<p class=\"westron-text\" data-role=\"body.regular\" style=\"display: grid; gap: "
+                    + "var(--westron-space-50)\"><span style=\"\(line)\">\(colored[0..<3].joined())</span>"
+                    + "<span style=\"\(line)\">\(colored[3])\(onAccent)</span></p>"
+            default:
+                // The sheet's text is body.regular (catalog.css), whose size the glyph takes.
+                return glyph()
+            }
+        },
+        slots: [
+            "label": "`role=\"img\"` and `aria-label=\"…\"` on the element in place of `aria-hidden=\"true\"`, when "
+                + "the glyph means something no text beside it says"
+        ])
+
+    /// The roles `beside-text` sets an icon in, Apple's `IconSampleRoles`: a system-font role, its strong weight, a
+    /// heading in Onest and code in Geist Mono.
+    static let iconSampleRoles = ["body.regular", "body.strong", "heading.large", "code.regular"]
+    /// The color roles `color-roles` draws before the one on background.accent, by their path under `color`.
+    static let iconColorRoles = ["text.primary", "status.success.icon", "category.teal.icon", "icon.tertiary"]
 }

@@ -727,3 +727,70 @@ decisions' notes named below, are unchanged; where they say "pending the owner's
 
 The web's icon set, which point 3.3 leaves to #42, is the owner's decision of the same day, recorded in
 decisions/0011, "Note of 2026-12-06: the web's icon set".
+
+## Note of 2026-12-06: Text and Icon on the web
+
+#42's first piece brought Text and Icon to the web, and the generators' groundwork for the components after them. It
+made the choices below, which the body above leaves open or does not foresee. Each is accepted under the owner's
+standing permission of 2026-12-06, pending the owner's confirmation. The body and the notes above are unchanged.
+
+1. **Text sets a role's five parts and resets the margins.** Point 1.1 puts Text's class on the product's own
+   element, and point 2.2 maps its tokens option to `data-role="heading.medium"`. The role sets the family, the size,
+   the weight, the line height and the letter spacing of its token, and no color: the element keeps the color it
+   inherits, as Apple's `.textRole(_:)` sets no color. The class also sets the element's margins to 0, since Apple's
+   Text has none, and the product spaces its text with the space tokens. Without a role, the element keeps the font it
+   inherits. The line height is the token's, where Apple draws the font's own, because CSS's `normal` differs between
+   browsers (`spec/components/text/text.spec.yaml`, `platforms.web`).
+2. **Icon's scale is 0.8 em and 1.29 em.** Point 3.3 draws a glyph at 1 em, and the contract's `scale` is
+   `data-scale`, small or large (medium when absent). The factors are SF Symbols' image scales, measured on Apple's
+   references, `platforms/apple/Snapshots/`, as the ratio of a glyph's width at small and at large to its width at
+   medium.
+3. **An inline Icon is centred on the text's capitals.** Its box is centred on the middle of the capital letters,
+   `vertical-align: calc(0.5cap - <its size> / 2)`, as an SF Symbol sits beside text. A flex or grid item ignores
+   `vertical-align`, so in Button's icon slot the grid places it and Button draws exactly as before; the compare of the
+   matrix before and after found its 432 pictures equal. What sits on the line is the box, not the drawing: a glyph
+   drawn high or low in its 24-unit box sits that much higher or lower than its SF Symbol.
+4. **Point 3.3's masks are taken as #42's decision.** As point 3.3 recommends, `icons.css` draws the glyph, and
+   `src/components/icon.css` adds the scale and the alignment. The glyph's weight is the set's fixed stroke, which
+   does not follow the role around it. Icon's `platforms.web` block records it as a difference from Apple.
+5. **Button's glyph is settled.** Button's `platforms.web` block said #42 would decide its glyph's baseline and
+   weight. With Icon, both are recorded differences, not open work: the slot puts the glyph's box on the label's first
+   baseline, and its weight does not follow `icon.font`.
+6. **The catalog has a row axis, as Apple's matrix does.** A contract with an icons option and no states runs the
+   registry's names down the rows: Icon's sheets are `all_rows-1` to `all_rows-6`, with scale as the columns. Any
+   other contract keeps rest and each state alone as its rows. On a contract with a row axis, a supplement may give
+   rows of its own, values of that axis, drawn on one page, `<supplement>_<sheet>`, with the sheet's `_rows-N`
+   dropped; on a contract without one, whose rows are rest and its states, the generator refuses a supplement with
+   rows of its own. Icon's two are Apple's: `beside-text`, the icon in four text roles, and `color-roles`, in five
+   colors of its context. A supplement may also add a note to its page.
+7. **Point 4 of the note on prototypes is superseded.** That point wrote text as a plain element with a role's five
+   tokens, because Text was not on the web. Text is on the web now, so a prototype writes Text, `class="westron-text"`
+   with `data-role`, or the five parts in a rule of its own. `tools/westron prototype check` holds `data-role` to the
+   typography tokens, and reports a Text without one: the role has no default (point 2.2, "Defaults").
+8. **`check.sh test` runs every spec in `tests/`** except the matrix's and compare's. A component's spec runs once
+   it exists, with no edit to the script. `a11y.spec.mjs` holds each component's accessibility block, and fails on a
+   catalog page of a component that has none.
+9. **The library now relies on the `cap` unit**, for Icon's alignment (point 3 above). MDN's browser-compat-data
+   (`css.types.length.cap`, read 2026-12-06) gives it Chrome 118, Edge 118, Firefox 97 and Safari 17.2, all under
+   point 2.7's floor, Chrome and Edge 123, Firefox 121 and Safari 17.5.
+10. **A glyph prints.** The glyph is a mask over a background color, and browsers leave backgrounds out of a printed
+    page, so an icon vanished from print. `icons.css` sets `print-color-adjust: exact` on the glyph, with
+    `-webkit-print-color-adjust` beside it: MDN's browser-compat-data (`css.properties.print-color-adjust`, read
+    2026-12-06) gives the unprefixed property Chrome and Edge 136, Firefox 97 and Safari 15.4, and the `-webkit-` one
+    Chrome 17 and Safari 6, so together they cover the floor.
+11. **Under forced colors a glyph draws `CanvasText`, whatever its context.** A link, a disabled row or a selected
+    one keeps its own system color, but its icon does not. It is a known limit, and each component with such a
+    context corrects its own glyphs, as Button does (`ButtonText`, `GrayText`). `forced-color-adjust:
+    preserve-parent-color` gave the context's color in Chromium, but it is not verified in the other engines, so the
+    CSS keeps `CanvasText`.
+12. **The web's glyph draws smaller than the SF Symbol beside the same text.** Lucide keeps a margin of 2 units, so a
+    glyph draws at most 20/24 of its 1 em box, about 0.83 em, where an SF Symbol at medium is about 1.0 to 1.18 em
+    wide (the measures are in Icon's `platforms.web`). The drawing is not enlarged here: that would change Button's
+    references. Whether to enlarge it is an open question for the owner.
+
+Open, not decided here:
+- whether the registry's SF Symbols flip in a right-to-left layout on Apple where the web's masks do not;
+- a labelled icon in the web catalog, which today draws only decorative ones (the tests check a labelled one);
+- generating `text.css`'s seventeen rules from the tokens, which are hand-written now and checked by the tests;
+- widening the WOFF2 font subsets, which draw fewer characters than Apple's instances (the difference recorded in
+  Text's `platforms.web`): the owner's to decide.

@@ -48,10 +48,13 @@ h3 {
 
 /*
  * A section is a picture of its own: nothing inside paints outside it, and below the last row there is room for
- * the whole of shadow.overlay, which a floating button casts 44 px down.
+ * the whole of shadow.overlay, which a floating button casts 44 px down. It is never narrower than the least
+ * its content takes, a table's columns at their narrowest, so that a sheet wider than the page at a large root
+ * font size widens its section past the page rather than being cut by its clip (matrix.spec.mjs holds both).
  */
 .catalog-sheet {
   display: flow-root;
+  min-inline-size: min-content;
   padding: var(--westron-space-300);
   padding-block-end: var(--westron-space-600);
   isolation: isolate;

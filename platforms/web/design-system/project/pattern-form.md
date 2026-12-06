@@ -1,8 +1,7 @@
 # Pattern: A form
 
-`data-westron-pattern="form"` · composes `westron-text-field` (not on the web yet), `westron-button`, `westron-text`
-(not on the web yet) and `westron-icon` (not on the web yet). Its examples are SwiftUI; on the web, take each
-component's markup from its README.
+`data-westron-pattern="form"` · composes `westron-text-field` (not on the web yet), `westron-button`, `westron-text` and
+`westron-icon`. Its examples are SwiftUI; on the web, take each component's markup from its README.
 
 Approved by the coordinating agent on 2026-11-27 under the owner's delegation of that day (decisions/0018). The third
 pattern of #35 (decisions/0018, point 6).

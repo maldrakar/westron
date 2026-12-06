@@ -159,6 +159,29 @@ struct PrototypeTests {
             problems(page(button.replacingOccurrences(of: ">Save<", with: "><"))).contains {
                 $0.contains("its contract requires a label")
             })
+        #expect(problems(page(#"<h2 class="westron-text" data-role="heading.medium">Lists</h2>"#)).isEmpty)
+        #expect(
+            problems(page(#"<p class="westron-text" data-role="heading.huge">Lists</p>"#)).contains {
+                $0.contains(#"data-role="heading.huge" on westron-text is not a token of typography"#)
+            })
+        #expect(
+            problems(page(#"<p class="westron-text">Lists</p>"#)).contains {
+                $0.contains("westron-text has no data-role: it is required, a token of typography")
+            })
+    }
+
+    @Test("the brief spells Text's role as its call and Icon's scale as the system's modifier")
+    func ownSpellings() throws {
+        let report = check(
+            page(
+                #"<h2 class="westron-text" data-role="heading.medium">Lists</h2>"#
+                    + #"<span class="westron-icon" data-glyph="sun" data-scale="small" role="img" aria-label="Today"></span>"#
+            ))
+        #expect(report.problems.isEmpty)
+        let brief = try #require(report.brief)
+        #expect(brief.contains("`.textRole(.heading.medium)`"))
+        #expect(brief.contains("`.imageScale(.small)`"))
+        #expect(!brief.contains("Icon(scale:"))
     }
 
     @Test("a constraint the contract makes an error is a problem")

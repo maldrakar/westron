@@ -24,7 +24,9 @@ the names a product's code has, so an agent can implement it on a platform.
   color, size, space, radius, line, shadow, opacity, duration and curve is a `var(--westron-…)` token, by the names in
   the token tables. A raw value you mean to keep carries the comment `/* westron-lint: allow <reason> */`, so the
   platform agent knows it is deliberate.
-- **Text takes a text role, its five parts together.** For body text: `font-family:
+- **Text takes a text role, its five parts together.** On the element that holds the words, Text does it:
+  `<h2 class="westron-text" data-role="heading.medium">Lists</h2>`, the element keeping its own meaning. Where a rule
+  of your own must set the font, take all five parts of one role. For body text: `font-family:
   var(--westron-typography-body-regular-font-family); font-size: var(--westron-typography-body-regular-font-size);
   font-weight: var(--westron-typography-body-regular-font-weight); line-height:
   var(--westron-typography-body-regular-line-height); letter-spacing:
@@ -92,18 +94,20 @@ accessibility, and a table of what a platform writes for each attribute.
 
 - **Button** (`westron-button`, `components/Button/README.md`): A push button that runs an action: westron's style on
   the platform's own button, with a label and a leading icon.
+- **Icon** (`westron-icon`, `components/Icon/README.md`): An icon of westron's registry, drawn as the platform's own
+  glyph image: westron adds the names, how a glyph is drawn and what assistive technology hears of it
+  (design-language/07, decisions/0011).
+- **Text** (`westron-text`, `components/Text/README.md`): A text role on the platform's own text view: westron adds no
+  text type of its own, only the role.
 
 ## Not on the web yet
 
-**Checkbox** (`westron-checkbox`), **Chip** (`westron-chip`), **Disclosure** (`westron-disclosure`), **Icon**
-(`westron-icon`), **IconTile** (`westron-icon-tile`), **ListRow** (`westron-list-row`), **Rule** (`westron-rule`),
-**Surface** (`westron-surface`), **Text** (`westron-text`) and **TextField** (`westron-text-field`) have approved
-contracts and are built on Apple, but not on the web yet; issue #42 in westron's repository brings them. Do not imitate
-them. Where a screen needs one, compose a stand-in from the tokens, write on it, visibly, "Not a westron component yet",
-and mark it with `data-westron-gap="<id>: not on the web yet"`, so the platform agent uses the real component.
-
-`westron-icon` already draws in the markup this README shows, for a glyph inside another component; the rest of its
-contract comes with #42.
+**Checkbox** (`westron-checkbox`), **Chip** (`westron-chip`), **Disclosure** (`westron-disclosure`), **IconTile**
+(`westron-icon-tile`), **ListRow** (`westron-list-row`), **Rule** (`westron-rule`), **Surface** (`westron-surface`) and
+**TextField** (`westron-text-field`) have approved contracts and are built on Apple, but not on the web yet; issue #42
+in westron's repository brings them. Do not imitate them. Where a screen needs one, compose a stand-in from the tokens,
+write on it, visibly, "Not a westron component yet", and mark it with `data-westron-gap="<id>: not on the web yet"`, so
+the platform agent uses the real component.
 
 ## Patterns
 

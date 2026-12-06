@@ -24,7 +24,9 @@ the names a product's code has, so an agent can implement it on a platform.
   color, size, space, radius, line, shadow, opacity, duration and curve is a `var(--westron-…)` token, by the names in
   the token tables. A raw value you mean to keep carries the comment `/* westron-lint: allow <reason> */`, so the
   platform agent knows it is deliberate.
-- **Text takes a text role, its five parts together.** For body text: `font-family:
+- **Text takes a text role, its five parts together.** On the element that holds the words, Text does it:
+  `<h2 class="westron-text" data-role="heading.medium">Lists</h2>`, the element keeping its own meaning. Where a rule
+  of your own must set the font, take all five parts of one role. For body text: `font-family:
   var(--westron-typography-body-regular-font-family); font-size: var(--westron-typography-body-regular-font-size);
   font-weight: var(--westron-typography-body-regular-font-weight); line-height:
   var(--westron-typography-body-regular-line-height); letter-spacing:

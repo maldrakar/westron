@@ -5,7 +5,8 @@ A push button that runs an action: westron's style on the platform's own button,
 ## Markup
 
 A native element with the class `westron-button`; westron's stylesheet draws it, and nothing of the page's own may
-redraw or imitate it. The options are data attributes on it, an absent one meaning the default.
+redraw or imitate it. The options are data attributes on it, an absent one meaning its default, but `data-variant`,
+which has none: every instance writes it.
 
 ```html
 <button type="button" class="westron-button" data-variant="primary"><span class="westron-button__icon"><span class="westron-icon" data-glyph="check" aria-hidden="true"></span></span><span class="westron-button__label">Save</span></button>
@@ -88,16 +89,18 @@ The heights come from size.control.*, which follow the pointer: a fine pointer's
 does the rest. The label draws label.font's size at every pointer (15 px at m), so under a mouse, at macOS's heights,
 the button is wider and its text larger than macOS's, which draws the system's text style (11 pt), and equals iOS's.
 Padding and gap stay as the tokens give them when the root font size changes; the label and the icon scale with it. The
-glyphs are a third-party set in a 24-unit box at a fixed stroke: the glyph's box, not its drawing, sits on the baseline
-(the check floats about 3.5 px above it at m), and its weight does not follow icon.font; both are #42's. The press
-scale, 98 %, is dropped under prefers-reduced-motion, as on Apple. On release from pressed the fill returns in
-motion.fade, not motion.press: a CSS transition takes the state it goes to, which cannot tell a release from a hover.
-Under forced colors every button keeps a transparent border of stroke.thin, which the system draws, inside the same box
-at every size: the inline padding gives up its width, and the slots overlap it by as much (an icon-only button's slot at
-its sides too), so a button its content makes larger does not grow by it; the glyph and the spinner take ButtonText, and
-GrayText when disabled. floating draws the bindings, the surface and the shadow, opaque on every browser, with no
-backdrop-filter: the web has no system glass, and a translucent fill would need prefers-reduced-transparency, which is
-not Baseline (decisions/0020, point 2.7), so a floating secondary is the look Apple draws before OS 26.
+glyph is an Icon, westron's web set in a 24-unit box at a fixed stroke (Icon's platforms.web): the slot sets the glyph's
+box, not its drawing, on the label's first baseline, so a glyph drawn high in its box floats above it (the check about
+3.5 px at m), and its weight does not follow icon.font; both are recorded differences, not open work (decisions/0020,
+note of 2026-12-06 on Text and Icon). The press scale, 98 %, is dropped under prefers-reduced-motion, as on Apple. On
+release from pressed the fill returns in motion.fade, not motion.press: a CSS transition takes the state it goes to,
+which cannot tell a release from a hover. Under forced colors every button keeps a transparent border of stroke.thin,
+which the system draws, inside the same box at every size: the inline padding gives up its width, and the slots overlap
+it by as much (an icon-only button's slot at its sides too), so a button its content makes larger does not grow by it;
+the glyph and the spinner take ButtonText, and GrayText when disabled. floating draws the bindings, the surface and the
+shadow, opaque on every browser, with no backdrop-filter: the web has no system glass, and a translucent fill would need
+prefers-reduced-transparency, which is not Baseline (decisions/0020, point 2.7), so a floating secondary is the look
+Apple draws before OS 26.
 
 ## Behaviour
 

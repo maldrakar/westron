@@ -8,6 +8,9 @@ struct DesignSystemComponent {
     let cell: WebMatrixCell
     /// The section of the page's component table.
     let group: String
+    /// The values of the options whose values are tokens or icons, by option, as the snapshot matrix resolves them:
+    /// Text's typography roles, Icon's registry names.
+    var listed: [String: [String]] = [:]
 
     var contract: ComponentContract { card.contract }
     var document: JSON { card.document }
@@ -32,7 +35,16 @@ struct DesignSystemComponent {
         switch option.kind {
         case .enumeration(let values, _): values
         case .bool: ["false", "true"]
-        default: []
+        case .tokenGroup, .icons: listed[option.name] ?? []
+        case .integer: []
+        }
+    }
+
+    /// Whether every instance names a value: an enum, a token option or a glyph with no default.
+    func isRequired(_ option: ComponentContract.Option) -> Bool {
+        switch option.kind {
+        case .enumeration(_, nil), .tokenGroup(_, nil), .icons(optional: false): true
+        default: false
         }
     }
 
@@ -118,6 +130,26 @@ struct DesignSystemComponent {
         }
     }
 
+    /// Fails for an own component's system option (`platforms.apple.systemOptions`, on a component with no system
+    /// control) whose type `ComponentCard.environmentModifiers` does not know, naming the contract and the option:
+    /// without the modifier, its SwiftUI spelling would be `Component(option: …)`, an API that does not exist.
+    static func checkSystemOptions(
+        _ systemOptions: [String: String], ownComponent: Bool, component id: String, source: String
+    ) throws {
+        guard ownComponent else { return }
+        let unknown = systemOptions.filter { ComponentCard.environmentModifiers[$0.value] == nil }
+            .sorted { $0.key < $1.key }
+        guard unknown.isEmpty else {
+            throw DesignSystemArtifact.Failure(
+                description: "\(source): \(id)'s system "
+                    + (unknown.count == 1 ? "option " : "options ")
+                    + ContextMarkdown.list(unknown.map { "\"\($0.key)\" (\($0.value))" })
+                    + " has no environment modifier in ComponentCard.environmentModifiers "
+                    + "(tools/Sources/WestronTools/DesignSystem/DesignSystemComponents.swift): add the system's "
+                    + "modifier that sets its type, as spec/conventions.md gives it")
+        }
+    }
+
     func stateLive(_ state: String) -> String { Self.liveStates[state] ?? "" }
 
     func stillAttributes(_ state: String) -> String {
@@ -128,10 +160,20 @@ struct DesignSystemComponent {
         var out = ["# \(name)", ""]
         out += ContextMarkdown.wrap(card.summary)
         out += ["", "## Markup", ""]
+        let required = contract.options.filter(isRequired).map { "`\(Self.attribute($0.name))`" }
+        let absent =
+            required.isEmpty
+            ? "an absent one meaning the default."
+            : required.count == contract.options.count
+                ? (required.count == 1
+                    ? "\(required[0]), which has no default: every instance writes it."
+                    : "none with a default: every instance writes each.")
+                : "an absent one meaning its default, but \(ContextMarkdown.list(required)), which "
+                    + (required.count == 1 ? "has" : "have") + " none: every instance writes "
+                    + (required.count == 1 ? "it." : "them.")
         out += ContextMarkdown.wrap(
             "A native element with the class `\(className)`; westron's stylesheet draws it, and nothing of the page's "
-                + "own may redraw or imitate it. The options are data attributes on it, an absent one meaning the "
-                + "default.")
+                + "own may redraw or imitate it. The options are data attributes on it, " + absent)
         out += ["", "```html", html(defaults), "```"]
 
         out += ["", "## Options", ""]
@@ -146,7 +188,16 @@ struct DesignSystemComponent {
                 text +=
                     ": present, empty or `\"true\"`, is true; absent is false"
                     + (value ? ", and the default is true." : ", the default.")
-            default:
+            case .tokenGroup(let group, let value):
+                text +=
+                    ": a \(group) token's path after `\(group).`, "
+                    + ContextMarkdown.list(values(option).map { "`\"\($0)\"`" }, conjunction: "or") + ". "
+                    + (value.map { "Absent: `\"\($0)\"`." } ?? "Required: every instance names one.")
+            case .icons(let optional):
+                text +=
+                    ": a name of the icon registry, the section \"Icons\". "
+                    + (optional ? "Absent: no glyph." : "Required: every instance names one.")
+            case .integer:
                 text += "."
             }
             if let description = option.description { text += " " + card.usable(description) }
@@ -161,7 +212,7 @@ struct DesignSystemComponent {
                 out += ContextMarkdown.item(
                     markup.contains(slotClass)
                         ? "`\(slot)`: a child `<span class=\"\(slotClass)\">`, as in the markup above."
-                        : "`\(slot)`: the element's content.")
+                        : cell.slots[slot].map { "`\(slot)`: \($0)." } ?? "`\(slot)`: the element's content.")
             }
         }
 
@@ -231,7 +282,8 @@ struct DesignSystemComponent {
                     + "card for `\(contract.id)` has the rest.")
             out += ["", "| Contract | HTML | SwiftUI |", "|---|---|---|"]
             for option in contract.options {
-                let shown = values(option).filter { $0 != defaultValue(option) }
+                // A token option's and a glyph's values are listed above, not a row each.
+                let shown = listed[option.name] != nil ? [] : values(option).filter { $0 != defaultValue(option) }
                 for value in shown.isEmpty ? [""] : shown {
                     out.append(
                         "| `\(option.name)`\(value.isEmpty ? "" : ": `\(value)`") | "
@@ -388,10 +440,16 @@ struct DesignSystemComponent {
             case .bool: type = "boolean"
             case .integer: type = "number"
             case .icons: type = iconType
-            case .tokenGroup: type = "string"
+            case .tokenGroup:
+                let listed = values(option)
+                if listed.isEmpty {
+                    type = "string"
+                } else {
+                    out.append("export type \(typeName) = " + listed.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
+                    type = typeName
+                }
             }
-            let required: Bool
-            if case .enumeration(_, nil) = option.kind { required = true } else { required = false }
+            let required = isRequired(option)
             var doc = "`\(Self.attribute(option.name))`"
             if let value = defaultValue(option) {
                 doc += "; absent: `\(value)`"
@@ -418,9 +476,18 @@ struct DesignSystemComponent {
                 "export type \(name)State = " + contract.states.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
         }
         if !contract.slots.isEmpty {
+            let markup = html(defaults)
+            let children = contract.slots.filter { markup.contains("\(className)__\($0)") }
             out.append(
-                "/** The slots, children of the element: "
-                    + contract.slots.map { "`\(className)__\($0)`" }.joined(separator: ", ") + ". */")
+                children == contract.slots
+                    ? "/** The slots, children of the element: "
+                        + contract.slots.map { "`\(className)__\($0)`" }.joined(separator: ", ") + ". */"
+                    : "/** The slots: "
+                        + contract.slots.map { slot in
+                            children.contains(slot)
+                                ? "`\(slot)`, the child `\(className)__\(slot)`"
+                                : "`\(slot)`, " + (cell.slots[slot] ?? "the element's content")
+                        }.joined(separator: "; ") + ". */")
             out.append(
                 "export type \(name)Slot = " + contract.slots.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
         }
@@ -437,6 +504,25 @@ extension ComponentCard {
     /// handoff's brief (`PrototypeBrief`).
     func swiftUISpelling(_ option: ComponentContract.Option, _ value: String) -> String {
         let target = targets.first
+        // An own component's system option is the system's environment modifier, which the product writes on the
+        // component or a container (spec/conventions.md, "System options of an own component").
+        if let system = contract.apple?.systemOptions[option.name], target == nil,
+            let modifier = Self.environmentModifiers[system]
+        {
+            return value.isEmpty
+                ? "`.\(modifier)(_:)`, the system's `\(system)`"
+                : "`.\(modifier)(.\(SwiftName.declared(value)))`, the system's `\(system)`"
+        }
+        // A token option is the hand-written modifier that takes the group's accessor, `.textRole(.heading.medium)`.
+        if case .tokenGroup(let group, _) = option.kind, let accessor = AppleComponents.tokenAccessors[group],
+            let modifier = functions.first(where: { $0.extends == "View" && $0.parameters.first?.type == accessor })?
+                .name
+        {
+            let member = value.split(separator: ".").map { SwiftName.declared(String($0)) }.joined(separator: ".")
+            return value.isEmpty
+                ? "`.\(modifier)(_:)`, a `\(accessor)`: the token's path as its members"
+                : "`.\(modifier)(.\(member))`"
+        }
         if let system = contract.apple?.systemOptions[option.name] {
             let control = target?.control ?? component
             return value.isEmpty
@@ -460,6 +546,10 @@ extension ComponentCard {
         }
         return swiftType(option).map { "\($0)" } ?? "none yet"
     }
+
+    /// The system's environment modifier that sets a system type an own component's option names
+    /// (`platforms.apple.systemOptions`), as spec/conventions.md gives it: Icon's and IconTile's `scale`.
+    static let environmentModifiers: [String: String] = ["SwiftUI.Image.Scale": "imageScale"]
 
     /// The style's call with the values written, in the overload's order, `.buttonStyle(.primary, size: .m)`: the
     /// options `swiftUISpelling` gives as parameters of the style's overload, together. Nil when none is one.

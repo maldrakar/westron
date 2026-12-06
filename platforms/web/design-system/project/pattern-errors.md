@@ -1,7 +1,7 @@
 # Pattern: Errors beyond a field
 
-`data-westron-pattern="errors"` · composes `westron-icon` (not on the web yet), `westron-text` (not on the web yet) and
-`westron-button`. Its examples are SwiftUI; on the web, take each component's markup from its README.
+`data-westron-pattern="errors"` · composes `westron-icon`, `westron-text` and `westron-button`. Its examples are
+SwiftUI; on the web, take each component's markup from its README.
 
 Approved by the coordinating agent on 2026-11-28 under the owner's delegation of 2026-11-27 (decisions/0018). The
 fourth pattern of #35 (decisions/0018, point 6: "`errors` beyond a field: an alert, a confirmation, a status line, the

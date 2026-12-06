@@ -974,6 +974,284 @@
         {"column": "tertiary", "row": "disabled", "state": "disabled", "excluded": 0, "options": {"variant": "tertiary", "size": "l", "role": "destructive", "iconOnly": "false", "floating": "true"}, "tokens": {"container.height": "size.control.l", "container.shape": "capsule", "container.paddingHorizontal": "space.300", "container.gap": "space.75", "container.background": null, "container.opacity": "opacity.disabled", "container.shadow": "shadow.overlay", "container.pressMotion": "motion.press", "container.hoverMotion": "motion.fade", "label.font": "typography.body.strong", "label.color": "color.status.danger.text", "icon.font": "typography.body.strong", "icon.color": "color.status.danger.text", "progress.color": "color.status.danger.text", "focusRing.color": "color.border.focus", "focusRing.width": "stroke.thick"}},
         {"column": "tertiary", "row": "loading", "state": "loading", "excluded": 0, "options": {"variant": "tertiary", "size": "l", "role": "destructive", "iconOnly": "false", "floating": "true"}, "tokens": {"container.height": "size.control.l", "container.shape": "capsule", "container.paddingHorizontal": "space.300", "container.gap": "space.75", "container.background": null, "container.opacity": null, "container.shadow": "shadow.overlay", "container.pressMotion": "motion.press", "container.hoverMotion": "motion.fade", "label.font": "typography.body.strong", "label.color": "color.status.danger.text", "icon.font": "typography.body.strong", "icon.color": "color.status.danger.text", "progress.color": "color.status.danger.text", "focusRing.color": "color.border.focus", "focusRing.width": "stroke.thick"}}
       ]
+    },
+    {
+      "component": "icon",
+      "sheet": "all_rows-1",
+      "path": "catalog/icon/all_rows-1.html",
+      "title": "icon",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "calendar", "state": null, "excluded": null, "options": {"glyph": "calendar", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "week", "state": null, "excluded": null, "options": {"glyph": "week", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "logbook", "state": null, "excluded": null, "options": {"glyph": "logbook", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "trash", "state": null, "excluded": null, "options": {"glyph": "trash", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "calendar", "state": null, "excluded": null, "options": {"glyph": "calendar", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "week", "state": null, "excluded": null, "options": {"glyph": "week", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "logbook", "state": null, "excluded": null, "options": {"glyph": "logbook", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "trash", "state": null, "excluded": null, "options": {"glyph": "trash", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "calendar", "state": null, "excluded": null, "options": {"glyph": "calendar", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "week", "state": null, "excluded": null, "options": {"glyph": "week", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "logbook", "state": null, "excluded": null, "options": {"glyph": "logbook", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "trash", "state": null, "excluded": null, "options": {"glyph": "trash", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "icon",
+      "sheet": "all_rows-2",
+      "path": "catalog/icon/all_rows-2.html",
+      "title": "icon",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "briefcase", "state": null, "excluded": null, "options": {"glyph": "briefcase", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "house", "state": null, "excluded": null, "options": {"glyph": "house", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "hourglass", "state": null, "excluded": null, "options": {"glyph": "hourglass", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "bag", "state": null, "excluded": null, "options": {"glyph": "bag", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "wrench", "state": null, "excluded": null, "options": {"glyph": "wrench", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "briefcase", "state": null, "excluded": null, "options": {"glyph": "briefcase", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "house", "state": null, "excluded": null, "options": {"glyph": "house", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "hourglass", "state": null, "excluded": null, "options": {"glyph": "hourglass", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "bag", "state": null, "excluded": null, "options": {"glyph": "bag", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "wrench", "state": null, "excluded": null, "options": {"glyph": "wrench", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "briefcase", "state": null, "excluded": null, "options": {"glyph": "briefcase", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "house", "state": null, "excluded": null, "options": {"glyph": "house", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "hourglass", "state": null, "excluded": null, "options": {"glyph": "hourglass", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "bag", "state": null, "excluded": null, "options": {"glyph": "bag", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "wrench", "state": null, "excluded": null, "options": {"glyph": "wrench", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "icon",
+      "sheet": "all_rows-3",
+      "path": "catalog/icon/all_rows-3.html",
+      "title": "icon",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "book", "state": null, "excluded": null, "options": {"glyph": "book", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "list", "state": null, "excluded": null, "options": {"glyph": "list", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "bullets", "state": null, "excluded": null, "options": {"glyph": "bullets", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "ellipsis", "state": null, "excluded": null, "options": {"glyph": "ellipsis", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "plus", "state": null, "excluded": null, "options": {"glyph": "plus", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "book", "state": null, "excluded": null, "options": {"glyph": "book", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "list", "state": null, "excluded": null, "options": {"glyph": "list", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "bullets", "state": null, "excluded": null, "options": {"glyph": "bullets", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "ellipsis", "state": null, "excluded": null, "options": {"glyph": "ellipsis", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "plus", "state": null, "excluded": null, "options": {"glyph": "plus", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "book", "state": null, "excluded": null, "options": {"glyph": "book", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "folder", "state": null, "excluded": null, "options": {"glyph": "folder", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "list", "state": null, "excluded": null, "options": {"glyph": "list", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "bullets", "state": null, "excluded": null, "options": {"glyph": "bullets", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "ellipsis", "state": null, "excluded": null, "options": {"glyph": "ellipsis", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "plus", "state": null, "excluded": null, "options": {"glyph": "plus", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "icon",
+      "sheet": "all_rows-4",
+      "path": "catalog/icon/all_rows-4.html",
+      "title": "icon",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "grip", "state": null, "excluded": null, "options": {"glyph": "grip", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "magnifier", "state": null, "excluded": null, "options": {"glyph": "magnifier", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "microphone", "state": null, "excluded": null, "options": {"glyph": "microphone", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "newWindow", "state": null, "excluded": null, "options": {"glyph": "newWindow", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "grip", "state": null, "excluded": null, "options": {"glyph": "grip", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "magnifier", "state": null, "excluded": null, "options": {"glyph": "magnifier", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "microphone", "state": null, "excluded": null, "options": {"glyph": "microphone", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "newWindow", "state": null, "excluded": null, "options": {"glyph": "newWindow", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "grip", "state": null, "excluded": null, "options": {"glyph": "grip", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "magnifier", "state": null, "excluded": null, "options": {"glyph": "magnifier", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "microphone", "state": null, "excluded": null, "options": {"glyph": "microphone", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "newWindow", "state": null, "excluded": null, "options": {"glyph": "newWindow", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "icon",
+      "sheet": "all_rows-5",
+      "path": "catalog/icon/all_rows-5.html",
+      "title": "icon",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "checkCircle", "state": null, "excluded": null, "options": {"glyph": "checkCircle", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "divider", "state": null, "excluded": null, "options": {"glyph": "divider", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "hash", "state": null, "excluded": null, "options": {"glyph": "hash", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "note", "state": null, "excluded": null, "options": {"glyph": "note", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "expand", "state": null, "excluded": null, "options": {"glyph": "expand", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "checkCircle", "state": null, "excluded": null, "options": {"glyph": "checkCircle", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "divider", "state": null, "excluded": null, "options": {"glyph": "divider", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "hash", "state": null, "excluded": null, "options": {"glyph": "hash", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "note", "state": null, "excluded": null, "options": {"glyph": "note", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "expand", "state": null, "excluded": null, "options": {"glyph": "expand", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "checkCircle", "state": null, "excluded": null, "options": {"glyph": "checkCircle", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "divider", "state": null, "excluded": null, "options": {"glyph": "divider", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "hash", "state": null, "excluded": null, "options": {"glyph": "hash", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "note", "state": null, "excluded": null, "options": {"glyph": "note", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "expand", "state": null, "excluded": null, "options": {"glyph": "expand", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "icon",
+      "sheet": "all_rows-6",
+      "path": "catalog/icon/all_rows-6.html",
+      "title": "icon",
+      "supplement": null,
+      "cells": [
+        {"column": "small", "row": "columns", "state": null, "excluded": null, "options": {"glyph": "columns", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "chevronLeft", "state": null, "excluded": null, "options": {"glyph": "chevronLeft", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "checkCircleFill", "state": null, "excluded": null, "options": {"glyph": "checkCircleFill", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "xmarkCircleFill", "state": null, "excluded": null, "options": {"glyph": "xmarkCircleFill", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "exclamationTriangleFill", "state": null, "excluded": null, "options": {"glyph": "exclamationTriangleFill", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "infoCircleFill", "state": null, "excluded": null, "options": {"glyph": "infoCircleFill", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "columns", "state": null, "excluded": null, "options": {"glyph": "columns", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "chevronLeft", "state": null, "excluded": null, "options": {"glyph": "chevronLeft", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "checkCircleFill", "state": null, "excluded": null, "options": {"glyph": "checkCircleFill", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "xmarkCircleFill", "state": null, "excluded": null, "options": {"glyph": "xmarkCircleFill", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "exclamationTriangleFill", "state": null, "excluded": null, "options": {"glyph": "exclamationTriangleFill", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "infoCircleFill", "state": null, "excluded": null, "options": {"glyph": "infoCircleFill", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "columns", "state": null, "excluded": null, "options": {"glyph": "columns", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "chevronLeft", "state": null, "excluded": null, "options": {"glyph": "chevronLeft", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "checkCircleFill", "state": null, "excluded": null, "options": {"glyph": "checkCircleFill", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "xmarkCircleFill", "state": null, "excluded": null, "options": {"glyph": "xmarkCircleFill", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "exclamationTriangleFill", "state": null, "excluded": null, "options": {"glyph": "exclamationTriangleFill", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "infoCircleFill", "state": null, "excluded": null, "options": {"glyph": "infoCircleFill", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "icon",
+      "sheet": "beside-text_all",
+      "path": "catalog/icon/beside-text_all.html",
+      "title": "icon · beside text",
+      "supplement": "beside-text",
+      "cells": [
+        {"column": "small", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "icon",
+      "sheet": "color-roles_all",
+      "path": "catalog/icon/color-roles_all.html",
+      "title": "icon · color roles",
+      "supplement": "color-roles",
+      "cells": [
+        {"column": "small", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "small"}, "tokens": {}},
+        {"column": "small", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "small"}, "tokens": {}},
+        {"column": "medium", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "medium"}, "tokens": {}},
+        {"column": "medium", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "medium"}, "tokens": {}},
+        {"column": "large", "row": "tray", "state": null, "excluded": null, "options": {"glyph": "tray", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "sun", "state": null, "excluded": null, "options": {"glyph": "sun", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "pen", "state": null, "excluded": null, "options": {"glyph": "pen", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "check", "state": null, "excluded": null, "options": {"glyph": "check", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "chevron", "state": null, "excluded": null, "options": {"glyph": "chevron", "scale": "large"}, "tokens": {}},
+        {"column": "large", "row": "flag", "state": null, "excluded": null, "options": {"glyph": "flag", "scale": "large"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "text",
+      "sheet": "all_columns-1",
+      "path": "catalog/text/all_columns-1.html",
+      "title": "text",
+      "supplement": null,
+      "cells": [
+        {"column": "heading.large", "row": "rest", "state": null, "excluded": null, "options": {"role": "heading.large"}, "tokens": {}},
+        {"column": "heading.medium", "row": "rest", "state": null, "excluded": null, "options": {"role": "heading.medium"}, "tokens": {}},
+        {"column": "heading.small", "row": "rest", "state": null, "excluded": null, "options": {"role": "heading.small"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "text",
+      "sheet": "all_columns-2",
+      "path": "catalog/text/all_columns-2.html",
+      "title": "text",
+      "supplement": null,
+      "cells": [
+        {"column": "heading.overline", "row": "rest", "state": null, "excluded": null, "options": {"role": "heading.overline"}, "tokens": {}},
+        {"column": "body.regular", "row": "rest", "state": null, "excluded": null, "options": {"role": "body.regular"}, "tokens": {}},
+        {"column": "body.strong", "row": "rest", "state": null, "excluded": null, "options": {"role": "body.strong"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "text",
+      "sheet": "all_columns-3",
+      "path": "catalog/text/all_columns-3.html",
+      "title": "text",
+      "supplement": null,
+      "cells": [
+        {"column": "callout.regular", "row": "rest", "state": null, "excluded": null, "options": {"role": "callout.regular"}, "tokens": {}},
+        {"column": "callout.strong", "row": "rest", "state": null, "excluded": null, "options": {"role": "callout.strong"}, "tokens": {}},
+        {"column": "subheadline.regular", "row": "rest", "state": null, "excluded": null, "options": {"role": "subheadline.regular"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "text",
+      "sheet": "all_columns-4",
+      "path": "catalog/text/all_columns-4.html",
+      "title": "text",
+      "supplement": null,
+      "cells": [
+        {"column": "subheadline.medium", "row": "rest", "state": null, "excluded": null, "options": {"role": "subheadline.medium"}, "tokens": {}},
+        {"column": "subheadline.strong", "row": "rest", "state": null, "excluded": null, "options": {"role": "subheadline.strong"}, "tokens": {}},
+        {"column": "footnote.regular", "row": "rest", "state": null, "excluded": null, "options": {"role": "footnote.regular"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "text",
+      "sheet": "all_columns-5",
+      "path": "catalog/text/all_columns-5.html",
+      "title": "text",
+      "supplement": null,
+      "cells": [
+        {"column": "footnote.medium", "row": "rest", "state": null, "excluded": null, "options": {"role": "footnote.medium"}, "tokens": {}},
+        {"column": "footnote.strong", "row": "rest", "state": null, "excluded": null, "options": {"role": "footnote.strong"}, "tokens": {}},
+        {"column": "caption.medium", "row": "rest", "state": null, "excluded": null, "options": {"role": "caption.medium"}, "tokens": {}}
+      ]
+    },
+    {
+      "component": "text",
+      "sheet": "all_columns-6",
+      "path": "catalog/text/all_columns-6.html",
+      "title": "text",
+      "supplement": null,
+      "cells": [
+        {"column": "code.regular", "row": "rest", "state": null, "excluded": null, "options": {"role": "code.regular"}, "tokens": {}},
+        {"column": "code.strong", "row": "rest", "state": null, "excluded": null, "options": {"role": "code.strong"}, "tokens": {}}
+      ]
     }
   ]
 }

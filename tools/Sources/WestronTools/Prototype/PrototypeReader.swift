@@ -567,6 +567,11 @@ struct PrototypeReader {
                 case .icons(optional: false):
                     report(
                         element.line, "\(className) has no \(attribute): it is required, a name of the icon registry")
+                case .tokenGroup(let group, nil):
+                    report(
+                        element.line,
+                        "\(className) has no \(attribute): it is required, a token of \(group) by its path after "
+                            + "\"\(group).\", as \(attribute)=\"body.regular\"")
                 case .enumeration(_, let value?): values[option.name] = value
                 case .bool(let value): values[option.name] = String(value)
                 default: break
@@ -603,8 +608,16 @@ struct PrototypeReader {
                 } else {
                     report(element.line, "\(attribute)=\"\(value)\" on \(className) is not a whole number")
                 }
-            case .tokenGroup:
-                if value.isEmpty { report(element.line, "\(attribute) on \(className) is empty") }
+            case .tokenGroup(let group, _):
+                if value.isEmpty {
+                    report(element.line, "\(attribute) on \(className) is empty")
+                } else if !references.tokens.values.contains(where: { $0.path == "\(group).\(value)" }) {
+                    report(
+                        element.line,
+                        "\(attribute)=\"\(value)\" on \(className) is not a token of \(group): its path after "
+                            + "\"\(group).\", as \(attribute)=\"body.regular\"")
+                }
+                values[option.name] = value
             }
         }
         for attribute in element.attributes
