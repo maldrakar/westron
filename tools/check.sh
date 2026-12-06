@@ -6,7 +6,10 @@
 #                             (raw-values), generate --check (generate), tokens check (tokens) and contrast
 #                             (contrast), icons check (icons), spec check (spec), patterns check (patterns, after
 #                             spec check, since it reads the contracts, the tokens and the icon registry), the API
-#                             parity lint (api-parity, after spec check, since it reads the contracts), the test of the
+#                             parity lint (api-parity, after spec check, since it reads the contracts), westron's site
+#                             (site: tools/westron site builds it into .build/site/, without swift/, and checks that
+#                             every page is there and every link and anchor resolves; CI keeps it as the artifact
+#                             site-web), the test of the
 #                             lock the Apple scripts queue on (locks: tools/apple/lock-test.sh, plain bash, so CI keeps
 #                             it alive on Linux),
 #                             the test of the pull request audit's scope and of a targeted nightly run's legs
@@ -28,8 +31,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-all_steps="tools raw-values generate tokens contrast icons spec patterns api-parity locks audit-scope ci-scope a11y-retry"
-all_steps+=" check-cache pages web-image"
+all_steps="tools raw-values generate tokens contrast icons spec patterns api-parity site locks audit-scope ci-scope"
+all_steps+=" a11y-retry check-cache pages web-image"
 for step in "$@"; do
   if [[ " $all_steps " != *" $step "* ]]; then
     echo "tools/check.sh: no step \"$step\"; the steps: $all_steps" >&2
@@ -60,7 +63,7 @@ if selected tools; then
   use_built_westron
   swift test --package-path tools
 fi
-for step in raw-values generate tokens contrast icons spec patterns api-parity; do
+for step in raw-values generate tokens contrast icons spec patterns api-parity site; do
   if [ -z "${WESTRON_TOOLS_BINARY:-}" ] && selected "$step"; then
     echo "== tools/westron: build"
     swift build --package-path tools --product westron
@@ -98,6 +101,10 @@ fi
 if selected api-parity; then
   echo "== api-parity lint"
   tools/westron lint api-parity
+fi
+if selected site; then
+  echo "== site: westron's site, built into .build/site/ and its links checked"
+  tools/westron site --out .build/site
 fi
 if selected locks; then
   echo "== locks: the Apple scripts' lock (tools/apple/lock-test.sh)"

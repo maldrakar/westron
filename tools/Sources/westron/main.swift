@@ -16,6 +16,7 @@ let usage = """
            tools/westron patterns check [FILE.md …]
            tools/westron prototype check [FILE.html …]   (none: spec/prototypes/examples/*.html)
            tools/westron prototype describe FILE.html
+           tools/westron site --out DIRECTORY [--swift DOCC-OUTPUT] [--commit SHA]
     """
 
 func printError(_ message: String) {
@@ -245,6 +246,40 @@ func checkContrast(_ options: [String]) throws -> Int32 {
     }
 }
 
+/// westron's documentation site (decisions/0021, point 3): built into the directory given, then checked. Exit 1 when a
+/// page is missing or a link does not resolve, 2 for a usage error.
+func buildSite(_ options: [String]) throws -> Int32 {
+    var values: [String: String] = [:]
+    var index = 0
+    while index < options.count {
+        let option = options[index]
+        guard ["--out", "--swift", "--commit"].contains(option), index + 1 < options.count, values[option] == nil
+        else {
+            printError(usage)
+            return 2
+        }
+        values[option] = options[index + 1]
+        index += 2
+    }
+    guard let output = values["--out"] else {
+        printError(usage)
+        return 2
+    }
+    let site = Site(
+        outputDirectory: output, swiftDirectory: values["--swift"], commit: values["--commit"] ?? Site.currentCommit())
+    let report = try site.build()
+    for problem in report.problems { printError("site: " + problem) }
+    if !report.problems.isEmpty {
+        printError("site: \(output): problems: \(report.problems.count)")
+        return 1
+    }
+    let swift = site.swiftDirectory.map { ", swift/ from \($0)" } ?? ", without swift/"
+    print(
+        "site: \(output): \(report.pages) pages of its own, \(report.files) files\(swift), built from "
+            + "\(site.commit ?? "an unknown commit"); every page is there and every link resolves")
+    return 0
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 do {
     switch (arguments.first, arguments.dropFirst().first) {
@@ -270,6 +305,8 @@ do {
         exit(try checkPrototypes(Array(arguments.dropFirst(2)), describe: false))
     case ("prototype", "describe"):
         exit(try checkPrototypes(Array(arguments.dropFirst(2)), describe: true))
+    case ("site", _):
+        exit(try buildSite(Array(arguments.dropFirst())))
     default:
         printError(usage)
         exit(2)

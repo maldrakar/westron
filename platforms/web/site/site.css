@@ -1,0 +1,361 @@
+/*
+ * The layout of westron's site (decisions/0021, point 3.1), hand-written: the header, the navigation, the page's text,
+ * its tables and code, the live drawing of a component, the swatches and the footer. Tokens only, held by the
+ * raw-values lint (westron-lint.json); the components themselves are westron's stylesheet's, dist/westron.css, which
+ * this file never redraws. The page loads it before westron.css, so that this statement sets the order of the layers:
+ * the site's below westron's, and a component's own rules win wherever they meet the site's.
+ */
+
+@layer site, westron.tokens, westron.base, westron.components;
+
+@layer site {
+  .site {
+    margin: 0;
+    font-family: var(--westron-typography-body-regular-font-family);
+    font-size: var(--westron-typography-body-regular-font-size);
+    font-weight: var(--westron-typography-body-regular-font-weight);
+    line-height: var(--westron-typography-body-regular-line-height);
+    letter-spacing: var(--westron-typography-body-regular-letter-spacing);
+  }
+
+  .site a {
+    color: var(--westron-color-text-accent);
+  }
+
+  .site a:focus-visible,
+  .site select:focus-visible {
+    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
+    outline-offset: var(--westron-space-25);
+  }
+
+  /* The skip link: out of sight until the keyboard reaches it. */
+  .site-skip {
+    position: absolute;
+    inset-inline-start: var(--westron-space-200);
+    inset-block-start: 0;
+    padding: var(--westron-space-100) var(--westron-space-200);
+    border-radius: var(--westron-radius-control);
+    background-color: var(--westron-color-background-surface);
+    transform: translateY(-100%);
+  }
+
+  .site-skip:focus-visible {
+    transform: none;
+  }
+
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--westron-space-200);
+    padding: var(--westron-space-200) var(--westron-space-page-narrow);
+    border-block-end: var(--westron-stroke-thin) solid var(--westron-color-border-default);
+    background-color: var(--westron-color-background-surface);
+  }
+
+  .site-name {
+    margin: 0;
+    font-family: var(--westron-typography-heading-small-font-family);
+    font-size: var(--westron-typography-heading-small-font-size);
+    font-weight: var(--westron-typography-heading-small-font-weight);
+    line-height: var(--westron-typography-heading-small-line-height);
+    letter-spacing: var(--westron-typography-heading-small-letter-spacing);
+  }
+
+  .site-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .site-theme {
+    display: flex;
+    align-items: center;
+    gap: var(--westron-space-100);
+    font-family: var(--westron-typography-footnote-medium-font-family);
+    font-size: var(--westron-typography-footnote-medium-font-size);
+    font-weight: var(--westron-typography-footnote-medium-font-weight);
+    line-height: var(--westron-typography-footnote-medium-line-height);
+    color: var(--westron-color-text-secondary);
+  }
+
+  .site-theme select {
+    min-block-size: var(--westron-size-control-s);
+    padding-inline: var(--westron-space-100);
+    border: var(--westron-stroke-thin) solid var(--westron-color-border-strong);
+    border-radius: var(--westron-radius-control);
+    background-color: var(--westron-color-background-surface);
+    color: var(--westron-color-text-primary);
+    font: inherit;
+  }
+
+  /* Narrow: the text, then the navigation below it. Wide: the navigation beside the text. */
+  .site-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "nav";
+  }
+
+  .site-main {
+    grid-area: main;
+    min-inline-size: 0;
+    padding: var(--westron-space-400) var(--westron-space-page-narrow);
+  }
+
+  .site-nav {
+    grid-area: nav;
+    padding: var(--westron-space-300) var(--westron-space-page-narrow);
+    border-block-start: var(--westron-stroke-thin) solid var(--westron-color-border-default);
+    background-color: var(--westron-color-background-sunken);
+    font-family: var(--westron-typography-subheadline-regular-font-family);
+    font-size: var(--westron-typography-subheadline-regular-font-size);
+    font-weight: var(--westron-typography-subheadline-regular-font-weight);
+    line-height: var(--westron-typography-subheadline-regular-line-height);
+  }
+
+  /* westron-lint: allow a breakpoint, the width where the navigation fits beside the text (design-language/06) */
+  @media (min-width: 60rem) {
+    .site-header {
+      padding-inline: var(--westron-space-page-wide);
+    }
+
+    .site-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+      grid-template-areas: "nav main";
+    }
+
+    .site-main {
+      padding-inline: var(--westron-space-page-wide);
+    }
+
+    .site-nav {
+      border-block-start: 0;
+      border-inline-end: var(--westron-stroke-thin) solid var(--westron-color-border-default);
+    }
+  }
+
+  .site-nav h2 {
+    margin: var(--westron-space-300) 0 var(--westron-space-75);
+    font-family: var(--westron-typography-heading-overline-font-family);
+    font-size: var(--westron-typography-heading-overline-font-size);
+    font-weight: var(--westron-typography-heading-overline-font-weight);
+    line-height: var(--westron-typography-heading-overline-line-height);
+    letter-spacing: var(--westron-typography-heading-overline-letter-spacing);
+    text-transform: uppercase;
+    color: var(--westron-color-text-secondary);
+  }
+
+  .site-nav h2:first-child {
+    margin-block-start: 0;
+  }
+
+  .site-nav ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-nav li a {
+    display: block;
+    padding: var(--westron-space-50) var(--westron-space-100);
+    border-radius: var(--westron-radius-row);
+    color: var(--westron-color-text-primary);
+    text-decoration: none;
+  }
+
+  .site-nav li a:hover {
+    background-color: var(--westron-color-background-hover);
+  }
+
+  .site-nav li a[aria-current="page"] {
+    background-color: var(--westron-color-background-selected);
+    color: var(--westron-color-text-accent);
+  }
+
+  /* The page's text. */
+  .site-text {
+    /* westron-lint: allow the measure of readable text, a screen-level measure that is the product's (design-language/06) */
+    max-inline-size: 48rem;
+    /* A long name of the contract's prose, a path or a call, breaks rather than widen a narrow page. */
+    overflow-wrap: break-word;
+  }
+
+  .site-text h1 {
+    margin: 0 0 var(--westron-space-200);
+    font-family: var(--westron-typography-heading-large-font-family);
+    font-size: var(--westron-typography-heading-large-font-size);
+    font-weight: var(--westron-typography-heading-large-font-weight);
+    line-height: var(--westron-typography-heading-large-line-height);
+    letter-spacing: var(--westron-typography-heading-large-letter-spacing);
+  }
+
+  .site-text h2 {
+    margin: var(--westron-space-600) 0 var(--westron-space-150);
+    font-family: var(--westron-typography-heading-medium-font-family);
+    font-size: var(--westron-typography-heading-medium-font-size);
+    font-weight: var(--westron-typography-heading-medium-font-weight);
+    line-height: var(--westron-typography-heading-medium-line-height);
+    letter-spacing: var(--westron-typography-heading-medium-letter-spacing);
+  }
+
+  .site-text :is(h3, h4, h5, h6) {
+    margin: var(--westron-space-400) 0 var(--westron-space-100);
+    font-family: var(--westron-typography-heading-small-font-family);
+    font-size: var(--westron-typography-heading-small-font-size);
+    font-weight: var(--westron-typography-heading-small-font-weight);
+    line-height: var(--westron-typography-heading-small-line-height);
+    letter-spacing: var(--westron-typography-heading-small-letter-spacing);
+  }
+
+  .site-text :is(p, ul, ol, blockquote, pre, .site-table) {
+    margin: 0 0 var(--westron-space-200);
+  }
+
+  .site-text :is(ul, ol) {
+    padding-inline-start: var(--westron-space-300);
+  }
+
+  .site-text li {
+    margin-block-end: var(--westron-space-75);
+  }
+
+  .site-text li > p {
+    margin: 0;
+  }
+
+  .site-text blockquote {
+    padding-inline-start: var(--westron-space-200);
+    border-inline-start: var(--westron-stroke-thick) solid var(--westron-color-border-default);
+    color: var(--westron-color-text-secondary);
+  }
+
+  .site-text hr {
+    margin: var(--westron-space-400) 0;
+    border: 0;
+    border-block-start: var(--westron-stroke-thin) solid var(--westron-color-border-default);
+  }
+
+  .site-text code {
+    font-family: var(--westron-typography-code-regular-font-family);
+    font-size: var(--westron-typography-code-regular-font-size);
+    font-weight: var(--westron-typography-code-regular-font-weight);
+    letter-spacing: var(--westron-typography-code-regular-letter-spacing);
+    overflow-wrap: anywhere;
+  }
+
+  .site-text pre {
+    overflow-x: auto;
+    padding: var(--westron-space-150) var(--westron-space-200);
+    border-radius: var(--westron-radius-card);
+    background-color: var(--westron-color-background-sunken);
+    line-height: var(--westron-typography-code-regular-line-height);
+  }
+
+  .site-text pre code {
+    overflow-wrap: normal;
+  }
+
+  /* A heading that names a token group, `color.background`, keeps the heading's size and weight in the code face. */
+  .site-text :is(h1, h2, h3, h4, h5, h6) code {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .site-links {
+    color: var(--westron-color-text-secondary);
+  }
+
+  /* Tables scroll on their own, so that a wide one never widens the page. */
+  .site-table {
+    overflow-x: auto;
+  }
+
+  .site-table table {
+    border-collapse: collapse;
+    font-family: var(--westron-typography-subheadline-regular-font-family);
+    font-size: var(--westron-typography-subheadline-regular-font-size);
+    line-height: var(--westron-typography-subheadline-regular-line-height);
+  }
+
+  .site-table :is(th, td) {
+    padding: var(--westron-space-75) var(--westron-space-150) var(--westron-space-75) 0;
+    border-block-end: var(--westron-stroke-thin) solid var(--westron-color-border-default);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .site-table th {
+    font-weight: var(--westron-typography-subheadline-strong-font-weight);
+    color: var(--westron-color-text-secondary);
+  }
+
+  /* The component drawn live: the Design System artifact's preview tables, on the page's own ground. */
+  .site-preview {
+    display: grid;
+    justify-items: start;
+    gap: var(--westron-space-300);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    box-sizing: border-box;
+    margin: 0 0 var(--westron-space-300);
+    overflow-x: auto;
+    padding: var(--westron-space-200);
+    border: var(--westron-stroke-thin) solid var(--westron-color-border-default);
+    border-radius: var(--westron-radius-card);
+  }
+
+  .site-preview table {
+    border-collapse: separate;
+    border-spacing: var(--westron-space-200) var(--westron-space-100);
+  }
+
+  .site-preview :is(caption, th) {
+    font-family: var(--westron-typography-caption-medium-font-family);
+    font-size: var(--westron-typography-caption-medium-font-size);
+    font-weight: var(--westron-typography-caption-medium-font-weight);
+    line-height: var(--westron-typography-caption-medium-line-height);
+    color: var(--westron-color-text-secondary);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .site-preview td {
+    vertical-align: middle;
+  }
+
+  /* A color token's swatches, one per theme, each under its own data-theme. */
+  .site-swatches {
+    display: inline-flex;
+    gap: var(--westron-space-25);
+    margin-inline-end: var(--westron-space-100);
+    vertical-align: middle;
+  }
+
+  .site-swatch {
+    display: inline-block;
+    inline-size: var(--westron-space-300);
+    block-size: var(--westron-space-300);
+    border: var(--westron-stroke-thin) solid var(--westron-color-border-strong);
+    border-radius: var(--westron-radius-50);
+  }
+
+  .site-glyph {
+    margin-inline-end: var(--westron-space-100);
+  }
+
+  .site-footer {
+    padding: var(--westron-space-300) var(--westron-space-page-narrow);
+    border-block-start: var(--westron-stroke-thin) solid var(--westron-color-border-default);
+    font-family: var(--westron-typography-footnote-regular-font-family);
+    font-size: var(--westron-typography-footnote-regular-font-size);
+    font-weight: var(--westron-typography-footnote-regular-font-weight);
+    line-height: var(--westron-typography-footnote-regular-line-height);
+    color: var(--westron-color-text-secondary);
+  }
+
+  .site-footer p {
+    margin: 0;
+  }
+}

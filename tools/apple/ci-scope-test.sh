@@ -384,14 +384,16 @@ if command -v git > /dev/null 2>&1; then
   expect_package "a staged rename within the catalog (Stop hook)" skip \
     --stop-rename "$catalog/Components/Moved.swift" "$catalog/Components/Renamed.swift"
   # The web's tests run only where their toolchain is installed: in the scratch repository it is not, so the hook
-  # lists the steps tools (whose tests read the generated tokens) and generate alone and says on stderr why the tests
-  # did not run.
+  # lists the steps tools (whose tests read the generated tokens), generate and site (which reads them for its swatches)
+  # alone and says on stderr why the tests did not run.
   web_checks="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2> /dev/null)" || true
   web_reason="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2>&1 > /dev/null)" || true
-  if [ "$web_checks" = "tools/check.sh tools generate" ]; then
-    ok "the hook: the web's generated tokens select the steps tools and generate, and no web test without its toolchain"
+  if [ "$web_checks" = "tools/check.sh tools generate site" ]; then
+    ok "the hook: the web's generated tokens select the steps tools, generate and site, and no web test without its" \
+      "toolchain"
   else
-    fail "the hook: the web's paths select \"$(tr '\n' ' ' <<< "$web_checks")\", expected \"tools/check.sh tools generate\""
+    fail "the hook: the web's paths select \"$(tr '\n' ' ' <<< "$web_checks")\"," \
+      "expected \"tools/check.sh tools generate site\""
   fi
   if grep -q '^stop-checks: not run: platforms/web/check\.sh test: no packages in platforms/web/node_modules' \
     <<< "$web_reason"; then
@@ -415,8 +417,9 @@ if command -v git > /dev/null 2>&1; then
   }
   install_hint="(\`npx playwright install chromium webkit firefox\` in platforms/web)"
   web_ready="$(PATH="$scratch/bin:$PATH" web_hook web_toolchain platforms/web/src/components/button.css)" || true
-  if [ "$web_ready" = $'platforms/web/check.sh test\ntools/check.sh tools raw-values generate' ]; then
-    ok "the hook: a web source with the browsers installed selects the web's tests, and tools, raw-values and generate"
+  if [ "$web_ready" = $'platforms/web/check.sh test\ntools/check.sh tools raw-values generate site' ]; then
+    ok "the hook: a web source with the browsers installed selects the web's tests, and tools, raw-values, generate" \
+      "and site"
   else
     fail "the hook: a web source with the browsers installed selects \"$(tr '\n' ' ' <<< "$web_ready")\""
   fi
@@ -489,11 +492,13 @@ EOF
     if [ "$got" = "$want" ]; then ok "the hook: $label → $want"; else fail "the hook: $label → \"$got\", expected \"$want\""; fi
   }
   # What westron-lint.json lists (the web's CSS), what generate reads or writes (the web's sources, library, catalog,
-  # generated tests, the prototypes and the prototype skill), and what the tools' tests read (PrototypeTests: the
-  # examples, their briefs, the skill's SKILL.md; the web's CSS).
-  expect_hook "a web source" "tools/check.sh tools raw-values generate" platforms/web/src/components/button.css
-  expect_hook "the web's library" "tools/check.sh tools generate" platforms/web/dist/westron.css platforms/web/dist/westron.js
-  expect_hook "the web's catalog and generated tests" "tools/check.sh generate" \
+  # generated tests, the prototypes and the prototype skill), what the tools' tests read (PrototypeTests: the
+  # examples, their briefs, the skill's SKILL.md; the web's CSS), and what westron's site reads or copies (the web's
+  # sources, library and catalog; its own template and layout, which the lint holds too).
+  expect_hook "a web source" "tools/check.sh tools raw-values generate site" platforms/web/src/components/button.css
+  expect_hook "the web's library" "tools/check.sh tools generate site" platforms/web/dist/westron.css \
+    platforms/web/dist/westron.js
+  expect_hook "the web's catalog and generated tests" "tools/check.sh generate site" \
     platforms/web/catalog/index.html platforms/web/tests/generated/matrix.json
   expect_hook "the prototypes' handoff format" "tools/check.sh tools generate" spec/prototypes/README.md
   expect_hook "a prototype example and its brief" "tools/check.sh tools generate" \
@@ -502,6 +507,7 @@ EOF
   expect_hook "the prototype skill's generated library" "tools/check.sh tools generate" \
     plugins/westron/skills/prototype/westron/westron.css
   expect_hook "the lint's settings" "$skip_package; tools/check.sh tools raw-values" westron-lint.json
+  expect_hook "the site's layout" "tools/check.sh tools raw-values site" platforms/web/site/site.css
   docc_checks="$(hook_checks "$ui/WestronUI.docc/WestronUI.md" 2> /dev/null)" || true
   if grep -qx "tools/apple/check.sh docs" <<< "$docc_checks" &&
     ! grep -qE '^tools/apple/check\.sh (package|platforms)$' <<< "$docc_checks"; then
@@ -510,7 +516,7 @@ EOF
     fail "the hook: a DocC catalog selects \"$(tr '\n' ' ' <<< "$docc_checks")\""
   fi
   expect_hook "a WestronTokens file: docs with the rest" "tools/apple/check.sh format; tools/apple/check.sh package;\
- tools/apple/check.sh platforms; tools/apple/check.sh docs; tools/check.sh tools" \
+ tools/apple/check.sh platforms; tools/apple/check.sh docs; tools/check.sh tools site" \
     platforms/apple/Sources/WestronTokens/Westron.swift
   if [ -z "$(hook_checks platforms/web/README.md 2>&1)" ]; then
     ok "the hook: the web's README selects no check"

@@ -335,11 +335,12 @@ struct DesignSystemComponent {
         return min(4000, max(40, 32 + tables.count * 48 + rows * 56))
     }
 
-    /// The preview: the column option's values across, the sizes, the states and the other options' values down,
-    /// each instance the catalog's cell; combinations a constraint forbids are left out.
-    func preview(sources: [String]) -> String {
+    /// The preview's tables: the column option's values across, the sizes, the states and the other options' values
+    /// down, each instance the catalog's cell; combinations a constraint forbids are left out. The markup, and each
+    /// table's row labels. westron's site draws the same tables on a component's page (decisions/0021, point 3.1).
+    func previewTables() -> (markup: [String], rows: [[String]]) {
         let columns = columnOption.map { option in values(option).map { (option, $0) } } ?? []
-        var base = defaults
+        let base = defaults
         func cells(_ options: [String: String], state: String? = nil) -> [String] {
             if columns.isEmpty { return [isForbidden(options) ? "" : html(options, state: state)] }
             return columns.map { option, value in
@@ -373,9 +374,29 @@ struct DesignSystemComponent {
             }
         }
         if !others.isEmpty { tables.append(("Options", others)) }
-        base = defaults
 
-        let height = previewHeight(tables.map { $0.rows.map(\.0) })
+        var out: [String] = []
+        for table in tables {
+            out.append("<table>")
+            out.append("<caption>\(table.label)</caption>")
+            if !columns.isEmpty {
+                out.append(
+                    "<tr><td></td>"
+                        + columns.map { "<th scope=\"col\">\(escaped(written($0.0, $0.1)))</th>" }.joined() + "</tr>")
+            }
+            for row in table.rows {
+                out.append(
+                    "<tr><th scope=\"row\">\(escaped(row.0))</th>" + row.1.map { "<td>\($0)</td>" }.joined() + "</tr>")
+            }
+            out.append("</table>")
+        }
+        return (out, tables.map { $0.rows.map(\.0) })
+    }
+
+    /// The preview: `previewTables()` on a page of their own.
+    func preview(sources: [String]) -> String {
+        let tables = previewTables()
+        let height = previewHeight(tables.rows)
         var out = [
             "<!-- @dsCard group=\"\(group)\" height=\(height) -->",
             "<!-- " + generatedNote(sources) + " Each instance is the web catalog's own cell. -->",
@@ -401,20 +422,7 @@ struct DesignSystemComponent {
             "<body>",
             "<div class=\"ds-preview\" id=\"root\">",
         ]
-        for table in tables {
-            out.append("<table>")
-            out.append("<caption>\(table.label)</caption>")
-            if !columns.isEmpty {
-                out.append(
-                    "<tr><td></td>"
-                        + columns.map { "<th scope=\"col\">\(escaped(written($0.0, $0.1)))</th>" }.joined() + "</tr>")
-            }
-            for row in table.rows {
-                out.append(
-                    "<tr><th scope=\"row\">\(escaped(row.0))</th>" + row.1.map { "<td>\($0)</td>" }.joined() + "</tr>")
-            }
-            out.append("</table>")
-        }
+        out += tables.markup
         out += ["</div>", "</body>", "</html>"]
         return out.joined(separator: "\n") + "\n"
     }

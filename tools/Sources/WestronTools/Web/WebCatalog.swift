@@ -44,6 +44,20 @@ public struct WebCatalog: Generator {
     public var ownedDirectories: [String] { [Self.catalogDirectory, Self.testsDirectory] }
 
     public func run() throws -> [GeneratedFile] {
+        let read = try inputs()
+        return try Self.files(for: read.inputs, tokens: read.tokens, icons: read.icons)
+    }
+
+    /// The catalog's pages, as `run` writes them: the site links each component's (decisions/0021, point 3.1).
+    func pages() throws -> [Page] {
+        let read = try inputs()
+        return try Self.pages(for: read.inputs, tokens: read.tokens, icons: read.icons)
+    }
+
+    private func inputs() throws -> (
+        inputs: [(contract: ComponentContract, source: String, document: JSON)], tokens: ContractTokens?,
+        icons: [String]
+    ) {
         let checked = try AppleComponents.checkedContracts(
             directory: directory, schemaFile: schemaFile, resolverFile: resolverFile)
         let icons = try IconRegistry.load(file: registryFile).icons.map(\.name)
@@ -52,7 +66,7 @@ public struct WebCatalog: Generator {
             let text = try String(contentsOfFile: source, encoding: .utf8)
             inputs.append((contract, source, try ContractYAML.parse(text, source: source)))
         }
-        return try Self.files(for: inputs, tokens: checked.tokens, icons: icons)
+        return (inputs, checked.tokens, icons)
     }
 
     /// One page of the catalog: a sheet of a component's matrix, or of one of its supplements.
@@ -87,13 +101,7 @@ public struct WebCatalog: Generator {
         for inputs: [(contract: ComponentContract, source: String, document: JSON)], tokens: ContractTokens?,
         icons: [String]?
     ) throws -> [GeneratedFile] {
-        var pages: [Page] = []
-        for (contract, source, document) in inputs {
-            guard let cell = WebMatrixCell.all[contract.id] else { continue }
-            let matrix = try SnapshotMatrix(contract, source: source, tokens: tokens, icons: icons)
-            let bindings = try WebBindings(document: document, contract: contract, source: source)
-            pages += try Self.pages(matrix, contract: contract, bindings: bindings, cell: cell, source: source)
-        }
+        let pages = try Self.pages(for: inputs, tokens: tokens, icons: icons)
         var files = pages.map { page in
             GeneratedFile(path: "\(catalogDirectory)/\(page.path)", contents: html(page))
         }
@@ -101,6 +109,21 @@ public struct WebCatalog: Generator {
         files.append(GeneratedFile(path: "\(catalogDirectory)/catalog.css", contents: stylesheet))
         files.append(GeneratedFile(path: matrixFile, contents: json(pages)))
         return files
+    }
+
+    /// Every page, each component's in the contracts' order.
+    static func pages(
+        for inputs: [(contract: ComponentContract, source: String, document: JSON)], tokens: ContractTokens?,
+        icons: [String]?
+    ) throws -> [Page] {
+        var pages: [Page] = []
+        for (contract, source, document) in inputs {
+            guard let cell = WebMatrixCell.all[contract.id] else { continue }
+            let matrix = try SnapshotMatrix(contract, source: source, tokens: tokens, icons: icons)
+            let bindings = try WebBindings(document: document, contract: contract, source: source)
+            pages += try Self.pages(matrix, contract: contract, bindings: bindings, cell: cell, source: source)
+        }
+        return pages
     }
 
     static func pages(

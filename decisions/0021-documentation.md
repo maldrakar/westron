@@ -490,3 +490,42 @@ What building `DocCCatalogs` found that point 2.3 did not say, or said in a way 
   (WestronUI types 66/78, members 73 %, WestronTokens 74 %, WestronContract 0 %), with the twelve extension pages of
   the system's types still counted among WestronUI's 78 types; curated WestronUI types 33 % (26/78) and members 0 %,
   since the members are linked in prose, WestronContract types 100 %, WestronTokens types 26 %.
+
+## Note of 2026-12-06: the site as built (piece 3)
+
+What building `Site` (`tools/Sources/WestronTools/Site/`) settled that point 3 did not say, or said otherwise:
+
+- **No `--base`; a `--commit`.** Every link between the site's pages is relative, so the site works under any base,
+  `/westron/` on the project site or a file server's root, and the option point 3.1 named has nothing to set. The
+  command is `tools/westron site --out <dir> [--swift <dir>] [--commit <sha>]`; without `--commit` the footer's commit
+  is `GITHUB_SHA` on CI, otherwise `git rev-parse HEAD`. The output directory is cleared only when a build of the site
+  wrote it (the file `.westron-site` in it), so a wrong `--out` never deletes anything else.
+- **The context's index is not a page.** It lists the context's files for an agent; the site's own `index.html` (the
+  tagline, "The idea" from `README.md`, the platforms with how many components the web has, where to start) and the
+  navigation on every page do its work. The SwiftUI page is `swiftui.html`, under "Platforms" in the navigation with
+  the Swift documentation and the web catalog.
+- **A component's details are on its page**, under `#details`, after its card and its part on the web, not a page of
+  their own; the card's last paragraph, which points to the details file, is left out, and the details' first
+  paragraph, which speaks of the context's bundle, is rewritten for the page. A component on the web also shows, under
+  "On the web", the Design System artifact's sections of its readme (Markup, Options, Slots, States, and "What the
+  contract says of the web"), after the live part and the links to its catalog pages.
+- **Links to the rest of the repository.** A link of the context to a file the site has no page of is written as its
+  text, as the context writes it. In the README sections the start pages copy, a file the site has a page of links
+  there (a chapter, a pattern, a contract, the icon registry, the conventions, `catalog/`, `dist/`), and any other
+  links to GitHub at the commit (`blob/<sha>/<path>`, or `main` without a commit). A code span that names a context
+  file the site renders, `components/icon.md`, links to its page; one that names a product's file does not.
+- **The checks.** The links into `swift/` are held to the modules' pages, the getting-started article and the
+  component articles, the pages the site links; not to every symbol page the Topics name, which the site does not
+  link. The hook's rule `site` runs the step over what it reads: the tokens, the contracts and the icon registry, the
+  agent context's inputs and the skill, the three Swift modules' sources and `platforms/web/` (`site/`, `src/`,
+  `dist/`, `catalog/`, `generated/`); not the READMEs whose sections it copies, so that a document alone selects no
+  local check, as for the DocC catalogs' copy of the Apple README (the job `tools` on CI runs every step). The
+  post-edit hook does not lint `site.css`; the step `raw-values` does.
+- **The layout CSS.** `site.css` is loaded before `dist/westron.css` and declares the layer `site` below westron's, so
+  that a component's rules win wherever they meet the site's. Two values in it are no token, each with its marker: the
+  width at which the navigation goes beside the text (60rem) and the measure of the text (48rem), both a product's
+  layout choices (design-language/06). The theme switch is a native `select` (System and the four themes) that sets
+  `data-theme` on the page and keeps the choice in `localStorage`.
+- **Not drawn.** The swatches are the semantic colors', each in the four themes; the list colors (`color.category`)
+  are listed by role, not per color, as the context lists them, so they have none. The text roles, the space, the
+  radii and the motion are listed, not drawn.
