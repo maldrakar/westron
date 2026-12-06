@@ -10,7 +10,9 @@
  *
  * The box is centered on the middle of the text's capital letters, as SF Symbols sit beside text on Apple, at every
  * scale: an inline box with no text of its own would otherwise put its bottom on the baseline and ride high. A flex
- * or grid item, as in Button's icon slot, ignores vertical-align, and its container places it.
+ * or grid item, as in Button's icon slot, ignores vertical-align, and its container places it; a component that
+ * places an icon so sets it back to baseline (button.css), since Chromium on Linux let it move a flex item by a
+ * pixel in some renders and not in others.
  *
  * The scales are SF Symbols' relative image scales, measured on Apple's references against medium, the text's own
  * size: small about 0.8 of it, large about 1.29.
