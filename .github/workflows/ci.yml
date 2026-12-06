@@ -24,7 +24,11 @@ jobs:
   # below runs only when it is needed. Per run now:
   #   a pull request: apple's steps that its changes touch (the job about 32 min with all of them, step medians: the
   #     iOS package tests 13.6 min, the macOS build and tests 6.2, the tools' tests 5.4, the catalog 4.5, iOS and
-  #     watchOS 2.0), snapshots (a leg a platform side by side, about 20 min) when it changes what the render reads, and
+  #     watchOS 2.0; the documentation step, added 2026-12-06, 26 s after the macOS build and tests in the same job,
+  #     measured once, on 2026-12-06 in run 47658311224 (locally 4 s after a build, 12 s with none); a change of a
+  #     documentation catalog alone takes the job with that step alone, not measured yet, by estimate 3–5 min,
+  #     decisions/0021, point 5.3), snapshots (a leg a platform side by side, about 20 min) when it changes what the
+  #     render reads, and
   #     when it changes a component an audit of that component's entries in legs of at most 3, a Mac job each
   #     (`tools/apple/audit-scope.sh --legs`, since 2026-11-30), each leg 10.4 min before its first entry and 5.6 min an
   #     entry: Rule's one entry one leg of about 16 min, Button's five two legs of about 27 and 22. Documents alone take
@@ -71,6 +75,7 @@ jobs:
       tools_macos: ${{ steps.scope.outputs.tools_macos }}
       platforms: ${{ steps.scope.outputs.platforms }}
       catalog: ${{ steps.scope.outputs.catalog }}
+      docs: ${{ steps.scope.outputs.docs }}
       snapshots: ${{ steps.scope.outputs.snapshots }}
       web: ${{ steps.scope.outputs.web }}
     steps:
@@ -124,6 +129,7 @@ jobs:
       RUN_TOOLS_MACOS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.tools_macos == 'true' }}
       RUN_PLATFORMS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.platforms == 'true' }}
       RUN_CATALOG: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.catalog == 'true' }}
+      RUN_DOCS: ${{ needs.mac-scope.result != 'success' || needs.mac-scope.outputs.docs == 'true' }}
     steps:
       - uses: actions/checkout@v7
       - name: Xcode and Swift
@@ -137,6 +143,39 @@ jobs:
       - name: Build and tests (macOS), the lint's command plugin, input-source.swift type-checked
         if: env.RUN_PACKAGE == 'true'
         run: tools/apple/check.sh package
+      - name: Documentation (DocC)
+        # The DocC documentation of WestronUI, WestronContract and WestronTokens with --warnings-as-errors (a broken
+        # symbol link, a missing resource), each module's coverage printed, merged and transformed for static hosting
+        # under /westron/swift (decisions/0021, point 2.5). Here, after the macOS build, its symbol graphs build little
+        # more. A change of a documentation catalog alone runs this step alone (mac-scope).
+        if: env.RUN_DOCS == 'true'
+        run: tools/apple/check.sh docs
+      # The site goes up as one tar, not as its files: DocC names some of them with a colon
+      # (documentation/westroncontract/buttonsize/init(rawvalue:).json), which upload-artifact refuses (run
+      # 47658311224); GitHub Pages' own upload takes a tar too. The artifact is compressed, so the tar is not. The two
+      # steps continue on error: the check is `check.sh docs` above, and a failed upload must not skip the checks
+      # below; the step after them turns a failure into a warning annotation, so a missing artifact is not silent.
+      - name: Documentation's site as a tar
+        id: docs-tar
+        if: env.RUN_DOCS == 'true'
+        continue-on-error: true
+        run: tar -cf .build/docs/docs-swift.tar -C .build/docs swift
+      - uses: actions/upload-artifact@v7
+        id: docs-upload
+        if: env.RUN_DOCS == 'true'
+        continue-on-error: true
+        with:
+          name: docs-swift
+          path: .build/docs/docs-swift.tar
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Documentation's artifact, a warning when it did not go up
+        if: >-
+          ${{ env.RUN_DOCS == 'true'
+          && (steps.docs-tar.outcome == 'failure' || steps.docs-upload.outcome == 'failure') }}
+        run: >-
+          echo "::warning title=Documentation (DocC)::The artifact docs-swift was not uploaded (the steps' logs say
+          why); the check itself passed."
       - name: Package tests on the iOS simulator
         # The same unit tests through xcodebuild, where they take the iOS branches of the code (#73). This job's only
         # simulator; the jobs that boot one already run their own UI tests on it.
