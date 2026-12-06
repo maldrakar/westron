@@ -5,7 +5,8 @@ import Foundation
 /// of the glyph's SVG over `currentColor`, at 1 em.
 ///
 /// - Each name with a web glyph is a custom property, `--westron-glyph-<name in kebab-case>`, holding the SVG as a
-///   data URI; `[data-glyph="<name>"]` picks it. An Icon without `data-glyph` draws nothing.
+///   data URI; `[data-glyph="<name>"]` picks it, on Icon and on IconTile (`carriers`). An Icon without `data-glyph`
+///   draws nothing.
 /// - A name the registry has but `spec/icons/web/` does not, and a name this version does not know, draw the registry's
 ///   default, as on Apple; the file lists the names without a web glyph in its header, a question for #42.
 /// - A glyph draws in `currentColor` alone, on the 24-unit grid, with nothing that runs or loads (`problems(in:)`):
@@ -223,6 +224,31 @@ public struct WebIcons: Generator {
         return "data:image/svg+xml," + encoded
     }
 
+    /// The elements that carry an icons option, each with the attribute that names its glyph and the private custom
+    /// property the glyph's mask reads (decisions/0020, point 2.2, "How a glyph named by an icons option is drawn"):
+    /// Icon draws it on itself, IconTile on its `::before`, which inherits the property. Carriers that share an
+    /// attribute and a property share one rule per name. The next one, TextField's `data-leading-icon` and
+    /// `data-trailing-icon`, adds its own lines here.
+    struct Carrier: Equatable {
+        let classes: [String]
+        let attribute: String
+        let property: String
+
+        /// `:is(.westron-icon, .westron-icon-tile)[data-glyph]`, or the same with `="<name>"`.
+        func selector(_ name: String? = nil) -> String {
+            let list = classes.map { "." + $0 }
+            let element = list.count == 1 ? list[0] : ":is(\(list.joined(separator: ", ")))"
+            return element + "[\(attribute)" + (name.map { "=\"\($0)\"" } ?? "") + "]"
+        }
+
+        var selector: String { selector() }
+    }
+
+    static let carriers = [
+        Carrier(
+            classes: ["westron-icon", "westron-icon-tile"], attribute: "data-glyph", property: "--_westron-icon-glyph")
+    ]
+
     static func stylesheet(
         names: [String], fallback: String, glyphs: [String: String], notice: [String],
         sources: (registry: String, glyphs: String)
@@ -239,6 +265,8 @@ public struct WebIcons: Generator {
             " *",
             " * Icon on the web: <span class=\"westron-icon\" data-glyph=\"<name>\" aria-hidden=\"true\"></span>, the glyph a",
             " * mask over currentColor at 1em. A name this version does not know draws the default, \(fallback).",
+            " * IconTile, <span class=\"westron-icon-tile\" data-glyph=\"<name>\">, takes the same glyph property, and",
+            " * src/components/icon-tile.css draws it.",
         ]
         if !missing.isEmpty {
             lines += [
@@ -271,7 +299,6 @@ public struct WebIcons: Generator {
             "  }",
             "",
             "  .westron-icon[data-glyph] {",
-            "    --_westron-icon-glyph: var(\(propertyName(fallback)));",
             "    background-color: currentColor;",
             "    mask: var(--_westron-icon-glyph) center / contain no-repeat;",
             "    /* A browser leaves backgrounds out of a printed page, and the glyph is one: printed all the same. The",
@@ -280,13 +307,20 @@ public struct WebIcons: Generator {
             "    print-color-adjust: exact;",
             "  }",
         ]
+        // Every carrier of a glyph takes the default first, then its name's glyph: `:is()` takes the specificity of
+        // one class, so a carrier's rule weighs what `.westron-icon[data-glyph="…"]` alone did.
+        for carrier in carriers {
+            lines += ["", "  \(carrier.selector) {", "    \(carrier.property): var(\(propertyName(fallback)));", "  }"]
+        }
         for name in names where glyphs[name] != nil && name != fallback {
-            lines += [
-                "",
-                "  .westron-icon[data-glyph=\"\(name)\"] {",
-                "    --_westron-icon-glyph: var(\(propertyName(name)));",
-                "  }",
-            ]
+            for carrier in carriers {
+                lines += [
+                    "",
+                    "  \(carrier.selector(name)) {",
+                    "    \(carrier.property): var(\(propertyName(name)));",
+                    "  }",
+                ]
+            }
         }
         lines += [
             "",

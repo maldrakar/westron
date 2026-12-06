@@ -1,0 +1,103 @@
+/*
+ * Rule (spec/components/rule/rule.spec.yaml, platforms.web): a straight line between two groups, or where a dragged
+ * item would land.
+ *
+ *   <hr class="westron-rule" aria-hidden="true">
+ *   <hr class="westron-rule" data-axis="vertical" aria-hidden="true">
+ *   <hr class="westron-rule" data-purpose="insertion" aria-hidden="true">
+ *   <h3 class="westron-rule"><span class="westron-rule__label">Work</span></h3>
+ *
+ * Options are data attributes (decisions/0020, point 2.2): data-axis, horizontal or vertical (horizontal when
+ * absent), and data-purpose, separator or insertion (separator when absent). An unlabelled rule is decorative: an
+ * <hr>, whose own role, separator, aria-hidden takes away. The element itself is the line, across the length its
+ * container gives it: a horizontal rule the width of its block, a vertical one the height of the flex or grid row it
+ * stands in (align-self: stretch); a vertical rule in a block of text has no height and draws nothing.
+ *
+ * A labelled rule is the product's own heading element, <h2>…<h6>, with the class, its label the child
+ * westron-rule__label (the slot label). The heading's level is the product's, and nothing here depends on it
+ * (decisions/0020, point 2.2). The label is one line, cut with an ellipsis where the rule is narrower than it, and
+ * its whole text stays in the heading, so a screen reader reads it whole. The line is the heading's ::after, which is
+ * not in the accessibility tree: container.gap after the label, then it fills the rest, centred on the label's line,
+ * and draws nothing when no width is left. Only a horizontal separator takes a label (the contract's constraint), so
+ * a labelled rule draws as one whatever its data attributes say.
+ */
+
+@layer westron.components {
+  .westron-rule {
+    /* line.color and line.thickness, by purpose. */
+    --_rule-color: var(--westron-color-border-default);
+    --_rule-thickness: var(--westron-stroke-thin);
+    --_rule-radius: 0;
+  }
+
+  .westron-rule[data-purpose="insertion"] {
+    --_rule-color: var(--westron-color-border-insertion);
+    --_rule-thickness: var(--westron-stroke-thick);
+    /* line.shape: capsule, its ends round at any thickness. */
+    --_rule-radius: 9999px; /* westron-lint: allow the contract's capsule, a shape and no token */
+  }
+
+  /* The line drawn by the element itself: a rule with no label. */
+  .westron-rule:not(:has(> .westron-rule__label)) {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: auto;
+    block-size: var(--_rule-thickness);
+    margin: 0;
+    border: 0;
+    padding: 0;
+    border-radius: var(--_rule-radius);
+    background-color: var(--_rule-color);
+  }
+
+  .westron-rule[data-axis="vertical"]:not(:has(> .westron-rule__label)) {
+    align-self: stretch;
+    inline-size: var(--_rule-thickness);
+    block-size: auto;
+  }
+
+  /* A labelled rule: the label, container.gap, then the line. */
+  .westron-rule:has(> .westron-rule__label) {
+    --_rule-color: var(--westron-color-border-default);
+    --_rule-thickness: var(--westron-stroke-thin);
+    --_rule-radius: 0;
+    display: flex;
+    align-items: center;
+    column-gap: var(--westron-space-100);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .westron-rule__label {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    /* label.font and label.color. */
+    color: var(--westron-color-text-secondary);
+    font-family: var(--westron-typography-heading-overline-font-family);
+    font-size: var(--westron-typography-heading-overline-font-size);
+    font-weight: var(--westron-typography-heading-overline-font-weight);
+    line-height: var(--westron-typography-heading-overline-line-height);
+    letter-spacing: var(--westron-typography-heading-overline-letter-spacing);
+  }
+
+  .westron-rule:has(> .westron-rule__label)::after {
+    content: "";
+    flex: 1 1 0;
+    min-inline-size: 0;
+    block-size: var(--_rule-thickness);
+    background-color: var(--_rule-color);
+  }
+
+  /* Under forced colors a fill becomes Canvas: the line takes CanvasText, as a border would. */
+  @media (forced-colors: active) {
+    .westron-rule:not(:has(> .westron-rule__label)),
+    .westron-rule:has(> .westron-rule__label)::after {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
+}

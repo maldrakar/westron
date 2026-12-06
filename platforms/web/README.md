@@ -2,7 +2,8 @@
 
 westron on the web is plain CSS on native HTML elements, with one small script (decisions/0020). This directory holds
 the hand-written sources in `src/`, the generated files in `generated/`, `dist/`, `catalog/` and `tests/generated/`,
-and the checks. Button was the first component (#41); Text and Icon followed (#42), and the other eight follow with #42.
+and the checks. Button was the first component (#41); Text and Icon followed (#42), then Surface, Rule and IconTile,
+and the other five follow with #42.
 
 ## Using it
 
@@ -25,8 +26,8 @@ that commit from a CDN that serves GitHub files, never `main`. `dist/` needs no 
 
 | Path | What it is |
 |---|---|
-| `src/base.css` | hand-written: the fonts' `@font-face` rules, and the layer `westron.base`: the page's colors on `:root` and every `[data-theme]`, the resets of the native looks westron replaces, the focus ring |
-| `src/components/<id>.css` | hand-written, one file per contract, in the layer `westron.components`: `button.css`, `text.css`, `icon.css` |
+| `src/base.css` | hand-written: the fonts' `@font-face` rules, and the layer `westron.base`: the page's colors on `:root` and every `[data-theme]`, the list's color that `data-category` sets ("The list's color" below), the resets of the native looks westron replaces, the focus ring |
+| `src/components/<id>.css` | hand-written, one file per contract, in the layer `westron.components`: `button.css`, `text.css`, `icon.css`, `surface.css`, `rule.css`, `icon-tile.css` |
 | `src/westron.js` | hand-written: the behaviour a contract asks for and HTML lacks (below) |
 | `generated/tokens.css` | the tokens (below) |
 | `generated/icons.css` | the glyphs of `spec/icons/web/` as masks (below) |
@@ -102,6 +103,37 @@ size, and `data-scale="small"` or `"large"` makes it 0.8 em or 1.29 em, SF Symbo
 centred on the middle of the text's capitals (`0.5cap`), as an SF Symbol sits beside text; a flex or grid item, as in
 Button's icon slot, is placed by its container instead. The glyph and its color are `generated/icons.css`'s ("Icons"
 below); `src/components/icon.css` adds the scale and the alignment.
+
+### Surface
+
+`class="westron-surface"` on the element the product chooses, which keeps its role, layout and padding:
+`<article class="westron-surface" data-variant="raised">`. `data-variant`, raised, dragged or sunken, is required:
+without it the class draws nothing. `data-outlined` adds the hairline. The class sets the background, the corner and
+the shadow, and nothing that takes room: the line, outlined or the high-contrast one, is an inset `box-shadow`, and
+under forced colors an outline in `CanvasText` marks the edge.
+
+### Rule
+
+`<hr class="westron-rule" aria-hidden="true">`, with `data-axis="vertical"` and `data-purpose="insertion"` when not the
+defaults. A horizontal rule spans its container; a vertical one is as tall as the row of the flex or grid container
+it stands in, and needs one. A labelled rule is the product's own heading with the class and a label inside:
+`<h3 class="westron-rule"><span class="westron-rule__label">Work</span></h3>`, the label in `heading.overline`, cut with
+an ellipsis and read whole, the line on the heading's `::after`.
+
+### IconTile
+
+`<span class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span>`, decorative, or with `role="img"`
+and `aria-label` when it stands without its list's name. Its side is 1.5 times the line height of the text around it
+(`1.5lh`), `data-scale` multiplying it as Icon's does; its glyph is `generated/icons.css`'s, drawn on its `::before`.
+Beside a title on its first baseline, its centre sits on the middle of the title's line.
+
+### The list's color: `data-category`
+
+`data-category="teal"`, one of the twelve list colors, on a tile or any element around it gives the list's color to
+every component inside that reads it, the closest one winning (`spec/conventions.md`, "Context a style reads"). An
+unknown name, or none, is each reader's default: the neutral tile. `base.css` maps the names to private custom
+properties, `--_westron-category-fill` and `--_westron-category-on-fill`; IconTile reads them, and Checkbox and Chip
+will.
 
 ### The script
 
@@ -346,7 +378,7 @@ npx playwright install chromium webkit firefox    # the browsers this Playwright
 
 | Command | What it does |
 |---|---|
-| `platforms/web/check.sh test` | every `tests/*.spec.mjs` but the matrix's and compare's, so a component's spec runs once it exists: Text's five font parts held to its role's token in every cell and theme, its color the context's, its semantics kept, its sizes following the root font size (`tests/text.spec.mjs`); Icon's box at its scale of the text, centred on the capitals, in its context's color, a labeled one an image, forced colors (`tests/icon.spec.mjs`); Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set; and the glyphs (`tests/icons.spec.mjs`): every registry name resolves to a mask the browser decodes. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
+| `platforms/web/check.sh test` | every `tests/*.spec.mjs` but the matrix's and compare's, so a component's spec runs once it exists: Text's five font parts held to its role's token in every cell and theme, its color the context's, its semantics kept, its sizes following the root font size (`tests/text.spec.mjs`); Icon's box at its scale of the text, centred on the capitals, in its context's color, a labeled one an image, forced colors (`tests/icon.spec.mjs`); Surface's fill, corner, line and shadow by its bindings in every theme, its role the element's, forced colors (`tests/surface.spec.mjs`); Rule's thickness, length, color and capsule on both axes, a labelled rule's label, gap and line, hidden or a heading named whole, forced colors (`tests/rule.spec.mjs`); IconTile's side, corner and glyph by the line height and scale, the twelve list colors and the closest `data-category`, centred on a title's line, labeled an image, print and forced colors (`tests/icon-tile.spec.mjs`); Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set; and the glyphs (`tests/icons.spec.mjs`): every registry name resolves to a mask the browser decodes. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
 | `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels; its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it, and no element or run of text of the section may reach past its box, which clips it, so a sheet wider than the page fails rather than being cut (a section is never narrower than the least its table takes, and grows past the page at a large root font size); prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
 | `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
 | `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |

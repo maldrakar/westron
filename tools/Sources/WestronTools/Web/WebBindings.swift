@@ -2,14 +2,15 @@
 /// combination of options and a state, the token each binding gives (decisions/0020, point 4.1).
 ///
 /// A binding is a token, a shape (`capsule`), a map from the values of one option to tokens (`{ s: …, m: …, l: … }`),
-/// or cases, of which the first whose `when` matches gives the token, `null` for none, and no case matching gives none.
+/// or cases, of which the first whose `when` matches gives the token, `null` for none, and no case matching gives the
+/// binding's own `token` beside its cases (Rule's `line.color`), or none without one.
 /// A key a `when` leaves out matches any value; `state` matches the state, and rest is no state.
 struct WebBindings: Equatable {
     enum Binding: Equatable {
         case token(String)
         case shape(String)
         case byValue(option: String, tokens: [String: String])
-        case cases([Case])
+        case cases([Case], otherwise: String?)
     }
 
     struct Case: Equatable {
@@ -50,7 +51,7 @@ struct WebBindings: Equatable {
                     }
                     read.append(Case(when: when, token: entry["token"]?.string))
                 }
-                bindings.append((member.key, .cases(read)))
+                bindings.append((member.key, .cases(read, otherwise: member.value["token"]?.string)))
             } else if let map = member.value.members {
                 let keys = Set(map.map(\.key))
                 let option = contract.options.first { option in
@@ -97,7 +98,7 @@ struct WebBindings: Equatable {
             case .token(let token): (name, token)
             case .shape(let shape): (name, shape)
             case .byValue(let option, let tokens): (name, options[option].flatMap { tokens[$0] })
-            case .cases(let cases):
+            case .cases(let cases, let otherwise):
                 (
                     name,
                     cases.first { item in
@@ -105,7 +106,7 @@ struct WebBindings: Equatable {
                             if key == Self.stateKey { return state.map(values.contains) ?? false }
                             return options[key].map(values.contains) ?? false
                         }
-                    }?.token
+                    }.map(\.token) ?? otherwise
                 )
             }
         }

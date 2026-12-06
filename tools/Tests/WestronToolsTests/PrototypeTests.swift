@@ -133,9 +133,11 @@ struct PrototypeTests {
     func components() {
         #expect(problems(page(button)).isEmpty)
         #expect(
-            problems(page(#"<div class="westron-icon-tile" data-glyph="tray"></div>"#)).contains {
-                $0.contains("IconTile is not on the web yet")
+            problems(page(#"<div class="westron-chip">Work</div>"#)).contains {
+                $0.contains("Chip is not on the web yet")
             })
+        let tile = #"<span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>"#
+        #expect(problems(page(tile)).isEmpty)
         #expect(
             problems(page(#"<div class="westron-card">x</div>"#)).contains {
                 $0.contains("no contract has the id card")

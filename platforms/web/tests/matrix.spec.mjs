@@ -38,7 +38,11 @@ function isolate(theme) {
   const left = Math.ceil(box.left + window.scrollX);
   const top = Math.ceil(box.top + window.scrollY);
   // What the section's clip (catalog.css, overflow: clip) cuts: an element's box or a run of text reaching past the
-  // section's box. The edges' colors alone miss a cut that falls between two glyphs, or on a cell's blank side.
+  // section's box. The edges' colors alone miss a cut that falls between two glyphs, or on a cell's blank side. What
+  // an element inside the section clips on purpose is that element's to show, so the check skips an element or a run
+  // of text under one that clips, by overflow or clip-path: Button's visually hidden label, whose text runs past its
+  // one-pixel box, and a labelled Rule's label, cut with an ellipsis; the clipping element's own box is still held.
+  // It sees boxes and text only: not pseudo-elements, outlines or shadows, which the edges' colors below catch.
   const cut = [];
   const past = (rect) =>
     rect.width > 0 && rect.height > 0 &&
@@ -46,12 +50,24 @@ function isolate(theme) {
   const describe = (element) =>
     element.localName + (element.className ? `.${String(element.className).split(" ")[0]}` : "") +
     (element.dataset.column ? `[data-column="${element.dataset.column}"]` : "");
+  const clips = (element) => {
+    const style = getComputedStyle(element);
+    return style.overflowX !== "visible" || style.overflowY !== "visible" || style.clipPath !== "none";
+  };
+  const clippedInside = (element) => {
+    for (let parent = element; parent && parent !== target; parent = parent.parentElement) {
+      if (clips(parent)) return true;
+    }
+    return false;
+  };
   for (const element of target.querySelectorAll("*")) {
+    if (clippedInside(element.parentElement)) continue;
     if (past(element.getBoundingClientRect())) cut.push(describe(element));
   }
   const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (clippedInside(node.parentElement)) continue;
     range.selectNodeContents(node);
     if ([...range.getClientRects()].some(past)) cut.push(`text "${node.data.trim()}" in ${describe(node.parentElement)}`);
   }

@@ -80,11 +80,21 @@ platforms:
       View.shadow(_:), which picks the layers of the environment's theme, and the high-contrast line follows
       colorSchemeContrast. On watchOS a surface is drawn as on the other OSes, always in the dark themes.
   web:
-    status: planned
+    strategy: own-component
     description: >-
-      Provisional until phase 6 (#40): a class on the element the product chooses, with background, border-radius,
-      box-shadow and, under prefers-contrast: more, a border. Forced colors remove the shadow, and the border then
-      marks the edge. Corners are circular.
+      The class westron-surface on the element the product chooses, a <div>, <section>, <article> or <li>, so the
+      element keeps its own role, layout and padding, as Apple's modifier lays nothing out: <article
+      class="westron-surface" data-variant="raised">. The options are data-variant, required, since the contract gives
+      it no default, and data-outlined, true when present and empty or "true"; without one of data-variant's three
+      values the class draws nothing (decisions/0020, point 2.2). It sets background-color, border-radius and
+      box-shadow, and nothing that takes room: no padding, no border, no display. Differences from Apple: the corners
+      are circular, a border-radius of radius.card, where Apple's are continuous; the line, outlined or the
+      high-contrast one, is the first layer of an inset box-shadow, inside the edge, so it takes no room, where Apple
+      strokes the shape's edge; under prefers-contrast: more or a -hc data-theme a raised or dragged surface draws
+      stroke.thin in border.default, the larger of it and the hairline when outlined, and a sunken one only its
+      hairline, as the contract's description says (decisions/0020, note of 2026-12-06 on Surface, Rule and
+      IconTile). Under forced colors the background and the shadows are the system's to drop, and every variant draws
+      an outline of stroke.thin in CanvasText inside its edge, so the edge stays visible.
   linux:
     status: planned
     description: >-

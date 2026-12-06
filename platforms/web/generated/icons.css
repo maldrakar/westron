@@ -4,6 +4,8 @@
  *
  * Icon on the web: <span class="westron-icon" data-glyph="<name>" aria-hidden="true"></span>, the glyph a
  * mask over currentColor at 1em. A name this version does not know draws the default, bullets.
+ * IconTile, <span class="westron-icon-tile" data-glyph="<name>">, takes the same glyph property, and
+ * src/components/icon-tile.css draws it.
  *
  * QUESTION FOR #42: these names have no web glyph yet and draw the default, bullets:
  *   list
@@ -96,7 +98,6 @@
   }
 
   .westron-icon[data-glyph] {
-    --_westron-icon-glyph: var(--westron-glyph-bullets);
     background-color: currentColor;
     mask: var(--_westron-icon-glyph) center / contain no-repeat;
     /* A browser leaves backgrounds out of a printed page, and the glyph is one: printed all the same. The
@@ -105,139 +106,143 @@
     print-color-adjust: exact;
   }
 
-  .westron-icon[data-glyph="tray"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph] {
+    --_westron-icon-glyph: var(--westron-glyph-bullets);
+  }
+
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="tray"] {
     --_westron-icon-glyph: var(--westron-glyph-tray);
   }
 
-  .westron-icon[data-glyph="sun"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="sun"] {
     --_westron-icon-glyph: var(--westron-glyph-sun);
   }
 
-  .westron-icon[data-glyph="calendar"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="calendar"] {
     --_westron-icon-glyph: var(--westron-glyph-calendar);
   }
 
-  .westron-icon[data-glyph="week"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="week"] {
     --_westron-icon-glyph: var(--westron-glyph-week);
   }
 
-  .westron-icon[data-glyph="logbook"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="logbook"] {
     --_westron-icon-glyph: var(--westron-glyph-logbook);
   }
 
-  .westron-icon[data-glyph="trash"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="trash"] {
     --_westron-icon-glyph: var(--westron-glyph-trash);
   }
 
-  .westron-icon[data-glyph="briefcase"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="briefcase"] {
     --_westron-icon-glyph: var(--westron-glyph-briefcase);
   }
 
-  .westron-icon[data-glyph="house"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="house"] {
     --_westron-icon-glyph: var(--westron-glyph-house);
   }
 
-  .westron-icon[data-glyph="hourglass"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="hourglass"] {
     --_westron-icon-glyph: var(--westron-glyph-hourglass);
   }
 
-  .westron-icon[data-glyph="pen"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="pen"] {
     --_westron-icon-glyph: var(--westron-glyph-pen);
   }
 
-  .westron-icon[data-glyph="bag"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="bag"] {
     --_westron-icon-glyph: var(--westron-glyph-bag);
   }
 
-  .westron-icon[data-glyph="wrench"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="wrench"] {
     --_westron-icon-glyph: var(--westron-glyph-wrench);
   }
 
-  .westron-icon[data-glyph="book"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="book"] {
     --_westron-icon-glyph: var(--westron-glyph-book);
   }
 
-  .westron-icon[data-glyph="folder"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="folder"] {
     --_westron-icon-glyph: var(--westron-glyph-folder);
   }
 
-  .westron-icon[data-glyph="ellipsis"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="ellipsis"] {
     --_westron-icon-glyph: var(--westron-glyph-ellipsis);
   }
 
-  .westron-icon[data-glyph="plus"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="plus"] {
     --_westron-icon-glyph: var(--westron-glyph-plus);
   }
 
-  .westron-icon[data-glyph="check"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="check"] {
     --_westron-icon-glyph: var(--westron-glyph-check);
   }
 
-  .westron-icon[data-glyph="chevron"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="chevron"] {
     --_westron-icon-glyph: var(--westron-glyph-chevron);
   }
 
-  .westron-icon[data-glyph="grip"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="grip"] {
     --_westron-icon-glyph: var(--westron-glyph-grip);
   }
 
-  .westron-icon[data-glyph="magnifier"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="magnifier"] {
     --_westron-icon-glyph: var(--westron-glyph-magnifier);
   }
 
-  .westron-icon[data-glyph="microphone"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="microphone"] {
     --_westron-icon-glyph: var(--westron-glyph-microphone);
   }
 
-  .westron-icon[data-glyph="newWindow"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="newWindow"] {
     --_westron-icon-glyph: var(--westron-glyph-new-window);
   }
 
-  .westron-icon[data-glyph="checkCircle"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="checkCircle"] {
     --_westron-icon-glyph: var(--westron-glyph-check-circle);
   }
 
-  .westron-icon[data-glyph="divider"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="divider"] {
     --_westron-icon-glyph: var(--westron-glyph-divider);
   }
 
-  .westron-icon[data-glyph="flag"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="flag"] {
     --_westron-icon-glyph: var(--westron-glyph-flag);
   }
 
-  .westron-icon[data-glyph="hash"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="hash"] {
     --_westron-icon-glyph: var(--westron-glyph-hash);
   }
 
-  .westron-icon[data-glyph="note"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="note"] {
     --_westron-icon-glyph: var(--westron-glyph-note);
   }
 
-  .westron-icon[data-glyph="expand"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="expand"] {
     --_westron-icon-glyph: var(--westron-glyph-expand);
   }
 
-  .westron-icon[data-glyph="columns"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="columns"] {
     --_westron-icon-glyph: var(--westron-glyph-columns);
   }
 
-  .westron-icon[data-glyph="chevronLeft"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="chevronLeft"] {
     --_westron-icon-glyph: var(--westron-glyph-chevron-left);
   }
 
-  .westron-icon[data-glyph="checkCircleFill"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="checkCircleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-check-circle-fill);
   }
 
-  .westron-icon[data-glyph="xmarkCircleFill"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="xmarkCircleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-xmark-circle-fill);
   }
 
-  .westron-icon[data-glyph="exclamationTriangleFill"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="exclamationTriangleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-exclamation-triangle-fill);
   }
 
-  .westron-icon[data-glyph="infoCircleFill"] {
+  :is(.westron-icon, .westron-icon-tile)[data-glyph="infoCircleFill"] {
     --_westron-icon-glyph: var(--westron-glyph-info-circle-fill);
   }
 

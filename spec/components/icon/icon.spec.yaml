@@ -124,9 +124,10 @@ platforms:
       disabled or a selected row among them, which each component with such a context corrects for its own glyphs, as
       Button does (ButtonText, GrayText). The glyph is printed: the mask's background is set to print exactly
       (print-color-adjust). The box is 1 em, the font size of the text around it, and scale is data-scale, small or
-      large (medium when absent), 0.8 em and 1.29 em, SF Symbols' image scales measured on Apple's references. Inline, the box is centered on the middle of the text's
-      capital letters, 0.5cap, as SF Symbols sit beside text; a flex or grid item, as in Button's icon slot, is placed
-      by its container. Differences from Apple: the glyphs are westron's web set, from Lucide (ISC) with Tabler (MIT)
+      large (medium when absent), 0.8 em and 1.29 em, SF Symbols' image scales measured on Apple's references.
+      Inline, the box is centered on the middle of the text's capital letters, 0.5cap, as SF Symbols sit beside text;
+      a flex or grid item, as in Button's icon slot, is placed by its container. Differences from Apple: the glyphs
+      are westron's web set, from Lucide (ISC) with Tabler (MIT)
       for the filled ones (decisions/0011, note of 2026-12-06), not SF Symbols, so they draw alike but not the same; a
       glyph is a picture in a 24-unit box at a fixed stroke, so its weight does not follow the text's, at rest or under
       a heavier role, where an SF Symbol takes the weight of the role around it. The drawing is smaller than the SF

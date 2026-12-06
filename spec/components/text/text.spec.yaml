@@ -58,8 +58,8 @@ platforms:
       A role in Onest or Geist Mono is Font.custom(_:size:relativeTo:) at its text style's size on that OS, the
       system font's roles Font.system(_:design:weight:); the tracking is recomputed from the size Dynamic Type draws.
       Under Bold Text (legibilityWeight .bold) a role in Onest or Geist Mono takes the heavier weight the
-      description names; the system font does so by itself. Line height is the font's own (design-language/03, "Tracking and line height"). The line
-      limit and truncation are SwiftUI's .lineLimit and .truncationMode.
+      description names; the system font does so by itself. Line height is the font's own (design-language/03,
+      "Tracking and line height"). The line limit and truncation are SwiftUI's .lineLimit and .truncationMode.
     watchos:
       description: >-
         Every role is drawn in the system font, in its text style at the watch's sizes, with the role's weight; the

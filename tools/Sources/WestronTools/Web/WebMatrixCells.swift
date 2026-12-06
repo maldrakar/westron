@@ -25,9 +25,30 @@ struct WebMatrixCell: Sendable {
     /// How the markup fills a slot that is neither a child `westron-<id>__<slot>` nor the element's content, by slot,
     /// for the Design System's README (Icon's label, an attribute).
     var slots: [String: String] = [:]
+    /// The height of a row of the Design System's preview, px, for its estimate (`previewHeight`): a cell taller than
+    /// a control, a card or a column of lines, sets its own.
+    var previewRowHeight = 56
 
     /// The cells by component id.
-    static let all: [String: WebMatrixCell] = ["button": button, "icon": icon, "text": text]
+    static let all: [String: WebMatrixCell] = [
+        "button": button, "icon": icon, "icon-tile": iconTile, "rule": rule, "surface": surface, "text": text,
+    ]
+
+    /// The attributes of an element's options, `data-<option>="<value>"`, in the order given, leaving out the values
+    /// `skip` names (a default the cell does not write, as Apple's call leaves it out).
+    static func optionAttributes(_ options: [String: String], _ names: [String], skip: [String: String] = [:]) -> String
+    {
+        names.compactMap { name in
+            guard let value = options[name], skip[name] != value else { return nil }
+            return " data-\(WebIcons.kebab(name))=\"\(value)\""
+        }.joined()
+    }
+
+    /// A paragraph of Text in a role and a color, by their token paths: the words of a sample beside a component.
+    static func words(_ text: String, role: String, color: String = "text.primary") -> String {
+        "<p class=\"westron-text\" data-role=\"\(role)\" style=\"color: var(--westron-color-"
+            + color.replacingOccurrences(of: ".", with: "-") + ")\">\(text)</p>"
+    }
 
     /// The states a native element shows by its own attributes, and the rest forced through `data-westron-state`
     /// (decisions/0020, point 2.2): the attributes a cell's element takes for `state`.

@@ -46,6 +46,52 @@ export interface IconProps {
 }
 
 /**
+ * IconTile: A list's mark: a rounded square in the list's color with the list's glyph on it, which stands beside a list's title in a row, a screen header, a picker and the card a drag carries, and alone above the words of an empty screen.
+ *
+ * Markup: <span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>
+ */
+export type IconTileScale = "small" | "medium" | "large";
+/** The slots: `label`, `role="img"` and `aria-label="…"` on the tile in place of `aria-hidden="true"`, when it stands without its list's name. */
+export type IconTileSlot = "label";
+export interface IconTileProps {
+  /** `data-glyph`; required. No default: every use names its glyph, the list's icon as the product stores it. */
+  glyph: IconName;
+  /** `data-scale`; absent: `medium`. The platform's relative scale against the text role the tile takes its size from: medium is the role's own tile. */
+  scale?: IconTileScale;
+}
+
+/**
+ * Rule: A straight line that separates two groups, or marks where a dragged item would land: westron's own line, the same on every platform, rather than the system's separator, whose thickness and color the system fixes.
+ *
+ * Markup: <div style="display: grid; gap: var(--westron-space-100); inline-size: 12em"><p class="westron-text" data-role="body.regular" style="color: var(--westron-color-text-primary)">Above</p><hr class="westron-rule" aria-hidden="true"><p class="westron-text" data-role="body.regular" style="color: var(--westron-color-text-primary)">Below</p></div>
+ */
+export type RuleAxis = "horizontal" | "vertical";
+export type RulePurpose = "separator" | "insertion";
+/** The slots: `label`, a child `<span class="westron-rule__label">` of the product's own heading element, `<h2>` to `<h6>`, which carries the class in place of the `<hr>`: `<h3 class="westron-rule"><span class="westron-rule__label">Work</span></h3>`. */
+export type RuleSlot = "label";
+export interface RuleProps {
+  /** `data-axis`; absent: `horizontal`. horizontal runs along the width and separates groups stacked one above the other; vertical runs along the height and separates groups side by side. */
+  axis?: RuleAxis;
+  /** `data-purpose`; absent: `separator`. separator divides two groups and is quiet; insertion marks where a dragged item would be dropped, between two items of a list (horizontal) or of a row of items side by side (vertical), and must be found at once. */
+  purpose?: RulePurpose;
+}
+
+/**
+ * Surface: The ground a card or a panel stands on, which westron draws behind content the product lays out: a background, a corner and, where it stands off what is under it, a shadow.
+ *
+ * Markup: <div style="padding: var(--westron-space-150)"><div class="westron-surface" data-variant="raised"><div style="display: grid; gap: var(--westron-space-25); padding: var(--westron-space-card)"><p class="westron-text" data-role="body.strong" style="color: var(--westron-color-text-primary)">Card</p><p class="westron-text" data-role="footnote.regular" style="color: var(--westron-color-text-secondary)">on the canvas</p></div></div></div>
+ */
+export type SurfaceVariant = "raised" | "dragged" | "sunken";
+/** The slots: `content`, the element's content. */
+export type SurfaceSlot = "content";
+export interface SurfaceProps {
+  /** `data-variant`; required. No default: every use names its kind. */
+  variant: SurfaceVariant;
+  /** `data-outlined`; absent: `false`. The hairline for a surface that sits on a fill rather than on the canvas. */
+  outlined?: boolean;
+}
+
+/**
  * Text: A text role on the platform's own text view: westron adds no text type of its own, only the role.
  *
  * Markup: <p class="westron-text" data-role="heading.large">Tasks · Дела</p>

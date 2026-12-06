@@ -34,8 +34,11 @@ struct WebLibraryTests {
         #expect(css.contains("QUESTION FOR #42"))
         #expect(css.contains(" *   trash\n"))
         #expect(css.contains("--westron-glyph-check: url(\"data:image/svg+xml,%3Csvg/%3E\");"))
-        #expect(css.contains(".westron-icon[data-glyph] {\n    --_westron-icon-glyph: var(--westron-glyph-bullets);"))
-        #expect(css.contains(".westron-icon[data-glyph=\"check\"]"))
+        // Icon and IconTile take the glyph by one property, which each draws its own way.
+        let carriers = ":is(.westron-icon, .westron-icon-tile)"
+        #expect(css.contains("\(carriers)[data-glyph] {\n    --_westron-icon-glyph: var(--westron-glyph-bullets);"))
+        #expect(css.contains("\(carriers)[data-glyph=\"check\"]"))
+        #expect(css.contains(".westron-icon[data-glyph] {\n    background-color: currentColor;"))
         #expect(!css.contains("data-glyph=\"trash\""))
         #expect(
             css.contains(
@@ -93,7 +96,9 @@ struct WebLibraryTests {
         #expect(Set(registry.icons.map(\.name)).subtracting(glyphs.svgs.keys) == ["list"])
         for (name, svg) in glyphs.svgs {
             #expect(WebIcons.problems(in: svg).isEmpty, "\(name)")
-            #expect(files[0].contents.contains(".westron-icon[data-glyph=\"\(name)\"]") || name == registry.fallback)
+            #expect(
+                files[0].contents.contains(":is(.westron-icon, .westron-icon-tile)[data-glyph=\"\(name)\"]")
+                    || name == registry.fallback)
         }
         #expect(files[0].contents.contains(" *   list\n"))
         let unsourced = FileManager.default.temporaryDirectory.appendingPathComponent("westron-web-icons-\(UUID())")
@@ -150,6 +155,47 @@ struct WebLibraryTests {
         var tertiary = primary
         tertiary["variant"] = "tertiary"
         #expect(resolved(tertiary, nil)["container.background"] == .some(nil))
+    }
+
+    @Test("a binding's own token is what its cases give when none matches: Rule's line.color")
+    func bindingsOtherwise() throws {
+        let source = path("spec/components/rule/rule.spec.yaml")
+        let text = try String(contentsOfFile: source, encoding: .utf8)
+        let contract = try ComponentContract(yaml: text, source: source)
+        let bindings = try WebBindings(
+            document: try ContractYAML.parse(text, source: source), contract: contract, source: source)
+        func color(_ purpose: String) -> String? {
+            bindings.resolve(options: ["axis": "horizontal", "purpose": purpose], state: nil)
+                .first { $0.name == "line.color" }?.value
+        }
+        #expect(color("separator") == "color.border.default")
+        #expect(color("insertion") == "color.border.insertion")
+    }
+
+    @Test("draws Surface, Rule and IconTile with their supplements, each sheet's page in the tests' matrix")
+    func contentComponents() throws {
+        let files = try WebCatalog(
+            directory: path(ContractCheck.defaultDirectory), schemaFile: path(ContractSchema.defaultFile),
+            resolverFile: path(TokenCheck.defaultResolver), registryFile: path(IconRegistry.defaultFile)
+        ).run()
+        func pages(_ id: String) -> [String] {
+            files.map(\.path).filter { $0.hasPrefix("\(WebCatalog.catalogDirectory)/\(id)/") }
+                .map { String($0.dropFirst("\(WebCatalog.catalogDirectory)/\(id)/".count)) }.sorted()
+        }
+        #expect(pages("surface") == ["nesting_outlined-true.html", "outlined-false.html", "outlined-true.html"])
+        #expect(
+            pages("rule") == [
+                "labelled_purpose-separator.html", "purpose-insertion.html", "purpose-separator.html",
+            ])
+        #expect(pages("icon-tile").contains("list-colors_all.html"))
+        #expect(pages("icon-tile").contains("beside-title_all.html"))
+        let colors = try #require(files.first { $0.path.hasSuffix("/icon-tile/list-colors_all.html") })
+        for category in WebMatrixCell.categories {
+            #expect(colors.contents.contains("data-category=\"\(category)\""))
+        }
+        let labelled = try #require(files.first { $0.path.hasSuffix("/rule/labelled_purpose-separator.html") })
+        #expect(
+            labelled.contents.contains("<h3 class=\"westron-rule\"><span class=\"westron-rule__label\">WORK</span>"))
     }
 
     @Test("draws every sheet of Button's matrix and its supplement in four themes, and writes the tests' matrix")

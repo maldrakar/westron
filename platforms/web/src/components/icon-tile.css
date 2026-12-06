@@ -1,0 +1,76 @@
+/*
+ * IconTile (spec/components/icon-tile/icon-tile.spec.yaml, platforms.web): a list's mark, a rounded square in the
+ * list's color with the list's glyph on it.
+ *
+ *   <span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>
+ *   <span class="westron-icon-tile" data-glyph="folder" role="img" aria-label="Reports"></span>
+ *   <ul data-category="teal">… <span class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span> …</ul>
+ *
+ * Options are data attributes (decisions/0020, point 2.2): data-glyph, a name of the icon registry, with no default
+ * (generated/icons.css picks its glyph, the registry's default for a name this version does not know), and
+ * data-scale, small or large (medium when absent). The list's color is data-category on the tile or any ancestor,
+ * the closest one winning (westron.base). The glyph is the tile's ::before, a mask over its color, so it is not in
+ * the accessibility tree; the label, when the tile has one, is role="img" and aria-label on the tile.
+ *
+ * The tile has no size of its own: its side is 1.5 times the line height of the text around it (1lh), its glyph
+ * fitted into 0.6 of the side, its corner a quarter of the side, circular. Its scale multiplies all three by Icon's
+ * factors, SF Symbols' image scales (icon.css). Its baseline is that of a line of the text around it centred in the
+ * tile, an empty line on its ::after, so on that text's baseline, inline or in a flex or grid row aligned on the
+ * first baseline, its centre sits on the middle of the line, as Apple's tile does.
+ */
+
+@layer westron.components {
+  .westron-icon-tile {
+    --_tile-scale: 1;
+    --_tile-side: calc(1.5lh * var(--_tile-scale)); /* westron-lint: allow 1.5 line heights, the contract's side */
+    box-sizing: border-box;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--_tile-side);
+    block-size: var(--_tile-side);
+    border-radius: calc(var(--_tile-side) / 4);
+    /* tile.background and glyph.color, or the list's color. */
+    color: var(--_westron-category-on-fill, var(--westron-color-text-secondary));
+    background-color: var(--_westron-category-fill, var(--westron-color-background-muted));
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .westron-icon-tile[data-scale="small"] {
+    --_tile-scale: 0.8; /* westron-lint: allow SF Symbols' small image scale, as Icon's */
+  }
+
+  .westron-icon-tile[data-scale="large"] {
+    --_tile-scale: 1.29; /* westron-lint: allow SF Symbols' large image scale, as Icon's */
+  }
+
+  .westron-icon-tile[data-glyph]::before {
+    content: "";
+    grid-area: 1 / 1;
+    inline-size: calc(var(--_tile-side) * 0.6);
+    block-size: calc(var(--_tile-side) * 0.6);
+    background-color: currentColor;
+    mask: var(--_westron-icon-glyph) center / contain no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /*
+   * The line the tile's baseline comes from: first in grid order, so the grid takes its baseline, and empty but for a
+   * zero-width space, which draws nothing and is not read under role="img" or aria-hidden.
+   */
+  .westron-icon-tile::after {
+    content: "\200B";
+    order: -1;
+    grid-area: 1 / 1;
+    inline-size: 0;
+  }
+
+  @media (forced-colors: active) {
+    .westron-icon-tile[data-glyph]::before {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
+}
