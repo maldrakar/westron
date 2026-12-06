@@ -1,5 +1,5 @@
 {
   "rawValues": {
-    "paths": ["platforms/apple/Sources/WestronUI"]
+    "paths": ["platforms/apple/Sources/WestronUI", "platforms/web/src"]
   }
 }

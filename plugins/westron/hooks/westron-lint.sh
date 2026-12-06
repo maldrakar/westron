@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # westron's PostToolUse hook (Edit|Write|MultiEdit) in a product (decisions/0019, point 2.6): after an edit of a Swift
-# file that the nearest westron-lint.json above it, within the project, lists, it runs the raw-values lint of the
-# westron revision the product pins, `swift package westron-lint <file>`, in that file's directory. Raw values it finds
-# go back to the agent through stderr with exit 2. Anything else, it does nothing: a product without a
-# westron-lint.json, a file outside the project, a file the list does not cover, a file that is not Swift.
+# or CSS file (the languages the lint has rules for) that the nearest westron-lint.json above it, within the project,
+# lists, it runs the raw-values lint of the westron revision the product pins, `swift package westron-lint <file>`, in
+# that file's directory. Raw values it finds go back to the agent through stderr with exit 2. Anything else, it does
+# nothing: a product without a westron-lint.json, a file outside the project, a file the list does not cover, a file
+# that is neither Swift nor CSS.
 #
 # When the lint cannot give an answer it says so in a note (hookSpecificOutput.additionalContext) and exits 0, since
 # blocking the edit would help nobody: with no `swift` on PATH; when no file can be made for the run's output
@@ -76,7 +77,7 @@ if [ $? -eq 3 ]; then
   readers=none
 fi
 [ -n "$file" ] || exit 0
-case "$file" in *.swift) ;; *) exit 0 ;; esac
+case "$file" in *.swift | *.css) ;; *) exit 0 ;; esac
 
 project="${CLAUDE_PROJECT_DIR:-$(json_get cwd <<< "$input")}"
 [ -n "$project" ] && [ -d "$project" ] || exit 0

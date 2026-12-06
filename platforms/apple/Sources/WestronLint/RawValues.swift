@@ -5,11 +5,14 @@ import Foundation
 /// `westron-lint.json` lists, with the same rules.
 ///
 /// An exception for one line: the marker `westron-lint: allow` followed by a reason, in a comment on the line or alone
-/// on the line above (`// westron-lint: allow <reason>` in Swift). A marker with no reason excuses nothing and is a
-/// violation of its own. There is no marker for a file or a block, so every exception is counted where it stands.
+/// on the line above (`// westron-lint: allow <reason>` in Swift, `/* westron-lint: allow <reason> */` in CSS). A
+/// marker with no reason excuses nothing and is a violation of its own. There is no marker for a file or a block, so
+/// every exception is counted where it stands.
 ///
 /// The rules are picked by a file's extension (`ruleSet(forPath:)`); a file whose extension has no rule set is not
-/// read. Only Swift has one now; another language adds its set to `ruleSets`, with its own comment syntax.
+/// read. Swift (`RawValues+Swift.swift`) and CSS (`RawValues+CSS.swift`, which lists what it takes as raw and what
+/// not) have one; JavaScript has none, so `platforms/web/src/westron.js` is not read. Another language adds its set to
+/// `ruleSets`, with its own comment syntax.
 public enum RawValues {
     /// The marker's words, the same in every language; the reason follows them.
     public static let allowMarker = "westron-lint: allow"
@@ -20,7 +23,8 @@ public enum RawValues {
         public let line: Int
         public let column: Int
         public let text: String
-        /// `color`, `font`, `size or spacing`, `opacity or scale`, `animation`, or `missingReason`.
+        /// `color`, `font`, `size or spacing`, `opacity or scale`, `animation`, in CSS also `angle`, `z-index` and
+        /// `number in a custom property`, or `missingReason`.
         public let kind: String
         /// What follows `path:line:column: ` in the output.
         public let message: String
@@ -56,7 +60,8 @@ public enum RawValues {
 
     /// Every language the lint reads.
     public static let ruleSets: [RuleSet] = [
-        RuleSet(language: "Swift", extensions: ["swift"], scan: { swiftScan($0) })
+        RuleSet(language: "Swift", extensions: ["swift"], scan: { swiftScan($0) }),
+        RuleSet(language: "CSS", extensions: ["css"], scan: { cssScan($0) }),
     ]
 
     /// The rule set for a file, by its extension; nil when no language the lint reads has it.
