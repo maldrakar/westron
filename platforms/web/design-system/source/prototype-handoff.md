@@ -16,6 +16,9 @@ channel; this section is its contract so far.
   `westron-<id>__<slot>` children. Nothing redraws or imitates a westron component.
 - **Every value in its own CSS is a token**, `var(--westron-…)`: the layout around the components, its gaps, margins,
   colors and text. A raw value it keeps on purpose carries `/* westron-lint: allow <reason> */`.
+- **Its theme is set**: `data-theme="light"`, `"dark"`, `"light-hc"` or `"dark-hc"` on its `<html>` element, so that
+  the frame it is drawn in, whose own copy of the tokens holds the light values where no theme is set, draws the
+  theme the prototype means.
 - **It is annotated** with the attributes below. westron's stylesheet ignores them, but for
   `data-westron-state`, which draws a forced state.
 - **What markup cannot say**, a gesture, an animation's intent, a rule about the data, is written in
@@ -39,7 +42,9 @@ Bars, sheets, menus and alerts are the system's on every platform: draw them as 
 ## An example
 
 ```html
-<section data-westron-screen="Lists" data-theme="light">
+<html lang="en" data-theme="light">
+…
+<section data-westron-screen="Lists">
   <header data-westron-system="navigation-bar">Lists</header>
   <div data-westron-pattern="empty-state">
     <p>Nothing here yet</p>

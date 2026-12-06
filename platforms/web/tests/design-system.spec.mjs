@@ -4,16 +4,22 @@
 // declares must compute as westron's own declaration does, so the page's copy changes nothing; the previews draw
 // with no error, their fonts load, and a screenshot of each in each theme goes to .build/design-system/.
 import { test, expect } from "@playwright/test";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const project = fileURLToPath(new URL("../design-system/project/", import.meta.url));
 const tokens = JSON.parse(readFileSync(project + "tokens.json", "utf8"));
 const themes = tokens.color.themes.map((theme) => theme.id);
-const previews = [
-  { name: "Button", viewport: { width: 1000, height: 800 } },
-  { name: "Cover", viewport: { width: 960, height: 288 } },
-];
+// Every preview in the tree, so that the next component's is rendered in the four themes with no edit here; the
+// cover's viewport is its marker's 288 px row.
+const previews = readdirSync(project + "components", { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && existsSync(`${project}components/${entry.name}/preview.html`))
+  .map((entry) => entry.name)
+  .sort()
+  .map((name) => ({
+    name,
+    viewport: name === "Cover" ? { width: 960, height: 288 } : { width: 1000, height: 800 },
+  }));
 const out = fileURLToPath(new URL("../.build/design-system/", import.meta.url));
 
 /** tokens.css as the page compiles it (the type's format, "tokens.css as compiled"), for a frame `depth` folders down. */
@@ -61,14 +67,48 @@ function tokensCSS(depth) {
 
 const readPreview = (name) => readFileSync(`${project}components/${name}/preview.html`, "utf8");
 
-/** The preview inside the frame the page gives it. */
+/** The preview inside the frame the page gives it; with no theme, no data-theme. */
 function framed(name, theme) {
   const preview = readPreview(name);
   const head =
     `<style id="ds-tokens">\n${tokensCSS(2)}\n</style>\n` +
     `<link rel="stylesheet" href="../bundle.css">\n<script src="../bundle.js"></script>\n`;
-  return preview.replace("<head>", `<head>\n${head}`).replace(/<html\b/, `<html data-theme="${theme}"`);
+  const page = preview.replace("<head>", `<head>\n${head}`);
+  return theme ? page.replace(/<html\b/, `<html data-theme="${theme}"`) : page;
 }
+
+// What the documents say (platforms/web/design-system/README.md, the brand book's "Four themes"): with no data-theme,
+// the page's unlayered copy of the tokens holds the first theme's values on :root, whatever the person's setting, while
+// westron's own stylesheet follows it. So a mockup or a prototype always sets data-theme.
+test("the page's tokens with no data-theme hold the light values in a dark setting", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const url = "/design-system/project/components/Cover/frame-unset.html";
+  await page.route(`**${url}`, (route) =>
+    route.fulfill({ contentType: "text/html; charset=utf-8", body: framed("Cover", null) }),
+  );
+  await page.goto(url);
+  const seen = await page.evaluate(() => {
+    const root = document.documentElement;
+    const probe = document.createElement("div");
+    document.body.append(probe);
+    probe.style.setProperty("color", "var(--westron-color-background-canvas)");
+    const canvas = () => getComputedStyle(probe).color;
+    const unset = canvas();
+    root.dataset.theme = "light";
+    const light = canvas();
+    root.dataset.theme = "dark";
+    const dark = canvas();
+    delete root.dataset.theme;
+    document.getElementById("ds-tokens").sheet.disabled = true;
+    const westronOnly = canvas();
+    probe.remove();
+    return { unset, light, dark, westronOnly, scheme: matchMedia("(prefers-color-scheme: dark)").matches };
+  });
+  expect(seen.scheme).toBe(true);
+  expect(seen.light).not.toBe(seen.dark);
+  expect(seen.unset).toBe(seen.light);
+  expect(seen.westronOnly).toBe(seen.dark);
+});
 
 test.describe("the Design System artifact's previews", () => {
   for (const preview of previews) {

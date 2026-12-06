@@ -127,6 +127,8 @@ public struct DesignSystemArtifact: Generator {
                     description: "\(stylesheet): \(card.contract.id) has no web catalog cell (WebMatrixCells.swift), "
                         + "which its preview draws")
             }
+            try DesignSystemComponent.checkStates(
+                card.contract.states, component: card.contract.id, source: card.source)
             components.append(
                 (
                     DesignSystemComponent(

@@ -29,10 +29,13 @@ the names a product's code has, so an agent can implement it on a platform.
   font-weight: var(--westron-typography-body-regular-font-weight); line-height:
   var(--westron-typography-body-regular-line-height); letter-spacing:
   var(--westron-typography-body-regular-letter-spacing)`. The Typography table lists the seventeen roles.
-- **Four themes, and none of them yours to tint.** `light`, `dark`, `light-hc` and `dark-hc`. `data-theme` on the
-  `<html>` element, or on any element for an island, sets the theme of what it holds; without one, the page follows
-  the person's light or dark setting and `prefers-contrast: more`. Every color token changes with the theme by itself,
-  so never choose colors per theme.
+- **Four themes, and none of them yours to tint.** `light`, `dark`, `light-hc` and `dark-hc`. Every mockup and
+  prototype sets `data-theme` on its `<html>` element, and any element may set another for an island of what it
+  holds: this page loads its own copy of the color and shadow tokens, which holds the `light` values wherever no
+  `data-theme` is set, so a page without one stays light in a person's dark setting while the browser draws its own
+  parts dark. (westron's stylesheet alone, in a product, follows the person's light or dark setting and
+  `prefers-contrast: more` when no `data-theme` is set.) Every color token changes with the theme by itself, so never
+  choose colors per theme.
 - **Icons.** `<span class="westron-icon" data-glyph="check" aria-hidden="true"></span>` draws a glyph at the text's
   size in its color; the section "Icons" lists the names and which have a web glyph today.
 - **Motion.** Transitions take westron's motion tokens, `var(--westron-motion-fade-duration)` and its delay and
@@ -54,8 +57,11 @@ pointer's height. Write them as tokens, `min-height: var(--westron-size-target-m
 
 - **The ground and the cards.** The page is `var(--westron-color-background-canvas)`. A card or a panel on it is
   `var(--westron-color-background-surface)`, with `var(--westron-radius-card)` corners, `var(--westron-space-card)`
-  padding and `var(--westron-shadow-raised)`; in the dark themes a raised card is lighter instead of shadowed. A well
-  below the content, a sidebar or a code block, is `var(--westron-color-background-sunken)`.
+  padding and `var(--westron-shadow-raised)`; in the dark themes a raised card is lighter instead of shadowed. It
+  needs no outline, but on a fill, where its tone does not set it off, it takes an edge of
+  `var(--westron-color-border-default)` at `var(--westron-stroke-hairline)`; in the high-contrast themes every raised
+  card is outlined in `var(--westron-color-border-default)` at `var(--westron-stroke-thin)` instead. A well below the
+  content, a sidebar or a code block, is `var(--westron-color-background-sunken)`.
 - **Two inks for words.** Words are `var(--westron-color-text-primary)` or `var(--westron-color-text-secondary)`,
   never lighter; `var(--westron-color-icon-tertiary)` is for chevrons and grips, never for words. Each color's note in
   the table names the grounds its contrast is declared on.
@@ -68,7 +74,7 @@ pointer's height. Write them as tokens, `min-height: var(--westron-size-target-m
 - **Groups show through space.** Inside a group, `var(--westron-space-within-group)`; between groups,
   `var(--westron-space-between-groups)`; the page margin, `var(--westron-space-page-narrow)` on a narrow window and
   `var(--westron-space-page-wide)` on a wide one. A separator is `var(--westron-color-border-default)` at
-  `var(--westron-stroke-hairline)`, and a screen needs few.
+  `var(--westron-stroke-thin)`, and a screen needs few.
 - **A corner by what it is.** `var(--westron-radius-control)`, `var(--westron-radius-row)`,
   `var(--westron-radius-card)`, `var(--westron-radius-overlay)` and `var(--westron-radius-sheet)`; a button and a
   one-line field are capsules. Take the role, not a step of the ladder.

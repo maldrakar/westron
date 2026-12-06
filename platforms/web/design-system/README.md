@@ -34,9 +34,14 @@ What the tree leaves out, and why: the control heights and the hit target (`size
 which follow the pointer under `@media (pointer: coarse)`, so a value in the page's unlayered `tokens.css` would pin
 one pointer's (the README lists them, and `bundle.css` declares them); and motion, which the type has no family for (the
 section "Motion" lists it, and `bundle.css` declares it). The page compiles `tokens.css` from `tokens.json`, unlayered,
-so it wins over westron's `westron.tokens` layer; the values are the same (`platforms/web/tests/design-system.spec.mjs`
-checks every color, shadow, space, radius, stroke and opacity in each theme), so a reader's edit of a token on the
-page reaches westron's components too.
+so it wins over westron's `westron.tokens` layer. Within a theme set by `data-theme` the values are the same
+(`platforms/web/tests/design-system.spec.mjs` checks every color, shadow, space, radius, stroke and opacity in each
+theme), so a reader's edit of a token on the page reaches westron's components too. Where no `data-theme` is set they
+are not: the page's `:root` block holds the first theme's values, `light`, while westron's own follow the person's
+light or dark setting and `prefers-contrast: more`, and `color-scheme: light dark` still lets the browser draw its own
+parts dark. So a Design artifact or a prototype built on this system always sets `data-theme` on its root, as the
+brand book and `prototype-handoff.md` say, and the same test records the unset case, so that these documents cannot
+drift from it.
 
 ## Publishing
 

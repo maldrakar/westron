@@ -25,6 +25,32 @@ private let artifact: Result<[String: Data], any Error> = Result {
 }
 
 private func tree() throws -> [String: Data] { try artifact.get() }
+
+/// The contracts with a web implementation, `platforms/web/src/components/<id>.css`: the components the tree has.
+private func webComponents() throws -> [String] {
+    try ContractCheck.files(in: path(ContractCheck.defaultDirectory)).map {
+        URL(fileURLWithPath: $0).deletingLastPathComponent().lastPathComponent
+    }.filter {
+        FileManager.default.fileExists(atPath: path("\(WebLibrary.defaultWebDirectory)/src/components/\($0).css"))
+    }
+}
+
+/// The sections the tree should have: each design-language chapter, each approved pattern, the icons, the motion
+/// tokens and the handoff.
+private func expectedSections() throws -> Int {
+    let chapters = try FileManager.default.contentsOfDirectory(atPath: path(AgentContext.designLanguageDirectory))
+        .filter { $0.hasSuffix(".md") && $0.prefix(2).allSatisfy(\.isNumber) }
+    let approved = try PatternCheck.files(in: path(PatternCheck.defaultDirectory)).filter { file in
+        Pattern.read(try String(contentsOfFile: file, encoding: .utf8), source: file).pattern?.isApproved == true
+    }
+    return chapters.count + approved.count + 3
+}
+
+/// A count of matches in a source file.
+private func occurrences(_ pattern: String, in relative: String, unique: Bool = false) throws -> Int {
+    let found = DesignSystemArtifact.matches(pattern, in: try String(contentsOfFile: path(relative), encoding: .utf8))
+    return unique ? Set(found).count : found.count
+}
 private func text(_ file: String) throws -> String {
     String(decoding: try #require(try tree()[file], "\(file) is not in the tree"), as: UTF8.self)
 }
@@ -89,7 +115,7 @@ struct DesignSystemTests {
             $0.hasSuffix(".md") && $0 != "README.md" && !$0.hasPrefix("components/") && !$0.hasPrefix("archived/")
                 && !$0.hasPrefix("assets/")
         }
-        #expect(sections.count == 18)
+        #expect(sections.count == (try expectedSections()))
         #expect(sections.count <= DesignSystemArtifact.maximumSections)
         for section in sections {
             let first = try text(section).split(separator: "\n").first.map(String.init) ?? ""
@@ -147,7 +173,7 @@ struct DesignSystemTests {
 
         let type = try #require(tokens["type"] as? [String: Any])
         let fonts = try #require(type["fonts"] as? [[String: String]])
-        #expect(fonts.count == 4)
+        #expect(fonts.count == (try occurrences("@font-face", in: "platforms/web/src/base.css")))
         for font in fonts {
             let file = try #require(font["file"])
             #expect(try tree()[file] != nil, "\(file) is listed but not in the tree")
@@ -160,7 +186,11 @@ struct DesignSystemTests {
         let groups = try #require(type["groups"] as? [[String: Any]])
         #expect(groups.count <= 12)
         let styles = groups.flatMap { $0["styles"] as? [[String: Any]] ?? [] }
-        #expect(styles.count == 17)
+        // One style a text role, as the web's generated tokens.css declares the roles.
+        #expect(
+            styles.count
+                == (try occurrences(
+                    "--westron-typography-[a-z-]+-font-size:", in: "platforms/web/generated/tokens.css", unique: true)))
         for style in styles {
             let name = try #require(style["name"] as? String)
             names.append(name)
@@ -211,7 +241,9 @@ struct DesignSystemTests {
     func previews() throws {
         let marker = try NSRegularExpression(pattern: #"^<!-- @dsCard(?: group="([A-Za-z ]+)")? height=(\d+) -->$"#)
         let previews = try tree().keys.filter { $0.hasSuffix("/preview.html") }.sorted()
-        #expect(previews == ["components/Button/preview.html", "components/Cover/preview.html"])
+        let expected = try webComponents().map(AppleComponents.typeName) + ["Cover"]
+        #expect(previews == expected.map { "components/\($0)/preview.html" }.sorted())
+        #expect(previews.contains("components/Button/preview.html"))
         for preview in previews {
             let html = try text(preview)
             let line = String(html.split(separator: "\n", maxSplits: 1).first ?? "")
@@ -290,6 +322,21 @@ struct DesignSystemTests {
         #expect(types.contains("export interface ButtonProps {"))
         #expect(types.contains("  variant: ButtonVariant;"))
         #expect(types.contains("export type IconName = \"tray\""))
+    }
+
+    @Test("fails on a state with no web spelling, naming the component and the state")
+    func unknownState() throws {
+        try DesignSystemComponent.checkStates(
+            ["hover", "focus", "pressed", "disabled", "loading"], component: "button", source: "button.spec.yaml")
+        do {
+            try DesignSystemComponent.checkStates(
+                ["hover", "selected"], component: "list-row", source: "list-row.spec.yaml")
+            Issue.record("a state with no web spelling passed")
+        } catch let failure as DesignSystemArtifact.Failure {
+            #expect(failure.description.contains("list-row"))
+            #expect(failure.description.contains("\"selected\""))
+            #expect(!failure.description.contains("\"hover\""))
+        }
     }
 
     @Test("fills the README's placeholders and holds its westron names to the sources")

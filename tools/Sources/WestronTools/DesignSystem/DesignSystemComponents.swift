@@ -94,17 +94,31 @@ struct DesignSystemComponent {
 
     // MARK: - README
 
-    /// The states as the markup sets them: the live way and the attribute a still frame takes.
-    func stateLive(_ state: String) -> String {
-        switch state {
-        case "hover": "`:hover`, under a pointer that hovers"
-        case "focus": "`:focus-visible`, from the keyboard; a click draws no ring"
-        case "pressed": "`:active`, while a press is held"
-        case "disabled": "the native `disabled` attribute"
-        case "loading": "`aria-busy=\"true\"`; `bundle.js` refuses its presses"
-        default: "the element's own state"
+    /// The states as the markup sets them live, by contract state. A state not named here fails generation
+    /// (`checkStates`): whoever brings a component with another state to the web decides how its markup sets it.
+    static let liveStates = [
+        "hover": "`:hover`, under a pointer that hovers",
+        "focus": "`:focus-visible`, from the keyboard; a click draws no ring",
+        "pressed": "`:active`, while a press is held",
+        "disabled": "the native `disabled` attribute",
+        "loading": "`aria-busy=\"true\"`; `bundle.js` refuses its presses",
+    ]
+
+    /// Fails for a state `liveStates` does not know, naming the component and the state.
+    static func checkStates(_ states: [String], component id: String, source: String) throws {
+        let unknown = states.filter { liveStates[$0] == nil }
+        guard unknown.isEmpty else {
+            throw DesignSystemArtifact.Failure(
+                description: "\(source): \(id)'s "
+                    + (unknown.count == 1 ? "state " : "states ")
+                    + ContextMarkdown.list(unknown.map { "\"\($0)\"" })
+                    + " has no web spelling in DesignSystemComponent.liveStates "
+                    + "(tools/Sources/WestronTools/DesignSystem/DesignSystemComponents.swift): decide how its markup "
+                    + "sets it, live and in a still frame, and add it there")
         }
     }
+
+    func stateLive(_ state: String) -> String { Self.liveStates[state] ?? "" }
 
     func stillAttributes(_ state: String) -> String {
         WebMatrixCell.stateAttributes(state).trimmingCharacters(in: .whitespaces)
