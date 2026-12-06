@@ -121,14 +121,19 @@ converted.
 `generated/icons.css` draws Icon, `<span class="westron-icon" data-glyph="<name>" aria-hidden="true"></span>`, or with
 `role="img"` and `aria-label` when it has a label, as the glyph's SVG masked over `currentColor`, at 1 em, and in
 `CanvasText` under forced colors (`ButtonText` inside a Button, `GrayText` in a disabled one). An Icon without
-`data-glyph` draws nothing. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name; today `check`,
-`bullets` (the registry's default) and `xmarkCircleFill`, the ones Button's catalog draws. Every other name draws the
-default, and the file's header lists those names for #42, which gives the web its whole set.
+`data-glyph` draws nothing. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name: every name has one
+but `list`, which neither set draws as the registry describes it (decisions/0011, note of 2026-12-06). A name without
+a glyph, and one this version does not know, draws the registry's default, `bullets`, and the file's header lists the
+names without one. Each SVG is one `<svg>` on the 24-unit grid, `viewBox="0 0 24 24"`, drawn in `currentColor` alone
+(Lucide's as strokes of 2 units, Tabler's as fills); the generator refuses one that holds another color, a style, a
+script, an animation, an event handler, a namespace prefix or any reference, `<use>` and `href` included, and `tests/icons.spec.mjs` holds that every registry name resolves
+to a mask the browser decodes.
 
-The glyphs are third-party, and `dist/westron.css` carries them as data URIs: `check` and `bullets` (Lucide's `check`
-and `list`) under Lucide's ISC license, `check` deriving from Feather (MIT), and `xmarkCircleFill` (Tabler's filled
-`circle-x`) under Tabler's MIT license. `spec/icons/web/sources.json` names each glyph's set, version, name there and
-license, and the generator fails on a glyph it does not list. It writes the notice where the glyphs travel, a `/*!`
+The glyphs are third-party, and `dist/westron.css` carries them as data URIs: the outlined ones from Lucide
+(`lucide-static` 1.88.0) under Lucide's ISC license, ten of them deriving from Feather (MIT), and the filled ones,
+`…Fill`, from Tabler's filled set (`@tabler/icons` 3.55.0) under Tabler's MIT license. `spec/icons/web/sources.json`
+names each glyph's set, version, name there and license, and the generator fails on a glyph it does not list. It
+writes the notice where the glyphs travel, a `/*!`
 comment, which minifiers keep, in `icons.css` and at the head of `dist/westron.css`, and copies the license texts into
 `dist/licenses/`. So `dist/` holds third-party material of two kinds: those glyphs, with `dist/licenses/`, and the
 fonts, with their OFL licenses in `dist/fonts/`. A product that ships `dist/` ships those files with it.
@@ -318,7 +323,7 @@ npx playwright install chromium webkit firefox    # the browsers this Playwright
 
 | Command | What it does |
 |---|---|
-| `platforms/web/check.sh test` | Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
+| `platforms/web/check.sh test` | Button's computed styles held to the tokens its contract binds, in every cell of every catalog page, by `data-theme` and by the person's preferences (`emulateMedia`: color scheme, contrast, reduced motion, forced colors); the keyboard, the pointer, a tap at a button's edge under touch, the focus ring, disabled, the loading refusal, a wrapped label, no `data-variant`, forced colors; axe-core (WCAG 2.2 A and AA) on every page, an ARIA snapshot of every button and `aria-busy` asserted; and the Design System artifact (`design-system/README.md`): every `project/components/*/preview.html` framed as the artifact's page frames it, from the tree alone, in the four themes, every token it declares computing as westron's own, no error, its fonts loaded, a screenshot of each in `.build/design-system/`, and the page's light values where no `data-theme` is set; and the glyphs (`tests/icons.spec.mjs`): every registry name resolves to a mask the browser decodes. In Chromium, WebKit and Firefox, about 30 s; Playwright's own arguments follow (`--project=webkit`, `-g <title>`) |
 | `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels, and its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it; prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
 | `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
 | `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |

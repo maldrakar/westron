@@ -115,3 +115,29 @@ SF Pro and SF Symbols are licensed for Apple platforms only. The research is in 
   instances keep `Onest-ExtraBold` and `GeistMono-Bold`.
 - **watchOS** draws every role in the system font (spec/components/text), so it does not register the fonts. SwiftPM
   copies a target's resources for every platform alike, so the files are still in the watch's bundle.
+
+## Note of 2026-12-06: the web's icon set (#42)
+
+The owner decided, on the coordinating agent's recommendation, what "Icons" above and "Consequences" leave open for
+the web, where no platform set exists and westron's own set covers every name. The body above is unchanged.
+
+- **Lucide (ISC) first; Tabler (MIT) for the filled glyphs**, which Lucide does not draw; a glyph drawn by westron
+  only where neither set has one that draws what the registry's description says. For each name, the glyph that draws
+  that description and is closest to the name's SF Symbol: an outline name from Lucide, a `…Fill` name from Tabler's
+  filled set. Both sets are one 24-unit grid; Lucide strokes at 2 units with round caps and joins, and Tabler's
+  filled glyphs cut their marks at about the same width, so the set keeps one weight.
+- **As built** (#42's first piece): `spec/icons/web/` holds a glyph for every name of the registry but `list`, from
+  `lucide-static` 1.88.0 and `@tabler/icons` 3.55.0, the npm packages of the two projects; `sources.json` names each
+  one's set and name there, and the ten of Lucide's that derive from Feather (MIT), as Lucide's license lists them. The
+  SVGs are the sets' own, written on one line without their size, class and license comment, and Tabler's without
+  its invisible bounding square; `tools/westron generate` refuses a glyph that holds a color other than
+  `currentColor`, a style, a script, an event handler or a reference outside it.
+- **`list` has no glyph on the web yet** and draws the registry's default, `bullets`. Its description, "lines of text,
+  each after a round check box, the first one checked", is in neither set: Lucide's `list-todo` has a square box,
+  unchecked, before a bare check mark, and its `list-checks` and Tabler's `list-check` have check marks with no box.
+  It is the first glyph for westron to draw on the sets' grid.
+- **One visible difference between the sets**: Tabler's filled circle is 20 units across, Lucide's outlined circle
+  22 with its stroke, so `checkCircleFill` stands slightly smaller than `checkCircle` beside it.
+- `expand` is Lucide's `maximize-2`, whose arrows point up-right and down-left; Apple's
+  `arrow.up.left.and.arrow.down.right` points up-left and down-right. Both draw what the registry says, two diagonal
+  arrows pointing away from each other; the glyph is taken as the set draws it, not mirrored.

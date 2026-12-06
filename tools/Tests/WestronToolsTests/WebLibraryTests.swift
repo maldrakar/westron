@@ -49,6 +49,33 @@ struct WebLibraryTests {
         }
     }
 
+    @Test("a glyph draws in currentColor alone on the 24-unit grid, with nothing that runs or loads")
+    func glyphProblems() {
+        let root = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\""
+        #expect(WebIcons.problems(in: root + " fill=\"currentColor\"><path d=\"M0 0h1\"/></svg>\n").isEmpty)
+        #expect(WebIcons.problems(in: root + " fill=\"none\" stroke=\"currentColor\"><path d=\"M0 0\"/></svg>").isEmpty)
+        #expect(WebIcons.problems(in: root + " fill=\"currentcolor\"><path d=\"M0 0\"/></svg>").isEmpty)
+        let bad = [
+            root + " fill=\"#000\"><path d=\"M0 0\"/></svg>",
+            root + "><path stroke='red' d=\"M0 0\"/></svg>",
+            root + "><script>alert(1)</script></svg>",
+            root + "><path onclick=\"x()\" d=\"M0 0\"/></svg>",
+            root + "><use href=\"https://example.com/a.svg#b\"/></svg>",
+            root + "><path style=\"fill: blue\" d=\"M0 0\"/></svg>",
+            root + "><path fill=\"url(#g)\" d=\"M0 0\"/></svg>",
+            root + "><image xlink:href=\"a.png\"/></svg>",
+            root + "><x:script xmlns:x=\"http://www.w3.org/2000/svg\">alert(1)</x:script></svg>",
+            root + "><x:style xmlns:x=\"http://www.w3.org/2000/svg\">path { fill: red }</x:style></svg>",
+            root + "><path clip-path=\"URL(#c)\" d=\"M0 0\"/></svg>",
+            root + "><path d=\"M0 0\"><animate attributeName=\"fill\" to=\"#f00\"/></path></svg>",
+            root + "><path d=\"M0 0\"><set attributeName=\"href\" to=\"https://example.com/\"/></path></svg>",
+            root + "><use href=\"#a\"/></svg>",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><path d=\"M0 0\"/></svg>",
+            "<path d=\"M0 0\"/>",
+        ]
+        for svg in bad { #expect(!WebIcons.problems(in: svg).isEmpty, "\(svg)") }
+    }
+
     @Test("reads the repository's glyphs and their sources; a glyph no registry icon names, or with no source, fails")
     func iconsRun() throws {
         let files = try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: path("spec/icons/web"))
@@ -58,6 +85,17 @@ struct WebLibraryTests {
         #expect(files[0].contents.contains("  check: Lucide "))
         #expect(files[0].contents.contains("  xmarkCircleFill: Tabler Icons "))
         #expect(files[0].contents.contains("dist/licenses/LICENSE-lucide.txt, LICENSE-tabler.txt"))
+        // Every name of the registry has its glyph but `list`, which neither Lucide nor Tabler draws as the registry
+        // says (decisions/0011, note of 2026-12-06); it draws the default.
+        let registry = try IconRegistry.load(file: path(IconRegistry.defaultFile))
+        let glyphs = try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: path("spec/icons/web"))
+            .load()
+        #expect(Set(registry.icons.map(\.name)).subtracting(glyphs.svgs.keys) == ["list"])
+        for (name, svg) in glyphs.svgs {
+            #expect(WebIcons.problems(in: svg).isEmpty, "\(name)")
+            #expect(files[0].contents.contains(".westron-icon[data-glyph=\"\(name)\"]") || name == registry.fallback)
+        }
+        #expect(files[0].contents.contains(" *   list\n"))
         let unsourced = FileManager.default.temporaryDirectory.appendingPathComponent("westron-web-icons-\(UUID())")
         try FileManager.default.createDirectory(at: unsourced, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: unsourced) }
