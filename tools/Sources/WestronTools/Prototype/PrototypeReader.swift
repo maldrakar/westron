@@ -567,6 +567,11 @@ struct PrototypeReader {
                 case .icons(optional: false):
                     report(
                         element.line, "\(className) has no \(attribute): it is required, a name of the icon registry")
+                case .tokenGroup(let group, nil):
+                    report(
+                        element.line,
+                        "\(className) has no \(attribute): it is required, a token of \(group) by its path after "
+                            + "\"\(group).\", as \(attribute)=\"body.regular\"")
                 case .enumeration(_, let value?): values[option.name] = value
                 case .bool(let value): values[option.name] = String(value)
                 default: break

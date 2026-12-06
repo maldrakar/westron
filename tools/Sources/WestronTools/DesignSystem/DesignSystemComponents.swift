@@ -140,10 +140,20 @@ struct DesignSystemComponent {
         var out = ["# \(name)", ""]
         out += ContextMarkdown.wrap(card.summary)
         out += ["", "## Markup", ""]
+        let required = contract.options.filter(isRequired).map { "`\(Self.attribute($0.name))`" }
+        let absent =
+            required.isEmpty
+            ? "an absent one meaning the default."
+            : required.count == contract.options.count
+                ? (required.count == 1
+                    ? "\(required[0]), which has no default: every instance writes it."
+                    : "none with a default: every instance writes each.")
+                : "an absent one meaning its default, but \(ContextMarkdown.list(required)), which "
+                    + (required.count == 1 ? "has" : "have") + " none: every instance writes "
+                    + (required.count == 1 ? "it." : "them.")
         out += ContextMarkdown.wrap(
             "A native element with the class `\(className)`; westron's stylesheet draws it, and nothing of the page's "
-                + "own may redraw or imitate it. The options are data attributes on it, an absent one meaning the "
-                + "default.")
+                + "own may redraw or imitate it. The options are data attributes on it, " + absent)
         out += ["", "```html", html(defaults), "```"]
 
         out += ["", "## Options", ""]
@@ -474,6 +484,25 @@ extension ComponentCard {
     /// handoff's brief (`PrototypeBrief`).
     func swiftUISpelling(_ option: ComponentContract.Option, _ value: String) -> String {
         let target = targets.first
+        // An own component's system option is the system's environment modifier, which the product writes on the
+        // component or a container (spec/conventions.md, "System options of an own component").
+        if let system = contract.apple?.systemOptions[option.name], target == nil,
+            let modifier = Self.environmentModifiers[system]
+        {
+            return value.isEmpty
+                ? "`.\(modifier)(_:)`, the system's `\(system)`"
+                : "`.\(modifier)(.\(SwiftName.declared(value)))`, the system's `\(system)`"
+        }
+        // A token option is the hand-written modifier that takes the group's accessor, `.textRole(.heading.medium)`.
+        if case .tokenGroup(let group, _) = option.kind, let accessor = AppleComponents.tokenAccessors[group],
+            let modifier = functions.first(where: { $0.extends == "View" && $0.parameters.first?.type == accessor })?
+                .name
+        {
+            let member = value.split(separator: ".").map { SwiftName.declared(String($0)) }.joined(separator: ".")
+            return value.isEmpty
+                ? "`.\(modifier)(_:)`, a `\(accessor)`: the token's path as its members"
+                : "`.\(modifier)(.\(member))`"
+        }
         if let system = contract.apple?.systemOptions[option.name] {
             let control = target?.control ?? component
             return value.isEmpty
@@ -497,6 +526,10 @@ extension ComponentCard {
         }
         return swiftType(option).map { "\($0)" } ?? "none yet"
     }
+
+    /// The system's environment modifier that sets a system type an own component's option names
+    /// (`platforms.apple.systemOptions`), as spec/conventions.md gives it: Icon's and IconTile's `scale`.
+    static let environmentModifiers: [String: String] = ["SwiftUI.Image.Scale": "imageScale"]
 
     /// The style's call with the values written, in the overload's order, `.buttonStyle(.primary, size: .m)`: the
     /// options `swiftUISpelling` gives as parameters of the style's overload, together. Nil when none is one.

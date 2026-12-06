@@ -324,6 +324,22 @@ struct DesignSystemTests {
         #expect(types.contains("export type IconName = \"tray\""))
     }
 
+    @Test("spells Icon's scale as the system's modifier and Text's role as its call; a required option is required")
+    func ownComponentSpelling() throws {
+        let icon = try text("components/Icon/README.md")
+        #expect(icon.contains("`.imageScale(.small)`, the system's `SwiftUI.Image.Scale`"))
+        #expect(!icon.contains("Icon(scale:"))
+        // The README wraps its lines, so the sentence is read as one line.
+        let flat = { (text: String) in text.replacingOccurrences(of: "\n", with: " ") }
+        #expect(flat(icon).contains("an absent one meaning its default, but `data-glyph`, which has none"))
+        let role = try text("components/Text/README.md")
+        #expect(role.contains("`.textRole(_:)`, a `Westron.TextRole`"))
+        #expect(flat(role).contains("`data-role`, which has no default: every instance writes it."))
+        #expect(!flat(role).contains("an absent one meaning"))
+        let button = try text("components/Button/README.md")
+        #expect(flat(button).contains("an absent one meaning its default, but `data-variant`, which has none"))
+    }
+
     @Test("fails on a state with no web spelling, naming the component and the state")
     func unknownState() throws {
         try DesignSystemComponent.checkStates(

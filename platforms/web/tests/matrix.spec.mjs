@@ -16,12 +16,23 @@ const out = process.env.WESTRON_MATRIX_OUT;
 test.skip(!mode, "the matrix runs through ./check.sh render, check or record");
 test.skip(({ browserName }) => browserName === "firefox", "references in Chromium and WebKit only (decisions/0020)");
 
-/** Shows the section of one theme alone and returns its box in whole CSS pixels, and its canvas color. */
+/**
+ * Shows the section of one theme alone and returns its box in whole CSS pixels, and its canvas color. It hides the
+ * others and leaves the kept elements as they are: a cell that lays itself out with an inline display keeps it (Icon's
+ * color-roles), and an element hidden for an earlier theme gets its own inline display back.
+ */
 function isolate(theme) {
   const target = document.querySelector(`section[data-theme="${theme}"]`);
+  const hidden = (window.westronIsolated ??= new Map());
   for (const element of document.querySelectorAll("body *")) {
     const keep = element === target || element.contains(target) || target.contains(element);
-    element.style.display = keep ? "" : "none";
+    if (keep && hidden.has(element)) {
+      element.style.display = hidden.get(element);
+      hidden.delete(element);
+    } else if (!keep && !hidden.has(element)) {
+      hidden.set(element, element.style.display);
+      element.style.display = "none";
+    }
   }
   const box = target.getBoundingClientRect();
   const left = Math.ceil(box.left + window.scrollX);

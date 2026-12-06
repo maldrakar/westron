@@ -758,13 +758,37 @@ standing permission of 2026-12-06, pending the owner's confirmation. The body an
    baseline, and its weight does not follow `icon.font`.
 6. **The catalog has a row axis, as Apple's matrix does.** A contract with an icons option and no states runs the
    registry's names down the rows: Icon's sheets are `all_rows-1` to `all_rows-6`, with scale as the columns. Any
-   other contract keeps rest and each state alone as its rows. A supplement may give rows of its own, drawn on one
-   page, `<supplement>_<sheet>`, with the sheet's `_rows-N` dropped. Icon's two are Apple's: `beside-text`, the icon in
-   four text roles, and `color-roles`, in five colors of its context. A supplement may also add a note to its page.
+   other contract keeps rest and each state alone as its rows. On a contract with a row axis, a supplement may give
+   rows of its own, values of that axis, drawn on one page, `<supplement>_<sheet>`, with the sheet's `_rows-N`
+   dropped; on a contract without one, whose rows are rest and its states, the generator refuses a supplement with
+   rows of its own. Icon's two are Apple's: `beside-text`, the icon in four text roles, and `color-roles`, in five
+   colors of its context. A supplement may also add a note to its page.
 7. **Point 4 of the note on prototypes is superseded.** That point wrote text as a plain element with a role's five
    tokens, because Text was not on the web. Text is on the web now, so a prototype writes Text, `class="westron-text"`
    with `data-role`, or the five parts in a rule of its own. `tools/westron prototype check` holds `data-role` to the
-   typography tokens.
+   typography tokens, and reports a Text without one: the role has no default (point 2.2, "Defaults").
 8. **`check.sh test` runs every spec in `tests/`** except the matrix's and compare's. A component's spec runs once
    it exists, with no edit to the script. `a11y.spec.mjs` holds each component's accessibility block, and fails on a
    catalog page of a component that has none.
+9. **The library now relies on the `cap` unit**, for Icon's alignment (point 3 above). MDN's browser-compat-data
+   (`css.types.length.cap`, read 2026-12-06) gives it Chrome 118, Edge 118, Firefox 97 and Safari 17.2, all under
+   point 2.7's floor, Chrome and Edge 123, Firefox 121 and Safari 17.5.
+10. **A glyph prints.** The glyph is a mask over a background color, and browsers leave backgrounds out of a printed
+    page, so an icon vanished from print. `icons.css` sets `print-color-adjust: exact` on the glyph, with
+    `-webkit-print-color-adjust` beside it: MDN's browser-compat-data (`css.properties.print-color-adjust`, read
+    2026-12-06) gives the unprefixed property Chrome and Edge 136, Firefox 97 and Safari 15.4, and the `-webkit-` one
+    Chrome 17 and Safari 6, so together they cover the floor.
+11. **Under forced colors a glyph draws `CanvasText`, whatever its context.** A link, a disabled row or a selected
+    one keeps its own system color, but its icon does not. It is a known limit, and each component with such a
+    context corrects its own glyphs, as Button does (`ButtonText`, `GrayText`). `forced-color-adjust:
+    preserve-parent-color` gave the context's color in Chromium, but it is not verified in the other engines, so the
+    CSS keeps `CanvasText`.
+12. **The web's glyph draws smaller than the SF Symbol beside the same text.** Lucide keeps a margin of 2 units, so a
+    glyph draws at most 20/24 of its 1 em box, about 0.83 em, where an SF Symbol at medium is about 1.0 to 1.18 em
+    wide (the measures are in Icon's `platforms.web`). The drawing is not enlarged here: that would change Button's
+    references. Whether to enlarge it is an open question for the owner.
+
+Open, not decided here:
+- whether the registry's SF Symbols flip in a right-to-left layout on Apple where the web's masks do not;
+- a labelled icon in the web catalog, which today draws only decorative ones (the tests check a labelled one);
+- generating `text.css`'s seventeen rules from the tokens, which are hand-written now and checked by the tests.

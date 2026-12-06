@@ -93,7 +93,7 @@ const style = (page, selector, properties) =>
     properties,
   );
 
-test("the element keeps its own semantics and color; a role adds neither, and no role keeps the inherited font", async ({ page }) => {
+test("the element keeps its own semantics and color; a role adds neither, and a paragraph with no role (a misuse) keeps the inherited font", async ({ page }) => {
   await mount(
     page,
     `<main style="color: var(--westron-color-text-secondary); font: 13px/2 serif">

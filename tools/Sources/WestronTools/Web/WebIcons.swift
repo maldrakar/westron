@@ -274,6 +274,10 @@ public struct WebIcons: Generator {
             "    --_westron-icon-glyph: var(\(propertyName(fallback)));",
             "    background-color: currentColor;",
             "    mask: var(--_westron-icon-glyph) center / contain no-repeat;",
+            "    /* A browser leaves backgrounds out of a printed page, and the glyph is one: printed all the same. The",
+            "       prefixed name for Chrome before 136, within decisions/0020's floor. */",
+            "    -webkit-print-color-adjust: exact;",
+            "    print-color-adjust: exact;",
             "  }",
         ]
         for name in names where glyphs[name] != nil && name != fallback {

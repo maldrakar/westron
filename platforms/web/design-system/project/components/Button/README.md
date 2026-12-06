@@ -5,7 +5,8 @@ A push button that runs an action: westron's style on the platform's own button,
 ## Markup
 
 A native element with the class `westron-button`; westron's stylesheet draws it, and nothing of the page's own may
-redraw or imitate it. The options are data attributes on it, an absent one meaning the default.
+redraw or imitate it. The options are data attributes on it, an absent one meaning its default, but `data-variant`,
+which has none: every instance writes it.
 
 ```html
 <button type="button" class="westron-button" data-variant="primary"><span class="westron-button__icon"><span class="westron-icon" data-glyph="check" aria-hidden="true"></span></span><span class="westron-button__label">Save</span></button>

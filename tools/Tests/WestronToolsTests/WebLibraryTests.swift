@@ -175,6 +175,22 @@ struct WebLibraryTests {
         #expect(files.contains { $0.path == "\(WebCatalog.catalogDirectory)/index.html" })
     }
 
+    @Test("a supplement's own rows need a row axis: on Button, whose rows are rest and its states, they are an error")
+    func supplementRowsNeedARowAxis() throws {
+        let source = path("spec/components/button/button.spec.yaml")
+        let text = try String(contentsOfFile: source, encoding: .utf8)
+        let contract = try ComponentContract(yaml: text, source: source)
+        let document = try ContractYAML.parse(text, source: source)
+        let matrix = try SnapshotMatrix(contract, source: source, tokens: nil, icons: nil)
+        let bindings = try WebBindings(document: document, contract: contract, source: source)
+        let cell = WebMatrixCell(
+            supplements: [.init(id: "rows", title: "rows", applies: { _ in true }, rows: ["hover"])],
+            html: { _, _, _ in "" })
+        #expect(throws: ContractProblem.self) {
+            try WebCatalog.pages(matrix, contract: contract, bindings: bindings, cell: cell, source: source)
+        }
+    }
+
     @Test("draws a contract with a row axis: Icon's glyphs as rows, its supplements on pages of their own rows")
     func catalogRows() throws {
         let files = try WebCatalog(

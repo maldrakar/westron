@@ -5,7 +5,7 @@ A text role on the platform's own text view: westron adds no text type of its ow
 ## Markup
 
 A native element with the class `westron-text`; westron's stylesheet draws it, and nothing of the page's own may redraw
-or imitate it. The options are data attributes on it, an absent one meaning the default.
+or imitate it. The options are data attributes on it, `data-role`, which has no default: every instance writes it.
 
 ```html
 <p class="westron-text" data-role="heading.large">Tasks · Дела</p>
@@ -40,17 +40,20 @@ or imitate it. The options are data attributes on it, an absent one meaning the 
 The class westron-text on the text element the product chooses, `<p>`, `<span>`, `<h1>`…`<h6>`, `<li>` or `<label>`, so
 a heading stays the element the product makes it (decisions/0020, point 1.1); `<p>` is named as the base, any text
 element takes the class alike. The role is data-role, a typography token's path after "typography.",
-`<h2 class="westron-text" data-role="heading.medium">`; it has no default, and without one of the seventeen roles the
-element keeps the font it inherits. A role sets its token's five parts together, the family, the size, the weight, the
-line height and the letter spacing, and no color: the element keeps the color it inherits, which the product sets with a
-color role. Differences from Apple: the letter spacing is the token's, in em of the size (decisions/0020, note of
-2026-12-06 on what the implementation found, point 2), so the tracking follows the drawn size as on Apple; the line
-height is the token's, where Apple draws the font's own, since CSS's normal line height differs between browsers and the
-token is one value all of them draw alike; the sizes are in rem and follow the person's root font size, the web's
-nearest to Dynamic Type, but take no Mac sizes, as the web has one set of sizes on every pointer; Bold Text has no web
-counterpart, so a role never draws a weight up; the element's own margins are reset to 0, as Apple's Text has none, and
-the product spaces its text with the space tokens. Wrapping, truncation and a line limit are CSS's own (overflow-wrap,
-text-overflow, line-clamp), which westron does not set.
+`<h2 class="westron-text" data-role="heading.medium">`. A role sets its token's five parts together, the family, the
+size, the weight, the line height and the letter spacing, and no color: the element keeps the color it inherits, which
+the product sets with a color role. Differences from Apple: the letter spacing is the token's, in em of the size
+(decisions/0020, note of 2026-12-06 on what the implementation found, point 2), so the tracking follows the drawn size
+as on Apple; the line height is the token's, where Apple draws the font's own, since CSS's normal line height differs
+between browsers and the token is one value all of them draw alike; the sizes are in rem and follow the person's root
+font size, the web's nearest to Dynamic Type, but rem scales every role by one factor, where Dynamic Type grows each
+text style on a curve of its own (heading.large is about 2.0 times body's size at the default and about 1.1 times at
+accessibility5), and they take no Mac sizes, as the web has one set of sizes on every pointer; the fonts are WOFF2
+subsets that draw fewer characters than Apple's instances (among them Romanian Ș ș Ț ț, Vietnamese, and in Geist Mono Λ
+Ω λ μ π and ⌫ ⏎), and a character outside a subset falls to the stack's next family, mid-word (platforms/web/README.md,
+"Fonts"); Bold Text has no web counterpart, so a role never draws a weight up; the element's own margins are reset to 0,
+as Apple's Text has none, and the product spaces its text with the space tokens. Wrapping, truncation and a line limit
+are CSS's own (overflow-wrap, text-overflow, line-clamp), which westron does not set.
 
 ## Behaviour
 
@@ -71,6 +74,6 @@ the rest.
 
 | Contract | HTML | SwiftUI |
 |---|---|---|
-| `role` | `data-role` | `Westron.TextRole` |
+| `role` | `data-role` | `.textRole(_:)`, a `Westron.TextRole`: the token's path as its members |
 
 <!-- Generated from spec/components/text/text.spec.yaml, platforms/web/src/components/text.css and tools/Sources/WestronTools/Web/WebMatrixCells.swift by `tools/westron generate`. Do not edit: change the sources and generate again (platforms/web/design-system/README.md). -->

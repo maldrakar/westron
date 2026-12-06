@@ -89,7 +89,9 @@ accessible name:
 `<h2 class="westron-text" data-role="heading.medium">Lists</h2>`. A role sets the typography token's five parts,
 family, size, weight, line height and letter spacing, and nothing else: the color is the context's, and the element
 keeps its own semantics, so a heading is an `<h2>` and a paragraph a `<p>`, whatever role draws it. The class resets
-the element's margins to 0; with no `data-role` it draws the font it inherits. Its contract's `platforms.web` block,
+the element's margins to 0. `data-role` is required: without it the element draws the font it has without westron,
+the one it inherits or, for a heading, the browser's own size and weight, a misuse `tools/westron prototype check`
+reports. Its contract's `platforms.web` block,
 `spec/components/text/text.spec.yaml`, says where it differs from Apple.
 
 ### Icon

@@ -114,6 +114,23 @@ public struct WebCatalog: Generator {
         }
         let rowIndex = matrix.rowAxis.flatMap { rowAxis in matrix.axes.firstIndex { $0.name == rowAxis } }
         let fixedAxes = matrix.axes.indices.filter { $0 != columnIndex && $0 != rowIndex }
+        // A supplement's own rows are values of the row axis: a contract without one has rest and its states as
+        // rows, which a supplement's rows would be drawn as.
+        for supplement in cell.supplements {
+            guard let rows = supplement.rows else { continue }
+            guard let rowIndex else {
+                throw ContractProblem(
+                    source: source, place: "options",
+                    "the web supplement \(supplement.id) has rows of its own, but the matrix has no row axis: its "
+                        + "rows are rest and the states")
+            }
+            for row in rows where !matrix.axes[rowIndex].values.contains(row) {
+                throw ContractProblem(
+                    source: source, place: "options",
+                    "the web supplement \(supplement.id) has the row \(row), not a value of the row axis "
+                        + matrix.axes[rowIndex].name)
+            }
+        }
         var contractPages: [Page] = []
         var supplementPages: [Page] = []
         for sheet in matrix.sheets {

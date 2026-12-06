@@ -6,7 +6,8 @@ what assistive technology hears of it (design-language/07, decisions/0011).
 ## Markup
 
 A native element with the class `westron-icon`; westron's stylesheet draws it, and nothing of the page's own may redraw
-or imitate it. The options are data attributes on it, an absent one meaning the default.
+or imitate it. The options are data attributes on it, an absent one meaning its default, but `data-glyph`, which has
+none: every instance writes it.
 
 ```html
 <span class="westron-icon" data-glyph="tray" aria-hidden="true"></span>
@@ -48,16 +49,26 @@ The class westron-icon on an element of the product's, a `<span>`:
 `<span class="westron-icon" data-glyph="sun" role="img" aria-label="Today">``</span>` is announced as an image labeled
 "Today" (decisions/0020, point 3.3). The glyph is a mask of the registry glyph's SVG over background-color:
 currentColor, generated into icons.css, so the icon takes the color of its context; a name this version does not know,
-and a name with no web glyph (list), draws the registry's default, bullets; under forced colors the glyph takes
-CanvasText. The box is 1 em, the font size of the text around it, and scale is data-scale, small or large (medium when
-absent), 0.8 em and 1.29 em, SF Symbols' image scales measured on Apple's references. Inline, the box is centered on the
-middle of the text's capital letters, 0.5cap, as SF Symbols sit beside text; a flex or grid item, as in Button's icon
-slot, is placed by its container. Differences from Apple: the glyphs are westron's web set, from Lucide (ISC) with
-Tabler (MIT) for the filled ones (decisions/0011, note of 2026-12-06), not SF Symbols, so they draw alike but not the
-same; a glyph is a picture in a 24-unit box at a fixed stroke, so its weight does not follow the text's, at rest or
-under a heavier role, where an SF Symbol takes the weight of the role around it; and the box, not the drawing, is what
-sits on the line, so a glyph drawn low or high in its box (the check) sits that much lower or higher than its SF Symbol.
-The web has no platform icon set, so westron's set covers standard actions too (decisions/0011).
+and a name with no web glyph (list), draws the registry's default, bullets. Under forced colors the glyph takes
+CanvasText whatever its context, a link, a disabled or a selected row among them, which each component with such a
+context corrects for its own glyphs, as Button does (ButtonText, GrayText). The glyph is printed: the mask's background
+is set to print exactly (print-color-adjust). The box is 1 em, the font size of the text around it, and scale is
+data-scale, small or large (medium when absent), 0.8 em and 1.29 em, SF Symbols' image scales measured on Apple's
+references. Inline, the box is centered on the middle of the text's capital letters, 0.5cap, as SF Symbols sit beside
+text; a flex or grid item, as in Button's icon slot, is placed by its container. Differences from Apple: the glyphs are
+westron's web set, from Lucide (ISC) with Tabler (MIT) for the filled ones (decisions/0011, note of 2026-12-06), not SF
+Symbols, so they draw alike but not the same; a glyph is a picture in a 24-unit box at a fixed stroke, so its weight
+does not follow the text's, at rest or under a heavier role, where an SF Symbol takes the weight of the role around it.
+The drawing is smaller than the SF Symbol beside the same text: Lucide keeps a margin of 2 units, so a glyph draws at
+most 20/24, about 0.83 em, of its square 1 em box, where an SF Symbol at medium has a width of its own, about 1.0 to
+1.18 em (measured at medium beside body.regular, in em, Apple against the web: tray 1.14 × 0.82 and 0.88 × 0.71, sun
+1.04 × 1.06 and 0.88 × 0.88, week 1.18 × 0.98 and 0.85 × 0.88; the check's height 1.17 and 0.75 of the capitals'
+height); the drawing is not enlarged, an open question for the owner (decisions/0020, note of 2026-12-06 on Text and
+Icon). Inline, the box is centered as an SF Symbol is, within a device pixel of it; in Button's icon slot it is the box
+that sits on the label's first baseline, so a glyph drawn high in its box, the check, floats above it (Button's
+platforms.web). data-scale is set on each icon, where .imageScale(_:) on a container reaches every icon inside it; a
+container's font size scales every icon in it alike. The web has no platform icon set, so westron's set covers standard
+actions too (decisions/0011).
 
 ## Behaviour
 
@@ -78,7 +89,7 @@ the rest.
 | Contract | HTML | SwiftUI |
 |---|---|---|
 | `glyph` | `data-glyph` | `Westron.Icon` |
-| `scale`: `small` | `data-scale="small"` | `Icon(scale: .small, …)`, the system's `SwiftUI.Image.Scale` |
-| `scale`: `large` | `data-scale="large"` | `Icon(scale: .large, …)`, the system's `SwiftUI.Image.Scale` |
+| `scale`: `small` | `data-scale="small"` | `.imageScale(.small)`, the system's `SwiftUI.Image.Scale` |
+| `scale`: `large` | `data-scale="large"` | `.imageScale(.large)`, the system's `SwiftUI.Image.Scale` |
 
 <!-- Generated from spec/components/icon/icon.spec.yaml, platforms/web/src/components/icon.css and tools/Sources/WestronTools/Web/WebMatrixCells.swift by `tools/westron generate`. Do not edit: change the sources and generate again (platforms/web/design-system/README.md). -->

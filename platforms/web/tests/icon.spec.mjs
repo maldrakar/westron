@@ -125,6 +125,13 @@ test("the glyph's box sits on the text's capitals in every role, also inside Tex
   expect(flex).toBe(0);
 });
 
+test("a printed page keeps its glyphs: the mask's background is printed exactly", async ({ page }) => {
+  await mount(page, `<p>Due <span id="glyph" class="westron-icon" data-glyph="sun" aria-hidden="true"></span></p>`);
+  await page.emulateMedia({ media: "print" });
+  const adjust = await page.locator("#glyph").evaluate((element) => getComputedStyle(element).printColorAdjust);
+  expect(adjust).toBe("exact");
+});
+
 test("forced colors draw the glyph in CanvasText, whatever its context's color", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Playwright emulates forced colors in Chromium only");
   await mount(
