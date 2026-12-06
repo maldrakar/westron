@@ -5,7 +5,8 @@ because the web's names are the contracts' ids, options and values. An agent tha
 reads it screen by screen, with westron's skill: each `westron-<id>` to that component's card and the call its
 platform gives (`data-variant="primary" data-size="m"` to `.buttonStyle(.primary, size: .m)`, `aria-busy="true"` to
 `.loading(true)`), each token to its accessor, each pattern to its rules, each system part to the platform's own
-container, each part of the product's own to a view composed from westron, and each gap to an issue draft. It then
+container, each part of the product's own to a view composed from westron, each gap that names a contract (`<id>:
+not on the web yet`) to that component from its card, and each other gap to a question and an issue draft. It then
 compares a screenshot of its screen with the prototype by eye. The whole format is `spec/prototypes/README.md` in
 westron's repository: `tools/westron prototype check` holds a prototype to it, and `tools/westron prototype describe`
 prints the brief the platform agent works from. In Claude Code, the plugin's skills `westron:prototype` and
@@ -41,7 +42,7 @@ prints the brief the platform agent works from. In Claude Code, the plugin's ski
 | `data-westron-system="<part>"` | a plain stand-in for what the platform's system draws | `navigation-bar`, `toolbar`, `tab-bar`, `sidebar`, `sheet`, `popover`, `alert`, `menu`, `context-menu`, `search` or `swipe-actions`: the platform agent writes the system's own container |
 | `data-westron-pattern="<id>"` | the root of a pattern's instance | which pattern it follows: `choice-list-sheet`, `empty-state`, `errors`, `form` or `loading` |
 | `data-westron-product="<name>"` | a composition of the product's own, built inside from westron's components | a part the product composes, not a westron component |
-| `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet"; for a component not on the web yet, `"<id>: not on the web yet"` | a gap, which becomes an issue draft |
+| `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet"; for a component not on the web yet, `"<id>: not on the web yet"` | a gap: one that names a contract is built on the platform with that component from its card (its options, which the stand-in cannot show, in the notes); any other is a component westron lacks, a question and an issue draft |
 
 Bars, sheets, menus and alerts are the system's on every platform: draw them as plain stand-ins marked with
 `data-westron-system`, never as westron components.

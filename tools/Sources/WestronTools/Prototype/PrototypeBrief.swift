@@ -14,7 +14,11 @@ enum PrototypeBrief {
             "",
             "The brief of the prototype `\(source)`, for an agent that implements it on a platform "
                 + "(the skill `westron:implement-prototype`). Names are the contracts'; each card is in the skill's "
-                + "`context/`. A gap is a component westron does not have yet: ask, do not draw it from the stand-in. "
+                + "`context/`. A gap is of two kinds. One that names a contract, `<id>: not on the web yet`, is "
+                + "westron's component, missing only on the web: build it with that component from its card, its "
+                + "options, which the stand-in cannot show, from the notes, or ask; never from the stand-in's parts. "
+                + "One that names no contract is a component westron does not have: ask, and draft an issue; do not "
+                + "draw it from the stand-in. "
                 + "A question is a raw value the prototype keeps on purpose, or a token it scales: never copy it into "
                 + "code. A native control is a part of a stand-in, not a component to build from its look.",
         ]
@@ -33,7 +37,11 @@ enum PrototypeBrief {
         } else {
             for gap in prototype.gaps {
                 var line = "- “\(gap.value)”, line \(gap.line), on “\(gap.screen)”"
-                if let id = gap.reference { line += ": the contract `\(id)`, card `\(ComponentCard.path(id))`" }
+                if let id = gap.reference {
+                    line += ": the contract `\(id)`, card `\(ComponentCard.path(id))`: build it with that component"
+                } else {
+                    line += ": no contract names it: ask the person, and draft an issue"
+                }
                 lines.append(line)
             }
         }

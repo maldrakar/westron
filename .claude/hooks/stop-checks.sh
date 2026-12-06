@@ -127,13 +127,16 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # beside them, but for the two documents the agent context reads, spec/conventions.md and the design language, the
 # patterns (spec/patterns/, decisions/0018), which it checks and copies, and its output, the plugin's
 # plugins/westron/skills/westron/context/ and llms.txt, and the web's generated files, platforms/web/generated/, and
-# the Design System artifact, platforms/web/design-system/, its hand-written sources and its tree (generate). The rest
+# the Design System artifact, platforms/web/design-system/, its hand-written sources and its tree, and what the web's
+# library, catalog and the prototype skill are generated from and into (web_generate below) (generate). The rest
 # of platforms/web/ is the web's tests' (web_inputs below, and CI's job `web`), but for its toolchain's pins,
 # package.json and package-lock.json, which the step web-image holds to the Playwright image the workflows pin (ci.yml
 # and snapshot-references.yml, which it reads too). The tools' own tests read the repository too
 # (`repositoryRoot` in tools/Tests: the tokens, the contracts and their schema, the icon registry, the two documents,
 # the patterns, the skill's hand-written SKILL.md, the sources of WestronUI and WestronContract and the generated
-# Swift, .xcode-version), so they run for those as well. The step patterns reads the patterns and, to hold them, the
+# Swift, .xcode-version; the web's hand-written CSS, its generated files and the artifact's tree; the prototypes'
+# handoff format, their examples and briefs, and the prototype skill's SKILL.md and generated library), so they run for
+# those as well. The step patterns reads the patterns and, to hold them, the
 # contracts, the tokens and the icon registry. The lint api-parity reads WestronUI and WestronContract, the
 # module of the contracts' enums (decisions/0017). The step locks reads only the lock and its test, plain bash; the
 # step audit-scope reads the two scripts, their tests and the sources they map (the catalog, the components of WestronUI
@@ -162,14 +165,24 @@ skill='^plugins/westron/skills/westron/SKILL\.md$'
 plugin_block='^(plugins/westron/(skills/westron/product-agents\.md|\.claude-plugin/plugin\.json)|\.claude-plugin/marketplace\.json)$'
 plugin_sources="$plugin_block|^plugins/westron/(skills/adopt/SKILL\.md|hooks/)"
 # The raw-values lint (decisions/0019): its core, which tools/ compiles from the root package (whose manifest tools/
-# depends on by path) and whose names the generator's check of the block reads; its executable and command plugin;
-# and westron-lint.json, what the step raw-values reads.
+# depends on by path) and whose names the generator's check of the block reads; its executable and command plugin,
+# whose sources the tools' tests read; and westron-lint.json, what the step raw-values reads (and `package`, through
+# the plugin), but not the tools' tests. What it lists: WestronUI and the web's hand-written CSS, platforms/web/src/.
 lint_core='^platforms/apple/Sources/WestronLint/'
-lint_entry='^(platforms/apple/Sources/westron-lint/|platforms/apple/Plugins/|westron-lint\.json$)'
+lint_entry_code='^platforms/apple/(Sources/westron-lint|Plugins)/'
+lint_entry="$lint_entry_code|^westron-lint\.json$"
+web_src='^platforms/web/src/'
+# The web and the prototypes (decisions/0020): the generator reads the web's hand-written sources and the web glyphs
+# (under spec/icons/) and writes the library (dist/), the catalog and the tests' generated matrix; it reads the
+# prototypes' handoff format and examples and writes the prototype skill's copy of dist/ and its reference/. The web's
+# tests load dist/ and never regenerate it, so an edit of src/ is held to it here. The tools' tests read the web's CSS
+# and generated files, the prototypes (PrototypeTests: the examples, their briefs) and the prototype skill's SKILL.md.
+web_generate='^(platforms/web/(src|dist|catalog|tests/generated)/|spec/prototypes/|plugins/westron/skills/prototype/)'
+web_tools_reads='^(platforms/web/(src|generated|design-system)/|spec/prototypes/|plugins/westron/skills/prototype/)'
 tools_steps=(
-  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$lint_core|$lint_entry|^Package\.swift$"
-  "raw-values|$westron_ui|$lint_core|$lint_entry"
-  "generate|$tokens|$spec|$generated|$agent_context_inputs|$agent_context_outputs|$skill|$plugin_block|$lint_core"
+  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$lint_core|$lint_entry_code|$web_tools_reads|^Package\.swift$"
+  "raw-values|$westron_ui|$web_src|$lint_core|$lint_entry"
+  "generate|$tokens|$spec|$generated|$web_generate|$agent_context_inputs|$agent_context_outputs|$skill|$plugin_block|$lint_core"
   "tokens|$tokens"
   "contrast|$tokens"
   "icons|^spec/icons/"

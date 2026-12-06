@@ -26,8 +26,9 @@ points 2.3 and 5.3). A JSON manifest would repeat the markup in a second file th
 
 - **One HTML file** per prototype, UTF-8, `*.html`, with a `<title>` that names it: `todo-app: Lists, empty`.
 - **westron's library beside it**, linked by a relative path, not inlined: `<link rel="stylesheet"
-  href="westron/westron.css">`, and `<script src="westron/westron.js" defer></script>` where it needs the script (a
-  disclosure that folds); no scheme, host, query or leading `/`. In a product the skill copies the plugin's
+  href="westron/westron.css">`, and `<script src="westron/westron.js" defer></script>` where it needs the script (the
+  refusal of a click on a loading button today; a disclosure's fold once Disclosure is on the web, #42); no scheme,
+  host, query or leading `/`. In a product the skill copies the plugin's
   `skills/prototype/westron/`, a copy of `platforms/web/dist/` that `tools/westron generate` keeps, beside the
   prototype; in westron's repository the examples link `platforms/web/dist/` itself. No other stylesheet, no other
   script file, no `@import`, no `@font-face` and no `url()`: the page draws with westron's library and its own
@@ -38,7 +39,8 @@ points 2.3 and 5.3). A JSON manifest would repeat the markup in a second file th
   light values where no theme is set; the page's own theme makes it draw the one the prototype means.
 - **Each theme the prototype is shown in is a copy of the screen** with its own `data-theme`, side by side, which
   wins over the page's inside it. The copies of one screen must draw the same; the brief names the screen once,
-  "Drawn in: light, dark".
+  "Drawn in: light, dark". A device the page draws a screen in, its outline, height and rounded corners, is a wrapper
+  outside the screen's root, as the example's `.device`: on the root, the brief would give them to the screen.
 
 ## The components
 
@@ -58,9 +60,16 @@ Only components the web library draws can be written so: the plugin's `skills/pr
 them, generated from what `westron.css` draws, and `check` names them in its message. For any other, and for anything
 westron lacks, the page draws a **stand-in**: a plain element, styled with tokens, that shows the words **Not a
 westron component yet** where a reader sees them (not in an element that is `hidden`, `aria-hidden="true"` or
-`display: none`), and carries `data-westron-gap="<what is missing>"`. For a contract not yet on the web, `<id>: not
-on the web yet`: `data-westron-gap="icon-tile: not on the web yet"`, so the brief points to its card. A stand-in never
-imitates the component's look closely enough to pass for it.
+`display: none`), and carries `data-westron-gap="<what is missing>"`. A stand-in never imitates the component's look
+closely enough to pass for it. A gap is one of two kinds:
+
+- **A contract's component, missing only on the web**, written `<id>: not on the web yet`:
+  `data-westron-gap="icon-tile: not on the web yet"`. westron has it (here `IconTile`, which the empty-state pattern
+  prescribes), and usually so does the platform: the platform agent builds it with that component from its card, never
+  from the stand-in's parts. The stand-in shows its content (a glyph, words); its options, which the stand-in cannot
+  show, go in the notes, or the platform agent asks. The brief names the contract and its card, and prints no call.
+- **A component westron does not have**, any other words: `data-westron-gap="calendar: not in westron"`. The platform
+  agent asks the person what it is to become, and it becomes an issue draft.
 
 A **native control or picture** that is no westron component, `input`, `select`, `textarea`, `button`, `a` with an
 `href`, `img`, `canvas`, `iframe`, `object`, `embed`, `video`, `audio`, `details`, `summary`, `dialog`, `progress` or
@@ -78,10 +87,10 @@ lookalike, and a problem.
 | `data-westron-system="<part>"` | a plain stand-in for what the system draws; on a screen's root, how the screen is presented | `navigation-bar`, `toolbar`, `tab-bar`, `sidebar`, `sheet`, `popover`, `alert`, `menu`, `context-menu`, `search` or `swipe-actions` |
 | `data-westron-pattern="<id>"` | the root of a pattern's instance | a pattern of `spec/patterns/` |
 | `data-westron-product="<name>"` | a composition of the product's own, built inside from westron's components | a part the product composes, not a westron component |
-| `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet" | a gap, which becomes a question to the person and an issue draft |
+| `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet" | a gap: `<id>: not on the web yet` is built with that contract's component from its card; one that names no contract becomes a question to the person and an issue draft |
 | `<aside data-westron-notes>` | beside the screen it is about, inside its root | what markup cannot say: a gesture, an animation's intent, a rule about the data, an assumption; `hidden` keeps it off the picture |
 | `data-westron-state` | a westron component | a forced state of a still frame: `hover`, `pressed`, `focus` |
-| `data-westron-toggle` | a disclosure's button | `westron.js` folds its region (platforms/web/README.md) |
+| `data-westron-toggle` | a disclosure's button | reserved for Disclosure, which comes to the web with #42; until then nothing folds it, and `check` warns: say in the notes what the button folds |
 
 Every component, gap, pattern, product part and system part stands inside a screen. No other `data-westron-*`
 attribute is allowed.
@@ -160,8 +169,9 @@ container with the tokens it takes, and each westron component under its contrac
 call with the options written (`.buttonStyle(.primary, size: .m)`), each option with its SwiftUI spelling (the same
 mapping as the Design System's table "On the platforms"), its states, the screen it opens and its placement; then the
 gaps, the notes and the questions. Each token is given with its path and its Swift member, also where a custom
-property of the page's own holds it. A gap names its contract, its card and what the stand-in shows, never a call: the
-platform agent writes that once the gap is answered. A native control of a stand-in is named as one, and an element
+property of the page's own holds it. A gap that names a contract gives its card and what the stand-in shows as the
+component's content, never a call, neither the component's nor its parts': the platform agent builds it with that
+component from the card. A gap that names none is listed with its stand-in's contents, and the brief says to ask. A native control of a stand-in is named as one, and an element
 the brief cannot name is listed as "not read", never dropped. The worked example's brief is committed beside it,
 `<name>.brief.md`, and a test of
 `tools/` holds the two equal: after a change to the example or to westron's sources, run
@@ -171,7 +181,8 @@ the brief cannot name is listed as "not read", never dropped. The worked example
 
 The platform agent still asks, or reads elsewhere:
 
-- what a gap is to become, and how a screen the prototype does not draw is presented;
+- what a gap that names no contract is to become, a gap's options that the notes do not give, and how a screen the
+  prototype does not draw is presented;
 - the product's data, its real words in every case, and what a screen shows while loading or failing, unless the
   prototype draws those states;
 - behaviour beyond the notes: gestures, animation, focus order, keyboard, what a button does besides navigating;

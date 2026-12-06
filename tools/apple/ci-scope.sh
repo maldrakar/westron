@@ -11,7 +11,8 @@
 # The names, each true when the changes touch what it reads:
 #   format       the step Format of the job `apple` (tools/apple/check.sh format)
 #   package      Build and tests (macOS) (check.sh package)
-#   package_ios  Package tests on the iOS simulator (check.sh package-ios): what package reads, and the simulator and
+#   package_ios  Package tests on the iOS simulator (check.sh package-ios): what package reads but the lint's settings,
+#                westron-lint.json, which only package's `swift package westron-lint` reads, and the simulator and
 #                the lock it takes (tools/apple/simulator.sh, lock.sh)
 #   tools_macos  Tools tests on macOS (swift test --package-path tools)
 #   platforms    Compile for iOS and watchOS (check.sh platforms)
@@ -21,9 +22,10 @@
 #   web          the job `web`, on Linux: the web's tests and its snapshot matrix against platforms/web/Snapshots/
 #                (not a Mac job, but decided here, so that one script maps a change to every job it needs)
 #
-# The web's own paths, platforms/web/ and the web glyphs spec/icons/web/, select no Mac work, whatever the hook's rules
-# place them under (the glyphs are in its rule of the tools' tests, which the Linux job `tools` runs on every change):
-# they are taken out of the changes before the Mac names are chosen. The job `web` reads what the hook's rule `web`
+# The web's own paths, platforms/web/ and the web glyphs spec/icons/web/, and the prototypes', spec/prototypes/ and the
+# prototype skill plugins/westron/skills/prototype/, select no Mac work, whatever the hook's rules place them under
+# (they are in its rule of the tools' tests, which the Linux job `tools` runs on every change, and the hook's
+# generate): they are taken out of the changes before the Mac names are chosen. The job `web` reads what the hook's rule `web`
 # names (the web's tests, `--rules`) and what CI alone checks: the references, platforms/web/Snapshots/, and Git LFS's
 # settings, which fetch them; and, since the web's generated files come from them, the contracts, their schema, the
 # icon registry, the tokens and the generators (tools/Sources, tools/westron, the tools' manifest). Any other file of
@@ -39,8 +41,10 @@
 # matrix's render and check, which reads everything its two renders build or read (tools/apple/snapshot-matrix.sh:
 # `swift build --build-tests` and `swift test --filter WestronSnapshotTests` on macOS, the catalog app's
 # build-for-testing and CatalogSnapshotTests on iOS), the references and how Git LFS fetches them, and the comparison's
-# own test, which the job runs first. Markdown never changes a render. The other test targets and the lint's plugin,
-# which the macOS render compiles but which draw nothing, are left to `package`.
+# own test, which the job runs first. Markdown never changes a render. The other test targets and the raw-values lint
+# (its core WestronLint, its executable westron-lint and its plugin), which the macOS render compiles but which draw
+# nothing (no target the render's tests import depends on them, Package.swift), are left to `package`; the lint's
+# sources still take package-ios and platforms, which build every target of the package for iOS and watchOS.
 #
 # Fails open. Everything is true when a change touches the rules themselves (this script, the choice of the base a
 # push is compared with, ci-scope-base.sh, the hook, ci.yml), when there is no base (--everything), or a path
@@ -108,12 +112,13 @@ mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|
 mac_reads_none+="|^(LICENSE|llms\\.txt|\\.gitignore)\$|$other_workflows|$scripts_no_mac_job_runs"
 
 web_only='^(platforms/web|spec/icons/web)/'
+prototypes_only='^(spec/prototypes|plugins/westron/skills/prototype)/'
 web_ci_rule="$web_rule|$web_only|^(\.lfsconfig|\.gitattributes)$"
 web_ci_rule+="|^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)|^tokens/.*\.json$"
 web_ci_rule+="|^tools/(Package\.(swift|resolved)$|Sources/|westron$)"
 
-# The changes a Mac job could read: the web's own paths taken out (above).
-mac_changed="$(grep -vE "$web_only" <<< "$changed" || true)"
+# The changes a Mac job could read: the web's and the prototypes' own paths taken out (above).
+mac_changed="$(grep -vE "$web_only|$prototypes_only" <<< "$changed" || true)"
 has() { [ -n "$mac_changed" ] && grep -qE "$1" <<< "$mac_changed"; }
 
 if has "$rules_themselves"; then
@@ -127,12 +132,18 @@ if [ -n "$unplaced" ]; then
   everything=true
 fi
 
-flag() {
-  if [ "$everything" = true ] || has "$1"; then echo true; else echo false; fi
+flag() { # flag <rule> [<paths left out>]
+  local paths="$mac_changed"
+  [ -z "${2:-}" ] || paths="$(grep -vE "$2" <<< "$paths" || true)"
+  if [ "$everything" = true ] || { [ -n "$paths" ] && grep -qE "$1" <<< "$paths"; }; then echo true; else echo false; fi
 }
+# What `package` alone reads of the package's inputs: the lint's settings (`swift package westron-lint`).
+package_only='^westron-lint\.json$'
+# The raw-values lint, which draws nothing (above).
+lint_code='^platforms/apple/(Sources/(WestronLint|westron-lint)|Plugins)/'
 format="$(flag "$format_rule")"
 package="$(flag "$package_rule")"
-package_ios="$(flag "$package_rule|$simulator_scripts")"
+package_ios="$(flag "$package_rule|$simulator_scripts" "$package_only")"
 tools_macos="$(flag "$tools_rule")"
 platforms="$(flag "$platforms_rule")"
 catalog="$(flag "$catalog_rule")"
@@ -140,7 +151,7 @@ snapshots=false
 # Markdown under what the render reads draws nothing. Filtered into a variable, not piped into `grep -q`: that stops
 # reading at its first match, the grep before it dies of SIGPIPE, and pipefail would fail the pipeline, so a long
 # list (a re-recording of the references) would select nothing. GNU grep stops early with output to /dev/null too.
-render_paths="$(grep -E "$snapshot_rule" <<< "$mac_changed" || true)"
+render_paths="$(grep -E "$snapshot_rule" <<< "$mac_changed" | grep -vE "$lint_code" || true)"
 if [ "$everything" = true ] || { [ -n "$render_paths" ] && grep -qvE '\.md$' <<< "$render_paths"; }; then
   snapshots=true
 fi

@@ -35,12 +35,17 @@ together with the skill `westron`, whose rules hold throughout; paths here are r
 4. **The system's parts are the system's.** Each `system` part becomes the platform's own container (a navigation
    bar, a sheet, a menu), not a drawing of the stand-in; each product part a view of the product's own composed from
    westron's components.
-5. **Ask before you guess.** Before building, put to the person, in one message: each gap (what it is to become: an
-   existing component, a composition, or a westron issue draft), each question (a raw value kept on purpose, a screen
-   the prototype opens but does not draw), and each note that leaves a choice. Build the rest meanwhile if they allow.
-6. **Never copy CSS values into code.** No size, color, spacing, radius, font or duration from the prototype's CSS, a
+5. **A gap is one of two kinds.** One that names a contract, `<id>: not on the web yet`, is westron's component,
+   missing only on the web: build it with that component from its card (`../westron/context/components/<id>.md`),
+   with the content the stand-in shows (a glyph, words), never from the stand-in's parts; its options, which the
+   stand-in cannot show, come from the notes, or ask. One that names no contract is a component westron does not have:
+   ask what it is to become (an existing component, a composition, or a westron issue draft).
+6. **Ask before you guess.** Before building, put to the person, in one message: each gap that names no contract,
+   each option of a contract's gap the notes leave open, each question (a raw value kept on purpose, a screen the
+   prototype opens but does not draw), and each note that leaves a choice. Build the rest meanwhile if they allow.
+7. **Never copy CSS values into code.** No size, color, spacing, radius, font or duration from the prototype's CSS, a
    question's raw value included: the token named in the brief, or the card's own look, or ask.
-7. **Check by the product's rules.** Run the product's own checks, westron's raw-values lint where the product has
+8. **Check by the product's rules.** Run the product's own checks, westron's raw-values lint where the product has
    `westron-lint.json` (`swift package westron-lint`), its tests and its accessibility checks; then take a screenshot
    of each screen in each theme the prototype shows and compare it with the prototype's by eye, not by pixels. Say
    where they differ and why (a system container, a platform's own look, a gap).

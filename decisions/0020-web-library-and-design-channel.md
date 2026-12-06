@@ -618,7 +618,8 @@ Three departures from point 5.1 as written, recorded:
 ## Note of 2026-12-06: prototypes and their handoff (#273)
 
 #273 builds point 5.2's skill and point 5.3's handoff; the format is `spec/prototypes/README.md`. Its implementer
-made these choices, pending the coordinator's review and the owner's confirmation:
+made these choices, which the coordinating agent reviewed and merged as pull request #280 on 2026-12-06 under the
+owner's standing permission of 2026-12-06 (CLAUDE.md), pending the owner's confirmation:
 
 1. **Open point 6 is settled: a command of `tools/westron`**, `prototype check` and `prototype describe`, not a
    browser script. The command reads the contracts, the cards of the agent context, the web library, the icon
@@ -662,3 +663,24 @@ made these choices, pending the coordinator's review and the owner's confirmatio
    (`input`, `button`, `a href`, `img` and the rest of the format's list) only inside a gap, a system part or a part
    of the product's own, and no rule of the page's own that could select a westron component, by any selector, sets
    more than placement. The brief lists what it cannot name as "not read" instead of dropping it.
+
+## Note of 2026-12-06: what the implementation found
+
+Building #39 and #41 showed four places where the body above says less, or other, than what was built. Each was
+checked against the generated `platforms/web/generated/tokens.css`, `platforms/web/README.md` and
+`platforms/web/tests/`. The body above is unchanged.
+
+1. **The fallback without `light-dark()` is wider than point 2.7 says.** Point 2.7 gives such a browser the light
+   theme's values. The block under `@supports not (color: light-dark(#000, #fff))` also holds the light high-contrast
+   values under `@media (prefers-contrast: more)`, and the four `[data-theme]` blocks, each declaring every color that
+   differs between themes, so on Safari 17.0 to 17.4 a page or an island with `data-theme="dark"` is dark and themes
+   nest there too; only the system's dark is not followed (`platforms/web/README.md`, "Themes", point 4).
+2. **Letter spacing is in `em` of the role's size, not in `px`** (point 2.8, "other lengths in `px`"): a token's
+   `-0.34px` on a 34 px heading is `-0.01em`, so the tracking scales with the text as decisions/0013 means it
+   (`platforms/web/README.md`, "Text").
+3. **The floor's Firefox comes from `:has()`, not from `light-dark()`** (point 2.7): its table gives `light-dark()`
+   Firefox 120 and `:has()` Firefox 121, so the floor "Chrome and Edge 123, Firefox 121 and Safari 17.5" is set by
+   `light-dark()` in Chrome, Edge and Safari, and by `:has()` in Firefox.
+4. **In the tests, WebKit moves focus by Tab only with Alt.** Playwright's WebKit, like Safari, moves Tab only between
+   text fields unless "Press Tab to highlight each item" is on, so the keyboard tests press `Alt+Tab` there and `Tab`
+   in Chromium and Firefox (`platforms/web/tests/button.spec.mjs`).

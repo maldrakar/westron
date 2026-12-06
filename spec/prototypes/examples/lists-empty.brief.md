@@ -2,20 +2,19 @@
 
 # todo-app: Lists, empty
 
-The brief of the prototype `spec/prototypes/examples/lists-empty.html`, for an agent that implements it on a platform (the skill `westron:implement-prototype`). Names are the contracts'; each card is in the skill's `context/`. A gap is a component westron does not have yet: ask, do not draw it from the stand-in. A question is a raw value the prototype keeps on purpose, or a token it scales: never copy it into code. A native control is a part of a stand-in, not a component to build from its look.
+The brief of the prototype `spec/prototypes/examples/lists-empty.html`, for an agent that implements it on a platform (the skill `westron:implement-prototype`). Names are the contracts'; each card is in the skill's `context/`. A gap is of two kinds. One that names a contract, `<id>: not on the web yet`, is westron's component, missing only on the web: build it with that component from its card, its options, which the stand-in cannot show, from the notes, or ask; never from the stand-in's parts. One that names no contract is a component westron does not have: ask, and draft an issue; do not draw it from the stand-in. A question is a raw value the prototype keeps on purpose, or a token it scales: never copy it into code. A native control is a part of a stand-in, not a component to build from its look.
 
 ## Screen “Lists”, empty
 
 Drawn in: light, dark.
-Its root: `min-height`: raw `36rem`, a question (below); `border-radius`: `radius.sheet` → `.radius.sheet`; `background`: `color.background.canvas` → `.background.canvas`; `color`: `color.text.primary` → `.text.primary`; text role `body.regular` → `.textRole(.body.regular)`.
+Its root: `background`: `color.background.canvas` → `.background.canvas`; `color`: `color.text.primary` → `.text.primary`; text role `body.regular` → `.textRole(.body.regular)`.
 
 - system `navigation-bar`, the platform's own container: the prototype draws a stand-in: `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
   - text “Lists”: text role `heading.large` → `.textRole(.heading.large)`
 - pattern `empty-state`, `patterns/empty-state.md`: `gap`: `space.within-group` → `.space.withinGroup`; `padding`: `space.page.narrow` → `.space.page.narrow`
-  - gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; the stand-in shows the glyph `bullets`
+  - gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; the stand-in shows as its content the glyph `bullets`
+    - IconTile is westron's, missing only on the web: build it with IconTile from its card, not from the stand-in's parts; its options, which the stand-in cannot show, from the notes, or ask
     - words on the stand-in: “IconTile”
-    - on the stand-in: Icon (`westron-icon`, card `components/icon.md`), `Icon(.bullets)`
-      - `glyph`: `bullets` → `.bullets` (`Westron.Icon`)
   - text “No lists yet”: `color`: `color.text.primary` → `.text.primary`; text role `heading.medium` → `.textRole(.heading.medium)`
   - text “Lists you make with New list will show up here.”: `color`: `color.text.secondary` → `.text.secondary`; text role `subheadline.regular` → `.textRole(.subheadline.regular)`
   - Button (`westron-button`, card `components/button.md`): “New list”
@@ -32,7 +31,7 @@ Its root: `min-height`: raw `36rem`, a question (below); `border-radius`: `radiu
 
 ## Gaps
 
-- “icon-tile: not on the web yet”, line 141, on “Lists”: the contract `icon-tile`, card `components/icon-tile.md`
+- “icon-tile: not on the web yet”, line 149, on “Lists”: the contract `icon-tile`, card `components/icon-tile.md`: build it with that component
 
 ## Notes
 
@@ -40,5 +39,5 @@ Its root: `min-height`: raw `36rem`, a question (below); `border-radius`: `radiu
 
 ## Questions
 
-- “Lists” opens “New list”, line 147, which the prototype does not draw: what is it, and how is it presented?
-- Line 28, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window
+- “Lists” opens “New list”, line 155, which the prototype does not draw: what is it, and how is it presented?
+- Line 29, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window
