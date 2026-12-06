@@ -228,11 +228,21 @@ fi
 has "$platforms_inputs" && checks+=("tools/apple/check.sh platforms")
 has "$catalog_inputs" && checks+=("tools/apple/check.sh catalog")
 # What the web's tests need that a person installs once (platforms/web/README.md, "Checks"): prints why they cannot
-# run here, or nothing. The browsers are the revisions Playwright's own browsers.json pins, in its cache (or
-# PLAYWRIGHT_BROWSERS_PATH), read with awk: neither jq nor node is asked for to find that out.
+# run here, or nothing. Whether the browsers are there, Playwright itself answers: its registry gives the executable of
+# each browser the tests start for this machine (its pinned revision, or the one browsers.json overrides it with for
+# this system, in its cache or PLAYWRIGHT_BROWSERS_PATH), and the query prints, a line each, those whose executable is
+# missing. Offline, with no download; at most 10 s (perl's alarm: macOS has no `timeout`), else it counts as not ready.
+web_browsers_query='
+  const { registry } = require("playwright-core/lib/coreBundle").registry;
+  const { existsSync } = require("node:fs");
+  for (const name of ["chromium", "chromium-headless-shell", "firefox", "webkit"]) {
+    const executable = registry.findExecutable(name);
+    const path = executable && executable.executablePath();
+    if (!path || !existsSync(path)) console.log(executable ? executable.directory : name);
+  }'
 web_not_ready() {
-  local modules=platforms/web/node_modules cache browser missing=""
-  if [ ! -x "$modules/.bin/playwright" ] || [ ! -f "$modules/playwright-core/browsers.json" ]; then
+  local modules=platforms/web/node_modules missing status=0
+  if [ ! -x "$modules/.bin/playwright" ]; then
     echo "no packages in $modules (\`npm ci\` in platforms/web)"
     return
   fi
@@ -240,22 +250,11 @@ web_not_ready() {
     echo "no node on the PATH (Node from platforms/web/.nvmrc)"
     return
   fi
-  if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
-    cache="$PLAYWRIGHT_BROWSERS_PATH"
-  elif [ "$(uname -s)" = Darwin ]; then
-    cache="$HOME/Library/Caches/ms-playwright"
-  else
-    cache="${XDG_CACHE_HOME:-$HOME/.cache}/ms-playwright"
-  fi
-  while IFS= read -r browser; do
-    [ -d "$cache/$browser" ] || missing+=" $browser"
-  done < <(awk -F '"' '
-    $2 == "name" { name = $4 }
-    $2 == "revision" && name ~ /^(chromium|chromium-headless-shell|firefox|webkit)$/ {
-      gsub(/-/, "_", name); print name "-" $4; name = ""
-    }' "$modules/playwright-core/browsers.json")
-  if [ -n "$missing" ]; then
-    echo "Playwright's browsers are not in $cache:$missing (\`npx playwright install chromium webkit firefox\` in platforms/web)"
+  missing="$(cd platforms/web && perl -e 'alarm shift; exec @ARGV' 10 node -e "$web_browsers_query" 2>&1)" || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "Playwright could not say whether its browsers are installed (node exited $status: $(head -n 1 <<< "$missing"))"
+  elif [ -n "$missing" ]; then
+    echo "Playwright's browsers are not installed: $(tr '\n' ' ' <<< "$missing")(\`npx playwright install chromium webkit firefox\` in platforms/web)"
   fi
 }
 if has "$web_inputs"; then

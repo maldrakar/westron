@@ -472,6 +472,8 @@ jobs:
           case "$status" in
             0) ;;
             3 | 4)
+              # The run by hand named below records the web's references too (its default is -f platforms=all), and
+              # its Apple job waits for its web job; -f platforms=apple records Apple's alone.
               if [ "$status" = 3 ]; then
                 why="No snapshot references ($PLATFORM)::Nothing to compare with yet. Record them: the label record-snapshots on a pull request, or gh workflow run snapshot-references.yml --ref main -f allow-main=true."
               else

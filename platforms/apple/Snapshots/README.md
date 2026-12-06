@@ -40,7 +40,9 @@ nothing to compare with.
 
 If `main` is already red for it (merged without references, or the runner image changed under them), record on
 `main` itself: `gh workflow run snapshot-references.yml --ref main -f allow-main=true` (if branch protection refuses
-the workflow's push, record on a branch with the label and merge that instead).
+the workflow's push, record on a branch with the label and merge that instead). That run records the web's references
+too, its default being `-f platforms=all`, and Apple's job starts only after the web's; add `-f platforms=apple` for
+Apple's alone.
 
 Locally, the check says the environment differs and compares nothing (exit 4). Render before and after a change and
 compare the two instead: `tools/apple/snapshot-matrix.sh compare` (`.claude/skills/visual-check`).

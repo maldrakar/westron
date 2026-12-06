@@ -130,7 +130,8 @@ platforms/web/check.sh render     # the web's snapshot matrix in Chromium and We
 platforms/web/check.sh compare <dirA> <dirB>  # two renders, picture by picture; exit 1 when one differs
 platforms/web/check.sh check      # against platforms/web/Snapshots/; locally: exit 4, "the environment differs" (the
                                   # references are the CI runner's), so compare instead
-platforms/web/check.sh record     # write platforms/web/Snapshots/ again; CI only (snapshot-references.yml), else exit 4
+platforms/web/check.sh record     # write into platforms/web/Snapshots/ what changed beyond the tolerance, remove what
+                                  # the matrix no longer makes; CI only (snapshot-references.yml), else exit 4
 ```
 
 The scripts that use the iOS simulator or the Mac's screen (`check.sh package-ios`, `a11y`, `behavior`,

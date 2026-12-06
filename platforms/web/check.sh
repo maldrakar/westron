@@ -9,7 +9,8 @@
 #   platforms/web/check.sh check                      the matrix against Snapshots/; only where the references were
 #                                                     recorded, the CI runner: elsewhere exit 4, "the environment
 #                                                     differs", so render and compare instead
-#   platforms/web/check.sh record                     write Snapshots/ again (the CI runner only)
+#   platforms/web/check.sh record                     write what changed beyond the tolerance into Snapshots/, and
+#                                                     remove what the matrix no longer makes (the CI runner only)
 #   platforms/web/check.sh environment                print the environment a render is made in
 #
 # Before the first run, once: `npm ci` here, then `npx playwright install chromium webkit firefox` (README).
@@ -19,7 +20,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here"
 
 usage() {
-  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -115,8 +116,40 @@ EOF
       exec env WESTRON_MATRIX_MODE=check "${playwright[@]}" tests/matrix.spec.mjs --project=chromium --project=webkit \
         --update-snapshots=none
     fi
+    # Only a picture with no reference, or one that differs from its reference beyond the tolerance of
+    # playwright.config.mjs, is written (Playwright's `changed`): a reference within the tolerance of its new picture
+    # stays as it was, as Apple's record keeps it, so that a recording commits only what looks different.
     WESTRON_MATRIX_MODE=record "${playwright[@]}" tests/matrix.spec.mjs --project=chromium --project=webkit \
-      --update-snapshots=all
+      --update-snapshots=changed
+    # A reference whose picture the matrix no longer makes (Playwright writes, but never deletes) is removed: the
+    # pictures' names as tests/matrix.spec.mjs makes them, filed as Playwright files them (each run of characters
+    # other than letters, digits and "-" becomes one "-"). Every one of them must have its reference now, or these
+    # names no longer follow the spec's, and nothing is removed.
+    node --input-type=module - <<'EOF'
+import { existsSync, readdirSync, rmSync } from "node:fs";
+import { matrix, pages } from "./tests/support.mjs";
+const files = new Set();
+for (const sheet of pages) {
+  const names = matrix.themes.map((theme) => `${sheet.component}.${sheet.sheet}.${theme}`);
+  for (const size of matrix.textSizes) names.push(`${sheet.component}.${sheet.sheet}.light.${size.name}`);
+  for (const name of names) files.add(`${name.replace(/[^-0-9A-Za-z]+/g, "-")}.png`);
+}
+for (const browser of ["chromium", "webkit"]) {
+  const missing = [...files].filter((file) => !existsSync(`Snapshots/${browser}/${file}`));
+  if (missing.length > 0) {
+    console.error(`check.sh: record: no reference ${browser}/${missing[0]} (and ${missing.length - 1} more) after `
+      + "recording: the names here no longer follow tests/matrix.spec.mjs; nothing was removed");
+    process.exit(1);
+  }
+}
+for (const browser of ["chromium", "webkit"]) {
+  for (const file of readdirSync(`Snapshots/${browser}`).sort()) {
+    if (files.has(file)) continue;
+    rmSync(`Snapshots/${browser}/${file}`, { recursive: true, force: true });
+    console.log(`check.sh: record: removed ${browser}/${file}, which the matrix no longer makes`);
+  }
+}
+EOF
     mkdir -p Snapshots
     environment > Snapshots/environment.json
     ;;

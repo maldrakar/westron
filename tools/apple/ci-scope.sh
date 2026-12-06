@@ -26,7 +26,9 @@
 # they are taken out of the changes before the Mac names are chosen. The job `web` reads what the hook's rule `web`
 # names (the web's tests, `--rules`) and what CI alone checks: the references, platforms/web/Snapshots/, and Git LFS's
 # settings, which fetch them; and, since the web's generated files come from them, the contracts, their schema, the
-# icon registry, the tokens and the generators (tools/Sources, tools/westron, the tools' manifest). Markdown never.
+# icon registry, the tokens and the generators (tools/Sources, tools/westron, the tools' manifest). Any other file of
+# the web's own paths, which no list names yet (an .npmrc, a build script), starts it too, as the web's README says:
+# so it fails open there, as the Mac names do for a path no rule places. Markdown never.
 #
 # One source of the rules: format, package, platforms, catalog and the tools' tests (the step `tools` of
 # tools/check.sh) select as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
@@ -106,7 +108,7 @@ mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|
 mac_reads_none+="|^(LICENSE|llms\\.txt|\\.gitignore)\$|$other_workflows|$scripts_no_mac_job_runs"
 
 web_only='^(platforms/web|spec/icons/web)/'
-web_ci_rule="$web_rule|^platforms/web/Snapshots/|^(\.lfsconfig|\.gitattributes)$"
+web_ci_rule="$web_rule|$web_only|^(\.lfsconfig|\.gitattributes)$"
 web_ci_rule+="|^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)|^tokens/.*\.json$"
 web_ci_rule+="|^tools/(Package\.(swift|resolved)$|Sources/|westron$)"
 

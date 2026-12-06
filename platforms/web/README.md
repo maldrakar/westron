@@ -321,7 +321,7 @@ npx playwright install chromium webkit firefox    # the browsers this Playwright
 | `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels, and its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it; prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
 | `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
 | `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |
-| `platforms/web/check.sh record` | writes `Snapshots/` and its `environment.json` again; refuses outside CI |
+| `platforms/web/check.sh record` | writes into `Snapshots/` the pictures with no reference or beyond the tolerance of theirs (Playwright's `--update-snapshots=changed`, with the thresholds above), removes the references the matrix no longer makes, and writes `environment.json` again; refuses outside CI |
 | `platforms/web/check.sh environment` | the environment a render is made in: the Playwright image (`WESTRON_PLAYWRIGHT_IMAGE`), the system and Playwright's version |
 
 The tests' server is `tests/serve.mjs`, which Playwright starts on 127.0.0.1 at a port derived from the checkout's
@@ -360,7 +360,9 @@ decisions/0020, point 4.5) and the catalog with the `dist/` it links as `catalog
 server.
 
 The references are recorded by `.github/workflows/snapshot-references.yml`, its job `web`, in the same image:
-`check.sh record` after the pictures' folders are emptied, so that a reference whose sheet is gone goes too; it
+`check.sh record`, which writes only a picture with no reference or one beyond the tolerance of its reference (one
+within it stays as it was, as on Apple, so a recording commits only what looks different) and removes a reference
+whose picture the matrix no longer makes; it
 commits `Snapshots/` through Git LFS to the branch and checks the render against the new references. Ask for it on the
 pull request that changes what the matrix draws, with the label `record-snapshots-web` (the web alone, no Mac job) or
 `record-snapshots` (every platform), or by hand, `gh workflow run snapshot-references.yml --ref <branch> -f
