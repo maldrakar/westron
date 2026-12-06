@@ -35,6 +35,7 @@
     --_chip-label: var(--westron-color-text-primary);
     --_chip-icon: var(--westron-color-text-secondary);
     /* How far the hit area reaches past the capsule, up and down: to size.target.minimum (the description). */
+    /* westron-lint: allow half of what the capsule, a control or a line high, lacks of the target */
     --_chip-reach: max(0px, (var(--westron-size-target-minimum) - max(var(--westron-size-control-s), 1lh)) / 2);
   }
 

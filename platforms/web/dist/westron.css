@@ -2337,7 +2337,7 @@
 
   .westron-checkbox[data-variant="check"]:not(input) > .westron-checkbox__label {
     min-inline-size: 0;
-    margin-block-start: calc((var(--_checkbox-side) - 1lh) / 2);
+    margin-block-start: calc((var(--_checkbox-side) - 1lh) / 2); /* westron-lint: allow the label's first line centred on the circle: a line of its own text */
   }
 
   :is(
@@ -2599,6 +2599,7 @@
     --_chip-label: var(--westron-color-text-primary);
     --_chip-icon: var(--westron-color-text-secondary);
     /* How far the hit area reaches past the capsule, up and down: to size.target.minimum (the description). */
+    /* westron-lint: allow half of what the capsule, a control or a line high, lacks of the target */
     --_chip-reach: max(0px, (var(--westron-size-target-minimum) - max(var(--westron-size-control-s), 1lh)) / 2);
   }
 
@@ -3254,7 +3255,7 @@
     content: "";
     flex: none;
     inline-size: 1em; /* westron-lint: allow the text's own size, the glyph's fixed scale */
-    block-size: 1lh;
+    block-size: 1lh; /* westron-lint: allow a line of the text, beside which the glyph stands */
     background-color: var(--westron-color-text-secondary);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

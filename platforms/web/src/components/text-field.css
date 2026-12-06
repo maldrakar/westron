@@ -122,7 +122,7 @@
     content: "";
     flex: none;
     inline-size: 1em; /* westron-lint: allow the text's own size, the glyph's fixed scale */
-    block-size: 1lh;
+    block-size: 1lh; /* westron-lint: allow a line of the text, beside which the glyph stands */
     background-color: var(--westron-color-text-secondary);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
