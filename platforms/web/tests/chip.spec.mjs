@@ -31,8 +31,10 @@ function measureChips({ cells, sections, supplement, categories }) {
   }
   const v = (path, part) => `var(--westron-${path.replaceAll(".", "-")}${part ? `-${part}` : ""})`;
   const near = (a, b, tolerance = 0.05) => Math.abs(a - b) <= tolerance;
-  // The check's fade runs when the page loads; its end is what the matrix draws.
-  for (const animation of document.getAnimations()) animation.finish();
+  // A chip drawn lit runs no motion: its check's fade is a transition, which only a change of state starts.
+  for (const animation of document.getAnimations()) {
+    problems.push(`a motion runs at load: ${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty ?? animation.animationName}`);
+  }
   const lit = supplement === "lit" || supplement?.startsWith("list-colors-");
   const count = supplement?.startsWith("list-colors-") ? 3 : supplement?.startsWith("text-only-") ? 2 : 1;
   for (const { selector, theme } of sections) {
@@ -129,18 +131,21 @@ function measureChips({ cells, sections, supplement, categories }) {
           check("icon.font", getComputedStyle(glyphElement).fontSize, probe({ "font-size": v(tokens["icon.font"], "font-size") }, "font-size"));
           const size = 0.8 * parseFloat(getComputedStyle(glyphElement).fontSize);
           if (!near(parseFloat(getComputedStyle(glyphElement).width), size)) problems.push(`${at}: the icon is ${getComputedStyle(glyphElement).width}, expected ${size}px`);
-          check("the icon's alignment", getComputedStyle(glyphElement).verticalAlign, "baseline");
         }
 
-        // The check: in the icon's place, the icon hidden, or before a label of text alone.
+        // The check: in the icon's place, the icon faded out under it, or before a label of text alone, where unlit it
+        // is out of the row and takes no room. Both fade with container.checkMotion.
         const mark = icon ? getComputedStyle(icon, "::after") : getComputedStyle(chip, "::before");
-        if (checked) {
+        if (form === "selectable") {
           check("the check", mark.content, '""');
           check("the check's glyph", mark.maskImage, probe({ "mask-image": v("glyph.check") }, "mask-image"));
-          check("the check's color", mark.backgroundColor, probe({ "background-color": v(glyph) }, "background-color"));
-          if (icon) check("the icon under the check", getComputedStyle(icon.firstElementChild).visibility, "hidden");
-          check("container.checkMotion", mark.animationDuration, probe({ "transition-duration": v(tokens["container.checkMotion"], "duration") }, "transition-duration"));
-        } else if (form !== "pressable") {
+          check("the check's opacity", mark.opacity, checked ? "1" : "0");
+          if (icon) check("the icon under the check", getComputedStyle(icon.firstElementChild).opacity, checked ? "0" : "1");
+          else check("the check's room", mark.position, checked ? "static" : "absolute");
+          const fade = probe({ "transition-duration": v(tokens["container.checkMotion"], "duration") }, "transition-duration");
+          if (checked || icon) check("container.checkMotion", mark.transitionDuration.split(", ")[0], fade);
+          if (checked) check("the check's color", mark.backgroundColor, probe({ "background-color": v(glyph) }, "background-color"));
+        } else {
           check("no check", mark.content, "none");
         }
 
@@ -330,7 +335,6 @@ test("the closest data-category fills a lit chip, an unknown one is the accent; 
        <label id="unknown" class="westron-chip" data-variant="chip" data-category="mauve"><input type="checkbox" class="westron-chip__input" checked><span class="westron-chip__label">Mauve</span></label>
      </main>`,
   );
-  await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
   expect(await computed(page, "#violet", "background-color")).toBe(await token(page, "color.category.violet.fill"));
   expect(await computed(page, "#violet", "color")).toBe(await token(page, "color.category.violet.on-fill", "color"));
   expect(await computed(page, "#violet .westron-chip__icon", "background-color", "::after")).toBe(
@@ -339,6 +343,61 @@ test("the closest data-category fills a lit chip, an unknown one is the accent; 
   expect(await computed(page, "#unlit", "background-color")).toBe(await token(page, "color.background.muted"));
   expect(await computed(page, "#unknown", "background-color")).toBe(await token(page, "color.background.accent"));
   expect(await computed(page, "#unknown", "content", "::before")).toBe('""');
+});
+
+/** Runs in the page: the motions running now, each its element's id, its pseudo-element and what it moves. */
+const running = (page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .map((animation) => {
+        const target = animation.effect.target;
+        const name = target.id || `${target.closest("[id]").id} ${target.className}`;
+        return `${name}${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty ?? animation.animationName}`;
+      })
+      .filter((motion) => !/ (background-color|color|transform)$/.test(motion))
+      .sort(),
+  );
+
+const settle = (page) => page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+
+test("a chip drawn lit, or put into the page again, runs no motion; its check fades in and out, its room at once", async ({ page }) => {
+  await mount(
+    page,
+    `<main style="display: flex; gap: 8px; padding: 20px">
+       <label id="work" class="westron-chip" data-variant="chip"><input id="work-input" type="checkbox" class="westron-chip__input" checked>${slots()}<span class="westron-chip__label">Work</span></label>
+       <label id="home" class="westron-chip" data-variant="chip"><input id="home-input" type="checkbox" class="westron-chip__input" checked><span class="westron-chip__label">Home</span></label>
+     </main>`,
+  );
+  const all = () => page.evaluate(() => document.getAnimations().length);
+  expect(await all()).toBe(0);
+  await page.evaluate(() => {
+    const main = document.querySelector("main");
+    main.remove();
+    document.body.append(main);
+  });
+  expect(await all()).toBe(0);
+  const width = (id) => page.locator(`#${id}`).evaluate((element) => element.getBoundingClientRect().width);
+  const lit = await width("home");
+
+  // An icon's chip: the icon and the check cross-fade, in and out; its width does not change.
+  await page.locator("#work-input").uncheck();
+  expect(await running(page)).toEqual(["work westron-chip__icon::after opacity", "work westron-icon opacity"]);
+  await settle(page);
+  await page.locator("#work-input").check();
+  expect(await running(page)).toEqual(["work westron-chip__icon::after opacity", "work westron-icon opacity"]);
+  await settle(page);
+
+  // Text alone: unchecking takes the check and its room away at once, as Apple does under Reduce Motion; checking
+  // gives the room at once and fades the check in.
+  await page.locator("#home-input").uncheck();
+  expect(await running(page)).toEqual([]);
+  const unlit = await width("home");
+  expect(unlit).toBeLessThan(lit - 4);
+  expect(await computed(page, "#home", "opacity", "::before")).toBe("0");
+  await page.locator("#home-input").check();
+  expect(await running(page)).toEqual(["home::before opacity"]);
+  expect(await width("home")).toBeCloseTo(lit, 1);
 });
 
 test("reduced motion drops the press scale", async ({ page }) => {
@@ -377,6 +436,8 @@ test("forced colors keep the capsule's edge in the same box, the check in the ch
       probe.style.color = color;
       return getComputedStyle(probe).color;
     }, color);
+  // The check's color fades into the system's as any change of its color does.
+  await settle(page);
   const after = await page.locator("#lit").boundingBox();
   expect(after.width).toBeCloseTo(before.width, 1);
   expect(after.height).toBeCloseTo(before.height, 1);

@@ -905,7 +905,8 @@ Open, not decided here:
 
 #42's third piece brought Checkbox, Chip and TextField to the web. It made the choices below, which the body above
 leaves open or does not foresee. Each is accepted under the owner's standing permission of 2026-12-06, pending the
-owner's confirmation. The body and the notes above are unchanged, but open point 1, which point 3 decides.
+owner's confirmation. The body and the notes above are unchanged, but open point 1, which point 3 decides, and the
+table of point 2.2, whose `aria-pressed` for a selectable chip point 3 corrects.
 
 1. **A native control that cannot hold the slots goes inside a `<label>` that carries the class.** An `<input>` takes
    no children, so a check with its label drawn, a selectable chip and a field with a glyph are a `<label
@@ -924,14 +925,21 @@ owner's confirmation. The body and the notes above are unchanged, but open point
    form value are the browser's, with no script, and it is announced as a checkbox, checked or not, as macOS's
    representation of the chip is; a `<button aria-pressed>` would need the page or `westron.js` to flip it. Chip's
    `bases` on the web are `input`, `button` and `span`. So no form of a westron control needs a script: `westron.js`
-   still serves Button's loading alone, and `data-westron-toggle` stays Disclosure's.
+   still serves Button's loading alone, and `data-westron-toggle` stays Disclosure's. The table of point 2.2, which
+   names `aria-pressed` for a selectable chip's checked state, reads for it the input's own `checked` (point 5).
 4. **TextField's lines is the element**: a `<textarea>` is multiple, an `<input>` single, as on Apple it is the
    system field's axis; no attribute carries it. A field with a glyph is the `<label>` of point 1 with
    `data-leading-icon` or `data-trailing-icon`, which `WebIcons.carriers` turns into the label's `::before` and
    `::after` glyphs; the ring is drawn on the label when the control inside has `:focus-visible`, which a text field
    matches whenever it has focus, the body's `:focus-within` in effect. The control keeps its own name, `aria-label`
-   or the product's `<label for>`. A `<textarea>` grows with `field-sizing: content` where the engine has it
-   (Chromium so far) and keeps the product's rows elsewhere; it is never resized by hand.
+   or the product's `<label for>`. Several lines, the bare `<textarea>` or the `<label>` around one, fill the width
+   they are given (`inline-size: 100%`), so that a `<textarea>` grows with `field-sizing: content` where the engine
+   has it (Chromium so far) a line at a time and not in width, and keeps the product's rows elsewhere; it is never
+   resized by hand. A product's own width or flex basis wins; in a container that sizes itself by its content, an
+   auto grid column, an inline-block or a float, the product gives the field or the container a width. A layout that
+   offers less height squeezes no field: one line's minimum is `min-block-size`, container.height or a line, and
+   several lines keep their content (`min-block-size: min-content`), since a `<textarea>` scrolls and a flex or grid
+   item that scrolls has no automatic minimum.
 5. **A state's attributes go where the native control is** (`WebMatrixCell.stateAttributes(_:on:)`): checked and
    disabled on the input, `data-westron-state` on the element that carries the class, which is the same element for
    Button. `checked` is a state a native element shows by its own attribute, as disabled is, and the Design System's
@@ -948,23 +956,34 @@ owner's confirmation. The body and the notes above are unchanged, but open point
    which widens the drawn chip, where Apple widens only its hit area. Hover begins in the margin, where macOS tests the
    pointer against the drawn capsule.
 9. **A lit chip's check** replaces the icon in its place, which keeps the width, or stands before a label of text
-   alone, which the chip grows by with the gap, as Apple's. It is a mask on a pseudo-element and fades in with
-   motion.fade.
+   alone, which the chip grows by with the gap, as Apple's. It is a mask on a pseudo-element. In the icon's place
+   the icon and the check cross-fade with motion.fade both ways; before a label of text alone checking gives the check
+   its room at once and fades it in, and unchecking takes both away at once, as Apple's chip does under Reduce
+   Motion, since the room is a track of the chip's grid with the gap, which no transition takes below nothing. The
+   motions of the check and of Checkbox's disc and mark are CSS transitions, which only a change of the checked state
+   starts, not animations bound to `:checked`, which ran again whenever a checked control was drawn or put into the
+   page; Checkbox's disc grows by a registered number, `--_checkbox-pop`, so that its ring at rest keeps its size. A
+   chip's fill returns in motion.fade on release from a press, not motion.press, as Button's does.
 10. **The focus ring is Button's**: an outline of stroke.thick in color.border.focus, around Checkbox's circle and
     Chip's capsule space.25 off them, touching a framed field and space.50 off an inline one, where Apple's inline
     ring lies space.100 across and space.50 up and down. No new token: the ring's tokens are #156's. Forced colors
     keep the outline; a check's is Highlight.
 11. **An inline field's hit area** is its text's box and is not extended to the target; its context gives its text
-    role, so a field in a heading takes the heading's size.
+    role, so a field in a heading takes the heading's size. **A framed field's hit area** is the field, as Button's
+    is: a size drawn below size.target.minimum takes presses only in what it draws (s under a fine pointer, 24 px
+    against 28 px; s and m under a coarse one), where Apple keeps a hit area of the target's height, and under a
+    coarse pointer the browser's touch adjustment does the rest. TextField's `platforms.web` records both.
 12. **Firefox sets a one-line `<input>` no tighter than its font's normal line**: an inline field in heading.small
-    (Onest, 1.294) is a pixel taller there. The test of TextField allows it on an `<input>` alone and TextField's
-    `platforms.web` records it.
+    (Onest, 1.294) is a pixel taller there. The test of TextField allows it in Firefox on an `<input>` alone, and
+    TextField's `platforms.web` records it.
 13. **The contract asks for no helper or error text.** TextField's accessibility block requires a label and names
     the placeholder no label; it has no helper, error or invalid state, so the web draws none, and a product's own
     text beside the field is the product's.
 14. **`tools/westron prototype check` takes the wrapper's name from its control**: a component whose contract
-    requires a label is named by its words, its `aria-label` or, where it wraps a `westron-<id>__input`, that
-    control's `aria-label`. Its example of a component not on the web is now ListRow.
+    requires a label is named by its words or its `aria-label`; where it is a `<label>` around a
+    `westron-<id>__input`, by that control's own `aria-label` or `aria-labelledby` or by the label's words around it,
+    and never by an `aria-label` on the `<label>`, which names no control. Its example of a component not on the web
+    is now ListRow.
 15. **The catalog's cells** stand two fields apart by space.200, more than two of an inline field's rings reach
     outside it, so that no two focus rings in a cell touch; the supplements are Apple's, drawn on the sheets' rows,
     and their notes say what each draws.

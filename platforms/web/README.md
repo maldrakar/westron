@@ -141,7 +141,8 @@ A native `<input type="checkbox">`, drawn round. With its label beside it:
 class="westron-checkbox__label">Buy milk</span></label>`; with the label hidden, as in a row whose title is a separate
 text, the bare `<input type="checkbox" class="westron-checkbox" data-variant="check" aria-label="Buy milk">`. The
 circle is 1.2 line heights of the text around it, set its role on the check or an ancestor; the input's box is the hit
-area, a square of at least the target. The list's color comes from `data-category`.
+area, a square of at least the target. The list's color comes from `data-category`. Its motions are transitions: a
+check drawn checked, or put into the page again, does not move; only checking and unchecking do.
 
 ### Chip
 
@@ -149,8 +150,8 @@ Three forms, by the element: selectable, `<label class="westron-chip" data-varia
 type="checkbox" class="westron-chip__input">`, the optional `westron-chip__icon` and `westron-chip__label`; pressable,
 `<button type="button" class="westron-chip" data-variant="chip">` with the same slots; static, a `<span>` with them.
 The hit area of the first two reaches the target above and below the capsule as a margin, so a wrapping bar's rows
-move apart. A lit chip shows the check in the icon's place, or before a label of text alone; its fill is the list's
-from `data-category`, or the accent.
+move apart. A lit chip shows the check in the icon's place, the two cross-fading, or before a label of text alone,
+which takes its room at once and gives it back at once; its fill is the list's from `data-category`, or the accent.
 
 ### TextField
 
@@ -159,6 +160,10 @@ A bare `<input class="westron-text-field" data-variant="framed" aria-label="List
 data-leading-icon="magnifier">` around `<input class="westron-text-field__input" aria-label="Search">`: the label
 draws the fill, the glyphs (its `::before` and `::after`, from `generated/icons.css`) and the ring, and a press on a
 glyph focuses the field. The field is named by `aria-label` or the product's `<label for>`; the placeholder is no name.
+Several lines fill the width they are given, so that a `<textarea>` grows in lines and not in width as the person
+types (`field-sizing: content`, Chromium so far): the product may set its own `inline-size` or flex basis, and gives
+the field a width where its container sizes itself by its content (an auto grid column, an inline-block, a float). A
+layout that offers less height squeezes no field: one line keeps container.height, several lines their content.
 
 ### The list's color: `data-category`
 

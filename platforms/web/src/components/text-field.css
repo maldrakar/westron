@@ -68,9 +68,15 @@
    * framed: filled with color.background.muted, body.regular in color.text.primary; one line is a capsule at least
    * container.height high, several lines a rounded rectangle held off its edges by container.paddingVertical. In high
    * contrast an outline, color.border.strong at stroke.thin, in every state (the description).
+   *
+   * A layout that offers the field less height does not squeeze it. min-block-size replaces a flex or grid item's
+   * automatic minimum, so one line's is container.height or its line, 1lh, whichever is more; several lines keep their
+   * content (below), held off the top by container.paddingVertical and off the bottom by it or by what a single line
+   * lacks of container.height, whichever is more.
    */
   .westron-text-field[data-variant="framed"] {
-    min-block-size: var(--_text-field-height);
+    /* westron-lint: allow a line of the field's own text, its content, which the minimum keeps */
+    min-block-size: max(var(--_text-field-height), 1lh);
     padding-block: 0;
     padding-inline: var(--_text-field-padding);
     border-radius: 9999px; /* westron-lint: allow the contract's capsule, a shape and no token */
@@ -86,8 +92,24 @@
   }
 
   .westron-text-field[data-variant="framed"]:is(textarea, :has(> textarea)) {
-    padding-block: var(--_text-field-padding-block);
+    padding-block: var(--_text-field-padding-block)
+      max(
+        var(--_text-field-padding-block),
+        /* westron-lint: allow a line of the field's own text, which the height's minimum stands around */
+        var(--_text-field-height) - 1lh - var(--_text-field-padding-block)
+      );
     border-radius: var(--westron-radius-150);
+  }
+
+  /*
+   * Several lines fill the width they are given, as Apple's field takes the width offered, so that a field sized by
+   * its content grows in lines and not in width as the person types; a product's own width or flex wins. They keep
+   * their content as their minimum: a <textarea> scrolls, and a flex or grid item that scrolls has no automatic
+   * minimum, so that without one a layout that offers less height would squeeze its lines.
+   */
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):is(textarea, :has(> textarea)) {
+    inline-size: 100%;
+    min-block-size: min-content;
   }
 
   /* A <textarea> grows a line at a time where the browser sizes a field by its content, and is never resized by hand. */
@@ -178,11 +200,18 @@
   @media (forced-colors: active) {
     .westron-text-field[data-variant="framed"] {
       border: var(--westron-stroke-thin) solid transparent;
+      /* westron-lint: allow a line of the field's own text, its content, which the minimum keeps */
+      min-block-size: max(var(--_text-field-height), 1lh + 2 * var(--westron-stroke-thin));
       padding-inline: calc(var(--_text-field-padding) - var(--westron-stroke-thin));
     }
 
     .westron-text-field[data-variant="framed"]:is(textarea, :has(> textarea)) {
-      padding-block: calc(var(--_text-field-padding-block) - var(--westron-stroke-thin));
+      padding-block: calc(var(--_text-field-padding-block) - var(--westron-stroke-thin))
+        max(
+          var(--_text-field-padding-block) - var(--westron-stroke-thin),
+          /* westron-lint: allow a line of the field's own text, which the height's minimum stands around */
+          var(--_text-field-height) - 1lh - var(--_text-field-padding-block) - var(--westron-stroke-thin)
+        );
     }
 
     .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-leading-icon]::before,

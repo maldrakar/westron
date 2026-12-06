@@ -19,7 +19,7 @@ async function open(page, path) {
  * capsule's height by its line, the glyphs' place and size, the high-contrast outline and the ring's offset. Returns
  * the differences, one line each.
  */
-function measureFields({ cells, sections, supplement }) {
+function measureFields({ cells, sections, supplement, firefox }) {
   const problems = [];
   const known = new Set([
     "container.height", "container.shape", "container.radius", "container.paddingHorizontal",
@@ -114,9 +114,9 @@ function measureFields({ cells, sections, supplement }) {
           const expected =
             font === null ? context.getPropertyValue(property) : probe({ "font-size": v(font, "font-size"), [property]: v(font, property) }, property);
           // Firefox never sets a one-line <input> tighter than its font's normal line: Onest's heading.small, 1.294,
-          // comes out a pixel taller there. The rest is exact.
+          // comes out a pixel taller there. The rest is exact, and every other engine exact.
           const floored =
-            property === "line-height" && control.localName === "input" && parseFloat(actual) > parseFloat(expected) && parseFloat(actual) - parseFloat(expected) <= 1.5;
+            firefox && property === "line-height" && control.localName === "input" && parseFloat(actual) > parseFloat(expected) && parseFloat(actual) - parseFloat(expected) <= 1.5;
           if (!floored) check(`text.font's ${property}`, actual, expected);
         }
         const words = tokens["text.color"];
@@ -203,12 +203,13 @@ test("the catalog draws each size and lines in its states, and the glyphs, groun
 
 test.describe("computed styles by data-theme", () => {
   for (const sheet of fieldPages) {
-    test(sheet.sheet, async ({ page }) => {
+    test(sheet.sheet, async ({ page, browserName }) => {
       await open(page, sheet.path);
       const problems = await page.evaluate(measureFields, {
         cells: sheet.cells,
         sections: themedSections,
         supplement: sheet.supplement,
+        firefox: browserName === "firefox",
       });
       expect(problems).toEqual([]);
     });
@@ -293,6 +294,70 @@ test("several lines grow with their text where the engine sizes a field by its c
   const after = (await page.locator("#notes").boundingBox()).height;
   const line = parseFloat(await computed(page, "#notes", "line-height"));
   expect(after - before).toBeCloseTo(2 * line, 0);
+});
+
+test("a layout that offers less height squeezes no field: several lines keep their lines, one line container.height", async ({ page }) => {
+  await mount(
+    page,
+    `<div style="display: flex; flex-direction: column; block-size: 60px; inline-size: 20em">
+       <textarea id="bare" class="westron-text-field" data-variant="framed" aria-label="Notes" rows="4">Milk\nBread\nApples\nEggs</textarea>
+     </div>
+     <div style="display: flex; flex-direction: column; block-size: 60px; inline-size: 20em">
+       <label id="wrapped" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><textarea class="westron-text-field__input" aria-label="Notes" rows="4">Milk\nBread\nApples\nEggs</textarea></label>
+     </div>
+     <div style="display: flex; flex-direction: column; block-size: 10px; inline-size: 20em">
+       <input id="one" class="westron-text-field" data-variant="framed" aria-label="Title">
+       <label id="one-wrapped" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><input class="westron-text-field__input" aria-label="Search"></label>
+     </div>
+     <div style="display: flex; block-size: 10px; inline-size: 20em">
+       <textarea id="in-row" class="westron-text-field" data-variant="inline" aria-label="Notes" rows="4" style="align-self: start">Milk\nBread\nApples\nEggs</textarea>
+     </div>`,
+  );
+  const sizes = await page.evaluate(() =>
+    Object.fromEntries(
+      ["bare", "wrapped", "one", "one-wrapped", "in-row"].map((id) => {
+        const field = document.getElementById(id);
+        const control = field.localName === "label" ? field.querySelector("textarea, input") : field;
+        const style = getComputedStyle(field);
+        const height = field.getBoundingClientRect().height;
+        const probe = document.createElement("div");
+        probe.style.blockSize = "var(--westron-size-control-m)";
+        document.body.append(probe);
+        const target = probe.getBoundingClientRect().height;
+        probe.remove();
+        return [id, { height, target, line: parseFloat(getComputedStyle(control).lineHeight), padding: parseFloat(style.paddingTop) + parseFloat(style.paddingBottom), scrolls: control.scrollHeight > control.clientHeight + 1 }];
+      }),
+    ),
+  );
+  for (const id of ["bare", "wrapped", "in-row"]) {
+    expect(sizes[id].scrolls, `${id} scrolls`).toBe(false);
+    expect(sizes[id].height, `${id}'s height`).toBeGreaterThanOrEqual(4 * sizes[id].line + sizes[id].padding - 0.5);
+  }
+  for (const id of ["one", "one-wrapped"]) expect(sizes[id].height, `${id}'s height`).toBeGreaterThanOrEqual(sizes[id].target - 0.05);
+});
+
+test("several lines fill the width they are given and keep it while the person types", async ({ page, browserName }) => {
+  await mount(
+    page,
+    `<div id="column" style="display: flex; flex-direction: column; align-items: start; inline-size: 20em">
+       <textarea id="bare" class="westron-text-field" data-variant="framed" aria-label="Notes" rows="1"></textarea>
+       <label id="wrapped" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><textarea id="wrapped-input" class="westron-text-field__input" aria-label="Notes" rows="1"></textarea></label>
+       <textarea id="inline" class="westron-text-field" data-variant="inline" aria-label="Notes" rows="1"></textarea>
+       <textarea id="own" class="westron-text-field" data-variant="framed" aria-label="Notes" rows="1" style="inline-size: 8em"></textarea>
+     </div>`,
+  );
+  const width = (id) => page.locator(`#${id}`).evaluate((element) => element.getBoundingClientRect().width);
+  const column = await width("column");
+  for (const id of ["bare", "wrapped", "inline"]) expect(await width(id), id).toBeCloseTo(column, 1);
+  expect(await width("own")).toBeLessThan(column / 2);
+  await page.locator("#bare").fill("Milk");
+  await page.locator("#wrapped-input").fill("Milk");
+  await page.locator("#inline").fill("Milk, bread, apples, eggs, butter and a great deal of cheese for the week");
+  for (const id of ["bare", "wrapped", "inline"]) expect(await width(id), `${id} while typing`).toBeCloseTo(column, 1);
+  if (browserName === "chromium") {
+    const line = parseFloat(await computed(page, "#inline", "line-height"));
+    expect((await page.locator("#inline").boundingBox()).height).toBeGreaterThan(1.5 * line);
+  }
 });
 
 test("the glyphs follow the text and the root font size", async ({ page }) => {

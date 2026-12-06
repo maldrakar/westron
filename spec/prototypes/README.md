@@ -44,19 +44,25 @@ points 2.3 and 5.3). A JSON manifest would repeat the markup in a second file th
 
 Every westron component is written as `platforms/web/README.md` and its card show (decisions/0020, point 2.2):
 
-- the class `westron-<contract id>` on the native element, one component per element;
+- the class `westron-<contract id>` on the native element, one component per element, or, where the native control
+  cannot hold the component's slots, on a `<label>` around it, the control inside being the part
+  `westron-<id>__input`: a check with its label drawn, a selectable chip, a field with a glyph (decisions/0020, note
+  of 2026-12-06 on Checkbox, Chip and TextField, point 1);
 - each option as `data-<option in kebab case>="<value>"`, a value the contract allows; an absent attribute is the
   option's default, and an option with no default is written; a bool option is present (or `"true"`) or `"false"`;
-- the states as the element's own: `disabled`, `aria-busy="true"`, `aria-expanded`, `aria-pressed`, `aria-current`,
-  `aria-selected` or `aria-checked`, or `data-<state>`; a still frame of hover, pressed or focus forces it with
-  `data-westron-state="hover"`;
+- the states as the native element's own, on the control itself: `disabled`, `checked`, `aria-busy="true"`,
+  `aria-expanded`, `aria-current`, `aria-selected` or `aria-checked`, or `data-<state>`; a still frame of hover,
+  pressed or focus forces it with `data-westron-state="hover"` on the element that carries the class;
 - each slot as a child `westron-<id>__<slot>`; a glyph as `<span class="westron-icon" data-glyph="<name>"
   aria-hidden="true"></span>`, a name of the icon registry (a name with no web glyph yet draws the default);
-- a list's color, which a component that reads it takes from its context (IconTile), as `data-category="<name>"` on
-  the component or an element around it, the closest one winning: one of the twelve list colors, `blue`, `sky`,
-  `teal`, `emerald`, `green`, `olive`, `amber`, `orange`, `red`, `pink`, `violet` or `indigo`, the names of the tokens
-  `color.category.<name>`; `check` refuses any other, and the brief gives it in Apple's spelling, `.category(.teal)`;
-- a label wherever the contract requires one: words inside, or `aria-label`.
+- a list's color, which a component that reads it takes from its context (IconTile, Checkbox and a lit Chip), as
+  `data-category="<name>"` on the component or an element around it, the closest one winning: one of the twelve list
+  colors, `blue`, `sky`, `teal`, `emerald`, `green`, `olive`, `amber`, `orange`, `red`, `pink`, `violet` or `indigo`,
+  the names of the tokens `color.category.<name>`; `check` refuses any other, and the brief gives it in Apple's
+  spelling, `.category(.teal)`;
+- a label wherever the contract requires one: words inside, or `aria-label`; where a `<label>` wraps the control,
+  the label's words around it or the control's own `aria-label` or `aria-labelledby`, never an `aria-label` on the
+  `<label>`, which names no control.
 
 Only components the web library draws can be written so: the plugin's `skills/prototype/reference/README.md` lists
 them, generated from what `westron.css` draws, and `check` names them in its message. For any other, and for anything

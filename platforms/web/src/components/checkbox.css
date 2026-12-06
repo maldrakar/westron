@@ -26,6 +26,13 @@
  * that carries the class, which presses and dims as one.
  */
 
+/* The disc's growth while it pops in, a number that transitions (mark.checkMotion). */
+@property --_checkbox-pop {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1; /* westron-lint: allow a registered property's initial value, the disc at its full size */
+}
+
 @layer westron.components {
   .westron-checkbox {
     /* The circle's diameter and the hit area's side, resolved where they are used, in the text there. */
@@ -76,11 +83,16 @@
     touch-action: manipulation;
   }
 
-  /* The circle: the ring at rest, a disc of its own size when checked. */
+  /*
+   * The circle: the ring at rest, a disc of its own size when checked. Its motions are transitions, which a check
+   * drawn already checked, or put into the page again, does not run: only a change of its state moves it.
+   */
   :is(
       input.westron-checkbox[data-variant="check"],
       .westron-checkbox[data-variant="check"] > .westron-checkbox__input
     )::before {
+    /* The disc's part of the circle while it pops in: below 1 at rest, so that checking grows it to 1. */
+    --_checkbox-pop: 1;
     content: "";
     grid-area: 1 / 1;
     box-sizing: border-box;
@@ -94,7 +106,7 @@
     background-color: transparent;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    /* disc.uncheckMotion: unchecking fades the disc out, with no pop. */
+    /* disc.uncheckMotion: unchecking fades the disc out and the ring in, with no pop. */
     transition-property: background-color, box-shadow;
     transition-duration: var(--westron-motion-fade-duration);
     transition-timing-function: var(--westron-motion-fade-timing-function);
@@ -115,17 +127,31 @@
     opacity: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    transition: opacity var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function)
-      var(--westron-motion-fade-delay);
+    /* Unchecking fades the mark out; its scale goes back to the pop's start once it is gone. */
+    transition:
+      opacity var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function)
+        var(--westron-motion-fade-delay),
+      scale 0s var(--westron-motion-fade-timing-function) calc(var(--westron-motion-fade-delay) + var(--westron-motion-fade-duration));
   }
 
+  /*
+   * mark.checkMotion: checking brings the disc and its mark in with motion.check, the disc's color and the mark's
+   * opacity from none, and, unless reduced motion, both grow from 80 %, the spring carrying them past full size and
+   * back. The disc grows by its size, which --_checkbox-pop, a registered number, carries, so that the ring at rest
+   * keeps its own; the mark by its scale.
+   */
   :is(
       input.westron-checkbox[data-variant="check"],
       .westron-checkbox[data-variant="check"] > .westron-checkbox__input
     ):checked::before {
+    inline-size: calc(var(--_checkbox-diameter) * var(--_checkbox-pop));
+    block-size: calc(var(--_checkbox-diameter) * var(--_checkbox-pop));
     box-shadow: none;
     background-color: var(--_checkbox-disc);
-    transition: none;
+    transition-property: background-color, --_checkbox-pop;
+    transition-duration: var(--westron-motion-check-duration);
+    transition-timing-function: var(--westron-motion-check-timing-function);
+    transition-delay: var(--westron-motion-check-delay);
   }
 
   :is(
@@ -133,47 +159,24 @@
       .westron-checkbox[data-variant="check"] > .westron-checkbox__input
     ):checked::after {
     opacity: 1;
-    transition: none;
-  }
-
-  /*
-   * mark.checkMotion: checking pops the disc and its mark in from 80 % with motion.check, whose spring carries them
-   * past full size and back; reduced motion keeps the fill appearing, with no scale.
-   */
-  :is(
-      input.westron-checkbox[data-variant="check"],
-      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-    ):checked::before,
-  :is(
-      input.westron-checkbox[data-variant="check"],
-      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-    ):checked::after {
-    animation: westron-checkbox-appear var(--westron-motion-check-duration) var(--westron-motion-check-timing-function)
-      var(--westron-motion-check-delay);
+    transition-property: opacity, scale;
+    transition-duration: var(--westron-motion-check-duration);
+    transition-timing-function: var(--westron-motion-check-timing-function);
+    transition-delay: var(--westron-motion-check-delay);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     :is(
         input.westron-checkbox[data-variant="check"],
         .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-      ):checked::before,
+      ):not(:checked)::before {
+      --_checkbox-pop: 0.8; /* westron-lint: allow the contract's pop, from 80 % */
+    }
+
     :is(
         input.westron-checkbox[data-variant="check"],
         .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-      ):checked::after {
-      animation-name: westron-checkbox-pop;
-    }
-  }
-
-  @keyframes westron-checkbox-appear {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes westron-checkbox-pop {
-    from {
-      opacity: 0;
+      ):not(:checked)::after {
       scale: 0.8; /* westron-lint: allow the contract's pop, from 80 % */
     }
   }
@@ -222,6 +225,7 @@
       )::before {
       forced-color-adjust: none;
       border: var(--westron-stroke-regular) solid CanvasText;
+      box-shadow: none;
     }
 
     :is(

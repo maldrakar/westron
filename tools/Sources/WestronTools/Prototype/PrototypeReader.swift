@@ -692,16 +692,32 @@ struct PrototypeReader {
                 + (description.isEmpty ? "" : ": " + ContextMarkdown.firstSentence(description).first)
             if constraint.forbids { report(element.line, message) } else { warn(element.line, message) }
         }
-        // The name is the element's words or its aria-label, or, where the element wraps its native control (a
-        // TextField with a glyph, a check or a selectable chip in a <label>), the control's aria-label.
+        // The name is the element's words or its aria-label. Where the element is a <label> around its native control
+        // (a TextField with a glyph, a check or a selectable chip), the name is the control's: its own aria-label or
+        // aria-labelledby, or the label's words around it; an aria-label on the <label> names no control.
         func named(_ element: PrototypeHTML.Element) -> Bool {
             !(element.attribute("aria-label") ?? "").isEmpty || !(element.attribute("aria-labelledby") ?? "").isEmpty
         }
         let control = element.descendantsAndSelf.dropFirst().first { $0.classes.contains(className + "__input") }
-        if card.document["accessibility"]?["label"]?.string == "required", element.text.isEmpty, !named(element),
-            !(control.map(named) ?? false)
+        let words =
+            control.map { control in
+                PrototypeHTML.Element.collapsed(
+                    element.children.map { node in
+                        switch node {
+                        case .text(let text, _): text
+                        case .element(let child): child === control ? " " : " " + child.rawText + " "
+                        }
+                    }.joined())
+            } ?? element.text
+        if card.document["accessibility"]?["label"]?.string == "required", words.isEmpty,
+            !(control.map(named) ?? named(element))
         {
-            report(element.line, "\(className) has no words and no aria-label: its contract requires a label")
+            report(
+                element.line,
+                control == nil
+                    ? "\(className) has no words and no aria-label: its contract requires a label"
+                    : "\(className) has no words around its \(className)__input and no aria-label on it: its contract "
+                        + "requires a label, and an aria-label on the <label> around the input names no control")
         }
     }
 

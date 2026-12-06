@@ -30,8 +30,10 @@ function measureChecks({ cells, sections, supplement, categories }) {
   }
   const v = (path, part) => `var(--westron-${path.replaceAll(".", "-")}${part ? `-${part}` : ""})`;
   const near = (a, b, tolerance = 0.05) => Math.abs(a - b) <= tolerance;
-  // The check's appear and pop run when the page loads; their end is what the matrix draws.
-  for (const animation of document.getAnimations()) animation.finish();
+  // A check drawn already checked runs no motion: its motions are transitions, which only a change of state starts.
+  for (const animation of document.getAnimations()) {
+    problems.push(`a motion runs at load: ${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty ?? animation.animationName}`);
+  }
   for (const { selector, theme } of sections) {
     const section = document.querySelector(selector);
     const probe = (styles, read) => {
@@ -104,13 +106,20 @@ function measureChecks({ cells, sections, supplement, categories }) {
           check("the mark's glyph", mark.maskImage, probe({ "mask-image": v("glyph.check") }, "mask-image"));
         }
 
-        // Motion: the pop in with motion.check, the fade out with motion.fade, the press with motion.press.
+        // Motion: the pop in with motion.check, the fade out with motion.fade, the press with motion.press, each the
+        // transition into the state the cell draws.
         const duration = (path) => probe({ "transition-duration": v(path, "duration") }, "transition-duration");
+        const curve = (path) => probe({ "transition-timing-function": v(path, "timing-function") }, "transition-timing-function");
         if (cell.state === "checked") {
-          check("mark.checkMotion", circle.animationDuration, duration(tokens["mark.checkMotion"]));
-          check("mark.checkMotion's curve", mark.animationTimingFunction, probe({ "transition-timing-function": v(tokens["mark.checkMotion"], "timing-function") }, "transition-timing-function"));
+          check("mark.checkMotion on the disc", circle.transitionDuration, duration(tokens["mark.checkMotion"]));
+          check("mark.checkMotion's curve on the disc", circle.transitionTimingFunction, curve(tokens["mark.checkMotion"]));
+          check("mark.checkMotion on the mark", mark.transitionDuration, duration(tokens["mark.checkMotion"]));
+          check("mark.checkMotion's curve on the mark", mark.transitionTimingFunction, curve(tokens["mark.checkMotion"]));
+          check("the disc's pop", circle.transitionProperty, "background-color, --_checkbox-pop");
         } else {
           check("disc.uncheckMotion", circle.transitionDuration, duration(tokens["disc.uncheckMotion"]));
+          check("disc.uncheckMotion's curve", circle.transitionTimingFunction, curve(tokens["disc.uncheckMotion"]));
+          check("disc.uncheckMotion on the mark", mark.transitionDuration.split(", ")[0], duration(tokens["disc.uncheckMotion"]));
         }
         check("container.pressMotion", getComputedStyle(component).transitionDuration, duration(tokens["container.pressMotion"]));
 
@@ -282,18 +291,65 @@ test("the circle follows its text and the root font size, the hit area never und
   for (const { circle, expected } of after) expect(circle).toBeCloseTo(expected, 1);
 });
 
-test("reduced motion keeps the disc appearing, with no pop and no press scale", async ({ page }) => {
+/** Runs in the page: the motions running now, each its element's id, its pseudo-element and what it moves. */
+const running = (page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .map((animation) => `${animation.effect.target.id}${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty ?? animation.animationName}`)
+      .sort(),
+  );
+
+const settle = (page) => page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+
+test("a check drawn checked, or put into the page again, runs no motion; checking and unchecking do", async ({ page }) => {
+  await mount(
+    page,
+    `<main class="westron-text" data-role="body.regular">
+       <label id="milk" class="westron-checkbox" data-variant="check"><input id="milk-input" type="checkbox" class="westron-checkbox__input" checked><span class="westron-checkbox__label">Buy milk</span></label>
+       <input id="bare" type="checkbox" class="westron-checkbox" data-variant="check" aria-label="Call the plumber" checked>
+     </main>`,
+  );
+  expect(await running(page)).toEqual([]);
+  await page.evaluate(() => {
+    const main = document.querySelector("main");
+    main.remove();
+    document.body.append(main);
+  });
+  expect(await running(page)).toEqual([]);
+  await page.evaluate(() => {
+    const main = document.querySelector("main");
+    main.style.display = "none";
+    main.getBoundingClientRect();
+    main.style.display = "";
+  });
+  expect(await running(page)).toEqual([]);
+  await page.locator("#bare").uncheck();
+  expect(await running(page)).toEqual(["bare::after opacity", "bare::after scale", "bare::before background-color", "bare::before box-shadow"]);
+  // The mark's scale goes back to the pop's start at once, but only once the fade has taken it out of sight.
+  expect(await page.evaluate(() => document.getAnimations().find((animation) => animation.transitionProperty === "scale").effect.getTiming().duration)).toBe(0);
+  await settle(page);
+  await page.locator("#bare").check();
+  expect(await running(page)).toEqual(["bare::after opacity", "bare::after scale", "bare::before --_checkbox-pop", "bare::before background-color"]);
+});
+
+test("reduced motion keeps the disc's and the mark's fade, with no pop and no press scale", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await behaviour(page);
   await page.locator("#bare").check();
-  expect(await computed(page, "#bare", "animation-name", "::before")).toBe("westron-checkbox-appear");
+  expect(await running(page)).toEqual(["bare::after opacity", "bare::before background-color"]);
+  await settle(page);
   await page.locator("#milk .westron-checkbox__label").hover();
   await page.mouse.down();
   await page.waitForTimeout(200);
   expect(await computed(page, "#milk", "transform")).toBe("none");
   await page.mouse.up();
+  await settle(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  expect(await computed(page, "#bare", "animation-name", "::before")).toBe("westron-checkbox-pop");
+  await page.locator("#bare").uncheck();
+  await settle(page);
+  expect(await computed(page, "#bare", "scale", "::after")).toBe("0.8");
+  expect(await computed(page, "#bare", "--_checkbox-pop", "::before")).toBe("0.8");
 });
 
 test("the circle and its mark print", async ({ page }) => {
@@ -320,6 +376,8 @@ test("forced colors draw the ring in CanvasText and a checked circle in Highligh
       return getComputedStyle(probe).color;
     }, color);
   expect(await computed(page, "#off", "border-top-color", "::before")).toBe(await system("CanvasText"));
+  // The ring is the border alone: the shadows that draw it otherwise are gone, or it would be drawn twice.
+  expect(await computed(page, "#off", "box-shadow", "::before")).toBe("none");
   expect(await computed(page, "#on", "background-color", "::before")).toBe(await system("Highlight"));
   expect(await computed(page, "#on", "background-color", "::after")).toBe(await system("HighlightText"));
   expect(await computed(page, "#focus", "outline-style", "::before")).toBe("solid");

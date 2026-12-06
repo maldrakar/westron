@@ -411,6 +411,20 @@ struct PrototypeTests {
                 )
             )
             .contains { $0.contains("planet") })
+        // A <label> around a control names it only with its words; its own aria-label names nothing.
+        for unnamed in [
+            #"<label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><input type="search" class="westron-text-field__input"></label>"#,
+            #"<label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier" aria-label="Search"><input type="search" class="westron-text-field__input"></label>"#,
+            #"<label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><textarea class="westron-text-field__input">Milk</textarea></label>"#,
+            #"<label class="westron-checkbox" data-variant="check" aria-label="Buy milk"><input type="checkbox" class="westron-checkbox__input"></label>"#,
+        ] {
+            #expect(
+                problems(page(unnamed)).contains { $0.contains("no aria-label on it") }, "\(unnamed)")
+        }
+        let named = page(
+            #"<label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><input type="search" class="westron-text-field__input" aria-labelledby="title"></label>"#
+        )
+        #expect(problems(named).isEmpty, "\(problems(named))")
     }
 
     @Test("a screen's root names the pattern it follows in the brief")

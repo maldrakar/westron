@@ -2312,6 +2312,13 @@
  * that carries the class, which presses and dims as one.
  */
 
+/* The disc's growth while it pops in, a number that transitions (mark.checkMotion). */
+@property --_checkbox-pop {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1; /* westron-lint: allow a registered property's initial value, the disc at its full size */
+}
+
 @layer westron.components {
   .westron-checkbox {
     /* The circle's diameter and the hit area's side, resolved where they are used, in the text there. */
@@ -2362,11 +2369,16 @@
     touch-action: manipulation;
   }
 
-  /* The circle: the ring at rest, a disc of its own size when checked. */
+  /*
+   * The circle: the ring at rest, a disc of its own size when checked. Its motions are transitions, which a check
+   * drawn already checked, or put into the page again, does not run: only a change of its state moves it.
+   */
   :is(
       input.westron-checkbox[data-variant="check"],
       .westron-checkbox[data-variant="check"] > .westron-checkbox__input
     )::before {
+    /* The disc's part of the circle while it pops in: below 1 at rest, so that checking grows it to 1. */
+    --_checkbox-pop: 1;
     content: "";
     grid-area: 1 / 1;
     box-sizing: border-box;
@@ -2380,7 +2392,7 @@
     background-color: transparent;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    /* disc.uncheckMotion: unchecking fades the disc out, with no pop. */
+    /* disc.uncheckMotion: unchecking fades the disc out and the ring in, with no pop. */
     transition-property: background-color, box-shadow;
     transition-duration: var(--westron-motion-fade-duration);
     transition-timing-function: var(--westron-motion-fade-timing-function);
@@ -2401,17 +2413,31 @@
     opacity: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    transition: opacity var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function)
-      var(--westron-motion-fade-delay);
+    /* Unchecking fades the mark out; its scale goes back to the pop's start once it is gone. */
+    transition:
+      opacity var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function)
+        var(--westron-motion-fade-delay),
+      scale 0s var(--westron-motion-fade-timing-function) calc(var(--westron-motion-fade-delay) + var(--westron-motion-fade-duration));
   }
 
+  /*
+   * mark.checkMotion: checking brings the disc and its mark in with motion.check, the disc's color and the mark's
+   * opacity from none, and, unless reduced motion, both grow from 80 %, the spring carrying them past full size and
+   * back. The disc grows by its size, which --_checkbox-pop, a registered number, carries, so that the ring at rest
+   * keeps its own; the mark by its scale.
+   */
   :is(
       input.westron-checkbox[data-variant="check"],
       .westron-checkbox[data-variant="check"] > .westron-checkbox__input
     ):checked::before {
+    inline-size: calc(var(--_checkbox-diameter) * var(--_checkbox-pop));
+    block-size: calc(var(--_checkbox-diameter) * var(--_checkbox-pop));
     box-shadow: none;
     background-color: var(--_checkbox-disc);
-    transition: none;
+    transition-property: background-color, --_checkbox-pop;
+    transition-duration: var(--westron-motion-check-duration);
+    transition-timing-function: var(--westron-motion-check-timing-function);
+    transition-delay: var(--westron-motion-check-delay);
   }
 
   :is(
@@ -2419,47 +2445,24 @@
       .westron-checkbox[data-variant="check"] > .westron-checkbox__input
     ):checked::after {
     opacity: 1;
-    transition: none;
-  }
-
-  /*
-   * mark.checkMotion: checking pops the disc and its mark in from 80 % with motion.check, whose spring carries them
-   * past full size and back; reduced motion keeps the fill appearing, with no scale.
-   */
-  :is(
-      input.westron-checkbox[data-variant="check"],
-      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-    ):checked::before,
-  :is(
-      input.westron-checkbox[data-variant="check"],
-      .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-    ):checked::after {
-    animation: westron-checkbox-appear var(--westron-motion-check-duration) var(--westron-motion-check-timing-function)
-      var(--westron-motion-check-delay);
+    transition-property: opacity, scale;
+    transition-duration: var(--westron-motion-check-duration);
+    transition-timing-function: var(--westron-motion-check-timing-function);
+    transition-delay: var(--westron-motion-check-delay);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     :is(
         input.westron-checkbox[data-variant="check"],
         .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-      ):checked::before,
+      ):not(:checked)::before {
+      --_checkbox-pop: 0.8; /* westron-lint: allow the contract's pop, from 80 % */
+    }
+
     :is(
         input.westron-checkbox[data-variant="check"],
         .westron-checkbox[data-variant="check"] > .westron-checkbox__input
-      ):checked::after {
-      animation-name: westron-checkbox-pop;
-    }
-  }
-
-  @keyframes westron-checkbox-appear {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes westron-checkbox-pop {
-    from {
-      opacity: 0;
+      ):not(:checked)::after {
       scale: 0.8; /* westron-lint: allow the contract's pop, from 80 % */
     }
   }
@@ -2508,6 +2511,7 @@
       )::before {
       forced-color-adjust: none;
       border: var(--westron-stroke-regular) solid CanvasText;
+      box-shadow: none;
     }
 
     :is(
@@ -2742,44 +2746,60 @@
   .westron-chip[data-variant="chip"] > .westron-chip__icon > .westron-icon {
     inline-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's chip draws */
     block-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's chip draws */
-    vertical-align: baseline;
   }
 
   /*
-   * Checked shows the registry's check glyph, decorative, in icon.color: in the icon's place, which keeps the width,
-   * or before a label of text alone, which the chip grows by with the gap. It fades in with container.checkMotion.
+   * The check, the registry's check glyph, decorative, in icon.color: in the icon's place, which keeps the width, or
+   * before a label of text alone, which the chip grows by with the gap. It is there on every selectable chip, unseen
+   * until checked, so that checking and unchecking are transitions, which a chip drawn already checked does not run
+   * (container.checkMotion, motion.fade). In the icon's place the check and the icon cross-fade both ways; before a
+   * label of text alone the check takes its room at once and fades in, and leaves at once with its room, as Apple's
+   * chip does with Reduce Motion: the room is a grid track, which does not transition.
    */
-  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon > * {
-    visibility: hidden;
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon > *,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input):not(:has(> .westron-chip__icon))::before {
+    transition-property: opacity, background-color;
+    transition-duration: var(--westron-motion-fade-duration);
+    transition-timing-function: var(--westron-motion-fade-timing-function);
+    transition-delay: var(--westron-motion-fade-delay);
   }
 
-  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon::after,
-  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked):not(:has(> .westron-chip__icon))::before {
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon > * {
+    opacity: 0;
+  }
+
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input):not(:has(> .westron-chip__icon))::before {
     content: "";
     inline-size: 0.8em; /* westron-lint: allow the icon's small scale */
     block-size: 0.8em; /* westron-lint: allow the icon's small scale */
     background-color: var(--_chip-icon);
     mask: var(--westron-glyph-check) center / contain no-repeat;
+    opacity: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    animation: westron-chip-check var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function)
-      var(--westron-motion-fade-delay);
   }
 
-  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon::after {
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after {
     position: absolute;
     inset: 0;
     margin: auto;
+  }
+
+  /* Unchecked, the check before a label of text alone stands out of the row, so that it takes no room and no gap. */
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:not(:checked)):not(:has(> .westron-chip__icon))::before {
+    position: absolute;
+    transition: none;
   }
 
   .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked):not(:has(> .westron-chip__icon))::before {
     align-self: center;
   }
 
-  @keyframes westron-chip-check {
-    from {
-      opacity: 0;
-    }
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon::after,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked):not(:has(> .westron-chip__icon))::before {
+    opacity: 1;
   }
 
   /*
@@ -2797,16 +2817,14 @@
       margin-block: calc(-1 * var(--westron-stroke-thin));
     }
 
-    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon::after,
-    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked):not(:has(> .westron-chip__icon))::before {
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after,
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input):not(:has(> .westron-chip__icon))::before {
       forced-color-adjust: none;
       background-color: CanvasText;
     }
 
-    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked:disabled) > .westron-chip__icon::after,
-    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked:disabled):not(
-        :has(> .westron-chip__icon)
-      )::before {
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:disabled) > .westron-chip__icon::after,
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:disabled):not(:has(> .westron-chip__icon))::before {
       background-color: GrayText;
     }
   }
@@ -3201,9 +3219,15 @@
    * framed: filled with color.background.muted, body.regular in color.text.primary; one line is a capsule at least
    * container.height high, several lines a rounded rectangle held off its edges by container.paddingVertical. In high
    * contrast an outline, color.border.strong at stroke.thin, in every state (the description).
+   *
+   * A layout that offers the field less height does not squeeze it. min-block-size replaces a flex or grid item's
+   * automatic minimum, so one line's is container.height or its line, 1lh, whichever is more; several lines keep their
+   * content (below), held off the top by container.paddingVertical and off the bottom by it or by what a single line
+   * lacks of container.height, whichever is more.
    */
   .westron-text-field[data-variant="framed"] {
-    min-block-size: var(--_text-field-height);
+    /* westron-lint: allow a line of the field's own text, its content, which the minimum keeps */
+    min-block-size: max(var(--_text-field-height), 1lh);
     padding-block: 0;
     padding-inline: var(--_text-field-padding);
     border-radius: 9999px; /* westron-lint: allow the contract's capsule, a shape and no token */
@@ -3219,8 +3243,24 @@
   }
 
   .westron-text-field[data-variant="framed"]:is(textarea, :has(> textarea)) {
-    padding-block: var(--_text-field-padding-block);
+    padding-block: var(--_text-field-padding-block)
+      max(
+        var(--_text-field-padding-block),
+        /* westron-lint: allow a line of the field's own text, which the height's minimum stands around */
+        var(--_text-field-height) - 1lh - var(--_text-field-padding-block)
+      );
     border-radius: var(--westron-radius-150);
+  }
+
+  /*
+   * Several lines fill the width they are given, as Apple's field takes the width offered, so that a field sized by
+   * its content grows in lines and not in width as the person types; a product's own width or flex wins. They keep
+   * their content as their minimum: a <textarea> scrolls, and a flex or grid item that scrolls has no automatic
+   * minimum, so that without one a layout that offers less height would squeeze its lines.
+   */
+  .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):is(textarea, :has(> textarea)) {
+    inline-size: 100%;
+    min-block-size: min-content;
   }
 
   /* A <textarea> grows a line at a time where the browser sizes a field by its content, and is never resized by hand. */
@@ -3311,11 +3351,18 @@
   @media (forced-colors: active) {
     .westron-text-field[data-variant="framed"] {
       border: var(--westron-stroke-thin) solid transparent;
+      /* westron-lint: allow a line of the field's own text, its content, which the minimum keeps */
+      min-block-size: max(var(--_text-field-height), 1lh + 2 * var(--westron-stroke-thin));
       padding-inline: calc(var(--_text-field-padding) - var(--westron-stroke-thin));
     }
 
     .westron-text-field[data-variant="framed"]:is(textarea, :has(> textarea)) {
-      padding-block: calc(var(--_text-field-padding-block) - var(--westron-stroke-thin));
+      padding-block: calc(var(--_text-field-padding-block) - var(--westron-stroke-thin))
+        max(
+          var(--_text-field-padding-block) - var(--westron-stroke-thin),
+          /* westron-lint: allow a line of the field's own text, which the height's minimum stands around */
+          var(--_text-field-height) - 1lh - var(--_text-field-padding-block) - var(--westron-stroke-thin)
+        );
     }
 
     .westron-text-field:is([data-variant="framed"], [data-variant="inline"])[data-leading-icon]::before,
