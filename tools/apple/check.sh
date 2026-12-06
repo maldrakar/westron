@@ -454,8 +454,20 @@ catalog() {
 #   5. `docc process-archive transform-for-static-hosting` into .build/docs/swift/, for the base path
 #      WESTRON_DOCS_BASE_PATH (default westron/swift, the project site's, point 4); the transform leaves the root
 #      index.html on the base `/`, so it is replaced by a redirect to documentation/, the merged landing page.
-# Logs: .build/logs/docs-symbol-graph.log and docs-<Module>.log.
+# Logs: .build/logs/docs-symbol-graph.log, docs-<Module>.log, docs-merge.log and docs-static.log.
 docs_modules=(WestronUI WestronContract WestronTokens)
+# docs_step <log> <what> <command...>: runs a step of docs into its log and prints its lines; on a failure its last
+# 40 lines and the step and the log's path on stderr, whatever the log holds (an empty one too), and returns 1.
+docs_step() {
+  local log="$1" what="$2"
+  shift 2
+  if ! "$@" > "$log" 2>&1; then
+    { grep -v '^[[:space:]]*$' "$log" | tail -40 >&2; } || true
+    echo "check.sh: docs: $what failed, log: $log" >&2
+    return 1
+  fi
+  grep -v '^[[:space:]]*$' "$log" || true
+}
 docs() {
   local out=.build/docs logs=.build/logs graphs module catalog log base="${WESTRON_DOCS_BASE_PATH:-westron/swift}"
   local args file archives=()
@@ -510,19 +522,16 @@ docs() {
       --experimental-documentation-coverage --coverage-summary-level brief
       --fallback-display-name "$module" --fallback-bundle-identifier "dev.westron.$module"
       --output-path "$out/$module.doccarchive")
-    if ! xcrun docc convert "${args[@]}" > "$log" 2>&1; then
-      grep -v '^[[:space:]]*$' "$log" | tail -40 >&2
-      echo "check.sh: docs: docc convert of $module failed, log: $log" >&2
-      return 1
-    fi
-    grep -v '^[[:space:]]*$' "$log" || true
+    docs_step "$log" "docc convert of $module" xcrun docc convert "${args[@]}" || return 1
     archives+=("$out/$module.doccarchive")
   done
   echo "== docs: docc merge into $out/westron.doccarchive"
-  xcrun docc merge "${archives[@]}" --synthesized-landing-page-name westron --output-path "$out/westron.doccarchive"
+  docs_step "$logs/docs-merge.log" "docc merge" xcrun docc merge "${archives[@]}" \
+    --synthesized-landing-page-name westron --output-path "$out/westron.doccarchive" || return 1
   echo "== docs: static hosting under /${base#/} into $out/swift"
-  xcrun docc process-archive transform-for-static-hosting "$out/westron.doccarchive" --output-path "$out/swift" \
-    --hosting-base-path "$base"
+  docs_step "$logs/docs-static.log" "the static-hosting transform" xcrun docc process-archive \
+    transform-for-static-hosting "$out/westron.doccarchive" --output-path "$out/swift" --hosting-base-path "$base" ||
+    return 1
   if [ ! -f "$out/swift/documentation/index.html" ]; then
     echo "check.sh: docs: the static output has no documentation/index.html to redirect to" >&2
     return 1

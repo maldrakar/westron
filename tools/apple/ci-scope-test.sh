@@ -19,7 +19,7 @@
 #     the prototypes (spec/prototypes/ and the prototype skill: no job), the raw-values lint (its core, executable and
 #     plugin take no snapshots; its settings package and the tools' tests, not package-ios), the DocC documentation
 #     (the sources of WestronUI, WestronContract and WestronTokens take docs with the rest, their catalogs docs alone,
-#     and a catalog in another target what its folder takes),
+#     a Swift file in one format too, and a catalog in another target what its folder takes),
 #     and fail open:
 #     ci.yml, this scope or the hook's rules, an unknown top-level path or an unknown file in a known directory, each
 #     alone or among documents, run everything;
@@ -174,6 +174,10 @@ expect "WestronUI's catalog: articles and a picture" "apple docs" \
 expect "the catalogs of WestronContract and WestronTokens" "apple docs" \
   platforms/apple/Sources/WestronContract/WestronContract.docc/WestronContract.md \
   platforms/apple/Sources/WestronTokens/WestronTokens.docc/WestronTokens.md
+# A Swift file in a catalog (a tutorial's code) is linted by format, as the hook selects it; a Markdown article is not.
+expect "a Swift file in WestronUI's catalog: format with docs" "apple format docs" \
+  "$ui/WestronUI.docc/Resources/step1.swift"
+expect "a Markdown article of WestronUI's catalog: docs alone" "apple docs" "$ui/WestronUI.docc/Articles/Theming.md"
 expect "a catalog and documents" "apple docs" \
   "$ui/WestronUI.docc/WestronUI.md" AGENTS.md decisions/0021-documentation.md
 expect "a catalog and a WestronUI file" "apple format package package_ios tools_macos platforms docs snapshots" \

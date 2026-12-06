@@ -125,10 +125,12 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # The DocC documentation of the three public modules (tools/apple/check.sh docs, decisions/0021, point 2.5): their
 # sources, whose doc comments it builds, and their documentation catalogs,
 # platforms/apple/Sources/<Module>/<Module>.docc/, which it reads too; the manifest, check.sh and the toolchain. Nothing
-# else that the package's build or tests do reads a catalog (one in a target's folder builds with no warning and is no
+# that the package's build or tests do reads a catalog (one in a target's folder builds with no warning and is no
 # resource; decisions/0021, measured), so the rules package and platforms, and WestronUITests' choice of package,
-# leave the catalogs out (docc_catalogs): a change of a catalog alone runs docs alone, here and on CI
-# (tools/apple/ci-scope.sh reads both lines of --rules).
+# leave the catalogs out (docc_catalogs). format does read one's Swift files (a tutorial's code: swift format lint
+# --recursive platforms/apple), so it keeps them. A change of a catalog alone runs, of the Apple checks, docs alone,
+# with format for a Swift file, here and on CI (tools/apple/ci-scope.sh reads both lines of --rules); here the quick
+# steps of tools/check.sh whose rules take the module's folder (tools, raw-values, api-parity, audit-scope) run too.
 docs_modules='^platforms/apple/Sources/(WestronUI|WestronContract|WestronTokens)/'
 docs_inputs="$package_manifest|$docs_modules|$apple_script|$toolchain"
 docc_catalogs="$docs_modules[^/]+\\.docc/"

@@ -35,9 +35,11 @@
 # so it fails open there, as the Mac names do for a path no rule places. Markdown never.
 #
 # The DocC catalogs of the three public modules, platforms/apple/Sources/<Module>/<Module>.docc/ (the hook's line
-# `docc-catalogs`), are read by docs alone (decisions/0021, point 5.2): they are taken out of the changes before the
-# other Mac names are chosen, as the web's paths are, so a catalog alone starts the job `apple` with its documentation
-# step and nothing else, about 3–5 minutes of one runner where it would otherwise start the whole job.
+# `docc-catalogs`), are read by docs, and of the other Mac checks by format alone, which lints a Swift file in one (a
+# tutorial's code; swift format lint --recursive platforms/apple, as the hook selects it): they are taken out of the
+# changes before the other Mac names are chosen, as the web's paths are, and docs and format are chosen with them in, so
+# a catalog alone starts the job `apple` with its documentation step and nothing else (and format for a Swift file),
+# about 3–5 minutes of one runner where it would otherwise start the whole job.
 #
 # One source of the rules: format, package, platforms, catalog, docs and the tools' tests (the step `tools` of
 # tools/check.sh) select as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
@@ -126,8 +128,8 @@ web_ci_rule="$web_rule|$web_only|^(\.lfsconfig|\.gitattributes)$"
 web_ci_rule+="|^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)|^tokens/.*\.json$"
 web_ci_rule+="|^tools/(Package\.(swift|resolved)$|Sources/|westron$)"
 
-# The changes a Mac job could read: the web's and the prototypes' own paths taken out (above); and those docs reads,
-# the DocC catalogs taken out of the rest (above).
+# The changes a Mac job could read: the web's and the prototypes' own paths taken out (above); and those docs and
+# format read, the DocC catalogs taken out of the rest (above).
 docs_changed="$(grep -vE "$web_only|$prototypes_only" <<< "$changed" || true)"
 mac_changed="$(grep -vE "$docc_catalogs" <<< "$docs_changed" || true)"
 has() { [ -n "$mac_changed" ] && grep -qE "$1" <<< "$mac_changed"; }
@@ -144,25 +146,26 @@ if [ -n "$unplaced" ]; then
   everything=true
 fi
 
-flag() { # flag <rule> [<paths left out>]
+flag() { # flag <rule> [<paths left out>]: from the changes but the DocC catalogs
   local paths="$mac_changed"
   [ -z "${2:-}" ] || paths="$(grep -vE "$2" <<< "$paths" || true)"
+  if [ "$everything" = true ] || { [ -n "$paths" ] && grep -qE "$1" <<< "$paths"; }; then echo true; else echo false; fi
+}
+flag_with_catalogs() { # flag_with_catalogs <rule>: from the changes with the DocC catalogs in (docs and format)
+  local paths="$docs_changed"
   if [ "$everything" = true ] || { [ -n "$paths" ] && grep -qE "$1" <<< "$paths"; }; then echo true; else echo false; fi
 }
 # What `package` alone reads of the package's inputs: the lint's settings (`swift package westron-lint`).
 package_only='^westron-lint\.json$'
 # The raw-values lint, which draws nothing (above).
 lint_code='^platforms/apple/(Sources/(WestronLint|westron-lint)|Plugins)/'
-format="$(flag "$format_rule")"
+format="$(flag_with_catalogs "$format_rule")"
 package="$(flag "$package_rule")"
 package_ios="$(flag "$package_rule|$simulator_scripts" "$package_only")"
 tools_macos="$(flag "$tools_rule")"
 platforms="$(flag "$platforms_rule")"
 catalog="$(flag "$catalog_rule")"
-docs=false
-if [ "$everything" = true ] || { [ -n "$docs_changed" ] && grep -qE "$docs_rule" <<< "$docs_changed"; }; then
-  docs=true
-fi
+docs="$(flag_with_catalogs "$docs_rule")"
 snapshots=false
 # Markdown under what the render reads draws nothing. Filtered into a variable, not piped into `grep -q`: that stops
 # reading at its first match, the grep before it dies of SIGPIPE, and pipefail would fail the pipeline, so a long
