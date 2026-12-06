@@ -140,13 +140,27 @@ struct DocCSymbols {
         return "``\(path)``"
     }
 
+    /// A link as a list item says it, with whose member it is: DocC shows a symbol link by its last segment alone, so
+    /// `` ``SwiftUICore/View/textRole(_:)`` `` and `` ``SwiftUICore/Text/textRole(_:)`` `` would read the same.
+    /// `` ``SwiftUICore/Text/textRole(_:)``, on `Text` ``, `` ``Icon/init(_:)``, of `Icon` ``; an overload, with its
+    /// parameter types, `` …, of `Color`, taking `Westron.RGB` ``; a type alone, as it is.
+    func item(_ symbol: Symbol) throws -> String {
+        let link = try link(symbol)
+        guard !symbol.container.isEmpty else { return link }
+        var out = link + (symbol.name == "init" ? ", of `" : ", on `") + symbol.container + "`"
+        if overloaded.contains(symbol.path) {
+            out += ", taking `" + (symbol.parameters ?? []).map(\.type).joined(separator: ", ") + "`"
+        }
+        return out
+    }
+
     /// `` ``Westron/Color`` `` for `Color`.
     static func tokenType(_ name: String) -> String { "``\(ContextNames.namespace)/\(name)``" }
 
-    /// The links of a component's call: its views, their initializers, its modifiers.
+    /// The list items of a component's call (`item`): its views, their initializers, its modifiers.
     /// - Throws: `DocCCatalogs.Failure` for an extension of a system type `systemModules` does not place.
     func call(_ card: ComponentCard) throws -> [String] {
-        try Self.call(card).map(link)
+        try Self.call(card).map(item)
     }
 
     /// The links of a component's own views, `` ``Icon`` ``: the types of its call, which a Topics section curates.
@@ -190,7 +204,7 @@ struct DocCSymbols {
             let qualified = Set(entry.types.map { ContextNames.namespace + "." + $0 })
             var ui: [String] = []
             if let statics = entry.statics {
-                ui += try roots(statics).map { try link(Symbol(container: statics, name: $0, parameters: nil)) }
+                ui += try roots(statics).map { try item(Symbol(container: statics, name: $0, parameters: nil)) }
             }
             // The adapters that take the kind's values or extend its type, and a component's modifier whose value is
             // one, `.category(_:)`, `.textRole(_:)`; not a call that only takes one among others, `Icon(_:)`.
@@ -205,12 +219,12 @@ struct DocCSymbols {
                     && qualified.contains(symbol.parameters?.first?.type ?? "")
             }
             for symbol in adapters + modifiers {
-                let link = try link(symbol)
-                if !ui.contains(link) { ui.append(link) }
+                let item = try item(symbol)
+                if !ui.contains(item) { ui.append(item) }
             }
             if entry.types.contains(String(AppleIcons.iconType.split(separator: ".").last!)) {
                 ui.append(
-                    try link(Symbol(container: AppleIcons.iconType, name: AppleIcons.systemNameMember, parameters: nil))
+                    try item(Symbol(container: AppleIcons.iconType, name: AppleIcons.systemNameMember, parameters: nil))
                 )
             }
             out.append(Kind(title: entry.title, accessors: ui, types: entry.types.map(Self.tokenType)))

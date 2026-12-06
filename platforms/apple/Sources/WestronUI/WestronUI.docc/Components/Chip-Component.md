@@ -9,10 +9,17 @@ From westron's contract `chip`, approved: on Apple, a style on `SwiftUI.Toggle`,
 The symbols of its call are linked under In SwiftUI. Its page on westron's site, with the whole contract and the
 component on each platform: [Chip](https://maldrakar.github.io/westron/components/chip.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/chip/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/chip/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``SwiftUICore/View/toggleStyle(_:)-(ChipVariant)``, on `View`, taking `ChipVariant`
+- ``SwiftUICore/View/buttonStyle(_:)``, on `View`
+- ``SwiftUICore/View/labelStyle(_:)``, on `View`
+- ``SwiftUICore/View/category(_:)``, on `View`
 
 ## Options
 
@@ -94,13 +101,6 @@ measured, since keyboard navigation was off on the Mac that ran the tests.
 As plain as the schema allows until #34 decides the watchOS subset of westron's components: no pointer, so no hover, and
 no keyboard focus to draw. The style is the same code as on iOS. The hit area is at least 44 pt high and 44 pt across,
 size.target.minimum, around the 32 pt chip, size.control.s. The pilot has no watchOS screen with a chip.
-
-## In SwiftUI
-
-- ``SwiftUICore/View/toggleStyle(_:)-(ChipVariant)``
-- ``SwiftUICore/View/buttonStyle(_:)``
-- ``SwiftUICore/View/labelStyle(_:)``
-- ``SwiftUICore/View/category(_:)``
 
 ## Topics
 

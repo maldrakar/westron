@@ -10,10 +10,19 @@ From westron's contract `icon-tile`, approved: on Apple, westron's own view. The
 SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [IconTile](https://maldrakar.github.io/westron/components/icon-tile.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/icon-tile/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/icon-tile/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``IconTile``
+- ``IconTile/init(_:)``, of `IconTile`
+- ``IconTile/init(_:label:)-(Westron.Icon,LocalizedStringKey)``, of `IconTile`, taking
+  `Westron.Icon, LocalizedStringKey`
+- ``IconTile/init(_:label:)-(Westron.Icon,S)``, of `IconTile`, taking `Westron.Icon, S`
+- ``SwiftUICore/View/category(_:)``, on `View`
 
 ## Options
 
@@ -66,14 +75,6 @@ no SwiftUI type; SwiftUI has no tile, so westron builds its own view, as it does
 
 Drawn as on the other OSes, always in the dark themes; nothing restricted, since an own component takes no restriction
 yet. What a list's tile is on the watch is part of the watchOS subset, decided separately (#34).
-
-## In SwiftUI
-
-- ``IconTile``
-- ``IconTile/init(_:)``
-- ``IconTile/init(_:label:)-(Westron.Icon,LocalizedStringKey)``
-- ``IconTile/init(_:label:)-(Westron.Icon,S)``
-- ``SwiftUICore/View/category(_:)``
 
 ## Topics
 

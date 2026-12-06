@@ -10,10 +10,14 @@ From westron's contract `text-field`, approved: on Apple, a style on `SwiftUI.Te
 linked under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [TextField](https://maldrakar.github.io/westron/components/text-field.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/text-field/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/text-field/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``SwiftUICore/View/textFieldStyle(_:size:leadingIcon:trailingIcon:)``, on `View`
 
 ## Options
 
@@ -127,10 +131,10 @@ font in the environment is opaque, and .textRole(\_:) sets no value a style read
 or footnote.regular has the gap a body field has at the same Dynamic Type size, while its glyph is the context's size.
 The system field keeps one place in the style's views whether it has glyphs or not, so a product that adds or removes a
 glyph while the person types, such as one shown only while the field is empty, keeps the same field and its focus. Each
-glyph and its gap are drawn at the context's Dynamic Type size held to xxxLarge (.dynamicTypeSize(...xxxLarge) on them,
-not on the field), and the field leaves them the room they take there; at the accessibility sizes the glyph is centred
-on the box of a line of the field's text role at the text's size, aligned on the field's first baseline. macOS has no
-Dynamic Type, so nothing changes there. A search field on Apple is this field where the product places its search
+glyph and its gap are drawn at the context's Dynamic Type size held to xxxLarge (.dynamicTypeSize(\.\.\.xxxLarge) on
+them, not on the field), and the field leaves them the room they take there; at the accessibility sizes the glyph is
+centred on the box of a line of the field's text role at the text's size, aligned on the field's first baseline. macOS
+has no Dynamic Type, so nothing changes there. A search field on Apple is this field where the product places its search
 itself, in a bar or a pane of its own, named and given the system's trait for a search field by the product, with its
 prompt in color.text.placeholder, since a search field's only visible name is its placeholder (the system's own
 placeholder color measures 1.69:1 on the fill in light and 2.43:1 in dark on iOS): TextField(\"Search\", text: $query,
@@ -169,22 +173,22 @@ field's text is dimmed twice: the system field draws it in its own disabled text
 2026-11-18, pending the owner's confirmation. A defect of SwiftUI on macOS (#99, #113) can lay the system field out at
 another font's line height: SwiftUI takes a field's line height from a cache of the three fonts it measured last, keyed
 by the font object's address, so a font made where a freed one was takes that one's height, and a field of one line, or
-of several lines held by its line limit (one line under lineLimit(1...4)), comes out a point or more taller or shorter
-than its lines; shorter cuts off the bottom of its text. SwiftUI holds the system field to that height whatever it is
-offered, and the font object it measures is its own, which no public API returns. From macOS 26 the style holds a field
-of one line to its line, and a field of several lines to a whole number of its lines: it measures its font's line itself
-(AppKit's default line height of the font Font.resolve(in:) gives), gives a field of one line exactly that height with
-the system field at its top, and where SwiftUI has laid the field out at another height it gives the field the same font
-with leading(.standard) added once more, which draws the same pixels and which SwiftUI resolves and measures anew, and
-offers it a width more by a part of a pixel at its right edge, so that SwiftUI sizes it anew; up to eight times in a
+of several lines held by its line limit (one line under lineLimit(1\.\.\.4)), comes out a point or more taller or
+shorter than its lines; shorter cuts off the bottom of its text. SwiftUI holds the system field to that height whatever
+it is offered, and the font object it measures is its own, which no public API returns. From macOS 26 the style holds a
+field of one line to its line, and a field of several lines to a whole number of its lines: it measures its font's line
+itself (AppKit's default line height of the font Font.resolve(in:) gives), gives a field of one line exactly that height
+with the system field at its top, and where SwiftUI has laid the field out at another height it gives the field the same
+font with leading(.standard) added once more, which draws the same pixels and which SwiftUI resolves and measures anew,
+and offers it a width more by a part of a pixel at its right edge, so that SwiftUI sizes it anew; up to eight times in a
 row, and again each time the field has been back at its lines, so a field on screen for long is held each time. A field
 laid out at its own lines is unchanged, in layout and in pixels; a field it held keeps its frame, at 1x and 2x, left to
 right and right to left; and editing in a field it holds keeps its text, its selection and an input method's marked
 text. Not covered: a field of several lines held at another font's height that is a whole number of its own lines, which
-the style takes for a field of that many lines (a framed body.regular field holding one line under lineLimit(1...4) laid
-out 32 pt high, two of its lines, in 1 to 26 of 750 layouts while plain fields in largeTitle and in Helvetica at 6 pt
-came and went); macOS 14 and 15, which have no API to resolve a font; a field whose axis the style cannot read, which it
-leaves as SwiftUI lays it out; and a field with no font in its context, which the system draws in its control size's
+the style takes for a field of that many lines (a framed body.regular field holding one line under lineLimit(1\.\.\.4)
+laid out 32 pt high, two of its lines, in 1 to 26 of 750 layouts while plain fields in largeTitle and in Helvetica at 6
+pt came and went); macOS 14 and 15, which have no API to resolve a font; a field whose axis the style cannot read, which
+it leaves as SwiftUI lays it out; and a field with no font in its context, which the system draws in its control size's
 font. Measured with Xcode 27.1 on macOS 26.7.1; the owner decided on 2026-11-22 that westron works around the defect
 (#113). The hold is on the system field alone, inside the row of glyphs: the font it makes anew is the field's, not a
 glyph's, and the width it offers the field more is taken back outside the field, so the glyphs keep their places while
@@ -220,10 +224,6 @@ roundedBorder, like westron's fill and capsule, has no place there. Both variant
 system field; the Swift enum keeps every size and the style falls back to m. leadingIcon and trailingIcon compile on the
 watch and draw nothing there, a difference the contract cannot restrict, since no platform restriction names an option
 whose values are icons; #34 decides the watch's subset.
-
-## In SwiftUI
-
-- ``SwiftUICore/View/textFieldStyle(_:size:leadingIcon:trailingIcon:)``
 
 ## Topics
 

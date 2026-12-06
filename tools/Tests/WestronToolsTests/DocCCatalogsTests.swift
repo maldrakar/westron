@@ -72,7 +72,13 @@ struct DocCCatalogsTests {
         #expect(landing.contents.contains("- ``Westron/Icon/systemName``"))
         #expect(landing.contents.contains("- ``CoreFoundation/CGFloat/space``"))
         #expect(landing.contents.contains("- ``SwiftUICore/Color/init(_:)-(Westron.Color)``"))
-        #expect(landing.contents.contains("- ``SwiftUICore/Color/init(_:)-(Westron.RGB)``"))
+        #expect(
+            landing.contents.contains(
+                "- ``SwiftUICore/Color/init(_:)-(Westron.RGB)``, of `Color`, taking `Westron.RGB`\n"))
+        // Each accessor says whose member it is: DocC shows a link by its last segment, the same for two types.
+        #expect(landing.contents.contains("- ``SwiftUICore/View/textRole(_:)``, on `View`\n"))
+        #expect(landing.contents.contains("- ``SwiftUICore/Text/textRole(_:)``, on `Text`\n"))
+        #expect(landing.contents.contains("- ``Westron/Icon/systemName``, on `Westron.Icon`\n"))
     }
 
     @Test("an article holds the card's sections, a link to the site and the symbols of its call")
@@ -89,8 +95,12 @@ struct DocCCatalogsTests {
         // The call is linked above the Topics, which curate its types alone.
         let topics = try #require(button.contents.range(of: "\n## Topics\n"))
         let call = try #require(
-            button.contents.range(of: "- ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``"))
+            button.contents.range(of: "- ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``, on `View`\n"))
         #expect(call.upperBound < topics.lowerBound)
+        // The call comes first, after the overview and before the options.
+        let swiftUI = try #require(button.contents.range(of: "\n## In SwiftUI\n"))
+        let options = try #require(button.contents.range(of: "\n## Options\n"))
+        #expect(swiftUI.upperBound < call.lowerBound && call.upperBound < options.lowerBound)
         #expect(button.contents[topics.upperBound...].contains("- ``ButtonVariant``"))
         #expect(!button.contents[topics.upperBound...].contains("SwiftUICore/"))
         // The agent context's pointers to its own files are not in the archive, and what the prose cites is placed.
@@ -99,10 +109,21 @@ struct DocCCatalogsTests {
         #expect(!button.contents.contains("component's card"))
         #expect(button.contents.contains("What the text below cites is in westron's repository"))
         #expect(button.contents.contains("`spec/components/button/decisions/`"))
+        // The contracts spell the repository's decisions and a component's own alike: the sentence names both places
+        // and says of no numbered decision which one it is in.
+        for file in files where file.path.contains("/Components/") {
+            let start = try #require(file.contents.range(of: "What the text below cites"), "\(file.path)")
+            let paragraph = String(file.contents[start.lowerBound...])
+                .components(separatedBy: "\n\n")[0].replacingOccurrences(of: "\n", with: " ")
+            #expect(paragraph.contains("`decisions/`") && paragraph.contains("/decisions/`"), "\(file.path)")
+            #expect(!paragraph.contains("unless") && !paragraph.contains("is the component's own"), "\(file.path)")
+        }
         let icon = try #require(files.first { $0.path.hasSuffix("/Components/Icon-Component.md") })
         #expect(icon.contents.contains("- ``Icon/init(_:label:)-(Westron.Icon,LocalizedStringKey)``"))
-        #expect(icon.contents.contains("- ``Icon/init(_:label:)-(Westron.Icon,S)``"))
-        #expect(icon.contents.contains("- ``Icon/init(_:)``\n"))
+        #expect(
+            icon.contents.contains("- ``Icon/init(_:label:)-(Westron.Icon,S)``, of `Icon`, taking `Westron.Icon, S`\n"))
+        #expect(icon.contents.contains("- ``Icon/init(_:)``, of `Icon`\n"))
+        #expect(icon.contents.contains("- ``Icon``\n"))
     }
 
     @Test("what DocC reads as a link or a directive is not in the prose, and the lines keep to the width")
@@ -152,6 +173,10 @@ struct DocCCatalogsTests {
         #expect(
             DocCCatalogs.escapingMarkup(#"TextField("Search", text: $query)"#)
                 == #"TextField(\"Search\", text: $query)"#)
+        // A run of dots, which DocC's typography would make an ellipsis; a lone dot and a span's stay.
+        #expect(
+            DocCCatalogs.escapingMarkup("held to .dynamicTypeSize(...xxxLarge), lineLimit(1...4) and `a...b`.")
+                == #"held to .dynamicTypeSize(\.\.\.xxxLarge), lineLimit(1\.\.\.4) and `a...b`."#)
         #expect(DocCCatalogs.escapingMarkup(lines: ["```", "a_b", "```", "a_b"]) == ["```", "a_b", "```", #"a\_b"#])
         // Every article: no `_`, `*` (but the generator's `**`), `\` or `<` outside a code span, a link or a symbol
         // link's line that Markdown would read.
@@ -173,7 +198,7 @@ struct DocCCatalogsTests {
     }
 
     /// The characters of a line that Markdown would read as markup: outside code spans and a link's target, a `_`, a
-    /// lone `*`, a `\` before no punctuation, a `<` that starts no autolink.
+    /// lone `*`, a `\` before no punctuation, a `<` that starts no autolink, a dot before another.
     static func unescaped(_ line: String) -> [Character] {
         let characters = Array(line)
         var found: [Character] = []
@@ -202,6 +227,7 @@ struct DocCCatalogsTests {
                 }
                 found.append(character)
             case "_", "\"": found.append(character)
+            case "." where index + 1 < characters.count && characters[index + 1] == ".": found.append(character)
             case "*":
                 let double =
                     (index + 1 < characters.count && characters[index + 1] == "*")

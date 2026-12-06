@@ -10,10 +10,17 @@ From westron's contract `rule`, approved: on Apple, westron's own view. The symb
 SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Rule](https://maldrakar.github.io/westron/components/rule.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/rule/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/rule/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``Rule``
+- ``Rule/init(axis:purpose:)``, of `Rule`
+- ``Rule/init(_:)-(LocalizedStringKey)``, of `Rule`, taking `LocalizedStringKey`
+- ``Rule/init(_:)-(S)``, of `Rule`, taking `S`
 
 ## Options
 
@@ -58,13 +65,6 @@ IconTile's contracts, #182), so that frame spans the line's place: a section tha
 whose title is Rule(\"WORK\"), is one element of 338 × 44 pt on the iPhone 17 simulator, the frame of the row's words'
 column, which ListRow lays out across the row's width inside its padding and slots, with a line in it or without. On
 watchOS a rule is drawn as on the other OSes.
-
-## In SwiftUI
-
-- ``Rule``
-- ``Rule/init(axis:purpose:)``
-- ``Rule/init(_:)-(LocalizedStringKey)``
-- ``Rule/init(_:)-(S)``
 
 ## Topics
 

@@ -10,10 +10,18 @@ From westron's contract `checkbox`, approved: on Apple, a style on `SwiftUI.Togg
 under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Checkbox](https://maldrakar.github.io/westron/components/checkbox.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/checkbox/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/checkbox/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``SwiftUICore/View/toggleStyle(_:)-(CheckboxVariant)``, on `View`, taking `CheckboxVariant`
+- ``SwiftUICore/View/category(_:)``, on `View`
+- ``SwiftUI/Toggle/init(isOn:accessibilityLabel:)-(Binding<Bool>,LocalizedStringKey)``, of `Toggle`, taking
+  `Binding<Bool>, LocalizedStringKey`
+- ``SwiftUI/Toggle/init(isOn:accessibilityLabel:)-(Binding<Bool>,S)``, of `Toggle`, taking `Binding<Bool>, S`
 
 ## Options
 
@@ -94,13 +102,6 @@ points\").
 No keyboard focus to draw. The style is the same code as on iOS, the system Toggle of the representation included, and
 it compiles for watchOS 10; nothing was measured on watchOS, VoiceOver included. The hit area is at least 44 pt,
 size.target.minimum and size.control.m.
-
-## In SwiftUI
-
-- ``SwiftUICore/View/toggleStyle(_:)-(CheckboxVariant)``
-- ``SwiftUICore/View/category(_:)``
-- ``SwiftUI/Toggle/init(isOn:accessibilityLabel:)-(Binding<Bool>,LocalizedStringKey)``
-- ``SwiftUI/Toggle/init(isOn:accessibilityLabel:)-(Binding<Bool>,S)``
 
 ## Topics
 

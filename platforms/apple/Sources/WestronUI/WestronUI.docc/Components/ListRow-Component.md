@@ -10,10 +10,20 @@ From westron's contract `list-row`, approved: on Apple, westron's own view. The 
 SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [ListRow](https://maldrakar.github.io/westron/components/list-row.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/list-row/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/list-row/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``ListRow``
+- ``ListRow/init(level:guides:action:title:subtitle:leading:trailing:)``, of `ListRow`
+- ``ListRow/init(level:guides:title:subtitle:leading:trailing:)``, of `ListRow`
+- ``SwiftUICore/View/insertionMark(_:level:)``, on `View`
+- ``SwiftUICore/View/selected(_:)``, on `View`
+- ``SwiftUICore/View/chosen(_:)``, on `View`
+- ``SwiftUICore/View/dropTarget(_:)``, on `View`
 
 ## Options
 
@@ -167,16 +177,6 @@ choice as a button's does (decisions/0002, the owner's answer 3).
 Not designed in this phase: the watchOS subset of westron's components is #34, and the pilot has no watch screen with a
 row. No pointer, so no hover; no keyboard focus to draw; no drag and drop, so no dropTarget and no insertion mark:
 .insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS, at least 44 pt high.
-
-## In SwiftUI
-
-- ``ListRow``
-- ``ListRow/init(level:guides:action:title:subtitle:leading:trailing:)``
-- ``ListRow/init(level:guides:title:subtitle:leading:trailing:)``
-- ``SwiftUICore/View/insertionMark(_:level:)``
-- ``SwiftUICore/View/selected(_:)``
-- ``SwiftUICore/View/chosen(_:)``
-- ``SwiftUICore/View/dropTarget(_:)``
 
 ## Topics
 

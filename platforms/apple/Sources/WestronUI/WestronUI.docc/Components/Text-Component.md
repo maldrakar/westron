@@ -9,10 +9,15 @@ From westron's contract `text`, approved: on Apple, an extension of `SwiftUI.Tex
 under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Text](https://maldrakar.github.io/westron/components/text.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/text/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/text/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``SwiftUICore/View/textRole(_:)``, on `View`
+- ``SwiftUICore/Text/textRole(_:)``, on `Text`
 
 ## Options
 
@@ -60,11 +65,6 @@ Every role is drawn in the system font, in its text style at the watch's sizes, 
 in the system's monospaced design. Onest and Geist Mono are not used on the watch, as the research suggests for its
 screen size (research\_notes/type-and-icons.md, 3.1). The tracking still applies, as a percentage of the size the watch
 draws.
-
-## In SwiftUI
-
-- ``SwiftUICore/View/textRole(_:)``
-- ``SwiftUICore/Text/textRole(_:)``
 
 ## Topics
 

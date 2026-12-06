@@ -9,10 +9,11 @@ import Foundation
 ///   icons last, and its Topics, a group of "Essentials" with the article on adding the package, then one group per
 ///   component in the contracts' order, each with the component's article and the types of its call, then the token
 ///   types by kind;
-/// - `Components/<Name>-Component.md` in WestronUI, one article per contract: its summary, options, states,
+/// - `Components/<Name>-Component.md` in WestronUI, one article per contract: its summary, a link to its page on
+///   westron's site, the symbols of its call, linked, each with whose member it is, then its options, states,
 ///   accessibility and the Apple rows of its platforms block, from the model of the agent context's card and details
 ///   file (`ComponentCard`), so the two never say different things, its prose escaped where Markdown would read it;
-///   then the symbols of its call, linked, a link to its page on westron's site, and its Topics, the types of its call.
+///   and its Topics, the types of its call.
 ///   A file named `<Name>.md` would collide with the view of an own component (`Icon`, `ListRow`), which DocC refuses
 ///   (decisions/0021, note of 2026-12-06). The members of the system's types (`View.buttonStyle`, `CGFloat.space100`)
 ///   are linked and never curated: curated everywhere, they would leave the pages of the types and modules they
@@ -194,7 +195,8 @@ public struct DocCCatalogs: Generator {
     }
 
     /// A line of the contract's prose with what Markdown would read as markup escaped: a backslash, `_`, a lone `*`,
-    /// a `<` that starts no autolink, `Binding<Bool>`, and a `"`, which DocC would curl, `Text("Search")`. The
+    /// a `<` that starts no autolink, `Binding<Bool>`, a `"`, which DocC would curl, `Text("Search")`, and each dot of
+    /// a run, which it would make an ellipsis, `...xxxLarge`. The
     /// contracts write Swift's spellings in their prose, not in code spans, and the agent context keeps them so. Code
     /// spans and a link's target stay as they are, and so do the generator's own `**` and a list item's or a heading's
     /// marker, which no escape reaches: the contracts write no emphasis, and `ComponentCard` writes only `**`.
@@ -245,6 +247,11 @@ public struct DocCCatalogs: Generator {
                 continue
             case "\\", "_", "\"":
                 out += "\\" + String(character)
+            case "."
+            where (index + 1 < characters.count && characters[index + 1] == ".")
+                || (index > 0 && characters[index - 1] == "."):
+                // A run of dots, which DocC's typography would turn into `…`: `...xxxLarge`, `1...4`.
+                out += "\\."
             case "*":
                 let double =
                     (index + 1 < characters.count && characters[index + 1] == "*")
@@ -415,12 +422,15 @@ public struct DocCCatalogs: Generator {
                 + "The symbols of its call are linked under In SwiftUI. Its page on westron's site, with the whole "
                 + "contract and the component on each platform: [\(card.component)](\(sitePage(card.contract.id))).")
         body += [""]
+        // The contracts spell the repository's decisions and a component's own alike, `decisions/NNNN`: the sentence
+        // names both places and says of no reference which one it is, as the agent context's details file does.
         body += ContextMarkdown.wrap(
-            "What the text below cites is in westron's repository: a decision with a number is the component's own, "
-                + "in `spec/components/\(card.contract.id)/decisions/`, unless it names the repository's `decisions/`; "
-                + "`spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design "
-                + "language's, `design-language/`; and a dotted name such as `container.padding` is a binding of the "
-                + "contract to a token.")
+            "What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` "
+                + "points to the component's own decisions, in `spec/components/\(card.contract.id)/decisions/`, to "
+                + "westron's decisions, in `decisions/`, or to an issue; `spec/conventions.md` maps the contracts to "
+                + "each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted "
+                + "name such as `container.padding` is a binding of the contract to a token.")
+        body += ["", "## In SwiftUI", ""] + (try symbols.call(card)).map { "- " + $0 }
         body += card.optionsSection(pointers)
         body += card.statesSection()
         var accessibility = card.accessibilitySection(pointers)
@@ -436,7 +446,6 @@ public struct DocCCatalogs: Generator {
             lines: ContextMarkdown.rewritingLinksOutsideCode(
                 body.joined(separator: "\n"), from: card.source, to: output, map: [:]
             ).components(separatedBy: "\n"))
-        body += ["", "## In SwiftUI", ""] + (try symbols.call(card)).map { "- " + $0 }
         body += topics([("Its types", symbols.views(card) + symbols.values(card))])
         return page(
             title: card.component, sources: [card.source],

@@ -10,10 +10,17 @@ From westron's contract `icon`, approved: on Apple, westron's own view. The symb
 SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Icon](https://maldrakar.github.io/westron/components/icon.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/icon/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/icon/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``Icon``
+- ``Icon/init(_:)``, of `Icon`
+- ``Icon/init(_:label:)-(Westron.Icon,LocalizedStringKey)``, of `Icon`, taking `Westron.Icon, LocalizedStringKey`
+- ``Icon/init(_:label:)-(Westron.Icon,S)``, of `Icon`, taking `Westron.Icon, S`
 
 ## Options
 
@@ -95,13 +102,6 @@ role, text and icon take one step together (decisions/0001, open points). westro
 built from a variable template, so they get the same weights, scales and alignment, with phase 6 (design-language/07,
 open question 1). On watchOS the icon is drawn as on the other OSes; every role there is the system font, so the Bold
 Text difference does not arise.
-
-## In SwiftUI
-
-- ``Icon``
-- ``Icon/init(_:)``
-- ``Icon/init(_:label:)-(Westron.Icon,LocalizedStringKey)``
-- ``Icon/init(_:label:)-(Westron.Icon,S)``
 
 ## Topics
 

@@ -446,19 +446,27 @@ What building `DocCCatalogs` found that point 2.3 did not say, or said in a way 
   (`DocCCatalogs.escapingMarkup`), and wraps a paragraph again where that made a line too long; the contracts and the
   agent context keep their bytes. Code spans would have needed the generator to tell Swift from English in the prose,
   which nothing in the contracts marks. What stays markup is the generator's own `**` before an accessibility
-  requirement, the one strong span six articles have; no article has an emphasis.
+  requirement, the one strong span six articles have; no article has an emphasis. DocC's typography also turns three
+  dots into an ellipsis, so each dot of a run is escaped too, and TextField's `.dynamicTypeSize(...xxxLarge)` and
+  `lineLimit(1...4)` render with three dots (measured in the rendered JSON).
 - **The article's pointers are its own.** The card's sections point to the agent context's other files
   (`../tokens/…`, `../icons.md`, "the details file", "that component's card"); in the article a token or icon option
   names its group alone, the accessibility prose and the Apple rows follow in the article itself, and another
   component is "that component's article". What the contracts' prose cites stays as written, and one generated
-  sentence of each article's overview places it in westron's repository: a numbered decision is the component's own,
-  in `spec/components/<id>/decisions/`, unless it names `decisions/`; `spec/conventions.md`; a chapter of
-  `design-language/`; a dotted name, a binding of the contract to a token.
+  sentence of each article's overview places it in westron's repository, as the agent context's details file does: a
+  reference such as `decisions/0001` or `#120` points to the component's own decisions, in
+  `spec/components/<id>/decisions/`, to westron's decisions, in `decisions/`, or to an issue; `spec/conventions.md`; a
+  chapter of `design-language/`; a dotted name, a binding of the contract to a token. The sentence says of no
+  reference which folder it is in: the contracts spell the repository's decisions and a component's own alike,
+  `decisions/NNNN` (Checkbox's `decisions/0003` is the repository's, ListRow cites `decisions/0003` for both).
 - **Order and symbols.** "The contracts' order" is the order of their paths, as the agent context lists them (Button,
   Checkbox, Chip, Disclosure, Icon, IconTile, ListRow, Rule, Surface, Text, TextField). A component's group on the
   landing page holds its article, its own views and its values (its option enums, then the `Westron.*` types its call
   takes). The symbols of its call (its views and their initializers, its modifiers, its hidden-label initializers) are
-  linked in its article, under "In SwiftUI", and curated nowhere. The token kinds are a table of the generator over
+  linked in its article, under "In SwiftUI", the first section after its overview, before "Options", and curated
+  nowhere. DocC shows a symbol link by its last segment alone, so each item of these lists, and of "Token accessors",
+  says whose member it is, from the type the declaration extends (`textRole(_:), on Text`, `init(_:), of Color`), and
+  an overload adds its parameter types (`taking Westron.RGB`). The token kinds are a table of the generator over
   the types WestronTokens declares in `Westron` (Colors, List colors, Text roles, Lengths, Numbers, Motion, Shadows,
   Themes, Icons last); each kind's Topics group holds its types, and the landing page's section "Token accessors"
   links, under a heading per kind, WestronUI's generated statics at the top of its tree (`CGFloat.space100`,

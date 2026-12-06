@@ -10,10 +10,14 @@ From westron's contract `surface`, approved: on Apple, westron's own modifier. T
 In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Surface](https://maldrakar.github.io/westron/components/surface.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/surface/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/surface/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``SwiftUICore/View/surface(_:outlined:)``, on `View`
 
 ## Options
 
@@ -39,10 +43,6 @@ available on watchOS, so a style on it could not hold on every Apple OS, and it 
 The background is clipped to a continuous rounded rectangle of radius.card, the shadow is View.shadow(\_:), which picks
 the layers of the environment's theme, and the high-contrast line follows colorSchemeContrast. On watchOS a surface is
 drawn as on the other OSes, always in the dark themes.
-
-## In SwiftUI
-
-- ``SwiftUICore/View/surface(_:outlined:)``
 
 ## Topics
 

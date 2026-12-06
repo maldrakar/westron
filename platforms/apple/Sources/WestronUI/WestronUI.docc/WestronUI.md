@@ -16,85 +16,86 @@ it does, what each token is for, and the web library are on [westron's site](htt
 
 ### Colors in SwiftUI
 
-- ``SwiftUICore/Color/init(_:)-(Westron.Color)``
-- ``SwiftUICore/Color/init(_:)-(Westron.RGB)``
-- ``SwiftUICore/View/foregroundStyle(_:)``
-- ``SwiftUICore/View/background(_:ignoresSafeAreaEdges:)``
-- ``SwiftUICore/View/background(_:in:fillStyle:)``
-- ``SwiftUICore/View/tint(_:)``
-- ``SwiftUICore/Text/foregroundStyle(_:)``
-- ``SwiftUICore/Shape/fill(_:style:)``
-- ``SwiftUICore/Shape/stroke(_:lineWidth:)``
-- ``SwiftUICore/Shape/stroke(_:style:)``
-- ``SwiftUICore/InsettableShape/strokeBorder(_:lineWidth:)``
-- ``SwiftUICore/InsettableShape/strokeBorder(_:style:)``
+- ``SwiftUICore/Color/init(_:)-(Westron.Color)``, of `Color`, taking `Westron.Color`
+- ``SwiftUICore/Color/init(_:)-(Westron.RGB)``, of `Color`, taking `Westron.RGB`
+- ``SwiftUICore/View/foregroundStyle(_:)``, on `View`
+- ``SwiftUICore/View/background(_:ignoresSafeAreaEdges:)``, on `View`
+- ``SwiftUICore/View/background(_:in:fillStyle:)``, on `View`
+- ``SwiftUICore/View/tint(_:)``, on `View`
+- ``SwiftUICore/Text/foregroundStyle(_:)``, on `Text`
+- ``SwiftUICore/Shape/fill(_:style:)``, on `Shape`
+- ``SwiftUICore/Shape/stroke(_:lineWidth:)``, on `Shape`
+- ``SwiftUICore/Shape/stroke(_:style:)``, on `Shape`
+- ``SwiftUICore/InsettableShape/strokeBorder(_:lineWidth:)``, on `InsettableShape`
+- ``SwiftUICore/InsettableShape/strokeBorder(_:style:)``, on `InsettableShape`
 
 ### Text roles in SwiftUI
 
-- ``SwiftUICore/Font/init(_:)``
-- ``SwiftUICore/View/textRole(_:)``
-- ``SwiftUICore/Text/textRole(_:)``
+- ``SwiftUICore/Font/init(_:)``, of `Font`
+- ``SwiftUICore/View/textRole(_:)``, on `View`
+- ``SwiftUICore/Text/textRole(_:)``, on `Text`
 
 ### Lengths in SwiftUI
 
-- ``CoreFoundation/CGFloat/radius25``
-- ``CoreFoundation/CGFloat/radius50``
-- ``CoreFoundation/CGFloat/radius75``
-- ``CoreFoundation/CGFloat/radius100``
-- ``CoreFoundation/CGFloat/radius150``
-- ``CoreFoundation/CGFloat/radius200``
-- ``CoreFoundation/CGFloat/radius300``
-- ``CoreFoundation/CGFloat/radius400``
-- ``CoreFoundation/CGFloat/radius``
-- ``CoreFoundation/CGFloat/space25``
-- ``CoreFoundation/CGFloat/space50``
-- ``CoreFoundation/CGFloat/space75``
-- ``CoreFoundation/CGFloat/space100``
-- ``CoreFoundation/CGFloat/space125``
-- ``CoreFoundation/CGFloat/space150``
-- ``CoreFoundation/CGFloat/space200``
-- ``CoreFoundation/CGFloat/space250``
-- ``CoreFoundation/CGFloat/space300``
-- ``CoreFoundation/CGFloat/space400``
-- ``CoreFoundation/CGFloat/space500``
-- ``CoreFoundation/CGFloat/space600``
-- ``CoreFoundation/CGFloat/space800``
-- ``CoreFoundation/CGFloat/space``
-- ``CoreFoundation/CGFloat/stroke``
-- ``CoreFoundation/CGFloat/size``
-- ``CoreFoundation/CGFloat/init(_:)``
+- ``CoreFoundation/CGFloat/radius25``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius50``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius75``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius100``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius150``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius200``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius300``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius400``, on `CGFloat`
+- ``CoreFoundation/CGFloat/radius``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space25``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space50``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space75``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space100``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space125``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space150``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space200``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space250``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space300``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space400``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space500``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space600``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space800``, on `CGFloat`
+- ``CoreFoundation/CGFloat/space``, on `CGFloat`
+- ``CoreFoundation/CGFloat/stroke``, on `CGFloat`
+- ``CoreFoundation/CGFloat/size``, on `CGFloat`
+- ``CoreFoundation/CGFloat/init(_:)``, of `CGFloat`
 
 ### Numbers in SwiftUI
 
-- ``Swift/Double/opacity``
-- ``Swift/Double/init(_:)``
+- ``Swift/Double/opacity``, on `Double`
+- ``Swift/Double/init(_:)``, of `Double`
 
 ### Motion in SwiftUI
 
-- ``SwiftUICore/Animation/fade``
-- ``SwiftUICore/Animation/press``
-- ``SwiftUICore/Animation/toggle``
-- ``SwiftUICore/Animation/check``
-- ``SwiftUICore/Animation/move``
-- ``SwiftUICore/Animation/enter``
-- ``SwiftUICore/Animation/leave``
-- ``SwiftUICore/Animation/reveal``
-- ``SwiftUICore/Animation/init(_:)``
+- ``SwiftUICore/Animation/fade``, on `Animation`
+- ``SwiftUICore/Animation/press``, on `Animation`
+- ``SwiftUICore/Animation/toggle``, on `Animation`
+- ``SwiftUICore/Animation/check``, on `Animation`
+- ``SwiftUICore/Animation/move``, on `Animation`
+- ``SwiftUICore/Animation/enter``, on `Animation`
+- ``SwiftUICore/Animation/leave``, on `Animation`
+- ``SwiftUICore/Animation/reveal``, on `Animation`
+- ``SwiftUICore/Animation/init(_:)``, of `Animation`
 
 ### Shadows in SwiftUI
 
-- ``SwiftUICore/View/shadow(_:)``
+- ``SwiftUICore/View/shadow(_:)``, on `View`
 
 ### Themes in SwiftUI
 
-- ``Westron/Theme/init(colorScheme:contrast:)``
+- ``Westron/Theme/init(colorScheme:contrast:)``, of `Westron.Theme`
 
 ### Icons in SwiftUI
 
-- ``SwiftUICore/Image/init(_:)``
-- ``SwiftUI/Label/init(_:icon:)-(LocalizedStringKey,Westron.Icon)``
-- ``SwiftUI/Label/init(_:icon:)-(S,Westron.Icon)``
-- ``Westron/Icon/systemName``
+- ``SwiftUICore/Image/init(_:)``, of `Image`
+- ``SwiftUI/Label/init(_:icon:)-(LocalizedStringKey,Westron.Icon)``, of `Label`, taking
+  `LocalizedStringKey, Westron.Icon`
+- ``SwiftUI/Label/init(_:icon:)-(S,Westron.Icon)``, of `Label`, taking `S, Westron.Icon`
+- ``Westron/Icon/systemName``, on `Westron.Icon`
 
 ## Topics
 

@@ -9,10 +9,15 @@ From westron's contract `button`, approved: on Apple, a style on `SwiftUI.Button
 under In SwiftUI. Its page on westron's site, with the whole contract and the component on each platform:
 [Button](https://maldrakar.github.io/westron/components/button.html).
 
-What the text below cites is in westron's repository: a decision with a number is the component's own, in
-`spec/components/button/decisions/`, unless it names the repository's `decisions/`; `spec/conventions.md` maps the
-contracts to each platform's API; a chapter is one of the design language's, `design-language/`; and a dotted name such
-as `container.padding` is a binding of the contract to a token.
+What the text below cites is in westron's repository: a reference such as `decisions/0001` or `#120` points to the
+component's own decisions, in `spec/components/button/decisions/`, to westron's decisions, in `decisions/`, or to an
+issue; `spec/conventions.md` maps the contracts to each platform's API; a chapter is one of the design language's,
+`design-language/`; and a dotted name such as `container.padding` is a binding of the contract to a token.
+
+## In SwiftUI
+
+- ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``, on `View`
+- ``SwiftUICore/View/loading(_:)``, on `View`
 
 ## Options
 
@@ -127,11 +132,6 @@ owner's confirmation (decisions/0003).
 ### watchOS
 
 One size, m: the Swift enum keeps every size and the style falls back to m. No pointer, so no hover.
-
-## In SwiftUI
-
-- ``SwiftUICore/View/buttonStyle(_:size:iconOnly:floating:)``
-- ``SwiftUICore/View/loading(_:)``
 
 ## Topics
 
