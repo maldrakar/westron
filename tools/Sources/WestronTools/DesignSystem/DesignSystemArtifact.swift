@@ -1,0 +1,613 @@
+import Foundation
+
+/// The Design System artifact for Claude (#272, decisions/0020, point 5.1): the file tree under
+/// `platforms/web/design-system/project/`, in the artifact type's format, from which designers build mockups and
+/// prototypes in westron's real look, and which the coordinating agent or the owner publishes (never a generator).
+///
+/// - `README.md`, the brand book, from the hand-written `source/README.md` beside the tree, its placeholders filled
+///   and its westron names held to the sources; further `*.md` sections: the design-language chapters, the approved
+///   patterns, the icons, the motion tokens and the handoff (`source/prototype-handoff.md`), at most 24.
+/// - `tokens.json` (`DesignSystemTokens`); `fonts/`, the WOFF2 files of `dist/fonts/` and their licenses.
+/// - `components/bundle.css`, `dist/westron.css` with its font URLs pointed at `../fonts/`; `components/bundle.js`,
+///   `dist/westron.js` and the assignment of the namespace the type asks for; `components/index.d.ts`; per component
+///   with a web implementation, `components/<Comp>/README.md` and `preview.html` (`DesignSystemComponent`); the cover,
+///   `components/Cover/preview.html`; the glyphs' licenses in `components/licenses/`, where the stylesheet's notice
+///   names them.
+/// - `assets/Icons/<name>.svg`, the web glyphs, and the group's README naming their ink.
+/// - `design-system.json`, the index, last, with its marker; the asset records and `lastChange` are the publisher's
+///   (platforms/web/design-system/README.md).
+///
+/// The format sets the first line of a preview and the first heading or sentence of a Markdown file, so the generated
+/// notice is on a preview's second line and at the end of each Markdown file, an HTML comment; JSON has no comments,
+/// so `tokens.json` says it in `meta`, and the index, whose keys the type fixes, says nothing.
+public struct DesignSystemArtifact: Generator {
+    public let name = "design-system"
+    public let resolverFile: String
+    public let contractsDirectory: String
+    public let schemaFile: String
+    public let iconsFile: String
+    public let glyphDirectory: String
+    public let designLanguageDirectory: String
+    public let patternsDirectory: String
+    /// `platforms/web`, relative to the repository root.
+    public let webDirectory: String
+
+    public init(
+        resolverFile: String = TokenCheck.defaultResolver,
+        contractsDirectory: String = ContractCheck.defaultDirectory,
+        schemaFile: String = ContractSchema.defaultFile, iconsFile: String = IconRegistry.defaultFile,
+        glyphDirectory: String = WebIcons.defaultGlyphDirectory,
+        designLanguageDirectory: String = AgentContext.designLanguageDirectory,
+        patternsDirectory: String = PatternCheck.defaultDirectory,
+        webDirectory: String = WebLibrary.defaultWebDirectory
+    ) {
+        self.resolverFile = resolverFile
+        self.contractsDirectory = contractsDirectory
+        self.schemaFile = schemaFile
+        self.iconsFile = iconsFile
+        self.glyphDirectory = glyphDirectory
+        self.designLanguageDirectory = designLanguageDirectory
+        self.patternsDirectory = patternsDirectory
+        self.webDirectory = webDirectory
+    }
+
+    public static let title = "westron"
+    public static let namespace = "westron"
+    /// When the tree was first generated: the marker's `createdOnFiles.at`, which stays as long as the system does.
+    public static let createdAt = "2026-12-06T00:00:00Z"
+    public static let iconGroup = "Icons"
+    public static let tagline = "One source of tokens and contracts, native on every platform."
+
+    /// The page's caps, in bytes (the type's format as of 2026-12-06).
+    static let caps: [(suffix: String, bytes: Int)] = [
+        ("project/README.md", 200_000), ("project/tokens.json", 512_000), ("/README.md", 64_000),
+        ("/preview.html", 256_000), ("components/bundle.css", 2_000_000), ("components/bundle.js", 6_000_000),
+        ("components/index.d.ts", 1_500_000), (".woff2", 1_000_000), (".svg", 2_000_000),
+    ]
+    public static let maximumSections = 24
+
+    var directory: String { webDirectory + "/design-system" }
+    var projectDirectory: String { directory + "/project" }
+    var sourceDirectory: String { directory + "/source" }
+    public var ownedDirectories: [String] { [projectDirectory] }
+
+    public struct Failure: Error, CustomStringConvertible {
+        public let description: String
+    }
+
+    public func run() throws -> [GeneratedFile] {
+        let resolution = try Resolution(resolverFile: resolverFile)
+        let baseCSS = "\(webDirectory)/src/base.css"
+        let fonts = try DesignSystemTokens.fonts(try String(contentsOfFile: baseCSS, encoding: .utf8), source: baseCSS)
+        let meta = JSON.object([
+            .init("source", .string("westron")),
+            .init(
+                "generated",
+                .string(
+                    "Generated by `tools/westron generate` from westron's repository; do not edit: change the sources and "
+                        + "generate again (platforms/web/design-system/README.md).")),
+            .init(
+                "paths",
+                .object([
+                    .init("tokens", .array([.string(resolverFile)])),
+                    .init("fonts", .array([.string(baseCSS), .string("\(webDirectory)/dist/fonts")])),
+                ])),
+        ])
+        let tokens = try DesignSystemTokens(resolution, fonts: fonts, meta: meta)
+
+        let library = try WebLibrary(
+            resolverFile: resolverFile, registryFile: iconsFile, glyphDirectory: glyphDirectory,
+            webDirectory: webDirectory
+        ).run()
+        guard let css = library.first(where: { $0.path.hasSuffix("/westron.css") }),
+            let js = library.first(where: { $0.path.hasSuffix("/westron.js") })
+        else { throw Failure(description: "the web library wrote no westron.css or westron.js") }
+        let glyphs = try WebIcons(registryFile: iconsFile, glyphDirectory: glyphDirectory).load()
+
+        let checked = try AppleComponents.checkedContracts(
+            directory: contractsDirectory, schemaFile: schemaFile, resolverFile: resolverFile)
+        let contractTexts = try checked.contracts.map { entry in
+            (text: try String(contentsOfFile: entry.source, encoding: .utf8), source: entry.source)
+        }
+        let cards = try AgentContext.cards(
+            AgentContext.Sources(
+                contracts: contractTexts, icons: glyphs.registry, conventions: "", chapters: [], readme: nil),
+            textRoles: [])
+        let componentDirectory = "\(webDirectory)/src/components"
+        var components: [(component: DesignSystemComponent, sources: [String])] = []
+        var missing: [ComponentCard] = []
+        for card in cards {
+            let stylesheet = "\(componentDirectory)/\(card.contract.id).css"
+            guard FileManager.default.fileExists(atPath: stylesheet) else {
+                missing.append(card)
+                continue
+            }
+            guard let cell = WebMatrixCell.all[card.contract.id] else {
+                throw Failure(
+                    description: "\(stylesheet): \(card.contract.id) has no web catalog cell (WebMatrixCells.swift), "
+                        + "which its preview draws")
+            }
+            components.append(
+                (
+                    DesignSystemComponent(
+                        card: card, cell: cell,
+                        group: DesignSystemComponent.groups[card.contract.id] ?? DesignSystemComponent.defaultGroup),
+                    [card.source, stylesheet, "tools/Sources/WestronTools/Web/WebMatrixCells.swift"]
+                ))
+        }
+
+        let chapters = try FileManager.default.contentsOfDirectory(atPath: designLanguageDirectory).sorted()
+            .filter { $0.hasSuffix(".md") && $0.prefix(2).allSatisfy(\.isNumber) }
+            .map { name in
+                let path = designLanguageDirectory + "/" + name
+                return (text: try String(contentsOfFile: path, encoding: .utf8), source: path)
+            }
+        var patterns: [Pattern] = []
+        for path in try PatternCheck.files(in: patternsDirectory) {
+            let read = Pattern.read(try String(contentsOfFile: path, encoding: .utf8), source: path)
+            guard let pattern = read.pattern, read.problems.isEmpty else {
+                throw Failure(description: "\(path): cannot be read (tools/westron patterns check)")
+            }
+            if pattern.isApproved { patterns.append(pattern) }
+        }
+
+        // The sections, and where each source lands, for the links between them.
+        var map: [String: String] = [:]
+        for chapter in chapters { map[chapter.source] = projectDirectory + "/" + Self.chapterPath(chapter.source) }
+        for pattern in patterns { map[pattern.source] = projectDirectory + "/" + Self.patternPath(pattern.id) }
+        map[iconsFile] = projectDirectory + "/" + Self.iconsPath
+
+        var files: [GeneratedFile] = []
+        func add(_ path: String, _ contents: String) {
+            files.append(GeneratedFile(path: projectDirectory + "/" + path, contents: contents))
+        }
+        let readmeSource = sourceDirectory + "/README.md"
+        let handoffSource = sourceDirectory + "/" + Self.handoffPath
+        add(
+            "README.md",
+            try Self.filled(
+                try String(contentsOfFile: readmeSource, encoding: .utf8), source: readmeSource,
+                values: [
+                    "sizes": Self.sizesTable(tokens.pointer),
+                    "components": components.map { entry in
+                        ContextMarkdown.item(
+                            "**\(entry.component.name)** (`\(entry.component.className)`, "
+                                + "`components/\(entry.component.name)/README.md`): \(entry.component.card.summary)"
+                        ).joined(separator: "\n")
+                    }.joined(separator: "\n"),
+                    "missing": Self.missingText(
+                        missing, readme: try String(contentsOfFile: readmeSource, encoding: .utf8)),
+                    "patterns": patterns.map { pattern in
+                        ContextMarkdown.item(
+                            "**\(pattern.title)** (`\(pattern.id)`, the section \"Pattern: \(pattern.title)\"): "
+                                + pattern.summary
+                        ).joined(separator: "\n")
+                    }.joined(separator: "\n"),
+                ],
+                tokens: tokens, glyphs: glyphs.registry, contracts: cards.map(\.contract.id))
+                + "\n<!-- Generated from \(readmeSource) and westron's sources by `tools/westron generate`. Do not edit: "
+                + "change the source and generate again (platforms/web/design-system/README.md). -->\n")
+
+        var sections: [(path: String, contents: String)] = []
+        for chapter in chapters {
+            let output = projectDirectory + "/" + Self.chapterPath(chapter.source)
+            let text = ContextMarkdown.rewritingLinks(chapter.text, from: chapter.source, to: output, map: map)
+            sections.append(
+                (
+                    Self.chapterPath(chapter.source),
+                    Self.withNotice(
+                        text,
+                        "Generated from \(chapter.source) by `tools/westron generate`; the design language is "
+                            + "distributed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (westron's "
+                            + "design-language/LICENSE). Links to the rest of westron's repository are left as their text."
+                    )
+                ))
+        }
+        sections.append((Self.iconsPath, Self.icons(glyphs.registry, svgs: glyphs.svgs, source: iconsFile)))
+        sections.append((Self.motionPath, Self.motion(tokens.motion, resolver: resolverFile)))
+        for pattern in patterns {
+            let output = projectDirectory + "/" + Self.patternPath(pattern.id)
+            sections.append(
+                (
+                    Self.patternPath(pattern.id),
+                    Self.pattern(pattern, components: components.map(\.component), output: output, map: map)
+                ))
+        }
+        sections.append(
+            (
+                Self.handoffPath,
+                Self.withNotice(
+                    try Self.filled(
+                        try String(contentsOfFile: handoffSource, encoding: .utf8), source: handoffSource,
+                        values: [
+                            "pattern-ids": ContextMarkdown.list(patterns.map { "`\($0.id)`" }, conjunction: "or")
+                        ],
+                        tokens: tokens, glyphs: glyphs.registry, contracts: cards.map(\.contract.id)),
+                    "Generated from \(handoffSource) by `tools/westron generate`.")
+            ))
+        guard sections.count <= Self.maximumSections else {
+            throw Failure(
+                description: "\(sections.count) sections, over the \(Self.maximumSections) the page shows: "
+                    + "fold some together (decisions/0020, point 5.1)")
+        }
+        for section in sections.sorted(by: { $0.path < $1.path }) { add(section.path, section.contents) }
+
+        add("tokens.json", Self.text(tokens.json) + "\n")
+
+        add("components/bundle.css", Self.bundleCSS(css.contents))
+        add("components/bundle.js", Self.bundleJS(js.contents))
+        add(
+            "components/index.d.ts",
+            Self.typeDeclarations(components.map(\.component), registry: glyphs.registry, contracts: contractsDirectory)
+        )
+        for license in glyphs.licenses { add("components/licenses/\(license.file)", license.text) }
+        for entry in components {
+            let component = entry.component
+            add("components/\(component.name)/README.md", component.readme(sources: entry.sources))
+            add("components/\(component.name)/preview.html", component.preview(sources: entry.sources))
+        }
+        add("components/Cover/preview.html", try Self.cover(tokens: tokens))
+
+        let fontDirectory = "\(webDirectory)/dist/fonts"
+        for name in try FileManager.default.contentsOfDirectory(atPath: fontDirectory).sorted()
+        where name.hasSuffix(".woff2") || name.hasSuffix(".txt") {
+            files.append(
+                GeneratedFile(
+                    path: projectDirectory + "/fonts/" + name,
+                    data: try Data(contentsOf: URL(fileURLWithPath: fontDirectory + "/" + name))))
+        }
+        for font in fonts {
+            guard let file = font["file"]?.string,
+                FileManager.default.fileExists(atPath: "\(webDirectory)/dist/\(file)")
+            else {
+                throw Failure(description: "\(baseCSS): \(font["file"]?.string ?? "a face") is not in \(fontDirectory)")
+            }
+        }
+
+        let icons = glyphs.svgs.keys.sorted()
+        add("assets/\(Self.iconGroup)/README.md", Self.iconsReadme(icons, registry: glyphs.registry))
+        for name in icons { add("assets/\(Self.iconGroup)/\(name).svg", glyphs.svgs[name]!) }
+
+        for file in files {
+            if let cap = Self.caps.first(where: { file.path.hasSuffix($0.suffix) }), file.data.count > cap.bytes {
+                throw Failure(description: "\(file.path): \(file.data.count) bytes, over the page's \(cap.bytes)")
+            }
+        }
+        add("design-system.json", Self.text(Self.index(icons: icons.map { $0 + ".svg" })) + "\n")
+        return files
+    }
+
+    // MARK: - Paths
+
+    static let iconsPath = "icons.md"
+    static let motionPath = "motion.md"
+    static let handoffPath = "prototype-handoff.md"
+
+    /// `design-language-06-layout.md`: a section at the root, so the page lists it in path order.
+    static func chapterPath(_ source: String) -> String {
+        "design-language-" + String(source.split(separator: "/").last ?? "")
+    }
+
+    static func patternPath(_ id: String) -> String { "pattern-\(id).md" }
+
+    // MARK: - Markdown
+
+    /// A Markdown file with the generated notice at its end, where it neither titles a section nor makes a summary.
+    static func withNotice(_ text: String, _ notice: String) -> String {
+        var text = text
+        while text.hasSuffix("\n") { text.removeLast() }
+        return text + "\n\n<!-- \(notice) Do not edit: change the source and generate again "
+            + "(platforms/web/design-system/README.md). -->\n"
+    }
+
+    /// A hand-written source with its placeholders, `{{name}}`, filled, and its westron names held to the sources: each
+    /// custom property `--westron-…` one the stylesheet declares, each class `westron-<id>` a contract's, each
+    /// `data-glyph` an icon's name.
+    static func filled(
+        _ text: String, source: String, values: [String: String], tokens: DesignSystemTokens, glyphs: IconRegistry,
+        contracts: [String]
+    ) throws -> String {
+        var problems: [String] = []
+        var result = text
+        for (key, value) in values { result = result.replacingOccurrences(of: "{{\(key)}}", with: value) }
+        for match in matches(#"\{\{[^}]*\}\}"#, in: result) { problems.append("\(match): no such placeholder") }
+        let declared = tokens.properties.union(tokens.pointer.map { "--" + $0.name })
+        for match in Set(matches(#"--westron-[a-z0-9-]*[a-z0-9]"#, in: text)).sorted()
+        where !declared.contains(match) && !match.hasPrefix("--westron-glyph-") && match != "--westron-high-contrast" {
+            problems.append("\(match): westron's stylesheet declares no such property")
+        }
+        let classes = Set(contracts.map { "westron-" + $0 })
+        for match in Set(matches(#"class="westron-[a-z-]+"#, in: text)).sorted() {
+            let name = String(match.dropFirst("class=\"".count))
+            if !classes.contains(name) { problems.append("\(name): no contract has this id") }
+        }
+        let icons = Set(glyphs.icons.map(\.name))
+        for match in Set(matches(#"data-glyph="[A-Za-z]+"#, in: text)).sorted() {
+            let name = String(match.dropFirst("data-glyph=\"".count))
+            if !icons.contains(name) { problems.append("\(name): no icon of the registry has this name") }
+        }
+        guard problems.isEmpty else {
+            throw Failure(description: problems.map { "\(source): \($0)" }.joined(separator: "\n"))
+        }
+        return result
+    }
+
+    static func matches(_ pattern: String, in text: String) -> [String] {
+        guard let expression = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return expression.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            Range($0.range, in: text).map { String(text[$0]) }
+        }
+    }
+
+    /// The tokens that follow the pointer, a table.
+    static func sizesTable(_ tokens: [DesignSystemTokens.PointerToken]) -> String {
+        (["| Token | A mouse or a trackpad | Touch, `pointer: coarse` | Use |", "|---|---|---|---|"]
+            + tokens.map {
+                "| `--\($0.name)` | \($0.fine) | \($0.coarse) | \($0.usage.replacingOccurrences(of: "|", with: "\\|")) |"
+            })
+            .joined(separator: "\n")
+    }
+
+    /// The components with a contract and no web implementation, and what a mockup does instead.
+    static func missingText(_ cards: [ComponentCard], readme: String) -> String {
+        guard !cards.isEmpty else { return "Every westron component is on the web." }
+        let names = cards.map { "**\($0.component)** (`westron-\($0.contract.id)`)" }
+        var lines = ContextMarkdown.wrap(
+            ContextMarkdown.list(names) + " have approved contracts and are built on Apple, but not on the web yet; "
+                + "issue #42 in westron's repository brings them. Do not imitate them. Where a screen needs one, compose "
+                + "a stand-in from the tokens, write on it, visibly, \"Not a westron component yet\", and mark it with "
+                + "`data-westron-gap=\"<id>: not on the web yet\"`, so the platform agent uses the real component.")
+        let drawn = cards.filter { readme.contains("class=\"westron-\($0.contract.id)\"") }
+        if !drawn.isEmpty {
+            lines += [""]
+            lines += ContextMarkdown.wrap(
+                ContextMarkdown.list(drawn.map { "`westron-\($0.contract.id)`" })
+                    + " already draws in the markup this README shows, for a glyph inside another component; the rest "
+                    + "of its contract comes with #42.")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    static func pattern(
+        _ pattern: Pattern, components: [DesignSystemComponent], output: String, map: [String: String]
+    ) -> String {
+        let body = ContextMarkdown.rewritingLinksOutsideCode(pattern.body, from: pattern.source, to: output, map: map)
+        var lines = body.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        while lines.first?.trimmingCharacters(in: .whitespaces) == "" { lines.removeFirst() }
+        if let title = lines.firstIndex(where: { $0.hasPrefix("# ") }) {
+            lines[title] = "# Pattern: " + lines[title].dropFirst(2)
+            let web = Set(components.map(\.contract.id))
+            let composes = pattern.components.map { id in
+                web.contains(id) ? "`westron-\(id)`" : "`westron-\(id)` (not on the web yet)"
+            }
+            let meta =
+                "`data-westron-pattern=\"\(pattern.id)\"` · composes \(ContextMarkdown.list(composes)). Its examples "
+                + "are SwiftUI; on the web, take each component's markup from its README."
+            lines.insert(contentsOf: [""] + ContextMarkdown.wrap(meta), at: title + 1)
+        }
+        return withNotice(
+            lines.joined(separator: "\n"),
+            "Generated from \(pattern.source) by `tools/westron generate`, without its front matter. Links to the rest "
+                + "of westron's repository are left as their text.")
+    }
+
+    static func icons(_ registry: IconRegistry, svgs: [String: String], source: String) -> String {
+        var out = ["# Icons", ""]
+        out += ContextMarkdown.wrap(
+            "An icon is `<span class=\"westron-icon\" data-glyph=\"<name>\" aria-hidden=\"true\"></span>`: the glyph at "
+                + "the text's size, in the text's color. One that means something on its own, with no word beside it, "
+                + "takes `role=\"img\"` and an `aria-label` that says what it does, not what it draws. The names are "
+                + "westron's, the same on every platform. A name without a web glyph draws the registry's default, "
+                + "`\(registry.fallback)`, on the web today; the glyphs are in the asset group Icons.")
+        out += ["", "| Name | Draws | On the web | SF Symbol |", "|---|---|---|---|"]
+        for icon in registry.icons {
+            out.append(
+                "| `\(icon.name)` | \(icon.description.replacingOccurrences(of: "|", with: "\\|")) | "
+                    + (svgs[icon.name] != nil ? "its glyph" : "the default, `\(registry.fallback)`")
+                    + " | `\(icon.apple)` |")
+        }
+        return withNotice(
+            out.joined(separator: "\n"), "Generated from \(source) and the web glyphs by `tools/westron generate`.")
+    }
+
+    static func motion(_ tokens: [DesignSystemTokens.MotionToken], resolver: String) -> String {
+        var out = ["# Motion", ""]
+        out += ContextMarkdown.wrap(
+            "Eight motions, named by what moves. The page has no table for them, so `components/bundle.css` declares "
+                + "them, three properties a motion: its duration, its delay and its timing function, a spring sampled "
+                + "into `linear()` where the motion is a spring. A transition of a prototype's own takes all three, "
+                + "`transition: opacity var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function) "
+                + "var(--westron-motion-fade-delay)`, and drops what moves under `prefers-reduced-motion: reduce`, "
+                + "keeping a fade. westron's components animate by themselves.")
+        for token in tokens {
+            out += ["", "## `\(token.name)`", ""]
+            out += ContextMarkdown.wrap(token.usage)
+            out.append("")
+            for declaration in token.declarations { out.append("- `\(declaration.name)`: `\(declaration.value)`") }
+        }
+        return withNotice(out.joined(separator: "\n"), "Generated from \(resolver) by `tools/westron generate`.")
+    }
+
+    static func iconsReadme(_ names: [String], registry: IconRegistry) -> String {
+        var out = ["# Icons", ""]
+        out += ContextMarkdown.wrap(
+            "westron's web glyphs, one ink each: drawn in `currentColor`, which an `<img>` cannot set, so they show "
+                + "black here. On a page they are drawn by `components/bundle.css` through the markup in the section "
+                + "\"Icons\", in the color of the text around them. Third-party: their licenses are in "
+                + "`components/licenses/`.")
+        out.append("")
+        for name in names {
+            let description = registry.icons.first { $0.name == name }?.description ?? ""
+            out += ContextMarkdown.item("`\(name).svg`: \(description) 24 by 24.")
+        }
+        return withNotice(out.joined(separator: "\n"), "Generated from spec/icons/ by `tools/westron generate`.")
+    }
+
+    // MARK: - Components
+
+    /// `dist/westron.css` with its fonts found from `components/`: `fonts/` is a folder of the tree's root.
+    static func bundleCSS(_ css: String) -> String {
+        css.replacingOccurrences(of: "url(\"fonts/", with: "url(\"../fonts/")
+    }
+
+    /// `dist/westron.js`, and the namespace the type's format asks a bundle to assign: westron draws with classes, so
+    /// it holds no components.
+    static func bundleJS(_ js: String) -> String {
+        js
+            + "\n/* The Design System artifact's namespace: westron draws with classes and data attributes, so it holds no "
+            + "components. */\nwindow.\(namespace) = window.\(namespace) || {};\n"
+    }
+
+    static func typeDeclarations(
+        _ components: [DesignSystemComponent], registry: IconRegistry, contracts: String
+    ) -> String {
+        var out = [
+            "// Generated from \(contracts) by `tools/westron generate`. Do not edit.",
+            "// westron's components as types, for documentation: westron draws with classes on native elements, so a",
+            "// component's props are the data attributes its README lists, not a component call.",
+            "",
+            "/** westron's icon names, `data-glyph`. */",
+            "export type IconName = " + registry.icons.map { "\"\($0.name)\"" }.joined(separator: " | ") + ";",
+        ]
+        for component in components { out += component.typeDeclarations(iconType: "IconName") }
+        return out.joined(separator: "\n") + "\n"
+    }
+
+    // MARK: - The cover
+
+    /// The cover, by the type's brief: blocks of westron's colors right of x = 480, one pattern, the name.
+    static func cover(tokens: DesignSystemTokens) throws -> String {
+        let text = """
+            <!-- @dsCard height=288 -->
+            <!-- Generated by `tools/westron generate` (DesignSystemArtifact.swift). Do not edit: change the generator. -->
+            <!doctype html>
+            <html lang="en">
+            <head>
+            <meta charset="utf-8">
+            <title>westron</title>
+            <style>
+              html, body { margin: 0; height: 100%; }
+              body { background: var(--westron-color-background-canvas); overflow: hidden; }
+              .cover { position: relative; width: 960px; height: 288px; overflow: hidden; }
+              .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+              .art svg { display: block; width: 480px; height: 288px; }
+              .accent { fill: var(--westron-color-background-accent); }
+              .tint { fill: var(--westron-color-background-accent-subtle); }
+              .ink { fill: var(--westron-color-text-primary); }
+              .ground { fill: var(--westron-color-background-canvas); }
+              .block { rx: var(--westron-radius-card); }
+              .tile { rx: var(--westron-radius-75); }
+              .capsule { rx: var(--westron-radius-150); }
+              .words { position: absolute; left: var(--westron-space-400); bottom: var(--westron-space-400); max-width: 440px; }
+              .name { margin: 0; font-family: var(--westron-typography-heading-large-font-family); font-weight: var(--westron-typography-heading-large-font-weight); font-size: 104px; line-height: 0.92; letter-spacing: -0.02em; color: var(--westron-color-text-primary); }
+              .tagline { margin: var(--westron-space-100) 0 0; font-family: var(--westron-typography-subheadline-regular-font-family); font-size: 14px; line-height: 20px; color: var(--westron-color-text-secondary); }
+            </style>
+            </head>
+            <body>
+            <div class="cover" id="root">
+            <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 480 288" width="480" height="288">
+            <!--
+              blocks      color.background.accent 168×240 bled off the top (cobalt, westron's one accent, the largest) · color.background.accent-subtle 136×120 (the tint under a selection) · color.text.primary 136×176 bleeding off the right (the ink) · about 27% of 960×288
+              arrangement one tall cobalt slab with two satellites, their bottoms on one line space.800 above the edge, space.200 gutters
+              pattern     tiles cut by the radius tokens, merged two-wide into capsules like the controls, from "Quiet by default, dense where the work is" and "Every value has a role and a name": space.300 tiles at a space.400 pitch over the tint, and the canvas cut out of the slab and the ink
+              scales      sides in space.100 multiples; gutters space.200; pitch space.400; corners radius.card, tiles radius.75, capsules radius.150 (half their space.300 height)
+            -->
+            <rect class="accent block" x="24" y="-16" width="168" height="240" rx="12"/>
+            <rect class="tint block" x="208" y="104" width="136" height="120" rx="12"/>
+            <rect class="ink block" x="360" y="48" width="136" height="176" rx="12"/>
+            <rect class="accent capsule" x="216" y="112" width="56" height="24" rx="12"/>
+            <rect class="accent tile" x="280" y="112" width="24" height="24" rx="6"/>
+            <rect class="accent tile" x="312" y="112" width="24" height="24" rx="6"/>
+            <rect class="accent tile" x="216" y="144" width="24" height="24" rx="6"/>
+            <rect class="accent tile" x="248" y="144" width="24" height="24" rx="6"/>
+            <rect class="accent capsule" x="280" y="144" width="56" height="24" rx="12"/>
+            <rect class="accent tile" x="216" y="176" width="24" height="24" rx="6"/>
+            <rect class="accent tile" x="248" y="176" width="24" height="24" rx="6"/>
+            <rect class="accent tile" x="280" y="176" width="24" height="24" rx="6"/>
+            <rect class="accent tile" x="312" y="176" width="24" height="24" rx="6"/>
+            <rect class="ground capsule" x="48" y="160" width="56" height="24" rx="12"/>
+            <rect class="ground tile" x="112" y="160" width="24" height="24" rx="6"/>
+            <rect class="ground tile" x="48" y="192" width="24" height="24" rx="6"/>
+            <rect class="ground capsule" x="80" y="192" width="56" height="24" rx="12"/>
+            <rect class="ground tile" x="384" y="192" width="24" height="24" rx="6"/>
+            <rect class="ground tile" x="416" y="192" width="24" height="24" rx="6"/>
+            <rect class="ground capsule" x="448" y="192" width="56" height="24" rx="12"/>
+            </svg>
+            </div>
+            <div class="words">
+            <h1 class="name">\(title)</h1>
+            <p class="tagline">\(tagline)</p>
+            </div>
+            </div>
+            </body>
+            </html>
+
+            """
+        let declared = tokens.properties
+        let unknown = Set(matches(#"--westron-[a-z0-9-]*[a-z0-9]"#, in: text)).subtracting(declared).sorted()
+        guard unknown.isEmpty else {
+            throw Failure(
+                description: "the cover names properties westron does not declare: " + unknown.joined(separator: ", "))
+        }
+        return text
+    }
+
+    // MARK: - The index
+
+    static func index(icons: [String]) -> JSON {
+        .object([
+            .init("v", .number(3)),
+            .init("layout", .string("files")),
+            .init("createdOnFiles", .object([.init("v", .number(1)), .init("at", .string(createdAt))])),
+            .init("title", .string(title)),
+            .init("namespace", .string(namespace)),
+            .init("libraries", .array([])),
+            .init("sections", .object([])),
+            .init("groups", .array([.string(iconGroup)])),
+            .init(
+                "assetGroups",
+                .object([
+                    .init(
+                        iconGroup,
+                        .object([
+                            .init("name", .string(iconGroup)), .init("tile", .string("s")),
+                            .init("order", .array(icons.map { .string($0) })), .init("files", .object([])),
+                        ]))
+                ])),
+            .init("blobs", .object([])),
+            .init("docs", .object([.init("readme", .string("project/README.md")), .init("sections", .array([]))])),
+        ])
+    }
+
+    // MARK: - JSON
+
+    /// JSON, two spaces an indent; a value whose one line fits in 120 columns stays on it.
+    static func text(_ value: JSON, indent: String = "") -> String {
+        let line = compact(value)
+        switch value {
+        case .array(let items) where indent.count + line.count > 120 && !items.isEmpty:
+            return "[\n" + items.map { indent + "  " + text($0, indent: indent + "  ") }.joined(separator: ",\n")
+                + "\n" + indent + "]"
+        case .object(let members) where indent.count + line.count > 120 && !members.isEmpty:
+            return "{\n"
+                + members.map {
+                    indent + "  " + WebCatalog.jsonString($0.key) + ": " + text($0.value, indent: indent + "  ")
+                }.joined(separator: ",\n") + "\n" + indent + "}"
+        default:
+            return line
+        }
+    }
+
+    static func compact(_ value: JSON) -> String {
+        switch value {
+        case .null: "null"
+        case .bool(let value): value ? "true" : "false"
+        case .number(let value): WebTokensCSS.number(value)
+        case .string(let value): WebCatalog.jsonString(value)
+        case .array(let items): "[" + items.map(compact).joined(separator: ", ") + "]"
+        case .object(let members):
+            "{" + members.map { WebCatalog.jsonString($0.key) + ": " + compact($0.value) }.joined(separator: ", ") + "}"
+        }
+    }
+}

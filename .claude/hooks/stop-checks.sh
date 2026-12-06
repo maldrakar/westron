@@ -121,7 +121,8 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # the token files, the resolver and the palette; the contracts, their schema and the icon registry; not the Markdown
 # beside them, but for the two documents the agent context reads, spec/conventions.md and the design language, the
 # patterns (spec/patterns/, decisions/0018), which it checks and copies, and its output, the plugin's
-# plugins/westron/skills/westron/context/ and llms.txt, and the web's tokens, platforms/web/generated/ (generate). The
+# plugins/westron/skills/westron/context/ and llms.txt, the web's tokens, platforms/web/generated/, and the Design
+# System artifact, platforms/web/design-system/, its hand-written sources and its tree (generate). The
 # rest of platforms/web/ no step reads (a web job of its own comes with #41). The tools' own tests read the repository too
 # (`repositoryRoot` in tools/Tests: the tokens, the contracts and their schema, the icon registry, the two documents,
 # the patterns, the skill's hand-written SKILL.md, the sources of WestronUI and WestronContract and the generated
@@ -142,7 +143,7 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # the same, as it selects every step, and the hook then runs plain tools/check.sh.
 tokens='^tokens/.*\.json$'
 spec='^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)'
-generated='^(platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Generated/|WestronUI/Generated/|WestronUI/Tokens\.xcassets/|WestronCatalog/Generated/)|platforms/web/generated/)'
+generated='^(platforms/apple/Sources/(WestronTokens/Generated/|WestronContract/Generated/|WestronUI/Generated/|WestronUI/Tokens\.xcassets/|WestronCatalog/Generated/)|platforms/web/(generated|design-system)/)'
 # The agent context (decisions/0016): the generator also reads the platform conventions, the design language and the
 # patterns, and writes the bundle into the skill of westron's Claude Code plugin and llms.txt at the root; the tools'
 # tests read the skill's SKILL.md.

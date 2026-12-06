@@ -90,6 +90,7 @@ expect "nothing changed" nothing ""
 # The web (phase 6): its generated tokens are the Linux step generate's, the rest no Mac check's.
 expect "the web's generated tokens" nothing platforms/web/generated/tokens.css
 expect "the web's README" nothing platforms/web/README.md
+expect "the Design System artifact" nothing platforms/web/design-system/project/tokens.json
 expect "a web path and a WestronUI file" "apple format package package_ios tools_macos platforms snapshots" \
   platforms/web/generated/tokens.css "$ui/Chip/ChipStyles.swift"
 
