@@ -1,0 +1,155 @@
+/*
+ * Text (spec/components/text/text.spec.yaml, platforms.web): a text role on the product's own text element.
+ *
+ *   <h2 class="westron-text" data-role="heading.medium">Lists</h2>
+ *   <p class="westron-text" data-role="body.regular">…</p>
+ *
+ * The option role is data-role, a typography token's path after "typography." (decisions/0020, point 2.2); it has no
+ * default, so without one of the seventeen roles only the margin reset below applies and the text keeps what it
+ * inherits. A role sets the five parts of its token together, the family, the size, the weight, the line height and
+ * the tracking, which is in em of the size, so it follows the text. It sets no color: the product's color role does,
+ * and the element keeps the color it inherits. The element's own margins are reset, as Apple's Text has none; the
+ * product spaces its text with the space tokens. The heading semantics are the element's, never the role's.
+ */
+
+@layer westron.components {
+  .westron-text {
+    margin: 0;
+  }
+
+  .westron-text[data-role="heading.large"] {
+    font-family: var(--westron-typography-heading-large-font-family);
+    font-size: var(--westron-typography-heading-large-font-size);
+    font-weight: var(--westron-typography-heading-large-font-weight);
+    line-height: var(--westron-typography-heading-large-line-height);
+    letter-spacing: var(--westron-typography-heading-large-letter-spacing);
+  }
+
+  .westron-text[data-role="heading.medium"] {
+    font-family: var(--westron-typography-heading-medium-font-family);
+    font-size: var(--westron-typography-heading-medium-font-size);
+    font-weight: var(--westron-typography-heading-medium-font-weight);
+    line-height: var(--westron-typography-heading-medium-line-height);
+    letter-spacing: var(--westron-typography-heading-medium-letter-spacing);
+  }
+
+  .westron-text[data-role="heading.small"] {
+    font-family: var(--westron-typography-heading-small-font-family);
+    font-size: var(--westron-typography-heading-small-font-size);
+    font-weight: var(--westron-typography-heading-small-font-weight);
+    line-height: var(--westron-typography-heading-small-line-height);
+    letter-spacing: var(--westron-typography-heading-small-letter-spacing);
+  }
+
+  .westron-text[data-role="heading.overline"] {
+    font-family: var(--westron-typography-heading-overline-font-family);
+    font-size: var(--westron-typography-heading-overline-font-size);
+    font-weight: var(--westron-typography-heading-overline-font-weight);
+    line-height: var(--westron-typography-heading-overline-line-height);
+    letter-spacing: var(--westron-typography-heading-overline-letter-spacing);
+  }
+
+  .westron-text[data-role="body.regular"] {
+    font-family: var(--westron-typography-body-regular-font-family);
+    font-size: var(--westron-typography-body-regular-font-size);
+    font-weight: var(--westron-typography-body-regular-font-weight);
+    line-height: var(--westron-typography-body-regular-line-height);
+    letter-spacing: var(--westron-typography-body-regular-letter-spacing);
+  }
+
+  .westron-text[data-role="body.strong"] {
+    font-family: var(--westron-typography-body-strong-font-family);
+    font-size: var(--westron-typography-body-strong-font-size);
+    font-weight: var(--westron-typography-body-strong-font-weight);
+    line-height: var(--westron-typography-body-strong-line-height);
+    letter-spacing: var(--westron-typography-body-strong-letter-spacing);
+  }
+
+  .westron-text[data-role="callout.regular"] {
+    font-family: var(--westron-typography-callout-regular-font-family);
+    font-size: var(--westron-typography-callout-regular-font-size);
+    font-weight: var(--westron-typography-callout-regular-font-weight);
+    line-height: var(--westron-typography-callout-regular-line-height);
+    letter-spacing: var(--westron-typography-callout-regular-letter-spacing);
+  }
+
+  .westron-text[data-role="callout.strong"] {
+    font-family: var(--westron-typography-callout-strong-font-family);
+    font-size: var(--westron-typography-callout-strong-font-size);
+    font-weight: var(--westron-typography-callout-strong-font-weight);
+    line-height: var(--westron-typography-callout-strong-line-height);
+    letter-spacing: var(--westron-typography-callout-strong-letter-spacing);
+  }
+
+  .westron-text[data-role="subheadline.regular"] {
+    font-family: var(--westron-typography-subheadline-regular-font-family);
+    font-size: var(--westron-typography-subheadline-regular-font-size);
+    font-weight: var(--westron-typography-subheadline-regular-font-weight);
+    line-height: var(--westron-typography-subheadline-regular-line-height);
+    letter-spacing: var(--westron-typography-subheadline-regular-letter-spacing);
+  }
+
+  .westron-text[data-role="subheadline.medium"] {
+    font-family: var(--westron-typography-subheadline-medium-font-family);
+    font-size: var(--westron-typography-subheadline-medium-font-size);
+    font-weight: var(--westron-typography-subheadline-medium-font-weight);
+    line-height: var(--westron-typography-subheadline-medium-line-height);
+    letter-spacing: var(--westron-typography-subheadline-medium-letter-spacing);
+  }
+
+  .westron-text[data-role="subheadline.strong"] {
+    font-family: var(--westron-typography-subheadline-strong-font-family);
+    font-size: var(--westron-typography-subheadline-strong-font-size);
+    font-weight: var(--westron-typography-subheadline-strong-font-weight);
+    line-height: var(--westron-typography-subheadline-strong-line-height);
+    letter-spacing: var(--westron-typography-subheadline-strong-letter-spacing);
+  }
+
+  .westron-text[data-role="footnote.regular"] {
+    font-family: var(--westron-typography-footnote-regular-font-family);
+    font-size: var(--westron-typography-footnote-regular-font-size);
+    font-weight: var(--westron-typography-footnote-regular-font-weight);
+    line-height: var(--westron-typography-footnote-regular-line-height);
+    letter-spacing: var(--westron-typography-footnote-regular-letter-spacing);
+  }
+
+  .westron-text[data-role="footnote.medium"] {
+    font-family: var(--westron-typography-footnote-medium-font-family);
+    font-size: var(--westron-typography-footnote-medium-font-size);
+    font-weight: var(--westron-typography-footnote-medium-font-weight);
+    line-height: var(--westron-typography-footnote-medium-line-height);
+    letter-spacing: var(--westron-typography-footnote-medium-letter-spacing);
+  }
+
+  .westron-text[data-role="footnote.strong"] {
+    font-family: var(--westron-typography-footnote-strong-font-family);
+    font-size: var(--westron-typography-footnote-strong-font-size);
+    font-weight: var(--westron-typography-footnote-strong-font-weight);
+    line-height: var(--westron-typography-footnote-strong-line-height);
+    letter-spacing: var(--westron-typography-footnote-strong-letter-spacing);
+  }
+
+  .westron-text[data-role="caption.medium"] {
+    font-family: var(--westron-typography-caption-medium-font-family);
+    font-size: var(--westron-typography-caption-medium-font-size);
+    font-weight: var(--westron-typography-caption-medium-font-weight);
+    line-height: var(--westron-typography-caption-medium-line-height);
+    letter-spacing: var(--westron-typography-caption-medium-letter-spacing);
+  }
+
+  .westron-text[data-role="code.regular"] {
+    font-family: var(--westron-typography-code-regular-font-family);
+    font-size: var(--westron-typography-code-regular-font-size);
+    font-weight: var(--westron-typography-code-regular-font-weight);
+    line-height: var(--westron-typography-code-regular-line-height);
+    letter-spacing: var(--westron-typography-code-regular-letter-spacing);
+  }
+
+  .westron-text[data-role="code.strong"] {
+    font-family: var(--westron-typography-code-strong-font-family);
+    font-size: var(--westron-typography-code-strong-font-size);
+    font-weight: var(--westron-typography-code-strong-font-weight);
+    line-height: var(--westron-typography-code-strong-line-height);
+    letter-spacing: var(--westron-typography-code-strong-letter-spacing);
+  }
+}

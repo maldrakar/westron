@@ -6,7 +6,8 @@ import Foundation
 /// - Each contract with a hand-written cell (`WebMatrixCell`) gets a page per sheet of its snapshot matrix,
 ///   `catalog/<id>/<sheet id>.html`: the same combinations, sheets and sheet ids as Apple's generated matrix
 ///   (`SnapshotMatrix`), in the four themes, a section per theme under `data-theme`, columns the column axis and rows
-///   rest and each state alone, the states forced through `data-westron-state`, `disabled` and the ARIA attribute.
+///   rest and each state alone, the states forced through `data-westron-state`, `disabled` and the ARIA attribute, or,
+///   in a contract with no states, the row axis's values at rest (Icon's glyphs).
 ///   A forbidden cell says which constraint leaves it out. The component's supplements get pages of their own, marked
 ///   "not a contract option".
 /// - `catalog/index.html` links every page; `catalog/catalog.css` is the pages' own frame, in tokens.
@@ -60,7 +61,11 @@ public struct WebCatalog: Generator {
         let sheet: String
         let title: String
         let supplement: String?
+        /// The supplement's note: what each cell draws.
+        var note: String? = nil
         let columnAxis: String
+        /// The axis down the rows, whose values `rows` then are; nil when the rows are rest and the states.
+        let rowAxis: String?
         let columns: [String]
         let rows: [String?]
         /// By column, then by row.
@@ -107,10 +112,8 @@ public struct WebCatalog: Generator {
         else {
             throw ContractProblem(source: source, place: "options", "the web catalog needs a column axis")
         }
-        guard matrix.rowAxis == nil else {
-            throw ContractProblem(source: source, place: "options", "the web catalog draws no row axis yet (#42)")
-        }
-        let fixedAxes = matrix.axes.indices.filter { $0 != columnIndex }
+        let rowIndex = matrix.rowAxis.flatMap { rowAxis in matrix.axes.firstIndex { $0.name == rowAxis } }
+        let fixedAxes = matrix.axes.indices.filter { $0 != columnIndex && $0 != rowIndex }
         var contractPages: [Page] = []
         var supplementPages: [Page] = []
         for sheet in matrix.sheets {
@@ -119,13 +122,23 @@ public struct WebCatalog: Generator {
             let titleParts = zip(fixedAxes, sheet.fixed).filter { matrix.axes[$0.0].unnamed != $0.1 }
                 .map { "\(matrix.axes[$0.0].name) \($0.1)" }
             func page(supplement: WebMatrixCell.Supplement?) -> Page {
+                // A supplement of its own rows draws them in place of the sheet's, on one page for the sheets that
+                // split the rows.
+                let rows = supplement?.rows.map { $0.map { Optional($0) } } ?? sheet.rows
+                let sheetID =
+                    supplement?.rows == nil
+                    ? sheet.id
+                    : sheet.id.replacingOccurrences(of: "_rows-[0-9]+$", with: "", options: .regularExpression)
+                // With a row axis a row is one of its values at rest; otherwise it is rest or a state.
                 let cells = sheet.columns.map { column in
-                    let values = SnapshotMatrix.values(sheet.fixed, column: (columnIndex, column), row: nil)
-                    let options = zip(matrix.axes, values).map { (name: $0.name, value: $1) }
-                    let byName = Dictionary(uniqueKeysWithValues: options.map { ($0.name, $0.value) })
-                    let excluded = matrix.excluded.first { $0.values == values }?.constraint
-                    return sheet.rows.map { state in
-                        Cell(
+                    rows.map { row in
+                        let rowValue = rowIndex.map { (index: $0, value: row ?? "") }
+                        let state = rowIndex == nil ? row : nil
+                        let values = SnapshotMatrix.values(sheet.fixed, column: (columnIndex, column), row: rowValue)
+                        let options = zip(matrix.axes, values).map { (name: $0.name, value: $1) }
+                        let byName = Dictionary(uniqueKeysWithValues: options.map { ($0.name, $0.value) })
+                        let excluded = matrix.excluded.first { $0.values == values }?.constraint
+                        return Cell(
                             options: options, state: state, excluded: excluded,
                             tokens: bindings.resolve(options: byName, state: state),
                             html: excluded == nil ? cell.html(byName, state, supplement?.id) : "")
@@ -134,13 +147,15 @@ public struct WebCatalog: Generator {
                 let title = ([contract.id] + (supplement.map { [$0.title] } ?? []) + titleParts)
                     .joined(separator: " · ")
                 return Page(
-                    component: contract.id, sheet: supplement.map { "\($0.id)_\(sheet.id)" } ?? sheet.id,
-                    title: title, supplement: supplement?.id, columnAxis: columnAxis, columns: sheet.columns,
-                    rows: sheet.rows, cells: cells)
+                    component: contract.id, sheet: supplement.map { "\($0.id)_\(sheetID)" } ?? sheet.id,
+                    title: title, supplement: supplement?.id, note: supplement?.note, columnAxis: columnAxis,
+                    rowAxis: matrix.rowAxis,
+                    columns: sheet.columns, rows: rows, cells: cells)
             }
             contractPages.append(page(supplement: nil))
             for supplement in cell.supplements where supplement.applies(fixed) {
-                supplementPages.append(page(supplement: supplement))
+                let drawn = page(supplement: supplement)
+                if !supplementPages.contains(where: { $0.sheet == drawn.sheet }) { supplementPages.append(drawn) }
             }
         }
         return contractPages + supplementPages
@@ -183,10 +198,15 @@ public struct WebCatalog: Generator {
             if page.supplement != nil {
                 lines.append("<p class=\"catalog-badge\">Not a contract option</p>")
             }
+            let rows =
+                page.rowAxis.map { "rows are \(escape($0)), each at rest" }
+                ?? (page.rows == [nil]
+                    ? "at rest"
+                    : "rows are rest and each state alone, forced through data-westron-state, disabled and aria-busy")
             lines.append(
                 "<p class=\"catalog-note\">Snapshot matrix from the contract: columns are \(escape(page.columnAxis)), "
-                    + "rows are rest and each state alone, forced through data-westron-state, disabled and aria-busy.</p>"
-            )
+                    + "\(rows).</p>")
+            if let note = page.note { lines.append("<p class=\"catalog-note\">\(escape(note))</p>") }
             if page.rows.contains("focus") {
                 lines.append(
                     "<p class=\"catalog-note\">No token binding depends on focus; on the web westron draws its focus "

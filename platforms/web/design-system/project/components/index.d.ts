@@ -29,3 +29,31 @@ export interface ButtonProps {
   /** `data-floating`; absent: `false`. The button stands over content, outside the layout and any bar, rather than among it: secondary on the system's glass from OS 26 and on a raised surface before it, primary on its own fill with a shadow. */
   floating?: boolean;
 }
+
+/**
+ * Icon: An icon of westron's registry, drawn as the platform's own glyph image: westron adds the names, how a glyph is drawn and what assistive technology hears of it (design-language/07, decisions/0011).
+ *
+ * Markup: <span class="westron-icon" data-glyph="tray" aria-hidden="true"></span>
+ */
+export type IconScale = "small" | "medium" | "large";
+/** The slots: `label`, `role="img"` and `aria-label="…"` on the element in place of `aria-hidden="true"`, when the glyph means something no text beside it says. */
+export type IconSlot = "label";
+export interface IconProps {
+  /** `data-glyph`; required. No default: every use names its glyph. */
+  glyph: IconName;
+  /** `data-scale`; absent: `medium`. The platform's relative scale against the text the icon takes its size from: medium is the text's own size. */
+  scale?: IconScale;
+}
+
+/**
+ * Text: A text role on the platform's own text view: westron adds no text type of its own, only the role.
+ *
+ * Markup: <p class="westron-text" data-role="heading.large">Tasks · Дела</p>
+ */
+export type TextRole = "heading.large" | "heading.medium" | "heading.small" | "heading.overline" | "body.regular" | "body.strong" | "callout.regular" | "callout.strong" | "subheadline.regular" | "subheadline.medium" | "subheadline.strong" | "footnote.regular" | "footnote.medium" | "footnote.strong" | "caption.medium" | "code.regular" | "code.strong";
+/** The slots: `label`, the element's content. */
+export type TextSlot = "label";
+export interface TextProps {
+  /** `data-role`; required. No default: every call of the role names one. */
+  role: TextRole;
+}

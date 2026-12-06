@@ -603,8 +603,16 @@ struct PrototypeReader {
                 } else {
                     report(element.line, "\(attribute)=\"\(value)\" on \(className) is not a whole number")
                 }
-            case .tokenGroup:
-                if value.isEmpty { report(element.line, "\(attribute) on \(className) is empty") }
+            case .tokenGroup(let group, _):
+                if value.isEmpty {
+                    report(element.line, "\(attribute) on \(className) is empty")
+                } else if !references.tokens.values.contains(where: { $0.path == "\(group).\(value)" }) {
+                    report(
+                        element.line,
+                        "\(attribute)=\"\(value)\" on \(className) is not a token of \(group): its path after "
+                            + "\"\(group).\", as \(attribute)=\"body.regular\"")
+                }
+                values[option.name] = value
             }
         }
         for attribute in element.attributes

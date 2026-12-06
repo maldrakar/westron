@@ -170,7 +170,33 @@ struct WebLibraryTests {
         #expect(page.contents.contains(" disabled"))
         let matrix = try #require(files.first { $0.path == WebCatalog.matrixFile })
         let json = try JSONSerialization.jsonObject(with: Data(matrix.contents.utf8)) as? [String: Any]
-        #expect((json?["pages"] as? [Any])?.count == 36)
+        let entries = try #require(json?["pages"] as? [[String: Any]])
+        #expect(entries.filter { $0["component"] as? String == "button" }.count == 36)
         #expect(files.contains { $0.path == "\(WebCatalog.catalogDirectory)/index.html" })
+    }
+
+    @Test("draws a contract with a row axis: Icon's glyphs as rows, its supplements on pages of their own rows")
+    func catalogRows() throws {
+        let files = try WebCatalog(
+            directory: path(ContractCheck.defaultDirectory), schemaFile: path(ContractSchema.defaultFile),
+            resolverFile: path(TokenCheck.defaultResolver), registryFile: path(IconRegistry.defaultFile)
+        ).run()
+        let matrix = try #require(files.first { $0.path == WebCatalog.matrixFile })
+        let json = try JSONSerialization.jsonObject(with: Data(matrix.contents.utf8)) as? [String: Any]
+        let entries = try #require(json?["pages"] as? [[String: Any]])
+        let icon = entries.filter { $0["component"] as? String == "icon" }
+        let sheets = icon.compactMap { $0["sheet"] as? String }
+        #expect(sheets.contains("all_rows-1"))
+        #expect(sheets.contains("beside-text_all") && sheets.contains("color-roles_all"))
+        let first = try #require(icon.first { $0["sheet"] as? String == "all_rows-1" })
+        let cells = try #require(first["cells"] as? [[String: Any]])
+        let cell = try #require(cells.first)
+        #expect(cell["state"] is NSNull)
+        #expect((cell["options"] as? [String: String])?["glyph"] == cell["row"] as? String)
+        let text = entries.filter { $0["component"] as? String == "text" }
+        #expect(text.count == 6)
+        #expect(
+            text.allSatisfy { ($0["cells"] as? [[String: Any]])?.allSatisfy { $0["row"] as? String == "rest" } == true }
+        )
     }
 }

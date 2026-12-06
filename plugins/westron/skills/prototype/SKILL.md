@@ -39,7 +39,8 @@ In westron's own repository, link `platforms/web/dist/` instead of a copy.
    `aria-busy="true"`, `aria-expanded`), its slots as `westron-<id>__<slot>` children, its label in words or
    `aria-label`. A glyph is `<span class="westron-icon" data-glyph="<registry name>" aria-hidden="true"></span>`.
 2. **Tokens only.** Every value in the page's own `<style>` is `var(--westron-…)`: layout, gaps, colors, radii,
-   borders. Text takes a text role's five parts together (`--westron-typography-<role>-font-family`, `-font-size`,
+   borders. Text takes a text role: Text, `<h2 class="westron-text" data-role="heading.medium">`, or in a rule of
+   your own the role's five parts together (`--westron-typography-<role>-font-family`, `-font-size`,
    `-font-weight`, `-line-height`, `-letter-spacing`). No other stylesheet, font, SVG or library. A raw value you keep
    on purpose carries `/* westron-lint: allow <reason> */`; it becomes a question in the brief.
 3. **Never restyle or imitate a westron component.** On a westron element, set only where it stands: margins, width,

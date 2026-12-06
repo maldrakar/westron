@@ -1,7 +1,7 @@
 # Pattern: An empty state
 
-`data-westron-pattern="empty-state"` · composes `westron-icon-tile` (not on the web yet), `westron-text` (not on the web
-yet) and `westron-button`. Its examples are SwiftUI; on the web, take each component's markup from its README.
+`data-westron-pattern="empty-state"` · composes `westron-icon-tile` (not on the web yet), `westron-text` and
+`westron-button`. Its examples are SwiftUI; on the web, take each component's markup from its README.
 
 Approved by the owner on 2026-11-27 (#35, decisions/0018, point 6: the second pattern), with the recommended answer to
 each of the four questions an agent proposed it with on 2026-11-26: the tile at `.imageScale(.large)`, the action at

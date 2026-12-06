@@ -1,0 +1,37 @@
+/*
+ * Icon (spec/components/icon/icon.spec.yaml, platforms.web): a glyph of westron's registry, the element's own mask.
+ *
+ *   <span class="westron-icon" data-glyph="tray" aria-hidden="true"></span>
+ *   <span class="westron-icon" data-glyph="sun" role="img" aria-label="Today"></span>
+ *
+ * The glyph, its mask over currentColor, its 1 em box and its color under forced colors are generated/icons.css's,
+ * from the registry (decisions/0020, point 3.3). This file adds the option scale, data-scale="small" or "large"
+ * (medium when absent), and how the box sits on the line of text around it.
+ *
+ * The box is centered on the middle of the text's capital letters, as SF Symbols sit beside text on Apple, at every
+ * scale: an inline box with no text of its own would otherwise put its bottom on the baseline and ride high. A flex
+ * or grid item, as in Button's icon slot, ignores vertical-align, and its container places it.
+ *
+ * The scales are SF Symbols' relative image scales, measured on Apple's references against medium, the text's own
+ * size: small about 0.8 of it, large about 1.29.
+ */
+
+@layer westron.components {
+  .westron-icon {
+    --_icon-size: 1em; /* westron-lint: allow the text's own size, the icon's medium scale */
+    /* westron-lint: allow the middle of the capitals, where SF Symbols center a glyph beside text */
+    vertical-align: calc(0.5cap - var(--_icon-size) / 2);
+  }
+
+  .westron-icon[data-scale="small"] {
+    --_icon-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale against the text's size */
+    inline-size: var(--_icon-size);
+    block-size: var(--_icon-size);
+  }
+
+  .westron-icon[data-scale="large"] {
+    --_icon-size: 1.29em; /* westron-lint: allow SF Symbols' large image scale against the text's size */
+    inline-size: var(--_icon-size);
+    block-size: var(--_icon-size);
+  }
+}

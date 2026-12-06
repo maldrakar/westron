@@ -727,3 +727,44 @@ decisions' notes named below, are unchanged; where they say "pending the owner's
 
 The web's icon set, which point 3.3 leaves to #42, is the owner's decision of the same day, recorded in
 decisions/0011, "Note of 2026-12-06: the web's icon set".
+
+## Note of 2026-12-06: Text and Icon on the web
+
+#42's first piece brought Text and Icon to the web, and the generators' groundwork for the components after them. It
+made the choices below, which the body above leaves open or does not foresee. Each is accepted under the owner's
+standing permission of 2026-12-06, pending the owner's confirmation. The body and the notes above are unchanged.
+
+1. **Text sets a role's five parts and resets the margins.** Point 1.1 puts Text's class on the product's own
+   element, and point 2.2 maps its tokens option to `data-role="heading.medium"`. The role sets the family, the size,
+   the weight, the line height and the letter spacing of its token, and no color: the element keeps the color it
+   inherits, as Apple's `.textRole(_:)` sets no color. The class also sets the element's margins to 0, since Apple's
+   Text has none, and the product spaces its text with the space tokens. Without a role, the element keeps the font it
+   inherits. The line height is the token's, where Apple draws the font's own, because CSS's `normal` differs between
+   browsers (`spec/components/text/text.spec.yaml`, `platforms.web`).
+2. **Icon's scale is 0.8 em and 1.29 em.** Point 3.3 draws a glyph at 1 em, and the contract's `scale` is
+   `data-scale`, small or large (medium when absent). The factors are SF Symbols' image scales, measured on Apple's
+   references, `platforms/apple/Snapshots/`, as the ratio of a glyph's width at small and at large to its width at
+   medium.
+3. **An inline Icon is centred on the text's capitals.** Its box is centred on the middle of the capital letters,
+   `vertical-align: calc(0.5cap - <its size> / 2)`, as an SF Symbol sits beside text. A flex or grid item ignores
+   `vertical-align`, so in Button's icon slot the grid places it and Button draws exactly as before; the compare of the
+   matrix before and after found its 432 pictures equal. What sits on the line is the box, not the drawing: a glyph
+   drawn high or low in its 24-unit box sits that much higher or lower than its SF Symbol.
+4. **Point 3.3's masks are taken as #42's decision.** As point 3.3 recommends, `icons.css` draws the glyph, and
+   `src/components/icon.css` adds the scale and the alignment. The glyph's weight is the set's fixed stroke, which
+   does not follow the role around it. Icon's `platforms.web` block records it as a difference from Apple.
+5. **Button's glyph is settled.** Button's `platforms.web` block said #42 would decide its glyph's baseline and
+   weight. With Icon, both are recorded differences, not open work: the slot puts the glyph's box on the label's first
+   baseline, and its weight does not follow `icon.font`.
+6. **The catalog has a row axis, as Apple's matrix does.** A contract with an icons option and no states runs the
+   registry's names down the rows: Icon's sheets are `all_rows-1` to `all_rows-6`, with scale as the columns. Any
+   other contract keeps rest and each state alone as its rows. A supplement may give rows of its own, drawn on one
+   page, `<supplement>_<sheet>`, with the sheet's `_rows-N` dropped. Icon's two are Apple's: `beside-text`, the icon in
+   four text roles, and `color-roles`, in five colors of its context. A supplement may also add a note to its page.
+7. **Point 4 of the note on prototypes is superseded.** That point wrote text as a plain element with a role's five
+   tokens, because Text was not on the web. Text is on the web now, so a prototype writes Text, `class="westron-text"`
+   with `data-role`, or the five parts in a rule of its own. `tools/westron prototype check` holds `data-role` to the
+   typography tokens.
+8. **`check.sh test` runs every spec in `tests/`** except the matrix's and compare's. A component's spec runs once
+   it exists, with no edit to the script. `a11y.spec.mjs` holds each component's accessibility block, and fails on a
+   catalog page of a component that has none.

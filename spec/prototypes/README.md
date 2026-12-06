@@ -106,7 +106,8 @@ a token, `var(--westron-<token path>)`, a name `platforms/web/generated/tokens.c
 - no curve: `cubic-bezier()`, `steps()`, `linear()`, and in a transition or an animation the keywords `ease`,
   `ease-in`, `ease-out`, `ease-in-out`, `linear`, `step-start` and `step-end`;
 - no file: `url()`, `image-set()`, which no marker allows;
-- text through a text role's five parts together, `--westron-typography-<role>-font-family`, `-font-size`,
+- text through Text, `class="westron-text" data-role="<role>"`, or, in a rule of the page's own, a text role's five
+  parts together, `--westron-typography-<role>-font-family`, `-font-size`,
   `-font-weight`, `-line-height` and `-letter-spacing`; no font, size, weight or opacity of its own;
 - a custom property of the page's own (`--gap`) holds tokens and nothing else: `--gap: var(--westron-space-200)`;
   the brief names the token where the property is used; `--o: 0.4` is a raw value like any other;

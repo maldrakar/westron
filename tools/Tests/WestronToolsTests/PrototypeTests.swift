@@ -159,6 +159,11 @@ struct PrototypeTests {
             problems(page(button.replacingOccurrences(of: ">Save<", with: "><"))).contains {
                 $0.contains("its contract requires a label")
             })
+        #expect(problems(page(#"<h2 class="westron-text" data-role="heading.medium">Lists</h2>"#)).isEmpty)
+        #expect(
+            problems(page(#"<p class="westron-text" data-role="heading.huge">Lists</p>"#)).contains {
+                $0.contains(#"data-role="heading.huge" on westron-text is not a token of typography"#)
+            })
     }
 
     @Test("a constraint the contract makes an error is a problem")

@@ -8,6 +8,9 @@ struct DesignSystemComponent {
     let cell: WebMatrixCell
     /// The section of the page's component table.
     let group: String
+    /// The values of the options whose values are tokens or icons, by option, as the snapshot matrix resolves them:
+    /// Text's typography roles, Icon's registry names.
+    var listed: [String: [String]] = [:]
 
     var contract: ComponentContract { card.contract }
     var document: JSON { card.document }
@@ -32,7 +35,16 @@ struct DesignSystemComponent {
         switch option.kind {
         case .enumeration(let values, _): values
         case .bool: ["false", "true"]
-        default: []
+        case .tokenGroup, .icons: listed[option.name] ?? []
+        case .integer: []
+        }
+    }
+
+    /// Whether every instance names a value: an enum, a token option or a glyph with no default.
+    func isRequired(_ option: ComponentContract.Option) -> Bool {
+        switch option.kind {
+        case .enumeration(_, nil), .tokenGroup(_, nil), .icons(optional: false): true
+        default: false
         }
     }
 
@@ -146,7 +158,16 @@ struct DesignSystemComponent {
                 text +=
                     ": present, empty or `\"true\"`, is true; absent is false"
                     + (value ? ", and the default is true." : ", the default.")
-            default:
+            case .tokenGroup(let group, let value):
+                text +=
+                    ": a \(group) token's path after `\(group).`, "
+                    + ContextMarkdown.list(values(option).map { "`\"\($0)\"`" }, conjunction: "or") + ". "
+                    + (value.map { "Absent: `\"\($0)\"`." } ?? "Required: every instance names one.")
+            case .icons(let optional):
+                text +=
+                    ": a name of the icon registry, the section \"Icons\". "
+                    + (optional ? "Absent: no glyph." : "Required: every instance names one.")
+            case .integer:
                 text += "."
             }
             if let description = option.description { text += " " + card.usable(description) }
@@ -161,7 +182,7 @@ struct DesignSystemComponent {
                 out += ContextMarkdown.item(
                     markup.contains(slotClass)
                         ? "`\(slot)`: a child `<span class=\"\(slotClass)\">`, as in the markup above."
-                        : "`\(slot)`: the element's content.")
+                        : cell.slots[slot].map { "`\(slot)`: \($0)." } ?? "`\(slot)`: the element's content.")
             }
         }
 
@@ -231,7 +252,8 @@ struct DesignSystemComponent {
                     + "card for `\(contract.id)` has the rest.")
             out += ["", "| Contract | HTML | SwiftUI |", "|---|---|---|"]
             for option in contract.options {
-                let shown = values(option).filter { $0 != defaultValue(option) }
+                // A token option's and a glyph's values are listed above, not a row each.
+                let shown = listed[option.name] != nil ? [] : values(option).filter { $0 != defaultValue(option) }
                 for value in shown.isEmpty ? [""] : shown {
                     out.append(
                         "| `\(option.name)`\(value.isEmpty ? "" : ": `\(value)`") | "
@@ -388,10 +410,16 @@ struct DesignSystemComponent {
             case .bool: type = "boolean"
             case .integer: type = "number"
             case .icons: type = iconType
-            case .tokenGroup: type = "string"
+            case .tokenGroup:
+                let listed = values(option)
+                if listed.isEmpty {
+                    type = "string"
+                } else {
+                    out.append("export type \(typeName) = " + listed.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
+                    type = typeName
+                }
             }
-            let required: Bool
-            if case .enumeration(_, nil) = option.kind { required = true } else { required = false }
+            let required = isRequired(option)
             var doc = "`\(Self.attribute(option.name))`"
             if let value = defaultValue(option) {
                 doc += "; absent: `\(value)`"
@@ -418,9 +446,18 @@ struct DesignSystemComponent {
                 "export type \(name)State = " + contract.states.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
         }
         if !contract.slots.isEmpty {
+            let markup = html(defaults)
+            let children = contract.slots.filter { markup.contains("\(className)__\($0)") }
             out.append(
-                "/** The slots, children of the element: "
-                    + contract.slots.map { "`\(className)__\($0)`" }.joined(separator: ", ") + ". */")
+                children == contract.slots
+                    ? "/** The slots, children of the element: "
+                        + contract.slots.map { "`\(className)__\($0)`" }.joined(separator: ", ") + ". */"
+                    : "/** The slots: "
+                        + contract.slots.map { slot in
+                            children.contains(slot)
+                                ? "`\(slot)`, the child `\(className)__\(slot)`"
+                                : "`\(slot)`, " + (cell.slots[slot] ?? "the element's content")
+                        }.joined(separator: "; ") + ". */")
             out.append(
                 "export type \(name)Slot = " + contract.slots.map { "\"\($0)\"" }.joined(separator: " | ") + ";")
         }

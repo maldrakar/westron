@@ -13,4 +13,5 @@ westron's stylesheet draws these components today, and a prototype writes no oth
 component, and anything westron lacks, is a stand-in marked `data-westron-gap`.
 
 - Button, `westron-button`: its card `../../westron/context/components/button.md`; its markup, options and states on the web `components/Button.md`
-- Icon, `westron-icon`: its card `../../westron/context/components/icon.md`; its markup in `handoff-format.md`, "The components"
+- Icon, `westron-icon`: its card `../../westron/context/components/icon.md`; its markup, options and states on the web `components/Icon.md`
+- Text, `westron-text`: its card `../../westron/context/components/text.md`; its markup, options and states on the web `components/Text.md`
