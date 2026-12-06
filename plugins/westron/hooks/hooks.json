@@ -1,5 +1,5 @@
 {
-  "description": "After an edit of a Swift file that the product's westron-lint.json lists, the raw-values lint of the westron revision it pins (decisions/0019, point 2.6); nothing in a product without one.",
+  "description": "After an edit of a Swift or CSS file that the product's westron-lint.json lists, the raw-values lint of the westron revision it pins (decisions/0019, point 2.6); nothing in a product without one.",
   "hooks": {
     "PostToolUse": [
       {

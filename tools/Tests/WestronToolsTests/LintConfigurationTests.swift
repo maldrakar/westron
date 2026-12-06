@@ -45,11 +45,13 @@ struct RawValuesMarkerTests {
         #expect(scan.violations.map(\.line) == [5, 5])
     }
 
-    @Test("rule sets are picked by file extension; only Swift has one")
+    @Test("rule sets are picked by file extension; Swift and CSS have one, JavaScript none")
     func ruleSetsByExtension() {
-        #expect(RawValues.ruleSets.map(\.language) == ["Swift"])
+        #expect(RawValues.ruleSets.map(\.language) == ["Swift", "CSS"])
         #expect(RawValues.ruleSet(forPath: "Sources/App/View.swift")?.language == "Swift")
-        #expect(RawValues.ruleSet(forPath: "web/button.css") == nil)
+        #expect(RawValues.ruleSet(forPath: "web/button.css")?.language == "CSS")
+        #expect(RawValues.ruleSet(forPath: "web/westron.js") == nil)
+        #expect(RawValues.ruleSet(forPath: "web/button.CSS") == nil)
         #expect(RawValues.ruleSet(forPath: "Sources/swift") == nil)
         #expect(RawValues.ruleSet(forPath: "Sources/.swift") == nil)
         #expect(RawValues.ruleSet(forPath: "View.Swift") == nil)
@@ -101,6 +103,29 @@ struct LintConfigurationTests {
                     + "for a deliberate exception: // westron-lint: allow <reason>",
                 "westron-lint: files checked: 2, exceptions: 1, violations: 1",
             ])
+    }
+
+    @Test("a listed directory of a web library: its CSS read with CSS's rules, its script and documents skipped")
+    func webSources() throws {
+        let scratch = try Scratch([
+            "westron-lint.json": #"{"rawValues": {"paths": ["web/src"]}}"#,
+            "web/src/base.css": ":root {\n  color: var(--westron-color-text-primary);\n}\n",
+            "web/src/components/chip.css":
+                ".chip {\n  gap: 6px;\n  margin: -1px; /* westron-lint: allow a hairline */\n}\n",
+            "web/src/westron.js": "element.style.padding = '12px';\n",
+            "web/README.md": "padding: 12px;\n",
+            "web/generated/tokens.css": ":root { --westron-space-50: 4px; }\n",
+        ])
+        let outcome = scratch.run()
+        #expect(outcome.exitCode == 1)
+        #expect(
+            outcome.errors == [
+                "web/src/components/chip.css:2:8: raw value (size or spacing) `6px`: use a token; "
+                    + "for a deliberate exception: /* westron-lint: allow <reason> */",
+                "westron-lint: files checked: 2, exceptions: 1, violations: 1",
+            ])
+        let edited = scratch.run(["web/src/components/chip.css", "web/src/westron.js", "web/generated/tokens.css"])
+        #expect(edited.errors.last == "westron-lint: files checked: 1, exceptions: 1, violations: 1")
     }
 
     @Test("files and directories given are read only where the list covers them")
@@ -226,10 +251,10 @@ struct LintConfigurationTests {
         #expect(given.output == ["westron-lint: files checked: 0, exceptions: 0, no violations"], "\(given)")
     }
 
-    @Test("westron's own westron-lint.json lists WestronUI")
+    @Test("westron's own westron-lint.json lists WestronUI and the web's hand-written sources")
     func westronsOwn() throws {
         let configuration = try LintConfiguration.load(from: repositoryRoot)
-        #expect(configuration.paths == ["platforms/apple/Sources/WestronUI"])
+        #expect(configuration.paths == ["platforms/apple/Sources/WestronUI", "platforms/web/src"])
         #expect(configuration.exclude.isEmpty)
     }
 }
