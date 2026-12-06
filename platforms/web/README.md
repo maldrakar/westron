@@ -368,3 +368,39 @@ pull request that changes what the matrix draws, with the label `record-snapshot
 `record-snapshots` (every platform), or by hand, `gh workflow run snapshot-references.yml --ref <branch> -f
 platforms=web` (on `main` also `-f allow-main=true`). A commit a workflow pushes starts no checks: close and reopen the
 pull request, then merge. `.lfsconfig` keeps the references out of a plain clone, as Apple's; the jobs pull them.
+
+### Raw values
+
+The hand-written CSS, `src/base.css` and `src/components/*.css`, takes its values from the tokens, `var(--westron-…)`
+(AGENTS.md, rule 2). The raw-values lint holds it: westron's `westron-lint.json` lists `platforms/web/src`, and
+`tools/westron lint raw-values` (a step of `tools/check.sh`, which CI runs) reads its `.css` files with `WestronLint`'s
+CSS rules (decisions/0019, point 2.7; decisions/0020, point 4.1), and the repository's post-edit hook after each edit
+of one. `src/westron.js` is not linted: the lint has no rules for JavaScript, and the script sets no look. The
+generated files, `generated/` and `dist/`, are not listed.
+
+A value no token can carry takes the marker, with its reason, on its line or alone on the line above:
+
+```css
+border-radius: 9999px; /* westron-lint: allow the contract's capsule, a shape and no token */
+```
+
+What the rules take as raw: a hex, a color function (`rgb()`, `oklch()`, …) or a named color, and a share in
+`color-mix()` but `0%` and `100%`; a system color (`Canvas`, `ButtonText`, …) outside a `@media` block, at any depth,
+that holds only under forced colors (`(forced-colors: active)`); a length or any other dimension and a percentage, in a custom property of a component's own (`--_gap: 4px`)
+and in a `var()` fallback too, and a bare number in `stroke-width`, `stroke-dasharray` and `stroke-dashoffset`; a
+duration, an easing function, and an easing keyword in `transition*`, `animation*` or a custom property; an angle but
+a whole turn; a font family, in `font` every name, quoted or not; a bare number in `opacity`, `scale`,
+`font-weight`, `line-height`, `z-index` and inside `scale()`, an axis's value in `font-variation-settings`, a filter
+function's amount (`opacity(0.5)`, `brightness(0.8)`, …) but 0, 1, `0%` and `100%`, and a number in `matrix()` or
+`matrix3d()` but 0, 1 and -1; a weight or size keyword (`bold`, `bolder`, `lighter`, `xx-small` to `xxx-large`,
+`smaller`, `larger`); a bare number but 0, 1 and -1 in a component's own custom property (`--_o: 0.5`), which would
+carry it past those rules; and a breakpoint in `@media`, `@container` or `@import`'s media list, where a custom
+property cannot stand, so it carries the marker. Escapes are decoded first (`r\65 d` is `red`). What they do not: 0 in
+any unit; `100%` and `50%`, the whole and the half, outside `color-mix()`; `1` for an opacity or a scale; `fr`;
+keywords (`none`, `auto`, `inherit`, `normal`, layout's, and the system fonts in `font`, `caption`, `menu`, …),
+`currentColor`, `transparent`, and the system colors under forced colors, which they draw in (`ButtonText`,
+`GrayText`); `var()` of any custom property; `calc()` and other functions, whose arguments are checked; bare numbers
+elsewhere (`aspect-ratio: 1`, a multiplier in `calc()`, `font-feature-settings: "tnum" 1`, any in a `--westron-…`
+property such as the flag `--westron-high-contrast`); strings, `url()`, selectors, the preludes of `@supports`,
+`@layer` and `@keyframes`, and the descriptors of `@font-face`. The full list is in
+`platforms/apple/Sources/WestronLint/RawValues+CSS.swift`.

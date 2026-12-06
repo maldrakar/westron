@@ -3,7 +3,7 @@
 Date: 2026-11-28. Status: accepted on 2026-11-29 (#38) by the coordinating agent, to whom the owner delegated phase
 5's decisions on 2026-11-28, with the recommended answer to each of the eight questions (below, "Questions answered").
 Note of 2026-11-29: gap G4, which section 2 names twice, is answered with no token (below, "Note of
-2026-11-29").
+2026-11-29"). Note of 2026-12-06: the rules for CSS of point 2.7 are built (below, "Note of 2026-12-06").
 
 ## Context
 
@@ -293,7 +293,7 @@ Proposed by the coordinating agent's implementer, 2026-11-28.
 
 ### 4. Not done now, deliberately
 
-- No rule set for CSS or any other language (phase 6, point 2.7).
+- No rule set for CSS or any other language (phase 6, point 2.7). CSS's was added on 2026-12-06 (the note below).
 - No check that a product's block matches the revision it pins (a `westron-lint` mode that compares the text between
   the markers with the pinned `product-agents.md`). It is cheap later; until a second product exists, `/westron:adopt`
   refreshes it.
@@ -375,6 +375,54 @@ writes no frame and no marker, and neither does the pattern `form` (`spec/patter
 macOS 14, which was not measured, a product that supports it sizes its sheet there itself, as a screen-level measure of
 its own, and writes the marker with its reason. The marker's form, the rule that every exception carries a reason, and
 the pilot's sheet sizes as marked exceptions stand as written above.
+
+## Note of 2026-12-06: the rules for CSS
+
+Point 2.7 named the rule set for `.css` by three examples, raw hex, `px` and `rem` outside `var(--westron-…)`, and
+decisions/0020 (point 4.1) has westron's `westron-lint.json` list `platforms/web/src`. Both are built: `WestronLint`
+reads a `.css` file with rules of its own (`RawValues+CSS.swift`, Foundation only, through a small tokenizer, so that
+comments, strings and `url(…)` are never values), and the list names `platforms/web/src`, whose `westron.js` the lint
+skips (it has no rules for JavaScript). What the point left open was decided by one test: would the same value in Swift
+be a violation of the Swift rules, or would it hide a value westron wants to hear about (point 2.3)?
+
+- *Raw:* every class of the Swift rules in CSS's form: a hex, a color function or a named color, and a share in
+  `color-mix()` but `0%` and `100%`; a length, any other dimension and a percentage, `em` too, and a bare number in
+  `stroke-width`, `stroke-dasharray` and `stroke-dashoffset`, which SVG reads as a length; a duration and an easing (a
+  function anywhere, a keyword in `transition*`, `animation*` or a custom property); a font family, in `font` every
+  name, quoted or not; a bare number in the opacity properties, `scale`, `zoom`,
+  `font-weight`, `line-height`, `z-index`, `font` and inside `scale()`, an axis's value in `font-variation-settings`
+  (`"wght" 600`), the amount of a filter function (`opacity()`, `brightness()`, `saturate()`, `contrast()`,
+  `grayscale()`, `invert()`, `sepia()`) but 0, 1, `0%` and `100%`, and a number in `matrix()` or `matrix3d()` but 0, 1
+  and -1; a keyword that hides a weight or a size (`bold`, `bolder`, `lighter`; `xx-small` to `xxx-large`, `smaller`,
+  `larger`); and an angle. A component's own custom property is checked like any declaration (`--_gap: 4px` is raw),
+  and so is a `var()`'s fallback; its bare numbers, but 0, 1 and -1, are raw too (`--_o: 0.5`), since `opacity:
+  var(--_o)` would carry one past the rules for opacity, weight and line height. A system color (`Canvas`,
+  `ButtonText`, `AccentColor`, …) is raw outside a `@media` block, at any depth, that holds only under forced colors
+  (`forced-colors: active` or the feature alone, with no `none`, `not`, `or` or comma), but in `font`, `font-family`,
+  `transition`, `transition-property` and `will-change`, where `menu` and `background` name a font and a property.
+  Names are read with their escapes decoded, so `r\65 d` is `red` and `#f\66 f` is `#fff`.
+- *Not raw:* 0 in any unit, and 1 for an opacity or a scale, as in Swift; `100%` and `50%` and their negatives, the
+  whole and the half, outside `color-mix()`, which layout and the visually hidden pattern need and no token could name;
+  a whole turn; `fr`; keywords (`normal`, `inherit` and the like; in `font` its style, `small-caps`, its stretch and
+  the system fonts, `caption`, `menu`, …), `currentColor`, `transparent` (the absence of a color, as `Color.clear` is,
+  which `button.css` writes for a binding with no value), and the system colors under forced colors, which require
+  them; bare numbers in other properties (`aspect-ratio: 1`, a multiplier in `calc()`, a feature's `1` in
+  `font-feature-settings`), a component's custom property's 0, 1 and -1, and any in a `--westron-…` one (the flag
+  `--westron-high-contrast`), as Swift's rules leave a number with no label alone; strings and `url(…)` but a
+  family's name; selectors; the preludes of `@supports`, `@layer`, `@keyframes`, and of `@import` but its media list;
+  and the descriptors of `@font-face`, which declare the fonts the typography tokens name rather than draw.
+- *A breakpoint* in `@media`, `@container` or the media list of `@import` is raw: a custom property cannot stand in a
+  media query, so no token can, and the marker counts each one; design-language/06 leaves the web's breakpoint to its
+  phase.
+- *The marker* is the same words in a comment, `/* westron-lint: allow <reason> */`, found in comments only (not in a
+  string); it excuses its line, and the line below when nothing but comments stands on its own line, which is CSS's
+  form of point 2.4's "alone on the line above".
+
+westron's own CSS passed with no change: each of its 13 markers excuses a raw value on its line, and nothing else is
+raw. The plugin's hook (point 2.6) now runs the lint after an edit of a listed `.css` file as well as a `.swift` one,
+since a product's `westron-lint.json` may list CSS from now on; the repository's own post-edit hook does so for
+`platforms/web/src`. Whether a web product runs this Swift executable or a tool of its own ecosystem stays
+decisions/0020's open point 4.
 
 ## Appendix: measurements
 

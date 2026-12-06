@@ -39,9 +39,9 @@ Button slice on Apple (phase 2), before a second component (`reports/`, section 
 | `platforms/apple/Sources/WestronContract/` | The contracts' vocabulary: the generated option enums (`ButtonVariant`, `RuleAxis`), with no imports, for a product's shared code; `WestronUI` re-exports it (decisions/0017) |
 | `platforms/apple/Sources/WestronUI/` | SwiftUI styles, components and token accessors: what products import |
 | `platforms/apple/Sources/WestronCatalog/` | Registry of catalog entries and its host, and the snapshot matrices generated from the contracts; a pattern's Apple example runs there as an entry of its own, `Patterns/<Name>/`, its source the pattern's swift block (decisions/0018) |
-| `platforms/apple/Sources/WestronLint/` | The raw-values lint's core, Foundation only (decisions/0019): its rules, picked by file extension (Swift's only for now), the file walk and `westron-lint.json`; the library product `WestronLint` is for `tools/`, not for a product's code |
+| `platforms/apple/Sources/WestronLint/` | The raw-values lint's core, Foundation only (decisions/0019): its rules, picked by file extension (Swift's and CSS's, which list what they take as raw; JavaScript has none), the file walk and `westron-lint.json`; the library product `WestronLint` is for `tools/`, not for a product's code |
 | `platforms/apple/Sources/westron-lint/`, `platforms/apple/Plugins/WestronLintPlugin/` | The lint's executable and the command plugin that runs it: `swift package westron-lint` in westron or in a package that depends on westron directly |
-| `westron-lint.json` | What the raw-values lint checks: `platforms/apple/Sources/WestronUI`; a product keeps one of its own at the root of the package that depends on westron (decisions/0019, point 2.2) |
+| `westron-lint.json` | What the raw-values lint checks: `platforms/apple/Sources/WestronUI` and the web's hand-written `platforms/web/src` (its CSS; not `generated/`); a product keeps one of its own at the root of the package that depends on westron (decisions/0019, point 2.2) |
 | `platforms/apple/Tests/WestronSnapshotTests/` | The snapshot matrix rendered in-process: a package test on macOS, and the catalog's hosted unit-test bundle `CatalogSnapshotTests` on iOS |
 | `platforms/apple/Snapshots/` | The matrix's references, recorded on the CI runner: PNGs in Git LFS and the environment they were made in |
 | `platforms/apple/Catalog/` | Catalog app (iOS + macOS) and its UI tests: screenshots, the accessibility audit, behaviour; the project is `project.xcproj` in Xcode 27 format, not `project.pbxproj` |
@@ -104,9 +104,9 @@ tools/check.sh                    # build and test tools/, then the checks below
 tools/check.sh spec api-parity    # some of its steps: tools raw-values generate tokens contrast icons spec patterns
                                   # api-parity locks audit-scope ci-scope a11y-retry check-cache pages web-image
                                   # (web-image: the workflows' Playwright image is the version package.json pins)
-tools/westron lint raw-values     # no raw values in what westron-lint.json lists (WestronUI); files given: those the
-                                  # list covers; prints the files checked and the exceptions; exit 2: a usage or
-                                  # configuration error
+tools/westron lint raw-values     # no raw values in what westron-lint.json lists (WestronUI, platforms/web/src's CSS);
+                                  # files given: those the list covers; prints the files checked and the exceptions;
+                                  # exit 2: a usage or configuration error
 swift package westron-lint        # the same lint through the root package's command plugin, as a product runs it
 tools/westron lint api-parity     # WestronUI's and WestronContract's public API is exactly what the contracts give
 tools/westron generate            # regenerate code from the sources: Apple's, the web's (platforms/web/generated/,
@@ -204,9 +204,9 @@ than wait for the code's Mac jobs.
 
 1. **Contract before code.** A component is implemented from an approved contract in `spec/components/`.
    If implementation reveals a gap, fix the contract first, then the code (decisions/0005).
-2. **Tokens only.** `WestronUI` has no raw colors, sizes, spacing, radii, opacity
-   or animations. A deliberate exception is marked `// westron-lint: allow <reason>`; a marker with no reason is a
-   violation of its own.
+2. **Tokens only.** `WestronUI` and the web's CSS in `platforms/web/src` have no raw colors, sizes, spacing, radii,
+   opacity or animations. A deliberate exception is marked `// westron-lint: allow <reason>` (in CSS
+   `/* westron-lint: allow <reason> */`); a marker with no reason is a violation of its own.
 3. **A system control beats our own.** If the platform has a native component, westron provides a style
    and extensions, not a wrapper; there are no prefixes like `WButton` (decisions/0003).
 4. **Identical names are generated.** Values of variants, sizes and states come from the contract
