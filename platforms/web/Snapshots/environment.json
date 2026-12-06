@@ -1,0 +1,5 @@
+{
+  "image": "mcr.microsoft.com/playwright:v1.65.2-noble",
+  "os": "linux-x64",
+  "playwright": "1.65.2"
+}
