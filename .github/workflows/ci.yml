@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Capacity. Every job below but the three on Linux (tools, mac-scope, audit-scope) runs on a Mac (`xcode-27`), and at
-  # most 5 run at once on this repository (runs 44339047592, 44360219942, 44364265656 and 44386153527): a Mac job that
+  # Capacity. Every job below but the four on Linux (tools, mac-scope, audit-scope, web) runs on a Mac (`xcode-27`), and
+  # at most 5 run at once on this repository (runs 44339047592, 44360219942, 44364265656 and 44386153527): a Mac job that
   # checks nothing delays the others. Until 2026-11-19 every pull request and push to main also ran the full
   # accessibility audit (10 legs) and the snapshot matrix (4 legs and a page job): 17 Mac jobs, about 6–7.7
   # runner-hours, 85–150 min; by the owner's decision of 2026-11-20 the full audit runs once a night
@@ -57,6 +57,8 @@ jobs:
     # below; 16 of the 60 push runs before 2026-12-04, three of them followed by a push of documents alone) or failed
     # would otherwise leave its render change unchecked on main once a push of documents follows it. With no such run,
     # a failed lookup or a commit that cannot be fetched, everything runs, with a warning.
+    # The same script decides the Linux job `web` (its output `web`), so that one place maps a change to its jobs; a
+    # web-only change (platforms/web/, spec/icons/web/) takes no Mac job.
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -70,6 +72,7 @@ jobs:
       platforms: ${{ steps.scope.outputs.platforms }}
       catalog: ${{ steps.scope.outputs.catalog }}
       snapshots: ${{ steps.scope.outputs.snapshots }}
+      web: ${{ steps.scope.outputs.web }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -469,6 +472,8 @@ jobs:
           case "$status" in
             0) ;;
             3 | 4)
+              # The run by hand named below records the web's references too (its default is -f platforms=all), and
+              # its Apple job waits for its web job; -f platforms=apple records Apple's alone.
               if [ "$status" = 3 ]; then
                 why="No snapshot references ($PLATFORM)::Nothing to compare with yet. Record them: the label record-snapshots on a pull request, or gh workflow run snapshot-references.yml --ref main -f allow-main=true."
               else
@@ -529,5 +534,227 @@ jobs:
           name: snapshot-diff-${{ matrix.platform }}
           path: |
             .build/snapshot-matrix/check-${{ matrix.platform }}/
+            .build/logs/
+          if-no-files-found: ignore
+
+  web:
+    name: Web — tests, and the snapshot matrix against the references
+    # The web library's checks (platforms/web/check.sh, platforms/web/README.md "Checks", decisions/0020 point 4), on
+    # Linux in Playwright's container image pinned to the version platforms/web/package.json pins (point 4.3; the step
+    # web-image of tools/check.sh fails when the two differ, so a Playwright update changes both, here, in
+    # snapshot-references.yml and in the package, and records the references again). The image holds the browsers, their
+    # system libraries and Node; its Node (26 in v1.65.2's image, Playwright's utils/docker/Dockerfile.noble) must be
+    # the line .nvmrc pins, which the step "Node and the locked packages" checks rather than install another.
+    #   - `check.sh test`: Button's computed styles, behaviour and accessibility in Chromium, WebKit and Firefox;
+    #   - `check.sh render`: the matrix in Chromium and WebKit, uploaded whole as `snapshot-matrix-web` (its
+    #     `index.html`), the second gate's review surface for the web (decisions/0005, decisions/0020 point 4.5);
+    #   - `check.sh check`: the same matrix against platforms/web/Snapshots/, recorded in this image by
+    #     snapshot-references.yml (its job `web`). The outcome, as in `snapshots`: the same within the tolerance of
+    #     playwright.config.mjs, the step passes; a picture changed or added, or a reference with no picture in the
+    #     render, the job fails and `snapshot-diff-web` holds Playwright's report (`platforms/web/.build/report/`, each
+    #     picture's expected, actual and diff) and the log; no references yet, or references from another environment
+    #     (check.sh exits 4: `environment.json` names the image, the system and Playwright's version), nothing is
+    #     compared: a pull request passes with a warning and a line in the summary, a push to main fails, so that a
+    #     check that compares nothing does not stay green on main. Record them on the pull request that changes them
+    #     (the label `record-snapshots-web`, or `record-snapshots` for every platform), run its checks again, then
+    #     merge.
+    # The job summary gives what changed against the references, on every run; the catalog (`catalog/` and the `dist/`
+    # it links) is uploaded as `catalog-web`, to open in a browser through any static server (point 4.5).
+    #
+    # When it runs: when mac-scope's `web` is true (tools/apple/ci-scope.sh: platforms/web/ but its Markdown, the web
+    # glyphs, the references and Git LFS's settings, and the contracts, the icon registry, the tokens and the generators
+    # the web's generated files come from), on a pull request against its base and on a push to main against the head of
+    # the last push run on main that succeeded, as `snapshots`; and whenever mac-scope did not succeed. A runner of
+    # GitHub's on Linux, not a Mac: about 5 min, most of it pulling the image (about 2 GB) and installing Git LFS in it.
+    #
+    # The references are in Git LFS, kept from a plain clone as Apple's are (`.lfsconfig`); the image has git but not
+    # git-lfs, which the first step installs. They come from a cache of `.git/lfs` of their own, keyed by their object
+    # ids (a prefix that Apple's restore key `snapshot-references-` does not match), then `git lfs pull` fetches what it
+    # lacks; `git lfs prune` keeps only this commit's before the cache is saved, as in `snapshots`.
+    # The container runs as root on a workspace the runner's user owns: git is told the workspace is safe, and the steps
+    # that start browsers run with HOME=/root, since Firefox refuses to run as root in a home another user owns
+    # (Playwright's "Continuous Integration", via containers).
+    needs: mac-scope
+    if: ${{ !cancelled() && (needs.mac-scope.result != 'success' || needs.mac-scope.outputs.web == 'true') }}
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    timeout-minutes: 30
+    defaults:
+      run:
+        # bash -eo pipefail, named: in a container the default would be sh where bash is missing.
+        shell: bash
+    env:
+      # The environment a render is made in (check.sh environment); the same string as `container` above.
+      WESTRON_PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - name: Git LFS in the image
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git-lfs > /dev/null
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
+          git lfs version
+      - uses: actions/checkout@v7
+      - name: Node and the locked packages
+        id: packages
+        working-directory: platforms/web
+        run: |
+          wanted="$(tr -d '[:space:]' < .nvmrc)"
+          current="$(node --version)"
+          major="${current#v}"
+          major="${major%%.*}"
+          if [ "$major" != "$wanted" ]; then
+            echo "::error title=Web::The image's Node is $current, not the line platforms/web/.nvmrc pins ($wanted): pin an image whose Node is that line, or change .nvmrc."
+            exit 1
+          fi
+          echo "Node $current, npm $(npm --version)"
+          npm ci --no-audit --no-fund
+      - name: Tests (Chromium, WebKit, Firefox)
+        env:
+          HOME: /root
+        run: platforms/web/check.sh test
+      - name: Render (Chromium, WebKit)
+        # Whatever the tests' outcome, so that the review page is there for every run that has its packages.
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        env:
+          HOME: /root
+        run: platforms/web/check.sh render --out "$GITHUB_WORKSPACE/.build/snapshot-matrix/web"
+      - name: Reference object ids
+        if: ${{ !cancelled() }}
+        run: |
+          git lfs install --local
+          mkdir -p .build
+          git lfs ls-files --long --include 'platforms/web/Snapshots/**' --exclude '' | cut -d' ' -f1 | sort \
+            > .build/web-snapshot-references.lfs-ids
+          echo "$(wc -l < .build/web-snapshot-references.lfs-ids | tr -d ' ') reference objects"
+      - uses: actions/cache@v6
+        if: ${{ !cancelled() }}
+        with:
+          path: .git/lfs
+          key: web-snapshot-references-${{ hashFiles('.build/web-snapshot-references.lfs-ids') }}
+          restore-keys: web-snapshot-references-
+      - name: References from Git LFS
+        if: ${{ !cancelled() }}
+        run: git lfs pull --include 'platforms/web/Snapshots/**' --exclude ''
+      - name: Check against the references
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        env:
+          HOME: /root
+        run: |
+          set -uo pipefail
+          failed=0
+          mkdir -p .build/logs
+          render=.build/snapshot-matrix/web
+          if [ ! -f "$render/environment.json" ]; then
+            echo "::error title=Snapshot matrix (web)::The render failed before its environment file; see the step Render."
+            exit 1
+          fi
+          status=0
+          # The output is kept for the step "Summary of the check"; with pipefail the status is the check's.
+          platforms/web/check.sh check 2>&1 | tee .build/logs/snapshot-check-web.log || status=$?
+          record="the label record-snapshots-web on the pull request, or gh workflow run snapshot-references.yml --ref <branch> -f platforms=web (on main also -f allow-main=true)"
+          case "$status" in
+            0) ;;
+            4)
+              if [ -f platforms/web/Snapshots/environment.json ]; then
+                why="Snapshot references from another environment (web)::The image, the system or Playwright's version differs from the references' environment.json (the step's output shows both), so nothing was compared. Record them again: $record."
+              else
+                why="No snapshot references (web)::Nothing to compare with yet. Record them: $record."
+              fi
+              echo "- **${why%%::*}**: ${why#*::}" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$GITHUB_EVENT_NAME" = push ]; then
+                echo "::error title=$why"
+                failed=1
+              else
+                echo "::warning title=$why"
+              fi
+              ;;
+            *)
+              echo "::error title=Snapshot matrix (web)::The render differs from the references (or failed); the artifact snapshot-diff-web holds Playwright's report."
+              failed=1
+              ;;
+          esac
+          if [ "$status" != 4 ]; then
+            # A reference whose picture the render no longer makes, which Playwright's check does not see. A reference's
+            # name is its picture's as Playwright writes it (sanitizeForFilePath: each run of characters other than
+            # letters, digits and "-" becomes one "-"; the render keeps the test's own name).
+            export LC_ALL=C
+            for browser in chromium webkit; do
+              comm -23 <(ls "platforms/web/Snapshots/$browser" 2> /dev/null | sort) \
+                <(ls "$render/$browser" | sed -E 's/\.png$//; s/[^-0-9A-Za-z]+/-/g; s/$/.png/' | sort) \
+                | sed "s#^#$browser/#"
+            done > .build/logs/snapshot-check-web.removed
+            if [ -s .build/logs/snapshot-check-web.removed ]; then
+              echo "::error title=Snapshot matrix (web)::$(grep -c '' < .build/logs/snapshot-check-web.removed) references have no picture in the render (the summary lists them); record again: $record."
+              failed=1
+            fi
+          fi
+          exit "$failed"
+      - name: Summary of the check
+        # On every run, passing or not: how many pictures changed, were added or removed against the references.
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          render=.build/snapshot-matrix/web
+          references=platforms/web/Snapshots
+          log=.build/logs/snapshot-check-web.log
+          {
+            echo "### Snapshot matrix (web) against the references"
+            if [ ! -f "$log" ]; then
+              echo "- **web**: not checked (the steps Render and \"Check against the references\" say why)"
+            elif [ ! -f "$references/environment.json" ] || grep -q 'the environment differs' "$log"; then
+              echo "- **web**: nothing compared (the step \"Check against the references\" says why)"
+            else
+              export LC_ALL=C
+              pictures="$(find "$render/chromium" "$render/webkit" -name '*.png' | wc -l | tr -d ' ')"
+              # Names as the references have them (Playwright's sanitizeForFilePath, the step above says how).
+              added="$(for b in chromium webkit; do
+                comm -13 <(ls "$references/$b" 2> /dev/null | sort) \
+                  <(ls "$render/$b" | sed -E 's/\.png$//; s/[^-0-9A-Za-z]+/-/g; s/$/.png/' | sort) | sed "s#^#$b/#"
+              done)"
+              removed="$(cat .build/logs/snapshot-check-web.removed 2> /dev/null || true)"
+              # Playwright's report of a picture that differs from its reference names the reference as an attachment,
+              # "Expected: Snapshots/<browser>/<name>.png"; an added picture has none.
+              changed="$(grep -E '^ *Expected: Snapshots/' "$log" | grep -oE '(chromium|webkit)/[^ ]+\.png' | sort -u || true)"
+              count() { grep -c . <<< "$1" || true; }
+              echo "- **web**: $(count "$changed") changed, $(count "$added") added, $(count "$removed") removed, of $pictures pictures (Chromium and WebKit)"
+              for kind in changed added removed; do
+                list="${!kind}"
+                [ -z "$list" ] || head -50 <<< "$list" | sed "s/^/  - $kind: /"
+              done
+            fi
+            cat << EOF
+
+          The whole render: the artifact \`snapshot-matrix-web\`, its \`index.html\`. When the job fails,
+          \`snapshot-diff-web\` holds Playwright's report, \`platforms/web/.build/report/index.html\`, with each
+          picture's expected, actual and diff. The catalog's pages: the artifact \`catalog-web\`, through any static
+          server.
+          EOF
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep only this commit's references in the LFS cache
+        if: ${{ !cancelled() }}
+        run: git -c lfs.fetchexclude= lfs prune || echo "::warning::git lfs prune failed; the LFS cache keeps older references too."
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: snapshot-matrix-web
+          path: .build/snapshot-matrix/web/
+          retention-days: 14
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: catalog-web
+          path: |
+            platforms/web/catalog/
+            platforms/web/dist/
+          retention-days: 14
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: snapshot-diff-web
+          path: |
+            platforms/web/.build/report/
+            platforms/web/.build/test-results/
             .build/logs/
           if-no-files-found: ignore

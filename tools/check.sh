@@ -18,7 +18,10 @@
 #                             keeps (check-cache: tools/apple/check-cache-test.sh, plain bash and git in a scratch
 #                             repository), the test of the snapshot matrix's comparison
 #                             (pages: tools/apple/snapshot-pages-test.sh, macOS only, as it reads PNGs with ImageIO;
-#                             skipped on Linux, and CI's job `snapshots` runs it in its macOS leg)
+#                             skipped on Linux, and CI's job `snapshots` runs it in its macOS leg), the pin of the
+#                             web's Playwright (web-image: every Playwright container image the workflows name is
+#                             mcr.microsoft.com/playwright:v<version>-noble of the version platforms/web/package.json
+#                             and package-lock.json pin, since the web references are recorded and checked in it)
 #   tools/check.sh STEP …     those steps only, still in that order: the Stop hook runs the ones the changes touch
 set -euo pipefail
 
@@ -26,7 +29,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 all_steps="tools raw-values generate tokens contrast icons spec patterns api-parity locks audit-scope ci-scope a11y-retry"
-all_steps+=" check-cache pages"
+all_steps+=" check-cache pages web-image"
 for step in "$@"; do
   if [[ " $all_steps " != *" $step "* ]]; then
     echo "tools/check.sh: no step \"$step\"; the steps: $all_steps" >&2
@@ -125,4 +128,35 @@ if selected pages; then
   else
     echo "== pages: skipped, macOS only (ImageIO); CI's job snapshots runs it in its macOS leg"
   fi
+fi
+if selected web-image; then
+  echo "== web-image: the workflows' Playwright image and the web's pinned Playwright (platforms/web/package.json)"
+  web=platforms/web
+  pinned="$(sed -nE 's#^ *"@playwright/test": *"([^"]+)",?$#\1#p' "$web/package.json")"
+  if [ -z "$pinned" ]; then
+    echo "web-image: $web/package.json pins no version of @playwright/test" >&2
+    exit 1
+  fi
+  image="mcr.microsoft.com/playwright:v$pinned-noble"
+  web_image_failed=0
+  # The versions package-lock.json locks: the test runner and the two packages it brings, playwright and its core.
+  locked="$(awk -F '"' '
+    $2 ~ /^node_modules\/(@playwright\/test|playwright|playwright-core)$/ { package = $2; next }
+    package != "" && $2 == "version" { print package " " $4; package = "" }' "$web/package-lock.json")"
+  if [ "$(grep -c . <<< "$locked")" != 3 ] || grep -qv " $pinned\$" <<< "$locked"; then
+    echo "web-image: $web/package-lock.json locks \"$(tr '\n' ';' <<< "$locked")\" where package.json pins $pinned" >&2
+    web_image_failed=1
+  fi
+  for workflow in .github/workflows/ci.yml .github/workflows/snapshot-references.yml; do
+    named="$(grep -oE "mcr\.microsoft\.com/playwright:[^ \"']*" "$workflow" | sort -u || true)"
+    if [ -z "$named" ]; then
+      echo "web-image: $workflow names no Playwright image; its web job runs in $image" >&2
+      web_image_failed=1
+    elif [ "$named" != "$image" ]; then
+      echo "web-image: $workflow names \"$(tr '\n' ' ' <<< "$named")\" where package.json pins $pinned: $image" >&2
+      web_image_failed=1
+    fi
+  done
+  [ "$web_image_failed" = 0 ] || exit 1
+  echo "web-image: ok: $image in both workflows; @playwright/test $pinned in package.json and package-lock.json"
 fi

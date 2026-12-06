@@ -19,11 +19,16 @@
 # WESTRON_STOP_CHECKS_DRY_RUN=1 prints the checks it would run, one per line, and exits 0 without running them or
 # writing the fingerprint, in either mode.
 #
-# --rules prints what each Swift check reads, a line `<check><TAB><extended regex of paths>` each (format, package,
-# platforms, catalog, `package-target WestronUITests`, what that test target reads, and `tools-step <step>` for each
-# step of tools/check.sh, the tools and the toolchain included),
-# and exits 0 without looking at any change. CI's scope of the Mac jobs (tools/apple/ci-scope.sh) reads them, so the
-# hook and CI select from one set of rules: a change of them here changes both.
+# --rules prints what each check reads, a line `<check><TAB><extended regex of paths>` each (format, package,
+# platforms, catalog, `package-target WestronUITests`, what that test target reads, web, what the web's tests read, and
+# `tools-step <step>` for each step of tools/check.sh, the tools and the toolchain included),
+# and exits 0 without looking at any change. CI's scope of its Mac and web jobs (tools/apple/ci-scope.sh) reads them,
+# so the hook and CI select from one set of rules: a change of them here changes both.
+#
+# The web's tests (platforms/web/check.sh test, about 30 s) run when a change touches what they read, and only where
+# the person has installed their toolchain once (platforms/web/README.md, "Checks"): the packages in
+# platforms/web/node_modules, `node` on the PATH and the browsers that Playwright pins. Otherwise one line on stderr says
+# that they were not run and why; the hook installs nothing.
 set -uo pipefail
 
 mode=stop
@@ -121,8 +126,10 @@ catalog_inputs="$package_manifest|^platforms/apple/Catalog/|^platforms/apple/Sou
 # the token files, the resolver and the palette; the contracts, their schema and the icon registry; not the Markdown
 # beside them, but for the two documents the agent context reads, spec/conventions.md and the design language, the
 # patterns (spec/patterns/, decisions/0018), which it checks and copies, and its output, the plugin's
-# plugins/westron/skills/westron/context/ and llms.txt, and the web's tokens, platforms/web/generated/ (generate). The
-# rest of platforms/web/ no step reads (a web job of its own comes with #41). The tools' own tests read the repository too
+# plugins/westron/skills/westron/context/ and llms.txt, and the web's generated files, platforms/web/generated/
+# (generate). The rest of platforms/web/ is the web's tests' (web_inputs below, and CI's job `web`), but for its
+# toolchain's pins, package.json and package-lock.json, which the step web-image holds to the Playwright image the
+# workflows pin (ci.yml and snapshot-references.yml, which it reads too). The tools' own tests read the repository too
 # (`repositoryRoot` in tools/Tests: the tokens, the contracts and their schema, the icon registry, the two documents,
 # the patterns, the skill's hand-written SKILL.md, the sources of WestronUI and WestronContract and the generated
 # Swift, .xcode-version), so they run for those as well. The step patterns reads the patterns and, to hold them, the
@@ -174,11 +181,18 @@ tools_steps=(
   "a11y-retry|^tools/apple/a11y-retry(-test)?\.sh$"
   "check-cache|^tools/apple/check-cache(-test)?\.sh$"
   "pages|^tools/apple/snapshot-pages(-test\.sh|\.swift)$"
+  "web-image|^platforms/web/package(-lock)?\.json$|^\.github/workflows/(ci|snapshot-references)\.yml$"
 )
+
+# The web's tests (platforms/web/check.sh test): the library's sources and its generated files, which they load
+# through the catalog, the catalog, the tests and their generated matrix, the script, the toolchain's pins and
+# Playwright's settings, and the web glyphs, which reach them only through generated/ and dist/ but are the web's
+# alone. Not the README, nor the references (Snapshots/), which `test` does not read: CI's job `web` checks them.
+web_inputs='^platforms/web/(src/|dist/|generated/|catalog/|tests/|check\.sh$|package(-lock)?\.json$|playwright\.config\.mjs$|\.nvmrc$)|^spec/icons/web/'
 
 if [ "$mode" = rules ]; then
   printf '%s\t%s\n' format "$format_inputs" package "$package_inputs" platforms "$platforms_inputs" \
-    catalog "$catalog_inputs" "package-target WestronUITests" "$westron_ui_tests_inputs"
+    catalog "$catalog_inputs" "package-target WestronUITests" "$westron_ui_tests_inputs" web "$web_inputs"
   for entry in "${tools_steps[@]}"; do
     printf 'tools-step %s\t%s\n' "${entry%%|*}" "${entry#*|}|$tools_package|$toolchain"
   done
@@ -190,7 +204,7 @@ checks=()
 # no other check runs.
 while IFS= read -r script; do
   [ -f "$script" ] && checks+=("bash -n $(printf '%q' "$script")")
-done < <(grep -E '^(tools/.*\.sh|tools/westron|\.claude/hooks/.*\.sh|plugins/.*\.sh)$' <<< "$changed")
+done < <(grep -E '^(tools/.*\.sh|tools/westron|\.claude/hooks/.*\.sh|plugins/.*\.sh|platforms/web/check\.sh)$' <<< "$changed")
 # The snapshot matrix's page builder and comparison, compiled by snapshot-matrix.sh only when it runs: type-checked
 # here. A reference set's environment file, which `check` and `record` read with jq: parsed.
 if has '^tools/apple/snapshot-pages\.swift$|'"$toolchain"; then
@@ -213,6 +227,44 @@ if has "$package_inputs"; then
 fi
 has "$platforms_inputs" && checks+=("tools/apple/check.sh platforms")
 has "$catalog_inputs" && checks+=("tools/apple/check.sh catalog")
+# What the web's tests need that a person installs once (platforms/web/README.md, "Checks"): prints why they cannot
+# run here, or nothing. Whether the browsers are there, Playwright itself answers: its registry gives the executable of
+# each browser the tests start for this machine (its pinned revision, or the one browsers.json overrides it with for
+# this system, in its cache or PLAYWRIGHT_BROWSERS_PATH), and the query prints, a line each, those whose executable is
+# missing. Offline, with no download; at most 10 s (perl's alarm: macOS has no `timeout`), else it counts as not ready.
+web_browsers_query='
+  const { registry } = require("playwright-core/lib/coreBundle").registry;
+  const { existsSync } = require("node:fs");
+  for (const name of ["chromium", "chromium-headless-shell", "firefox", "webkit"]) {
+    const executable = registry.findExecutable(name);
+    const path = executable && executable.executablePath();
+    if (!path || !existsSync(path)) console.log(executable ? executable.directory : name);
+  }'
+web_not_ready() {
+  local modules=platforms/web/node_modules missing status=0
+  if [ ! -x "$modules/.bin/playwright" ]; then
+    echo "no packages in $modules (\`npm ci\` in platforms/web)"
+    return
+  fi
+  if ! command -v node > /dev/null 2>&1; then
+    echo "no node on the PATH (Node from platforms/web/.nvmrc)"
+    return
+  fi
+  missing="$(cd platforms/web && perl -e 'alarm shift; exec @ARGV' 10 node -e "$web_browsers_query" 2>&1)" || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "Playwright could not say whether its browsers are installed (node exited $status: $(head -n 1 <<< "$missing"))"
+  elif [ -n "$missing" ]; then
+    echo "Playwright's browsers are not installed: $(tr '\n' ' ' <<< "$missing")(\`npx playwright install chromium webkit firefox\` in platforms/web)"
+  fi
+}
+if has "$web_inputs"; then
+  web_reason="$(web_not_ready)"
+  if [ -z "$web_reason" ]; then
+    checks+=("platforms/web/check.sh test")
+  else
+    echo "stop-checks: not run: platforms/web/check.sh test: $web_reason" >&2
+  fi
+fi
 steps=()
 for entry in "${tools_steps[@]}"; do
   if has "${entry#*|}|$tools_package|$toolchain"; then steps+=("${entry%%|*}"); fi

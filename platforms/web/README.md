@@ -321,7 +321,7 @@ npx playwright install chromium webkit firefox    # the browsers this Playwright
 | `platforms/web/check.sh render [--out <dir>]` | the snapshot matrix in Chromium and WebKit: each page's four theme sections, and its light section at a root font size of 12 px and 32 px, as `<dir>/<browser>/<component>.<sheet>.<theme>[.root-<n>px].png`, about 10 s. Each picture is its section alone, the page's other elements taken out of the layout, at whole pixels, and its edges are held to the section's canvas, so nothing of a neighbour or a cut shadow reaches it; prints the path to an `index.html` of every picture. Default `<dir>`: `.build/snapshot-matrix` |
 | `platforms/web/check.sh compare <before> <after>` | two renders, picture by picture, with Playwright's comparator (threshold 0.1, no differing pixel allowed); exit 1 when a picture differs or is missing, with a diff for each under `.build/test-results/` |
 | `platforms/web/check.sh check` | the matrix against the references in `Snapshots/`; only in the environment they were recorded in, elsewhere exit 4: "the environment differs" |
-| `platforms/web/check.sh record` | writes `Snapshots/` and its `environment.json` again; refuses outside CI |
+| `platforms/web/check.sh record` | writes into `Snapshots/` the pictures with no reference or beyond the tolerance of theirs (Playwright's `--update-snapshots=changed`, with the thresholds above), removes the references the matrix no longer makes, and writes `environment.json` again; refuses outside CI |
 | `platforms/web/check.sh environment` | the environment a render is made in: the Playwright image (`WESTRON_PLAYWRIGHT_IMAGE`), the system and Playwright's version |
 
 The tests' server is `tests/serve.mjs`, which Playwright starts on 127.0.0.1 at a port derived from the checkout's
@@ -329,3 +329,42 @@ path (`WESTRON_WEB_PORT` sets one) and stops at the end, so worktrees side by si
 before and after a change and compare the two, as on Apple: the references are recorded on the CI runner only, in
 Playwright's container image pinned to the package's version (decisions/0020, point 4.3), and a render on a Mac never
 matches them. Firefox runs `test` alone, with no picture references (decisions/0020, point 4.4).
+
+The agent's Stop hook and the test gate (`.claude/hooks/stop-checks.sh`) run `check.sh test` when a change touches
+what it reads (`src/`, `dist/`, `generated/`, `catalog/`, `tests/`, `check.sh`, the toolchain's pins and settings,
+`spec/icons/web/`), but only where the steps above were taken: without `node_modules/`, `node` or the browsers this
+Playwright pins, one line says it did not run and why. The hook installs nothing.
+
+### On CI
+
+The job `web` of `.github/workflows/ci.yml` runs on Linux in `mcr.microsoft.com/playwright:v<version>-noble`, the
+version `package.json` pins; `tools/check.sh web-image` fails when the workflows' image and the package's version
+differ, so a Playwright update changes the package, the lock, both workflows and the references together. The image's
+Node must be the line `.nvmrc` pins (26 in v1.65.2's image); the job checks it rather than install another. It runs
+`npm ci`, `check.sh test`, `check.sh render` and `check.sh check`, about 5 minutes, when a change touches this
+directory but its Markdown, the references, `spec/icons/web/`, the contracts, the icon registry, the tokens, the
+generators or Git LFS's settings (`tools/apple/ci-scope.sh`, its output `web`), on a pull request and on a push to
+`main`. A web-only change starts no Mac job.
+
+- **Pass:** every picture within the tolerance of its reference.
+- **Fail:** a picture changed, one has no reference, or a reference has no picture in the render (Playwright's check
+  does not see that one; the job does). The artifact `snapshot-diff-web` holds Playwright's report
+  (`platforms/web/.build/report/index.html`: each picture's expected, actual and diff), and the job summary lists
+  what changed, was added and was removed.
+- **Nothing compared:** no references yet, or references from another environment (`check.sh` exits 4; the image,
+  the system or Playwright's version differ from `Snapshots/environment.json`). A pull request passes with a warning;
+  a push to `main` fails, so that a check that compares nothing does not stay green there.
+
+Every run uploads the render as `snapshot-matrix-web` (its `index.html`, the second gate's review surface for the web,
+decisions/0020, point 4.5) and the catalog with the `dist/` it links as `catalog-web`, to open through any static
+server.
+
+The references are recorded by `.github/workflows/snapshot-references.yml`, its job `web`, in the same image:
+`check.sh record`, which writes only a picture with no reference or one beyond the tolerance of its reference (one
+within it stays as it was, as on Apple, so a recording commits only what looks different) and removes a reference
+whose picture the matrix no longer makes; it
+commits `Snapshots/` through Git LFS to the branch and checks the render against the new references. Ask for it on the
+pull request that changes what the matrix draws, with the label `record-snapshots-web` (the web alone, no Mac job) or
+`record-snapshots` (every platform), or by hand, `gh workflow run snapshot-references.yml --ref <branch> -f
+platforms=web` (on `main` also `-f allow-main=true`). A commit a workflow pushes starts no checks: close and reopen the
+pull request, then merge. `.lfsconfig` keeps the references out of a plain clone, as Apple's; the jobs pull them.

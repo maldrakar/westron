@@ -12,8 +12,11 @@
 #     (snapshots and nothing else), long generated lists of references alone or among documents (snapshots, several
 #     runs each), the snapshot matrix's scripts, the simulator's, check.sh and what it sources, the audit's retry
 #     machinery and the record of passes (a11y-retry.sh, check-cache.sh, placed by a rule, not by failing open; their
-#     tests run on Linux only), the toolchain, Git LFS's settings, the other workflows, the web (platforms/web/: its
-#     generated tokens and its README take nothing, and a Swift path beside them what it takes alone), and fail open:
+#     tests run on Linux only), the toolchain, Git LFS's settings (snapshots and web), the other workflows, the web
+#     (platforms/web/ and spec/icons/web/: its sources, generated files, catalog, tests, script, toolchain's pins,
+#     references, glyphs and any file no list names take the job `web` and no Mac work, its Markdown nothing, and a
+#     Swift path beside them what it takes alone; the contracts, tokens, icon registry and generators take `web` too),
+#     and fail open:
 #     ci.yml, this scope or the hook's rules, an unknown top-level path or an unknown file in a known directory, each
 #     alone or among documents, run everything;
 #   - --everything (no base) sets every name, and the base script's changes run everything;
@@ -27,7 +30,9 @@
 #     the test target WestronUITests reads (WestronUI, WestronTokens, WestronContract, its tests, the contracts, the
 #     manifest, check.sh, the toolchain), without that target for the other package inputs alone (the catalog, the
 #     snapshot and catalog tests, a pattern, the lint), none for the web, whose generated tokens select the step
-#     generate alone, and the step audit-scope of tools/check.sh for check.sh; and in the Stop hook's own mode
+#     generate and the web's tests, which run only where their toolchain is installed, as Playwright's registry
+#     answers (stubbed; and, where node is on the PATH, the hook's own query against a stand-in registry that resolves
+#     a browser to an overridden revision), else one line on stderr says why, and the step audit-scope of tools/check.sh for check.sh; and in the Stop hook's own mode
 #     (`git status`), a staged rename out of WestronUI counted under its old name too;
 #   - every repository file a test of WestronUITests reads at run time is placed by that target's rule, and no test of
 #     it reads one in another way a grep can see (#filePath with no path literal, contentsOfFile, FileManager, a
@@ -47,7 +52,8 @@ fail() {
 }
 ok() { echo "ci-scope-test: ok: $*"; }
 
-all="apple format package package_ios tools_macos platforms catalog snapshots"
+mac="apple format package package_ios tools_macos platforms catalog snapshots"
+all="$mac web"
 
 # expect <label> <expected true names, space-separated, or "nothing"> <path>…: feeds the paths to the script and
 # compares the names it sets true, in its order.
@@ -87,24 +93,39 @@ expect "a targeted nightly run's legs and their test" nothing \
 expect "the generated agent context" nothing \
   plugins/westron/skills/westron/context/tokens.md llms.txt
 expect "nothing changed" nothing ""
-# The web (phase 6): its generated tokens are the Linux step generate's, the rest no Mac check's.
-expect "the web's generated tokens" nothing platforms/web/generated/tokens.css
+# The web (phase 6): the Linux job `web` and no Mac work, whatever the hook's rules place the glyphs under.
+expect "the web's generated tokens" web platforms/web/generated/tokens.css
 expect "the web's README" nothing platforms/web/README.md
-expect "a web path and a WestronUI file" "apple format package package_ios tools_macos platforms snapshots" \
+expect "a web source" web platforms/web/src/components/button.css
+expect "a web test" web platforms/web/tests/button.spec.mjs
+expect "a web glyph" web spec/icons/web/check.svg
+expect "the web's dist, catalog, script, pins and settings" web \
+  platforms/web/dist/westron.css platforms/web/catalog/index.html platforms/web/check.sh platforms/web/package.json \
+  platforms/web/package-lock.json platforms/web/playwright.config.mjs platforms/web/.nvmrc
+expect "the web's references" web \
+  platforms/web/Snapshots/chromium/button.default.light.png platforms/web/Snapshots/environment.json
+expect "the web's README and a web source" web platforms/web/README.md platforms/web/src/base.css
+# Anything else under platforms/web/ but Markdown, which no list names yet, takes the job `web` too, and no Mac work.
+expect "an unknown web file: .npmrc" web platforms/web/.npmrc
+expect "an unknown web file: a build script" web platforms/web/scripts/build.mjs
+expect "an unknown web file: tsconfig.json" web platforms/web/tsconfig.json
+expect "the web's Markdown anywhere under it" nothing platforms/web/docs/notes.md spec/icons/web/README.md
+expect "a web path and a WestronUI file" "apple format package package_ios tools_macos platforms snapshots web" \
   platforms/web/generated/tokens.css "$ui/Chip/ChipStyles.swift"
+expect "the icon registry" "apple tools_macos web" spec/icons/icons.yaml
 
 # One component.
 expect "a component's WestronUI file" "apple format package package_ios tools_macos platforms snapshots" \
   "$ui/Chip/ChipStyles.swift"
 expect "a component's catalog page" "apple format package package_ios platforms catalog snapshots" \
   "$catalog/Components/ChipPages.swift"
-expect "a component's contract" "apple package package_ios tools_macos" spec/components/chip/chip.spec.yaml
+expect "a component's contract" "apple package package_ios tools_macos web" spec/components/chip/chip.spec.yaml
 expect "a component: contract, code, generated, page, documents" \
-  "apple format package package_ios tools_macos platforms catalog snapshots" \
+  "apple format package package_ios tools_macos platforms catalog snapshots web" \
   spec/components/chip/chip.spec.yaml spec/components/chip/decisions.md "$ui/Chip/ChipStyles.swift" \
   "$ui/Generated/Chip+Contract.swift" "$catalog/Generated/Chip+Matrix.swift" "$catalog/Components/ChipPages.swift" \
   decisions/0014-core-components-and-composition.md
-expect "a token file" "apple tools_macos" tokens/color.json
+expect "a token file" "apple tools_macos web" tokens/color.json
 expect "the design language" "apple tools_macos" design-language/03-color.md
 expect "a pattern" "apple package package_ios tools_macos" spec/patterns/empty-state.md
 expect "a unit test of WestronUI" "apple format package package_ios" \
@@ -117,7 +138,7 @@ expect "the lint's plugin" "apple format package package_ios tools_macos" \
   platforms/apple/Plugins/WestronLintPlugin/WestronLintPlugin.swift
 
 # tools/ only.
-expect "the tools' Swift" "apple format tools_macos" tools/Sources/WestronTools/Generate.swift \
+expect "the tools' Swift" "apple format tools_macos web" tools/Sources/WestronTools/Generate.swift \
   tools/Tests/WestronToolsTests/GenerateTests.swift
 expect "the tools' schemas and check.sh" "apple tools_macos" tools/Schemas/contract.schema.json tools/check.sh
 
@@ -161,10 +182,10 @@ expect "the swift-format settings" "apple format" .swift-format
 expect "the lint's settings" "apple package package_ios tools_macos" westron-lint.json
 
 # What every check reads.
-expect "the pinned Xcode" "$all" .xcode-version
-expect "the Xcode script" "$all" tools/apple/xcode-env.sh
+expect "the pinned Xcode" "$mac" .xcode-version
+expect "the Xcode script" "$mac" tools/apple/xcode-env.sh
 expect "the package manifest" "apple format package package_ios tools_macos platforms catalog snapshots" Package.swift
-expect "Git LFS's settings" snapshots .lfsconfig .gitattributes
+expect "Git LFS's settings" "snapshots web" .lfsconfig .gitattributes
 
 # Fail open.
 expect "ci.yml" "$all" .github/workflows/ci.yml
@@ -265,6 +286,8 @@ hook_checks() { # hook_checks <path>…: the checks the hook would run for a bra
       mkdir -p "$repo/$(dirname "$path")"
       : > "$repo/$path"
     done
+    # A setup of the scratch repository's environment a case asks for (web_toolchain below), run here.
+    "${hook_setup:-:}" "$repo"
     cd "$repo" && WESTRON_STOP_CHECKS_DRY_RUN=1 "$root/.claude/hooks/stop-checks.sh" --branch main < /dev/null
   )
 }
@@ -307,11 +330,103 @@ if command -v git > /dev/null 2>&1; then
     --stop-rename "$ui/Chip/Moved.swift" "$catalog/Components/Moved.swift"
   expect_package "a staged rename within the catalog (Stop hook)" skip \
     --stop-rename "$catalog/Components/Moved.swift" "$catalog/Components/Renamed.swift"
-  web_checks="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2>&1)" || true
+  # The web's tests run only where their toolchain is installed: in the scratch repository it is not, so the hook
+  # lists the step generate alone and says on stderr why the tests did not run.
+  web_checks="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2> /dev/null)" || true
+  web_reason="$(hook_checks platforms/web/generated/tokens.css platforms/web/README.md 2>&1 > /dev/null)" || true
   if [ "$web_checks" = "tools/check.sh generate" ]; then
-    ok "the hook: the web's generated tokens select the step generate alone"
+    ok "the hook: the web's generated tokens select the step generate, and no web test without its toolchain"
   else
     fail "the hook: the web's paths select \"$(tr '\n' ' ' <<< "$web_checks")\", expected \"tools/check.sh generate\""
+  fi
+  if grep -q '^stop-checks: not run: platforms/web/check\.sh test: no packages in platforms/web/node_modules' \
+    <<< "$web_reason"; then
+    ok "the hook: one line says why the web's tests did not run"
+  else
+    fail "the hook: without the web's toolchain, stderr is \"$web_reason\""
+  fi
+  # With the toolchain in place, whether the browsers are there is Playwright's registry's answer, which the hook asks
+  # through node. Stubbed first (the packages' runner, and a node that prints what the query would: the directories of
+  # the browsers whose executable is missing, or fails): the web's tests run when it names none; a browser it names, or
+  # a query that fails, keeps them from running, and the one line says so.
+  web_toolchain() {
+    local modules="$1/platforms/web/node_modules"
+    mkdir -p "$modules/.bin" "$scratch/bin"
+    printf '#!/bin/sh\nexit 0\n' > "$modules/.bin/playwright"
+    printf '#!/bin/sh\nprintf "%%s" "${WEB_STUB_OUTPUT:-}"\nexit "${WEB_STUB_STATUS:-0}"\n' > "$scratch/bin/node"
+    chmod +x "$modules/.bin/playwright" "$scratch/bin/node"
+  }
+  web_hook() { # web_hook <setup> <path>: the hook's checks and its stderr for a branch that adds the path
+    hook_setup="$1" PLAYWRIGHT_BROWSERS_PATH="$scratch/browsers" hook_checks "$2" 2>&1
+  }
+  install_hint="(\`npx playwright install chromium webkit firefox\` in platforms/web)"
+  web_ready="$(PATH="$scratch/bin:$PATH" web_hook web_toolchain platforms/web/src/components/button.css)" || true
+  if [ "$web_ready" = "platforms/web/check.sh test" ]; then
+    ok "the hook: a web source with the browsers installed selects the web's tests alone"
+  else
+    fail "the hook: a web source with the browsers installed selects \"$(tr '\n' ' ' <<< "$web_ready")\""
+  fi
+  web_ready="$(WEB_STUB_OUTPUT="$scratch/browsers/webkit-2388" PATH="$scratch/bin:$PATH" \
+    web_hook web_toolchain platforms/web/tests/button.spec.mjs)" || true
+  expected="stop-checks: not run: platforms/web/check.sh test: Playwright's browsers are not installed:"
+  if [ "$web_ready" = "$expected $scratch/browsers/webkit-2388 $install_hint" ]; then
+    ok "the hook: a missing browser keeps the web's tests from running, and the one line names it"
+  else
+    fail "the hook: with WebKit missing, the hook says \"$web_ready\""
+  fi
+  web_ready="$(WEB_STUB_OUTPUT="Error: Cannot find module" WEB_STUB_STATUS=1 PATH="$scratch/bin:$PATH" \
+    web_hook web_toolchain platforms/web/tests/button.spec.mjs)" || true
+  expected="stop-checks: not run: platforms/web/check.sh test: Playwright could not say whether its browsers are"
+  if [ "$web_ready" = "$expected installed (node exited 1: Error: Cannot find module)" ]; then
+    ok "the hook: a query that fails keeps the web's tests from running, and the one line says so"
+  else
+    fail "the hook: with the query failing, the hook says \"$web_ready\""
+  fi
+  # Then the hook's own query, where node is on the PATH (not in the Linux job's Swift image), against a stand-in for
+  # Playwright's registry that resolves WebKit to the revision browsers.json overrides its pinned one with on this
+  # system (2251 for 2388, as Playwright 1.65.2 does on macOS 14): installed there, the tests run, though no directory
+  # of the pinned revision exists; gone, the line names that directory.
+  web_registry() {
+    local modules="$1/platforms/web/node_modules"
+    mkdir -p "$modules/.bin" "$modules/playwright-core/lib"
+    printf '#!/bin/sh\nexit 0\n' > "$modules/.bin/playwright"
+    chmod +x "$modules/.bin/playwright"
+    printf '{ "name": "playwright-core" }\n' > "$modules/playwright-core/package.json"
+    cat > "$modules/playwright-core/lib/coreBundle.js" << 'EOF'
+const { join } = require("node:path");
+const directories = {
+  chromium: "chromium-1255", "chromium-headless-shell": "chromium_headless_shell-1255",
+  firefox: "firefox-1572", webkit: "webkit-2251",
+};
+const executable = (name) => {
+  const directory = join(process.env.PLAYWRIGHT_BROWSERS_PATH, directories[name]);
+  return { directory, executablePath: () => join(directory, "run") };
+};
+exports.registry = { registry: { findExecutable: (name) => (name in directories ? executable(name) : undefined) } };
+EOF
+  }
+  if command -v node > /dev/null 2>&1; then
+    rm -rf "$scratch/browsers"
+    for browser in chromium-1255 chromium_headless_shell-1255 firefox-1572 webkit-2251; do
+      mkdir -p "$scratch/browsers/$browser"
+      : > "$scratch/browsers/$browser/run"
+    done
+    web_ready="$(web_hook web_registry platforms/web/src/components/button.css)" || true
+    if [ "$web_ready" = "platforms/web/check.sh test" ]; then
+      ok "the hook's query: WebKit at its overridden revision counts as installed"
+    else
+      fail "the hook's query: with WebKit at its overridden revision, the hook says \"$web_ready\""
+    fi
+    rm "$scratch/browsers/webkit-2251/run"
+    web_ready="$(web_hook web_registry platforms/web/src/components/button.css)" || true
+    expected="stop-checks: not run: platforms/web/check.sh test: Playwright's browsers are not installed:"
+    if [ "$web_ready" = "$expected $scratch/browsers/webkit-2251 $install_hint" ]; then
+      ok "the hook's query: WebKit missing at its overridden revision, the line names it"
+    else
+      fail "the hook's query: with WebKit missing, the hook says \"$web_ready\""
+    fi
+  else
+    echo "ci-scope-test: skipped: the hook's own query of Playwright's registry, which needs node"
   fi
   if [ -z "$(hook_checks platforms/web/README.md 2>&1)" ]; then
     ok "the hook: the web's README selects no check"

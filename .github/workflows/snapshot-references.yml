@@ -10,10 +10,18 @@ name: Snapshot references
 #   - `gh workflow run snapshot-references.yml --ref <branch>` (or "Run workflow" on the Actions tab). On main only on
 #     purpose: `-f allow-main=true`, after the runner image changed (the `snapshots` job warns then); otherwise a run on
 #     main stops before it renders.
+# The web's references, platforms/web/Snapshots/ (decisions/0020, point 4.3), are recorded by the job `web`, on Linux
+# in the Playwright image ci.yml's job `web` checks them in (`platforms/web/check.sh record`), and committed the same
+# way. Which platforms a run records:
+#   - the label `record-snapshots`: every platform, the web first, then Apple (the job `record` waits for `web`, so that
+#     the two never race to push to one branch; the web's job takes about 5 min);
+#   - the label `record-snapshots-web`: the web alone, with no Mac job, for a pull request that changes only the web;
+#   - a run by hand: `-f platforms=all` (the default), `apple` or `web`.
 # The order (platforms/apple/Snapshots/README.md): a push to main whose render cannot be compared fails ci.yml's
 # `snapshots`, so record on the pull request that introduces or changes the references (the label), run its checks
 # again (close and reopen, or push), and merge only then. If main is already red for it, run this workflow on main:
-# `gh workflow run snapshot-references.yml --ref main -f allow-main=true`.
+# `gh workflow run snapshot-references.yml --ref main -f allow-main=true`. With the default `-f platforms=all` that
+# records the web's references too, and Apple's job waits for the web's; add `-f platforms=apple` for Apple's alone.
 # A commit pushed with the workflow's GITHUB_TOKEN starts no workflow, so the pull request's checks do not run on the
 # recorded commit by themselves. This workflow checks the new references against the render it made, but the pull
 # request's own checks need a new run: close and reopen the pull request (`gh pr close <n> && gh pr reopen <n>`) or
@@ -27,13 +35,23 @@ on:
         required: false
         default: false
         type: boolean
+      platforms:
+        description: Which references to record
+        required: false
+        default: all
+        type: choice
+        options: [all, apple, web]
   pull_request:
     types: [labeled]
 
-# One recording per branch at a time: a second request waits for the first rather than racing it to the push. The
-# label is in the group, so that adding another label, which starts a run that does nothing, waits for nothing.
+# One recording per branch at a time, whichever label or run by hand asked for it: a second request waits for the
+# first rather than racing it to the push. Another label, which starts a run that does nothing, is in a group of its
+# own, so that it waits for nothing.
 concurrency:
-  group: snapshot-references-${{ github.head_ref || github.ref }}-${{ github.event.label.name }}
+  group: >-
+    snapshot-references-${{ github.head_ref || github.ref_name }}-${{
+    (github.event_name == 'workflow_dispatch' || startsWith(github.event.label.name, 'record-snapshots'))
+    && 'record' || github.event.label.name }}
   cancel-in-progress: false
 
 permissions:
@@ -41,12 +59,168 @@ permissions:
   pull-requests: write
 
 jobs:
+  web:
+    name: Record the web snapshot references
+    # As ci.yml's job `web` renders (its comment has the image, Node, Git LFS, root and HOME): the tests' packages, then
+    # `check.sh check` against the references before the recording, for the report of what it changes (a difference,
+    # no references or another environment is what a recording is for), then `check.sh record`, which writes, in
+    # Chromium and WebKit, only the pictures with no reference or beyond the tolerance of theirs (a reference within it
+    # stays as it was, as Apple's record keeps it), removes the references whose picture the matrix no longer makes, and
+    # writes environment.json. Then the commit and push, through Git LFS, and a check against the new references,
+    # which must pass. About 5 min.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.platforms != 'apple')
+      || ((github.event.label.name == 'record-snapshots' || github.event.label.name == 'record-snapshots-web')
+        && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+      PR: ${{ github.event.pull_request.number }}
+      LABEL: ${{ github.event.label.name }}
+      GH_TOKEN: ${{ github.token }}
+      # The environment the references are recorded in; the same string as `container` above and in ci.yml.
+      WESTRON_PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - name: Not on main by accident
+        env:
+          ALLOW_MAIN: ${{ inputs.allow-main }}
+        run: |
+          if [ "$BRANCH" = main ] && [ "$ALLOW_MAIN" != true ]; then
+            echo "::error title=Not recorded::Recording on main pushes to main; run it with -f allow-main=true if that is meant."
+            exit 1
+          fi
+      - name: Git LFS and gh in the image
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git-lfs gh > /dev/null
+          git config --system --add safe.directory "$GITHUB_WORKSPACE"
+          git lfs version
+          gh --version | head -1
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BRANCH }}
+      - name: Reference object ids
+        run: |
+          git lfs install --local
+          mkdir -p .build
+          git lfs ls-files --long --include 'platforms/web/Snapshots/**' --exclude '' | cut -d' ' -f1 | sort \
+            > .build/web-snapshot-references.lfs-ids
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: web-snapshot-references-${{ hashFiles('.build/web-snapshot-references.lfs-ids') }}
+          restore-keys: web-snapshot-references-
+      - name: References from Git LFS
+        run: git lfs pull --include 'platforms/web/Snapshots/**' --exclude ''
+      - name: Node and the locked packages
+        working-directory: platforms/web
+        run: |
+          wanted="$(tr -d '[:space:]' < .nvmrc)"
+          current="$(node --version)"
+          major="${current#v}"
+          major="${major%%.*}"
+          if [ "$major" != "$wanted" ]; then
+            echo "::error title=Web::The image's Node is $current, not the line platforms/web/.nvmrc pins ($wanted)."
+            exit 1
+          fi
+          npm ci --no-audit --no-fund
+      - name: What the recording changes
+        # Against the references before it; 1 (a difference) and 4 (no references, another environment) are what a
+        # recording is for, so the step does not fail on them. Playwright's report goes into the artifact below.
+        env:
+          HOME: /root
+        run: |
+          mkdir -p .build/logs
+          status=0
+          platforms/web/check.sh check 2>&1 | tee .build/logs/web-check-before-recording.log || status=$?
+          echo "web: check before recording exited $status"
+          [ "$status" -le 4 ] && [ "$status" -ne 2 ] || exit "$status"
+          rm -rf .build/web-report-before && cp -R platforms/web/.build/report .build/web-report-before 2> /dev/null || true
+      - name: Record and commit
+        id: commit
+        env:
+          HOME: /root
+        run: |
+          platforms/web/check.sh record
+          git add -A platforms/web/Snapshots
+          if git diff --cached --quiet; then
+            echo "The references already match this render; nothing to commit."
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          environment="$(tr -d '\n' < platforms/web/Snapshots/environment.json | tr -s ' ')"
+          changes="$(git diff --cached --name-status -- 'platforms/web/Snapshots/*.png' \
+            | awk '{ n[$1]++ } END { printf "%d added, %d changed, %d removed", n["A"], n["M"], n["D"] }')"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -F - <<EOF
+          Snapshot references (web): record on the CI runner${PR:+ (#$PR)}
+
+          platforms/web/check.sh record, by the workflow Snapshot references
+          (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID): $changes.
+          Environment: $environment.
+          EOF
+          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Check against the new references
+        env:
+          HOME: /root
+        run: platforms/web/check.sh check
+      - name: Keep only this commit's references in the LFS cache
+        if: ${{ !cancelled() }}
+        run: git -c lfs.fetchexclude= lfs prune || echo "::warning::git lfs prune failed; the LFS cache keeps older references too."
+      - name: Tell the pull request
+        # The label record-snapshots-web is this job's alone, so it removes it; record-snapshots, Apple's job removes
+        # after its own recording.
+        if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+        env:
+          COMMITTED: ${{ steps.commit.outputs.committed }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          # Through the API, not `gh pr edit`: the image's gh (Ubuntu noble's 2.45) queries GitHub's retired classic
+          # projects there and may fail, and the label would stay. A 404, the label already gone, is fine.
+          if [ "$LABEL" = record-snapshots-web ]; then
+            status=0
+            out="$(gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/record-snapshots-web" 2>&1)" || status=$?
+            if [ "$status" -ne 0 ] && ! grep -q 'HTTP 404' <<< "$out"; then
+              echo "::warning title=Label::The label record-snapshots-web stays on the pull request: $(head -n 1 <<< "$out")"
+            fi
+          fi
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$COMMITTED" = true ]; then
+            body="Web snapshot references recorded in $SHA ([run]($run); what changed: the artifact snapshot-references-diff-web). A commit pushed by a workflow starts no checks: close and reopen this pull request, or push any commit, to run CI on it."
+          elif [ "$COMMITTED" = false ]; then
+            body="The web snapshot references already match this branch's render; nothing was committed ([run]($run))."
+          else
+            body="Web: nothing was recorded, a step failed before the references were written or pushed ([run]($run)). Fix the cause and add the label again."
+          fi
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: snapshot-references-diff-web
+          path: |
+            .build/web-report-before/
+            .build/logs/
+            platforms/web/.build/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
   record:
     name: Record the snapshot references
+    # After the job `web`, whatever its outcome, so that the two never push to one branch at once; it starts at once
+    # when `web` is skipped (a run by hand with -f platforms=apple).
+    needs: web
     if: >-
-      github.event_name == 'workflow_dispatch'
-      || (github.event.label.name == 'record-snapshots'
-        && github.event.pull_request.head.repo.full_name == github.repository)
+      ${{ !cancelled() && (
+        (github.event_name == 'workflow_dispatch' && inputs.platforms != 'web')
+        || (github.event.label.name == 'record-snapshots'
+          && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: xcode-27
     # The renders as in ci.yml's `snapshots`, with the same step timeouts, 40 and 45 min (the measured times and when
     # to raise them are in ci.yml's comment: about 1 s an image on macOS on the runner); the job's 105 min are the two

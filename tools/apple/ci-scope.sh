@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Which Mac work a change needs in CI (.github/workflows/ci.yml, the job `mac-scope`): reads changed paths on stdin, one
+# Which Mac work, and whether the Linux job `web`, a change needs in CI (.github/workflows/ci.yml, the job
+# `mac-scope`): reads changed paths on stdin, one
 # per line, and prints `<name>=true|false` lines for $GITHUB_OUTPUT. Plain bash and grep, so it runs on the Linux runner
 # and in tools/check.sh (step ci-scope, tools/apple/ci-scope-test.sh).
 #
@@ -17,6 +18,17 @@
 #   catalog      Catalog and UI tests (check.sh catalog)
 #   apple        any of the six above: the job `apple` runs at all
 #   snapshots    the job `snapshots`, both its legs (macOS and iOS)
+#   web          the job `web`, on Linux: the web's tests and its snapshot matrix against platforms/web/Snapshots/
+#                (not a Mac job, but decided here, so that one script maps a change to every job it needs)
+#
+# The web's own paths, platforms/web/ and the web glyphs spec/icons/web/, select no Mac work, whatever the hook's rules
+# place them under (the glyphs are in its rule of the tools' tests, which the Linux job `tools` runs on every change):
+# they are taken out of the changes before the Mac names are chosen. The job `web` reads what the hook's rule `web`
+# names (the web's tests, `--rules`) and what CI alone checks: the references, platforms/web/Snapshots/, and Git LFS's
+# settings, which fetch them; and, since the web's generated files come from them, the contracts, their schema, the
+# icon registry, the tokens and the generators (tools/Sources, tools/westron, the tools' manifest). Any other file of
+# the web's own paths, which no list names yet (an .npmrc, a build script), starts it too, as the web's README says:
+# so it fails open there, as the Mac names do for a path no rule places. Markdown never.
 #
 # One source of the rules: format, package, platforms, catalog and the tools' tests (the step `tools` of
 # tools/check.sh) select as the agent's Stop hook does, from the regexes it prints (.claude/hooks/stop-checks.sh
@@ -76,6 +88,7 @@ package_rule="$(rule package)"
 platforms_rule="$(rule platforms)"
 catalog_rule="$(rule catalog)"
 tools_rule="$(rule 'tools-step tools')"
+web_rule="$(rule web)"
 
 # CI's own rules.
 rules_themselves='^(\.github/workflows/ci\.yml|tools/apple/ci-scope(-base)?\.sh|\.claude/hooks/stop-checks\.sh)$'
@@ -87,15 +100,21 @@ snapshot_rule="$snapshot_code|$snapshot_scripts|^(\.xcode-version|\.lfsconfig|\.
 # and design-language/ first): Markdown, the decisions, reports and notes, the agent's and the plugin's files, the
 # Linux-only checks' data, the scripts no Mac job runs (the audit's scope, a targeted nightly run's legs, the lock's
 # test, the audit's retry test and the record of passes' test, run on Linux, and the agent's screenshots), the
-# generated agent context, the web (platforms/web/: its generated tokens are the Linux step generate's, the rest no
-# check's until a web job of its own, #41), the other workflows.
+# generated agent context, the web (platforms/web/: the Linux jobs `tools` and `web` check it), the other workflows.
 other_workflows='^\.github/workflows/(accessibility-audit|snapshot-references)\.yml$'
 scripts_no_mac_job_runs='^tools/apple/(audit-scope|audit-scope-test|targeted-legs|targeted-legs-test|lock-test'
 scripts_no_mac_job_runs+='|a11y-retry-test|check-cache-test|catalog-screenshot|ci-scope-test)\.sh$'
 mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|tokens|plugins|platforms/web)/|^\\.claude(-plugin)?/"
 mac_reads_none+="|^(LICENSE|llms\\.txt|\\.gitignore)\$|$other_workflows|$scripts_no_mac_job_runs"
 
-has() { [ -n "$changed" ] && grep -qE "$1" <<< "$changed"; }
+web_only='^(platforms/web|spec/icons/web)/'
+web_ci_rule="$web_rule|$web_only|^(\.lfsconfig|\.gitattributes)$"
+web_ci_rule+="|^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)|^tokens/.*\.json$"
+web_ci_rule+="|^tools/(Package\.(swift|resolved)$|Sources/|westron$)"
+
+# The changes a Mac job could read: the web's own paths taken out (above).
+mac_changed="$(grep -vE "$web_only" <<< "$changed" || true)"
+has() { [ -n "$mac_changed" ] && grep -qE "$1" <<< "$mac_changed"; }
 
 if has "$rules_themselves"; then
   grep -E "$rules_themselves" <<< "$changed" | sed 's/^/ci-scope: the rules change, everything runs: /' >&2
@@ -121,12 +140,18 @@ snapshots=false
 # Markdown under what the render reads draws nothing. Filtered into a variable, not piped into `grep -q`: that stops
 # reading at its first match, the grep before it dies of SIGPIPE, and pipefail would fail the pipeline, so a long
 # list (a re-recording of the references) would select nothing. GNU grep stops early with output to /dev/null too.
-render_paths="$(grep -E "$snapshot_rule" <<< "$changed" || true)"
+render_paths="$(grep -E "$snapshot_rule" <<< "$mac_changed" || true)"
 if [ "$everything" = true ] || { [ -n "$render_paths" ] && grep -qvE '\.md$' <<< "$render_paths"; }; then
   snapshots=true
 fi
 apple=false
 case "$format$package$package_ios$tools_macos$platforms$catalog" in *true*) apple=true ;; esac
+# The same filter, the same reason: Markdown draws nothing on the web either.
+web=false
+web_paths="$(grep -E "$web_ci_rule" <<< "$changed" || true)"
+if [ "$everything" = true ] || { [ -n "$web_paths" ] && grep -qvE '\.md$' <<< "$web_paths"; }; then
+  web=true
+fi
 
 printf '%s\n' "apple=$apple" "format=$format" "package=$package" "package_ios=$package_ios" \
-  "tools_macos=$tools_macos" "platforms=$platforms" "catalog=$catalog" "snapshots=$snapshots"
+  "tools_macos=$tools_macos" "platforms=$platforms" "catalog=$catalog" "snapshots=$snapshots" "web=$web"
