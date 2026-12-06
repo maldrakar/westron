@@ -46,9 +46,12 @@ border-radius of radius.card, where Apple's are continuous; the line, outlined o
 layer of an inset box-shadow, inside the edge, so it takes no room, where Apple strokes the shape's edge; under
 prefers-contrast: more or a -hc data-theme a raised or dragged surface draws stroke.thin in border.default, the larger
 of it and the hairline when outlined, and a sunken one only its hairline, as the contract's description says
-(decisions/0020, note of 2026-12-06 on Surface, Rule and IconTile). Under forced colors the background and the shadows
-are the system's to drop, and every variant draws an outline of stroke.thin in CanvasText inside its edge, so the edge
-stays visible.
+(decisions/0020, note of 2026-12-06 on Surface, Rule and IconTile). The line is painted under the element's children,
+where Apple's stroke is drawn over the content: a child that paints its own background to the edge, an image or a band,
+covers the line there, so the product keeps such content inside the edge (an open question for the owner,
+decisions/0020). Under forced colors the background and the shadows are the system's to drop, and every variant draws an
+outline of stroke.thin in CanvasText inside its edge, so the edge stays visible; a focused one leaves it out and keeps
+the browser's focus ring.
 
 ## Behaviour
 

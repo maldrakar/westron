@@ -786,7 +786,9 @@ standing permission of 2026-12-06, pending the owner's confirmation. The body an
 12. **The web's glyph draws smaller than the SF Symbol beside the same text.** Lucide keeps a margin of 2 units, so a
     glyph draws at most 20/24 of its 1 em box, about 0.83 em, where an SF Symbol at medium is about 1.0 to 1.18 em
     wide (the measures are in Icon's `platforms.web`). The drawing is not enlarged here: that would change Button's
-    references. Whether to enlarge it is an open question for the owner.
+    references. Whether to enlarge it was an open question for the owner; the coordinator decided it under the
+    owner's delegation on 2026-12-06: the glyphs keep Lucide's size (the note of 2026-12-06 on Surface, Rule and
+    IconTile, point 20).
 
 Open, not decided here:
 - whether the registry's SF Symbols flip in a right-to-left layout on Apple where the web's masks do not;
@@ -799,7 +801,8 @@ Open, not decided here:
 
 #42's second piece brought Surface, Rule and IconTile to the web. It made the choices below, which the body above
 leaves open or does not foresee. Each is accepted under the owner's standing permission of 2026-12-06, pending the
-owner's confirmation. The body and the notes above are unchanged.
+owner's confirmation. The body and the notes above are unchanged, but point 12 of the note on Text and Icon, which
+now says how its question was decided (point 20 below).
 
 1. **Surface is a class on the product's element and takes no room.** `class="westron-surface"` goes on a `<div>`,
    `<article>`, `<li>` or any element, which keeps its role, layout and padding, as Apple's modifier lays nothing out.
@@ -808,7 +811,8 @@ owner's confirmation. The body and the notes above are unchanged.
    strokes the shape's edge. The contract's role `none` adds no `role="none"`: that would take away the role the
    product chose, an `<article>`'s among them (`spec/conventions.md`, "Accessibility: role", web column).
 2. **Under forced colors a Surface draws an outline.** The system drops backgrounds and shadows, so a raised card would
-   vanish into the page. Every variant draws an outline of `stroke.thin` in `CanvasText` inside its edge.
+   vanish into the page. Every variant draws an outline of `stroke.thin` in `CanvasText` inside its edge, but a
+   focused one (`:focus-visible`), which keeps the browser's focus ring: the outline would replace it.
 3. **An unlabelled Rule is an `<hr>`, on both axes.** The contract's web block left the vertical rule's element open.
    It is an `<hr data-axis="vertical">` too, with no separator semantics left, since `aria-hidden="true"` is on every
    unlabelled rule. A vertical rule takes its height from the row of a flex or grid container that stretches it; in a
@@ -823,8 +827,9 @@ owner's confirmation. The body and the notes above are unchanged.
    to an attribute named after it, the closest one winning, as `.category(_:)` cascades on Apple. `westron.base`
    (`base.css`) maps each of the twelve names to two private custom properties, which inherit; every
    `[data-category]` resets them first, so an unknown name is each reader's default, not an ancestor's color. Checkbox
-   adds its control color there. A `data-theme` set inside the element that carries `data-category` does not change
-   the color resolved there: open below.
+   adds its control color there. A `data-theme` set inside the element that carries `data-category` still switches
+   light and dark, since the token's `light-dark()` resolves where the color is used, but not contrast, which keeps
+   the values resolved there: open below.
 6. **IconTile's side is `1.5lh`.** The contract's side is 1.5 times the line height of the text around it, and CSS's
    `lh` unit is that line height. MDN's browser-compat-data (`css.types.length.lh`, read 2026-12-06) gives it Chrome
    and Edge 109, Firefox 120 and Safari 16.4, all under point 2.7's floor. The glyph fits 0.6 of the side, the corner
@@ -848,10 +853,50 @@ owner's confirmation. The body and the notes above are unchanged.
 12. **A cell may set its preview's row height** for the Design System artifact (`WebMatrixCell.previewRowHeight`),
     since a surface or a column with a rule is taller than a control: the preview's marker must hold all of it.
 
+The coordinator's review of this piece added the points below, accepted the same way.
+
+13. **Surface's line is painted under its content.** A `box-shadow` is painted under the element's children, where
+    Apple's `strokeBorder` is drawn over the content, so a child that paints its own background to the edge, an image
+    or a header band, covers the line there. The drawing is kept: painting the line over the content would take a
+    positioned pseudo-element, an outline or a border, each of which changes the layout or the focus ring. Surface's
+    `platforms.web` and `platforms/web/README.md` record it: the product keeps such content inside the edge. Open
+    below.
+14. **A rule stretches across a centred column.** Every rule sets `align-self` and `justify-self` to `stretch`, so a
+    horizontal rule is as wide as a flex column with `align-items: center` or a grid with `justify-items: center`, as
+    a block's width, and a vertical one as tall as a grid row with `align-items: center`. Along a flex container's
+    main axis a rule takes no length of its own (`flex: none`): a horizontal rule in a flex row draws nothing until
+    the product gives it `flex: 1`, which Rule's `platforms.web` and the README say.
+15. **A shadow token with no layer is `0 0 transparent`, not `none`.** Where `light-dark()` is missing, `tokens.css`
+    gives each theme its own value, and `shadow.raised` has no layer in the dark themes. `none` is no valid layer
+    after Surface's line, so `box-shadow: inset …, none` was dropped whole and a raised surface lost its hairline and
+    its high-contrast line there (Safari 17.0 to 17.4). The generator writes `0 0 transparent` for a shadow with no
+    layer: it draws nothing, as `none` does, and stays valid in a list, Button's too, so no component has to keep its
+    line and its shadow apart. No picture changes; the Design System's token tables still say `none`.
+16. **Rule's line prints**, as IconTile's tile does (`print-color-adjust: exact` with `-webkit-` beside it, point 10
+    of the note on Text and Icon): it is a background, which a printed page leaves out.
+17. **`tools/westron prototype` reads the list's color.** `check` refuses a `data-category` that is not one of the
+    tokens' list colors and allows it on any component; `describe` gives a component that reads the color the closest
+    one in Apple's spelling, `.category(.teal)`, on it or on the element around it. `check` refuses a gap that names a
+    contract the web now draws: the component is written instead. The worked example draws the empty state's tile as
+    IconTile, in a text role of its own around it, and has no gap; the handoff format's example of a contract's gap is
+    `list-row: not on the web yet`.
+18. **The twelve names of the list colors are held to the tokens.** `base.css`, the catalog's cell
+    (`WebMatrixCell.categories`) and `tests/icon-tile.spec.mjs` write them by hand; a test of `tools/` compares each
+    with the tokens' `color.category.<name>`, in order, rather than generating `base.css`'s block.
+19. **An empty label is no label.** Where Apple treats an empty label that is not localized as none, the product
+    writes the unlabelled rule or the decorative tile; the markup has no form of an empty label.
+20. **The coordinator's decisions under the owner's delegation of 2026-12-06** (the owner: "пункты 1-3 можешь сделать
+    на твое усмотрение", "points 1 to 3 you may do at your discretion"): the web's glyphs keep Lucide's size, not
+    enlarged (point 12 of the note on Text and Icon), and `newWindow` keeps Lucide's `app-window-plus`. Icon's
+    `platforms.web` records both.
+21. **A labelled rule's `data-axis` and `data-purpose` are settled.** `tools/westron prototype check` refuses either
+    on a labelled rule through the contract's constraint (a test holds it), and the CSS draws a labelled rule as a
+    horizontal separator whatever they say.
+
 Open, not decided here:
-- a `data-theme` inside an element that carries `data-category`, whose list color stays the one resolved outside it;
-- the worked prototype `spec/prototypes/examples/lists-empty.html`, which still draws IconTile as a stand-in with the
-  gap `icon-tile: not on the web yet`, the handoff format's example of that kind of gap: it passes the check, but a
-  prototype now writes the tile itself; which component the example's gap moves to is the handoff format's choice;
-- the tile's glyph weight, the web set's fixed stroke, where Apple's follows the text (Icon's open question);
-- whether the labelled form should refuse `data-axis` and `data-purpose` in `tools/westron prototype check`.
+- a `data-theme` inside an element that carries `data-category`, whose list color keeps the contrast resolved outside
+  it, though light and dark follow;
+- a product's own `data-category` on an element, which resets the list's color inside it, any value;
+- Surface's line under its content (point 13): whether the web should draw it over the content, as Apple does, at
+  the cost of a positioned pseudo-element; the owner's question;
+- the tile's glyph weight, the web set's fixed stroke, where Apple's follows the text (Icon's open question).

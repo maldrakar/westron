@@ -60,7 +60,8 @@ extension WebMatrixCell {
                 id: "labelled", title: "labelled", applies: { $0["purpose"] == "separator" },
                 note: "The label is a slot, not a contract option. Horizontal: a short label, a long one truncated at "
                     + "its end, and a rule with none, each above a row; a labelled rule is the product's heading, here "
-                    + "an h3. Vertical: a vertical rule takes no label (the contract's constraint), so the cell says so."
+                    + "an h3. Vertical: a vertical rule takes no label (the contract's constraint), so the cell says "
+                    + "so."
             )
         ],
         html: { options, _, supplement in
@@ -136,7 +137,8 @@ extension WebMatrixCell {
                 // the title its own flex item, so that a test can find its line.
                 let lines = iconTileSampleRoles.map { role in
                     "<p class=\"westron-text\" data-role=\"\(role)\" style=\"display: flex; align-items: baseline; "
-                        + "gap: var(--westron-space-75); color: var(--westron-color-text-primary)\">\(tile())<span>List</span></p>"
+                        + "gap: var(--westron-space-75); color: var(--westron-color-text-primary)\">"
+                        + "\(tile())<span>List</span></p>"
                 }
                 return "<div data-category=\"teal\" style=\"display: grid; gap: var(--westron-space-50)\">"
                     + lines.joined() + "</div>"

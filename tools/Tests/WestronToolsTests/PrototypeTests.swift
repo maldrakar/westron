@@ -45,6 +45,11 @@ private let button = """
     <button type="button" class="westron-button" data-variant="primary"><span class="westron-button__label">Save</span></button>
     """
 
+/// A stand-in for a contract's component the web library does not draw yet.
+private let rowGap = """
+    <div data-westron-gap="list-row: not on the web yet">ListRow · Not a westron component yet</div>
+    """
+
 @Suite("Prototypes: the handoff format (#273)")
 struct PrototypeTests {
     @Test("every worked example passes, and its committed brief is what describe prints")
@@ -65,22 +70,16 @@ struct PrototypeTests {
         }
     }
 
-    @Test("the example's brief names Button's option in SwiftUI's spelling, the gap and the questions")
+    @Test("the example's brief names Button's option in SwiftUI's spelling, the tile and the questions")
     func brief() throws {
         let brief = try #require(check(example).brief)
         #expect(brief.contains("in SwiftUI: `.buttonStyle(.primary, size: .m)`"))
         #expect(brief.contains("`variant`: `primary` → `.buttonStyle(.primary)`"))
         #expect(brief.contains("Drawn in: light, dark."))
-        // A gap that names a contract names its card and what the stand-in shows as its content, never a call: neither
-        // the component's nor its parts', since it is built with the component from its card.
-        #expect(
-            brief.contains(
-                "gap “icon-tile: not on the web yet”: IconTile, card `components/icon-tile.md`; the stand-in shows "
-                    + "as its content the glyph `bullets`"))
-        #expect(brief.contains("IconTile is westron's, missing only on the web: build it with IconTile from its card"))
-        #expect(!brief.contains("IconTile(."))
-        #expect(!brief.contains("Icon(.bullets)"))
-        #expect(!brief.contains("A gap is a component westron does not have yet"))
+        // The empty state's tile is IconTile, in the text role around it; the example has no gap.
+        #expect(brief.contains("IconTile (`westron-icon-tile`, card `components/icon-tile.md`)"))
+        #expect(brief.contains("text role `heading.large` → `.textRole(.heading.large)`"))
+        #expect(!brief.contains("gap “"))
         // The device the page draws each screen in is not the screen's: no radius on its root.
         #expect(!brief.contains("radius.sheet"))
         #expect(brief.contains("system `toolbar`, the platform's own container"))
@@ -121,12 +120,49 @@ struct PrototypeTests {
     }
 
     @Test("a stand-in that says what it is without data-westron-gap is a problem, and a gap that does not say it")
-    func missingGapMarker() {
-        let unmarked = example.replacingOccurrences(of: #" data-westron-gap="icon-tile: not on the web yet""#, with: "")
+    func missingGapMarker() throws {
+        #expect(problems(page(rowGap)).isEmpty)
+        // A gap that names a contract names its card, never a call: it is built with the component from its card.
+        let brief = try #require(check(page(rowGap)).brief)
+        #expect(brief.contains("gap “list-row: not on the web yet”: ListRow, card `components/list-row.md`"))
+        #expect(brief.contains("ListRow is westron's, missing only on the web: build it with ListRow from its card"))
+        #expect(!brief.contains("ListRow("))
+        let unmarked = rowGap.replacingOccurrences(of: #" data-westron-gap="list-row: not on the web yet""#, with: "")
         #expect(
-            problems(unmarked).contains { $0.contains("neither it nor an element around it carries data-westron-gap") })
-        let silent = example.replacingOccurrences(of: "IconTile · Not a westron component yet", with: "IconTile")
-        #expect(problems(silent).contains { $0.contains("does not say, visibly, “Not a westron component yet”") })
+            problems(page(unmarked)).contains {
+                $0.contains("neither it nor an element around it carries data-westron-gap")
+            })
+        let silent = rowGap.replacingOccurrences(of: "ListRow · Not a westron component yet", with: "ListRow")
+        #expect(
+            problems(page(silent)).contains { $0.contains("does not say, visibly, “Not a westron component yet”") })
+        // A gap that names a component the web library draws is refused: the component is written instead.
+        let drawn = rowGap.replacingOccurrences(of: "list-row:", with: "icon-tile:")
+        #expect(
+            problems(page(drawn)).contains {
+                $0.contains("names IconTile, which the web library draws: write westron-icon-tile")
+            })
+    }
+
+    @Test("data-category is a list color, and the brief gives a tile's in Apple's spelling")
+    func listColor() throws {
+        let tile = #"<span class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span>"#
+        #expect(references.categories.map(\.name) == WebMatrixCell.categories)
+        #expect(
+            problems(page(#"<ul data-category="mauve"><li>\#(tile)</li></ul>"#)).contains {
+                $0.contains(#"data-category="mauve" is not a list color; they are blue, sky, teal"#)
+            })
+        let around = check(page(#"<ul data-category="teal"><li>\#(tile) Work</li></ul>"#))
+        #expect(around.problems.isEmpty, "\(around.problems)")
+        #expect(
+            try #require(around.brief).contains(
+                "the list's color `teal`, data-category on an element around it → `.category(.teal)` on that element"))
+        let own = check(
+            page(
+                #"<ul data-category="teal"><li>"#
+                    + tile.replacingOccurrences(of: "<span ", with: #"<span data-category="amber" "#) + "</li></ul>"))
+        #expect(own.problems.isEmpty, "\(own.problems)")
+        #expect(
+            try #require(own.brief).contains("the list's color `amber`, data-category on it → `.category(.amber)`"))
     }
 
     @Test("a component not on the web, an unknown class, option or part is a problem")
@@ -192,6 +228,15 @@ struct PrototypeTests {
             of: #"data-variant="primary""#, with: #"data-variant="tertiary" data-floating"#)
         #expect(
             problems(page(floating)).contains { $0.contains("floating true requires variant primary or secondary") })
+        // A labelled rule is a horizontal separator: its constraint refuses either attribute on it.
+        let labelled = #"<h2 class="westron-rule"><span class="westron-rule__label">Work</span></h2>"#
+        #expect(problems(page(labelled)).isEmpty)
+        for attribute in [#"data-axis="vertical""#, #"data-purpose="insertion""#] {
+            let refused = labelled.replacingOccurrences(of: "class=", with: "\(attribute) class=")
+            #expect(
+                problems(page(refused)).contains { $0.contains("requires axis horizontal and purpose separator") },
+                "\(attribute)")
+        }
     }
 
     @Test("the annotations take the format's values")
@@ -386,16 +431,16 @@ struct PrototypeTests {
         #expect(brief.contains("on “Home”: no contract names it: ask the person, and draft an issue"))
         // Its contents are westron's components as they are, with their calls.
         #expect(brief.contains("on the stand-in: Button (`westron-button`"))
-        let tile = page(
-            #"<div data-westron-gap="icon-tile: not on the web yet">IconTile · Not a westron component yet \#(button)</div>"#
+        let row = page(
+            #"<div data-westron-gap="list-row: not on the web yet">ListRow · Not a westron component yet \#(button)</div>"#
         )
-        let tileBrief = try #require(check(tile).brief)
+        let rowBrief = try #require(check(row).brief)
         #expect(
-            tileBrief.contains("the contract `icon-tile`, card `components/icon-tile.md`: build it with that component")
+            rowBrief.contains("the contract `list-row`, card `components/list-row.md`: build it with that component")
         )
         // A contract's stand-in names what it shows as content, with no call.
-        #expect(tileBrief.contains("the stand-in shows, as content: Button “Save”"))
-        #expect(!tileBrief.contains(".buttonStyle("))
+        #expect(rowBrief.contains("the stand-in shows, as content: Button “Save”"))
+        #expect(!rowBrief.contains(".buttonStyle("))
     }
 
     @Test("data-westron-toggle is reserved for Disclosure, which is not on the web yet: a warning")
@@ -459,7 +504,7 @@ struct PrototypeTests {
             #expect(
                 problems(
                     page(
-                        #"<div data-westron-gap="icon-tile: not on the web yet">IconTile \#(hidden)</div>"#,
+                        #"<div data-westron-gap="list-row: not on the web yet">ListRow \#(hidden)</div>"#,
                         style: ".off { display: none; }")
                 ).contains { $0.contains("does not say, visibly") }, "\(hidden)")
         }

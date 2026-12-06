@@ -176,7 +176,7 @@ struct WebTokensTests {
         #expect(
             try WebTokensCSS.lightDark(.shadow([layer]), .shadow([layer]), path: "shadow.raised")
                 == "0px 1px 2px 0px rgb(0 0 0 / 0.06)")
-        #expect(try WebTokensCSS.lightDark(.shadow([]), .shadow([]), path: "shadow.raised") == "none")
+        #expect(try WebTokensCSS.lightDark(.shadow([]), .shadow([]), path: "shadow.raised") == "0 0 transparent")
         let moved = WebTokensCSS.ShadowLayer(geometry: "0px 4px 8px 0px", color: "rgb(0 0 0 / 0.3)")
         let error = #expect(throws: WebTokenModel.Problem.self) {
             try WebTokensCSS.lightDark(.shadow([layer]), .shadow([moved]), path: "shadow.raised")

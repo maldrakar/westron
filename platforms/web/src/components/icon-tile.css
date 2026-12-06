@@ -4,7 +4,9 @@
  *
  *   <span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>
  *   <span class="westron-icon-tile" data-glyph="folder" role="img" aria-label="Reports"></span>
- *   <ul data-category="teal">… <span class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span> …</ul>
+ *   <ul data-category="teal">
+ *     <li>… <span class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span> …</li>
+ *   </ul>
  *
  * Options are data attributes (decisions/0020, point 2.2): data-glyph, a name of the icon registry, with no default
  * (generated/icons.css picks its glyph, the registry's default for a name this version does not know), and

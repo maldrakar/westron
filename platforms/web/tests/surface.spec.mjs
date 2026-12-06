@@ -15,7 +15,9 @@ async function open(page, path) {
  * Runs in the page: each drawn cell's sample surface in each section, the one with the cell's variant and outlined,
  * held to the tokens of its bindings (`cell.tokens`), read from a probe in the same section, so that theme's. The line
  * is the first layer of box-shadow, inset: the hairline when outlined, stroke.thin on a raised or dragged surface in
- * the high-contrast themes, the larger of the two; the shadow is the layers after it. Returns the differences.
+ * the high-contrast themes, the larger of the two, in container.borderColor, or in the description's
+ * color.border.default where the binding gives none (the high-contrast line of a surface that is not outlined); the
+ * shadow is the layers after it. Returns the differences.
  */
 function measureSurfaces({ cells, sections }) {
   const problems = [];
@@ -66,10 +68,11 @@ function measureSurfaces({ cells, sections }) {
       if (tokens["container.borderWidth"] !== null) widths.push(v(tokens["container.borderWidth"]));
       if (highContrast && variant !== "sunken") widths.push(v("stroke.thin"));
       const width = widths.length === 0 ? "0px" : `max(${widths.join(", ")})`;
+      const lineColor = v(tokens["container.borderColor"] ?? "color.border.default");
       check(
         "the line (container.borderColor, container.borderWidth)",
         shadow[0],
-        probe({ "box-shadow": `inset 0 0 0 ${width} ${v("color.border.default")}` }, "box-shadow"),
+        probe({ "box-shadow": `inset 0 0 0 ${width} ${lineColor}` }, "box-shadow"),
       );
       const cast = tokens["container.shadow"];
       check(
@@ -148,6 +151,37 @@ for (const contrast of ["no-preference", "more"]) {
   });
 }
 
+test("every shadow token's value, the fallback's too, follows the line in one box-shadow", async ({ page }) => {
+  // Where light-dark() is missing (Safari 17.0 to 17.4), tokens.css gives each theme's value in its fallback block:
+  // a theme without a shadow must still be a valid layer after the line, or the whole box-shadow is dropped.
+  await mount(page, `<div id="probe"></div>`);
+  const invalid = await page.evaluate(() => {
+    const values = [];
+    const visit = (rules) => {
+      for (const rule of rules) {
+        if (rule.style) {
+          for (const name of rule.style) {
+            if (name.startsWith("--westron-shadow-")) values.push([name, rule.style.getPropertyValue(name).trim()]);
+          }
+        }
+        if (rule.cssRules) visit(rule.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) visit(sheet.cssRules);
+    const probe = document.getElementById("probe");
+    return {
+      count: values.length,
+      invalid: values.filter(([, value]) => {
+        probe.style.boxShadow = "";
+        probe.style.boxShadow = `inset 0 0 0 1px red, ${value}`;
+        return probe.style.boxShadow === "";
+      }),
+    };
+  });
+  expect(invalid.count).toBeGreaterThan(10);
+  expect(invalid.invalid).toEqual([]);
+});
+
 test("forced colors draw the edge as an outline in CanvasText, the shadow gone", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "Playwright emulates forced colors in Chromium only");
   await mount(
@@ -162,4 +196,25 @@ test("forced colors draw the edge as an outline in CanvasText, the shadow gone",
   });
   const canvasText = await page.locator("#canvastext").evaluate((element) => getComputedStyle(element).color);
   expect(style).toEqual({ outline: "solid", color: canvasText, width: "1px", shadow: "none" });
+});
+
+test("under forced colors a focused surface keeps the browser's focus ring", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Playwright emulates forced colors in Chromium only");
+  await mount(
+    page,
+    `<a id="card" class="westron-surface" data-variant="raised" href="#task">Buy milk</a>
+     <div id="still" class="westron-surface" data-variant="raised">Plain</div>`,
+  );
+  await page.emulateMedia({ forcedColors: "active" });
+  const outline = (selector) =>
+    page.locator(selector).evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { style: style.outlineStyle, offset: style.outlineOffset };
+    });
+  expect(await outline("#still")).toEqual({ style: "solid", offset: "-1px" });
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("card");
+  // The browser's ring (auto), not the surface's edge, which a focused surface leaves out.
+  expect((await outline("#card")).style).toBe("auto");
+  expect(await outline("#still")).toEqual({ style: "solid", offset: "-1px" });
 });

@@ -38,6 +38,9 @@ In westron's own repository, link `platforms/web/dist/` instead of a copy.
    its options as `data-<option>="<value>"` with values its card allows, its states as the element's own (`disabled`,
    `aria-busy="true"`, `aria-expanded`), its slots as `westron-<id>__<slot>` children, its label in words or
    `aria-label`. A glyph is `<span class="westron-icon" data-glyph="<registry name>" aria-hidden="true"></span>`.
+   A list's color, which IconTile reads, is `data-category="<name>"` on the tile or an element around it, one of the
+   twelve list colors (`blue`, `sky`, `teal`, `emerald`, `green`, `olive`, `amber`, `orange`, `red`, `pink`,
+   `violet`, `indigo`); the closest one wins.
 2. **Tokens only.** Every value in the page's own `<style>` is `var(--westron-…)`: layout, gaps, colors, radii,
    borders. Text takes a text role: Text, `<h2 class="westron-text" data-role="heading.medium">`, or in a rule of
    your own the role's five parts together (`--westron-typography-<role>-font-family`, `-font-size`,

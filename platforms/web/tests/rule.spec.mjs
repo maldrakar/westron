@@ -181,3 +181,76 @@ test("forced colors draw the line in CanvasText, labelled or not", async ({ page
   expect(seen.line).toBe(seen.canvasText);
   expect(seen.labelled).toBe(seen.canvasText);
 });
+
+test("a rule spans a centred flex column and a centred grid; along a flex row it takes flex: 1", async ({ page }) => {
+  const rules = `<hr class="westron-rule" aria-hidden="true">
+     <h3 class="westron-rule"><span class="westron-rule__label">Work</span></h3>`;
+  await mount(
+    page,
+    `<div id="column" style="display: flex; flex-direction: column; align-items: center; inline-size: 300px">
+       <span>Above</span>${rules}<span>Below</span></div>
+     <div id="grid" style="display: grid; justify-items: center; align-items: center; inline-size: 300px">
+       <span>Above</span>${rules}<span>Below</span></div>
+     <div id="row" style="display: flex; align-items: center; inline-size: 300px">
+       <hr id="bare" class="westron-rule" aria-hidden="true"><hr id="grown" class="westron-rule" style="flex: 1"
+         aria-hidden="true"></div>
+     <div id="vertical-grid" style="display: grid; grid-template-columns: auto auto auto; place-items: center">
+       <span style="font-size: 40px">Tall</span><hr class="westron-rule" data-axis="vertical" aria-hidden="true">
+       <span>Short</span></div>`,
+  );
+  const seen = await page.evaluate(() => {
+    const width = (element) => element.getBoundingClientRect().width;
+    const height = (element) => element.getBoundingClientRect().height;
+    const inside = (id) => [...document.getElementById(id).querySelectorAll(".westron-rule")].map(width);
+    const grid = document.getElementById("vertical-grid");
+    return {
+      column: inside("column"),
+      grid: inside("grid"),
+      bare: width(document.getElementById("bare")),
+      grown: width(document.getElementById("grown")),
+      verticalHeight: height(grid.querySelector(".westron-rule")),
+      verticalWidth: width(grid.querySelector(".westron-rule")),
+      row: height(grid),
+    };
+  });
+  for (const value of [...seen.column, ...seen.grid]) expect(value).toBeCloseTo(300, 1);
+  expect(seen.bare).toBe(0);
+  expect(seen.grown).toBeCloseTo(300, 1);
+  expect(seen.verticalHeight).toBeCloseTo(seen.row, 1);
+  expect(seen.verticalWidth).toBeGreaterThan(0);
+});
+
+test("a labelled rule draws the horizontal separator whatever its data attributes say", async ({ page }) => {
+  const label = `<span class="westron-rule__label">Work</span>`;
+  await mount(
+    page,
+    `<h3 id="plain" class="westron-rule">${label}</h3>
+     <h3 id="vertical" class="westron-rule" data-axis="vertical">${label}</h3>
+     <h3 id="insertion" class="westron-rule" data-purpose="insertion">${label}</h3>`,
+  );
+  const lines = await page.evaluate(() =>
+    ["plain", "vertical", "insertion"].map((id) => {
+      const heading = document.getElementById(id);
+      const after = getComputedStyle(heading, "::after");
+      return [
+        after.backgroundColor, after.blockSize, after.borderTopLeftRadius, heading.getBoundingClientRect().width,
+      ];
+    }),
+  );
+  expect(lines[1]).toEqual(lines[0]);
+  expect(lines[2]).toEqual(lines[0]);
+});
+
+test("the line prints, labelled or not", async ({ page }) => {
+  await mount(
+    page,
+    `<hr id="line" class="westron-rule" aria-hidden="true">
+     <h2 id="labelled" class="westron-rule"><span class="westron-rule__label">Work</span></h2>`,
+  );
+  await page.emulateMedia({ media: "print" });
+  const adjust = await page.evaluate(() => [
+    getComputedStyle(document.getElementById("line")).printColorAdjust,
+    getComputedStyle(document.getElementById("labelled"), "::after").printColorAdjust,
+  ]);
+  expect(adjust).toEqual(["exact", "exact"]);
+});

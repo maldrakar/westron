@@ -59,7 +59,12 @@ function measureTiles({ cells, sections, supplement, categories }) {
         if (supplement === "list-colors") check("the list's color", category ?? "none", index === 0 ? "none" : categories[index - 1]);
         check("tile.background", style.backgroundColor, probe({ "background-color": fill }, "background-color"));
         check("glyph.color", glyph.backgroundColor, probe({ "background-color": onFill }, "background-color"));
-        check("the glyph's mask", glyph.maskImage.startsWith("url("), true);
+        // Its own glyph's, or the registry's default where the web has none (generated/icons.css).
+        const kebab = cell.options.glyph.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+        const property = `--westron-glyph-${kebab}`;
+        const mask = probe({ "mask-image": `var(${property}, var(--westron-glyph-bullets))` }, "mask-image");
+        check("the glyph's mask", glyph.maskImage, mask);
+        if (!glyph.maskImage.startsWith("url(")) problems.push(`${at}: the glyph's mask is ${glyph.maskImage}`);
         const side = 1.5 * parseFloat(style.lineHeight) * factors[cell.options.scale ?? "medium"];
         const box = tile.getBoundingClientRect();
         if (!near(box.width, side) || !near(box.height, side)) problems.push(`${at}: the side is ${box.width} × ${box.height}, expected ${side}`);
@@ -184,4 +189,41 @@ test("forced colors draw the glyph in CanvasText", async ({ page, browserName })
     getComputedStyle(document.getElementById("canvastext")).color,
   ]);
   expect(seen[0]).toBe(seen[1]);
+});
+
+test("a glyph name this version does not know draws the registry's default", async ({ page }) => {
+  await mount(
+    page,
+    `<span id="unknown" class="westron-icon-tile" data-glyph="unicorn" aria-hidden="true"></span>
+     <span id="default" class="westron-icon-tile" data-glyph="bullets" aria-hidden="true"></span>
+     <span id="folder" class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span>`,
+  );
+  const masks = await page.evaluate(() =>
+    ["unknown", "default", "folder"].map((id) => getComputedStyle(document.getElementById(id), "::before").maskImage),
+  );
+  expect(masks[0]).toBe(masks[1]);
+  expect(masks[0].startsWith("url(")).toBe(true);
+  expect(masks[2]).not.toBe(masks[1]);
+});
+
+test("a tile inline in a line of text is centred on the line", async ({ page }) => {
+  // The words are an inline-block, so their box is one line of the text, 1lh tall, on the same baseline.
+  const words = (id, text) => `<span id="${id}" style="display: inline-block">${text}</span>`;
+  await mount(
+    page,
+    `<p class="westron-text" data-role="body.regular" style="inline-size: 30em">${words("before", "Before")}
+       <span id="tile" class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span> after</p>
+     <p class="westron-text" data-role="heading.large" style="inline-size: 30em">${words("large", "Lists")}
+       <span id="large-tile" class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span></p>`,
+  );
+  const centres = await page.evaluate(() =>
+    [["before", "tile"], ["large", "large-tile"]].map(([words, tile]) => {
+      const centre = (id) => {
+        const box = document.getElementById(id).getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      return [centre(tile), centre(words)];
+    }),
+  );
+  for (const [tile, words] of centres) expect(Math.abs(tile - words)).toBeLessThan(0.75);
 });

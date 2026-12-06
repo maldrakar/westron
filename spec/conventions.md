@@ -395,8 +395,10 @@ reads:
   properties (`--_westron-category-fill`, `--_westron-category-on-fill`), which inherit, and every attribute, an
   unknown value among them, resets them first, so an unknown name is the contract's default, not an ancestor's color.
   A reader's CSS takes them with its default as the fallback: `var(--_westron-category-fill,
-  var(--westron-color-background-muted))` (IconTile). A data-theme set inside the element that carries the value does
-  not change the color it resolved to there.
+  var(--westron-color-background-muted))` (IconTile). A data-theme set inside the element that carries the value
+  still switches light and dark, since the token's `light-dark()` resolves where the color is used, but not contrast:
+  the high-contrast values are the ones the tokens have on that element. A product's own `data-category` on an element,
+  any value, resets the list's color inside it.
 
 ### Context a component sets
 

@@ -48,15 +48,18 @@ default, as Icon's does (generated/icons.css gives both one glyph property). The
 westron's web glyph over its color, so it is in no accessibility tree. The list's color is data-category="`<name>`" on
 the tile or any ancestor, the closest one winning, one of the twelve list colors; an unknown name, or none, is the
 neutral tile, the bindings' background.muted and text.secondary (westron.base, spec/conventions.md, "Context a style
-reads"). The side is 1.5 times the line height of the text around it, 1.5lh, its glyph fitted into 0.6 of the side, its
-corner a quarter of the side; scale is data-scale, small or large (medium when absent), which multiplies all three by
-Icon's factors, 0.8 and 1.29. Its baseline is that of an empty line of the text around it centered in the tile, so on
-that text's first baseline, inline or in a flex row aligned on it, the tile's center sits on the middle of the line. The
-tile and its glyph print (print-color-adjust). Differences from Apple: the corners are circular, where Apple's are
-continuous; the glyphs are westron's web set, at a fixed stroke, so their weight does not follow the text's (Icon's
-platforms.web); the scale's factors are Icon's fixed ones, where Apple measures one reference symbol at each scale, and
-they are set on each tile, where .imageScale(_:) reaches every tile in a container. Under forced colors the fill is the
-system's to drop and the glyph draws CanvasText.
+reads"). A data-theme set inside the element that carries data-category still switches light and dark, but the list's
+color keeps the contrast resolved where data-category stands. With no label to give, an empty one among them, the
+product writes the decorative tile, where Apple treats an empty label that is not localized as none. The side is 1.5
+times the line height of the text around it, 1.5lh, its glyph fitted into 0.6 of the side, its corner a quarter of the
+side; scale is data-scale, small or large (medium when absent), which multiplies all three by Icon's factors, 0.8 and
+1.29. Its baseline is that of an empty line of the text around it centered in the tile, so on that text's first
+baseline, inline or in a flex row aligned on it, the tile's center sits on the middle of the line. The tile and its
+glyph print (print-color-adjust). Differences from Apple: the corners are circular, where Apple's are continuous; the
+glyphs are westron's web set, at a fixed stroke, so their weight does not follow the text's (Icon's platforms.web); the
+scale's factors are Icon's fixed ones, where Apple measures one reference symbol at each scale, and they are set on each
+tile, where .imageScale(_:) reaches every tile in a container. Under forced colors the fill is the system's to drop and
+the glyph draws CanvasText.
 
 ## Behaviour
 

@@ -10,8 +10,11 @@
  * layout and no role of its own: the product pads and lays out its content, and the element keeps its own semantics.
  *
  * The line, the outline's hairline or the high-contrast line, is an inset box-shadow inside the edge, as Apple's
- * strokeBorder is, so it takes no space and moves no content. Under forced colors the browser removes every box-shadow
- * and the fill, so an outline in CanvasText marks the edge of every surface there.
+ * strokeBorder is, so it takes no space and moves no content. Unlike Apple's stroke, which draws over the content, a
+ * box-shadow is painted under the element's children: a child that paints its own background to the edge covers the
+ * line there, so the product keeps such content inside it. Under forced colors the browser removes every box-shadow
+ * and the fill, so an outline in CanvasText marks the edge of every surface there, but not of a focused one, which
+ * keeps the browser's focus ring.
  *
  * VARIANT is :where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]), as in button.css.
  */
@@ -63,7 +66,9 @@
   }
 
   @media (forced-colors: active) {
-    .westron-surface:where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]) {
+    .westron-surface:where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]):not(
+        :focus-visible
+      ) {
       outline: var(--westron-stroke-thin) solid CanvasText;
       outline-offset: calc(-1 * var(--westron-stroke-thin));
     }

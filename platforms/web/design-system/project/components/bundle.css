@@ -1349,7 +1349,7 @@
       --westron-color-chart-6: #00A78B;
       --westron-color-chart-7: #FF82CD;
       --westron-color-chart-8: #8EC682;
-      --westron-shadow-raised: none;
+      --westron-shadow-raised: 0 0 transparent;
       --westron-shadow-overlay: 0px 4px 12px 0px rgb(0 0 0 / 0.24), 0px 12px 32px 0px rgb(0 0 0 / 0.36);
       --westron-shadow-dragged: 0px 8px 16px 0px rgb(0 0 0 / 0.3), 0px 16px 40px 0px rgb(0 0 0 / 0.48);
     }
@@ -1675,7 +1675,7 @@
       --westron-color-chart-6: #00A78B;
       --westron-color-chart-7: #FF82CD;
       --westron-color-chart-8: #8EC682;
-      --westron-shadow-raised: none;
+      --westron-shadow-raised: 0 0 transparent;
       --westron-shadow-overlay: 0px 4px 12px 0px rgb(0 0 0 / 0.24), 0px 12px 32px 0px rgb(0 0 0 / 0.36);
       --westron-shadow-dragged: 0px 8px 16px 0px rgb(0 0 0 / 0.3), 0px 16px 40px 0px rgb(0 0 0 / 0.48);
     }
@@ -2246,7 +2246,9 @@
  *
  *   <span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>
  *   <span class="westron-icon-tile" data-glyph="folder" role="img" aria-label="Reports"></span>
- *   <ul data-category="teal">… <span class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span> …</ul>
+ *   <ul data-category="teal">
+ *     <li>… <span class="westron-icon-tile" data-glyph="folder" aria-hidden="true"></span> …</li>
+ *   </ul>
  *
  * Options are data attributes (decisions/0020, point 2.2): data-glyph, a name of the icon registry, with no default
  * (generated/icons.css picks its glyph, the registry's default for a name this version does not know), and
@@ -2373,8 +2375,11 @@
  * Options are data attributes (decisions/0020, point 2.2): data-axis, horizontal or vertical (horizontal when
  * absent), and data-purpose, separator or insertion (separator when absent). An unlabelled rule is decorative: an
  * <hr>, whose own role, separator, aria-hidden takes away. The element itself is the line, across the length its
- * container gives it: a horizontal rule the width of its block, a vertical one the height of the flex or grid row it
- * stands in (align-self: stretch); a vertical rule in a block of text has no height and draws nothing.
+ * container gives it: a horizontal rule the width of its block, or of a flex column or a grid column, centred or not
+ * (align-self and justify-self: stretch), a vertical one the height of the flex row or grid row it stands in. Along a
+ * flex container's main axis a rule takes no length of its own (flex: none): a horizontal rule in a flex row, or a
+ * vertical one in a flex column, draws nothing unless the product gives it flex: 1 there. A vertical rule in a block
+ * of text has no height and draws nothing. The line prints (print-color-adjust: exact), as a border would.
  *
  * A labelled rule is the product's own heading element, <h2>…<h6>, with the class, its label the child
  * westron-rule__label (the slot label). The heading's level is the product's, and nothing here depends on it
@@ -2391,6 +2396,9 @@
     --_rule-color: var(--westron-color-border-default);
     --_rule-thickness: var(--westron-stroke-thin);
     --_rule-radius: 0;
+    /* Across a centred flex column or grid column, as a block's width. */
+    align-self: stretch;
+    justify-self: stretch;
   }
 
   .westron-rule[data-purpose="insertion"] {
@@ -2411,10 +2419,11 @@
     padding: 0;
     border-radius: var(--_rule-radius);
     background-color: var(--_rule-color);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .westron-rule[data-axis="vertical"]:not(:has(> .westron-rule__label)) {
-    align-self: stretch;
     inline-size: var(--_rule-thickness);
     block-size: auto;
   }
@@ -2453,6 +2462,8 @@
     min-inline-size: 0;
     block-size: var(--_rule-thickness);
     background-color: var(--_rule-color);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   /* Under forced colors a fill becomes Canvas: the line takes CanvasText, as a border would. */
@@ -2479,8 +2490,11 @@
  * layout and no role of its own: the product pads and lays out its content, and the element keeps its own semantics.
  *
  * The line, the outline's hairline or the high-contrast line, is an inset box-shadow inside the edge, as Apple's
- * strokeBorder is, so it takes no space and moves no content. Under forced colors the browser removes every box-shadow
- * and the fill, so an outline in CanvasText marks the edge of every surface there.
+ * strokeBorder is, so it takes no space and moves no content. Unlike Apple's stroke, which draws over the content, a
+ * box-shadow is painted under the element's children: a child that paints its own background to the edge covers the
+ * line there, so the product keeps such content inside it. Under forced colors the browser removes every box-shadow
+ * and the fill, so an outline in CanvasText marks the edge of every surface there, but not of a focused one, which
+ * keeps the browser's focus ring.
  *
  * VARIANT is :where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]), as in button.css.
  */
@@ -2532,7 +2546,9 @@
   }
 
   @media (forced-colors: active) {
-    .westron-surface:where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]) {
+    .westron-surface:where([data-variant="raised"], [data-variant="dragged"], [data-variant="sunken"]):not(
+        :focus-visible
+      ) {
       outline: var(--westron-stroke-thin) solid CanvasText;
       outline-offset: calc(-1 * var(--westron-stroke-thin));
     }

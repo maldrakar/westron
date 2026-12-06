@@ -106,17 +106,23 @@ platforms:
       An unlabelled rule is a native <hr class="westron-rule" aria-hidden="true">, with data-axis="vertical" and
       data-purpose="insertion" (horizontal and separator when absent, decisions/0020, point 2.2); aria-hidden is the
       product's, since an <hr> is a separator in the accessibility tree. The line is the element's background, its
-      height the thickness, across the width of its container; a vertical rule is as wide as the thickness and as tall
-      as the row of a flex or grid container that stretches its items, its own align-self, so it needs such a row, as
-      Apple's needs a length offered along its axis; in a block it has no height to fill. An insertion rule's capsule is
-      a border-radius larger than half the thickness. A labelled rule is the product's own heading, <h2> to <h6>, with
+      height the thickness, as wide as its block, or as a flex or grid column, centred or not (align-self and
+      justify-self: stretch); a vertical rule is as wide as the thickness and as tall as the row of a flex or grid
+      container it stands in, so it needs such a row, as Apple's needs a length offered along its axis; in a block it
+      has no height to fill. Along a flex container's main axis a rule takes no length of its own, so a horizontal rule
+      in a flex row, or a vertical one in a flex column, draws nothing until the product gives it flex: 1 there, where
+      Apple's takes the length offered. The line prints (print-color-adjust). An insertion rule's capsule is a
+      border-radius larger than half the thickness. A labelled rule is the product's own heading, <h2> to <h6>, with
       the class, and its label a child span: <h3 class="westron-rule"><span class="westron-rule__label">Work</span>
       </h3>, which the CSS finds with :has(); the label is in heading.overline and text.secondary, on one line, cut with
       an ellipsis when the heading is narrower than it and read whole, container.gap after it, and the line is the
       heading's ::after, filling the rest and centered across the label's line, drawing nothing when no room is left.
       Differences from Apple: the heading has a level, the product's choice of element, where Apple's has none; the
       markup does not refuse data-axis or data-purpose on a labelled rule, where Apple's initializers with a label take
-      neither, so the product leaves them out; container.gap is space.100 as the token gives it and follows the root
+      neither, so the product leaves them out (the CSS draws a labelled rule as a horizontal separator whatever they
+      say, and tools/westron prototype check refuses them by the constraint); with no label to show, an empty one
+      among them, the product writes the unlabelled <hr>, where Apple treats an empty label that is not localized as
+      none; container.gap is space.100 as the token gives it and follows the root
       font size, where Apple scales it with the label's text style (@ScaledMetric); ListRow's title keeps its own markup
       (ListRow's contract). Under forced colors the line draws CanvasText.
   linux:

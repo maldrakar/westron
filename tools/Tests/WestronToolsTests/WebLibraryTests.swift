@@ -172,6 +172,19 @@ struct WebLibraryTests {
         #expect(color("insertion") == "color.border.insertion")
     }
 
+    @Test("names the list colors as the tokens do: in base.css, the catalog's cell and the IconTile tests")
+    func listColors() throws {
+        let model = try AppleTokenModel(Resolution(resolverFile: path(TokenCheck.defaultResolver)))
+        let tokens = try #require(model.categories).categories.map(\.rawValue)
+        #expect(tokens.count == 12)
+        #expect(WebMatrixCell.categories == tokens)
+        let base = try String(contentsOfFile: path("platforms/web/src/base.css"), encoding: .utf8)
+        #expect(PrototypeCSS.matches(#"\[data-category="([a-z]+)"\]"#, in: base, group: 1) == tokens)
+        let spec = try String(contentsOfFile: path("platforms/web/tests/icon-tile.spec.mjs"), encoding: .utf8)
+        let line = try #require(spec.split(separator: "\n").first { $0.hasPrefix("const categories = [") })
+        #expect(PrototypeCSS.matches(#""([a-z]+)""#, in: String(line), group: 1) == tokens)
+    }
+
     @Test("draws Surface, Rule and IconTile with their supplements, each sheet's page in the tests' matrix")
     func contentComponents() throws {
         let files = try WebCatalog(
