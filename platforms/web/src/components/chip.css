@@ -1,0 +1,265 @@
+/*
+ * Chip (spec/components/chip/chip.spec.yaml, platforms.web): one look in three forms, each the native element of its
+ * job, which the product picks by the element it writes:
+ *
+ *   selectable, a <label> around a native checkbox, its state, keyboard and form value the browser's:
+ *     <label class="westron-chip" data-variant="chip">
+ *       <input type="checkbox" class="westron-chip__input">
+ *       <span class="westron-chip__icon"><span class="westron-icon" data-glyph="hash" aria-hidden="true"></span></span>
+ *       <span class="westron-chip__label">Work</span>
+ *     </label>
+ *   pressable, a native <button>:
+ *     <button type="button" class="westron-chip" data-variant="chip">…the same slots…</button>
+ *   static, any other element, a <span>, which enters no state:
+ *     <span class="westron-chip" data-variant="chip">…the same slots…</span>
+ *
+ * data-variant is required, as the contract gives it no default; without it only westron.base draws. The icon slot is
+ * optional. States: :checked on the selectable form's input, :hover under a pointer that hovers, :active,
+ * :focus-visible (westron.base draws the ring around the capsule), the native disabled on the input or the button;
+ * data-westron-state="hover pressed focus" on the element that carries the class forces them. The list's color is
+ * data-category on the chip or any ancestor (westron.base).
+ *
+ * CHIP is .westron-chip[data-variant="chip"]; ACTIVE is CHIP:is(button, :has(> .westron-chip__input)), the two forms
+ * that take presses; CHECKED is CHIP:has(> .westron-chip__input:checked); DISABLED is :disabled or
+ * :has(> .westron-chip__input:disabled).
+ */
+
+@layer westron.components {
+  .westron-chip {
+    /* container.background at rest, under the pointer and pressed; checked sets them. */
+    --_chip-rest: var(--westron-color-background-muted);
+    --_chip-hover: var(--westron-color-background-muted-hover);
+    --_chip-pressed: var(--westron-color-background-muted-pressed);
+    --_chip-fill: var(--_chip-rest);
+    /* label.color and icon.color. */
+    --_chip-label: var(--westron-color-text-primary);
+    --_chip-icon: var(--westron-color-text-secondary);
+    /* How far the hit area reaches past the capsule, up and down: to size.target.minimum (the description). */
+    /* westron-lint: allow half of what the capsule, a control or a line high, lacks of the target */
+    --_chip-reach: max(0px, (var(--westron-size-target-minimum) - max(var(--westron-size-control-s), 1lh)) / 2);
+  }
+
+  /* The capsule: one line, the icon on the label's first baseline, the row centred in container.height. */
+  .westron-chip[data-variant="chip"] {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: baseline;
+    align-content: center;
+    justify-content: center;
+    column-gap: var(--westron-space-50);
+    min-block-size: var(--westron-size-control-s);
+    max-inline-size: 100%;
+    padding-block: 0;
+    padding-inline: var(--westron-space-125);
+    /* container.shape: capsule, its ends round at any height. */
+    border-radius: 9999px; /* westron-lint: allow the contract's capsule, a shape and no token */
+    color: var(--_chip-label);
+    background-color: var(--_chip-fill);
+    /* The high-contrast outline, color.border.strong at stroke.thin, in every state (the description). */
+    box-shadow: inset 0 0 0 calc(var(--westron-high-contrast) * var(--westron-stroke-thin))
+      var(--westron-color-border-strong);
+    font-family: var(--westron-typography-footnote-strong-font-family);
+    font-size: var(--westron-typography-footnote-strong-font-size);
+    font-weight: var(--westron-typography-footnote-strong-font-weight);
+    line-height: var(--westron-typography-footnote-strong-line-height);
+    letter-spacing: var(--westron-typography-footnote-strong-letter-spacing);
+    text-align: start;
+    white-space: nowrap;
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
+    /* container.hoverMotion and container.checkMotion for the fill and the words, container.pressMotion for the scale. */
+    transition-property: background-color, color, transform;
+    transition-duration:
+      var(--westron-motion-fade-duration), var(--westron-motion-fade-duration), var(--westron-motion-press-duration);
+    transition-timing-function:
+      var(--westron-motion-fade-timing-function), var(--westron-motion-fade-timing-function),
+      var(--westron-motion-press-timing-function);
+    transition-delay:
+      var(--westron-motion-fade-delay), var(--westron-motion-fade-delay), var(--westron-motion-press-delay);
+  }
+
+  /*
+   * The hit area of the forms that take presses: at least size.target.minimum high, laid out, so that the rows of a
+   * wrapping bar move apart rather than share it, and at least as wide (the description). Its margin takes presses
+   * through the selectable form's input, stretched over it, and the pressable form's ::after.
+   */
+  .westron-chip[data-variant="chip"]:is(button, :has(> .westron-chip__input)) {
+    min-inline-size: var(--westron-size-target-minimum);
+    margin-block: var(--_chip-reach);
+    cursor: default;
+    touch-action: manipulation;
+    user-select: none;
+  }
+
+  .westron-chip[data-variant="chip"] > .westron-chip__input,
+  button.westron-chip[data-variant="chip"]::after {
+    position: absolute;
+    inset: calc(-1 * var(--_chip-reach)) 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  button.westron-chip[data-variant="chip"]::after {
+    content: "";
+  }
+
+  /* Checked: the list's fill and on-fill, which keep under the pointer and pressed; else the accent's three steps. */
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) {
+    --_chip-rest: var(--_westron-category-fill, var(--westron-color-background-accent));
+    --_chip-hover: var(--_westron-category-fill, var(--westron-color-background-accent-hover));
+    --_chip-pressed: var(--_westron-category-fill, var(--westron-color-background-accent-pressed));
+    --_chip-label: var(--_westron-category-on-fill, var(--westron-color-text-on-accent));
+    --_chip-icon: var(--_chip-label);
+  }
+
+  /* States. Disabled never enters hover or pressed: the fill stays as at rest and nothing scales. */
+  .westron-chip[data-variant="chip"]:is(button, :has(> .westron-chip__input))[data-westron-state~="hover"]:not(
+      :disabled,
+      :has(> .westron-chip__input:disabled)
+    ) {
+    --_chip-fill: var(--_chip-hover);
+  }
+
+  @media (hover: hover) {
+    .westron-chip[data-variant="chip"]:is(button, :has(> .westron-chip__input)):hover:not(
+        :disabled,
+        :has(> .westron-chip__input:disabled)
+      ) {
+      --_chip-fill: var(--_chip-hover);
+    }
+  }
+
+  .westron-chip[data-variant="chip"]:is(button, :has(> .westron-chip__input)):is(
+      :active,
+      [data-westron-state~="pressed"]
+    ):not(:disabled, :has(> .westron-chip__input:disabled)) {
+    --_chip-fill: var(--_chip-pressed);
+    transition-duration:
+      var(--westron-motion-press-duration), var(--westron-motion-fade-duration), var(--westron-motion-press-duration);
+    transition-timing-function:
+      var(--westron-motion-press-timing-function), var(--westron-motion-fade-timing-function),
+      var(--westron-motion-press-timing-function);
+    transition-delay:
+      var(--westron-motion-press-delay), var(--westron-motion-fade-delay), var(--westron-motion-press-delay);
+  }
+
+  /* The press scale, which reduced motion drops (decisions/0013, chapter 05). */
+  @media (prefers-reduced-motion: no-preference) {
+    .westron-chip[data-variant="chip"]:is(button, :has(> .westron-chip__input)):is(
+        :active,
+        [data-westron-state~="pressed"]
+      ):not(:disabled, :has(> .westron-chip__input:disabled)) {
+      transform: scale(0.98); /* westron-lint: allow the contract's press scale, 98 % */
+    }
+  }
+
+  /* container.opacity: the whole chip at opacity.disabled; the static form is never dimmed. */
+  .westron-chip[data-variant="chip"]:is(:disabled, :has(> .westron-chip__input:disabled)) {
+    opacity: var(--westron-opacity-disabled);
+  }
+
+  /* Slots. The label is one line, cut with an ellipsis where the chip is given less than it needs. */
+  .westron-chip[data-variant="chip"] > .westron-chip__label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The icon is the symbol's small scale in the label's text role, on the label's first baseline, as Button's. */
+  .westron-chip[data-variant="chip"] > .westron-chip__icon {
+    position: relative;
+    display: inline-flex;
+    color: var(--_chip-icon);
+  }
+
+  .westron-chip[data-variant="chip"] > .westron-chip__icon > .westron-icon {
+    inline-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's chip draws */
+    block-size: 0.8em; /* westron-lint: allow SF Symbols' small image scale, which Apple's chip draws */
+    /* Icon's centering on the capitals taken back in a slot that places the icon, as Button's (button.css). */
+    vertical-align: baseline;
+  }
+
+  /*
+   * The check, the registry's check glyph, decorative, in icon.color: in the icon's place, which keeps the width, or
+   * before a label of text alone, which the chip grows by with the gap. It is there on every selectable chip, unseen
+   * until checked, so that checking and unchecking are transitions, which a chip drawn already checked does not run
+   * (container.checkMotion, motion.fade). In the icon's place the check and the icon cross-fade both ways; before a
+   * label of text alone the check takes its room at once and fades in, and leaves at once with its room, as Apple's
+   * chip does with Reduce Motion: the room is a grid track, which does not transition.
+   */
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon > *,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input):not(:has(> .westron-chip__icon))::before {
+    transition-property: opacity, background-color;
+    transition-duration: var(--westron-motion-fade-duration);
+    transition-timing-function: var(--westron-motion-fade-timing-function);
+    transition-delay: var(--westron-motion-fade-delay);
+  }
+
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon > * {
+    opacity: 0;
+  }
+
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input):not(:has(> .westron-chip__icon))::before {
+    content: "";
+    inline-size: 0.8em; /* westron-lint: allow the icon's small scale */
+    block-size: 0.8em; /* westron-lint: allow the icon's small scale */
+    background-color: var(--_chip-icon);
+    mask: var(--westron-glyph-check) center / contain no-repeat;
+    opacity: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  /* Unchecked, the check before a label of text alone stands out of the row, so that it takes no room and no gap. */
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:not(:checked)):not(:has(> .westron-chip__icon))::before {
+    position: absolute;
+    transition: none;
+  }
+
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked):not(:has(> .westron-chip__icon))::before {
+    align-self: center;
+  }
+
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked) > .westron-chip__icon::after,
+  .westron-chip[data-variant="chip"]:has(> .westron-chip__input:checked):not(:has(> .westron-chip__icon))::before {
+    opacity: 1;
+  }
+
+  /*
+   * Forced colors: a transparent border keeps the capsule's edge, the system drawing it in its own color, inside the
+   * same box: the padding gives up its width and the slots overlap it, as Button's do. The check takes the chip's
+   * text color, GrayText when disabled.
+   */
+  @media (forced-colors: active) {
+    .westron-chip[data-variant="chip"] {
+      border: var(--westron-stroke-thin) solid transparent;
+      padding-inline: calc(var(--westron-space-125) - var(--westron-stroke-thin));
+    }
+
+    .westron-chip[data-variant="chip"] > :is(.westron-chip__icon, .westron-chip__label) {
+      margin-block: calc(-1 * var(--westron-stroke-thin));
+    }
+
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input) > .westron-chip__icon::after,
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input):not(:has(> .westron-chip__icon))::before {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:disabled) > .westron-chip__icon::after,
+    .westron-chip[data-variant="chip"]:has(> .westron-chip__input:disabled):not(:has(> .westron-chip__icon))::before {
+      background-color: GrayText;
+    }
+  }
+}

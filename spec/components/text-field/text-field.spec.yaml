@@ -384,14 +384,58 @@ platforms:
     strategy: style-on-system-control
     base: input
     description: >-
-      Provisional until phase 6 (#40): a native <input> with westron's CSS, lines multiple a <textarea>. The
-      focus ring is an outline in focusRing.color and focusRing.width on :focus-visible, at outline-offset 0 on
-      framed, so it touches the field's edge. Corners are circular; the
-      capsule is a border-radius of half the height or more, so its ends stay round as the field grows. The
-      high-contrast outline applies under prefers-contrast: more. An <input> takes no children, so a field with a
-      glyph is an element around it that draws the fill, the glyphs as inline SVGs hidden with aria-hidden, and the
-      ring on :focus-within, the input inside with no frame of its own; a search field is <input type="search">,
-      the searchbox role.
+      westron's style on a native <input>, and on a <textarea> for several lines, which keep editing, selection,
+      input methods, autofill and the keyboard. lines is the element, as on Apple it is the system field's axis: a
+      <textarea> is multiple, an <input> single, so no attribute carries it. A field without a glyph is the bare
+      element with the class and the options: <input class="westron-text-field" data-variant="framed"
+      aria-label="List name" placeholder="Untitled">. An <input> takes no children, so a field with a glyph is a
+      <label class="westron-text-field"> around the control, which carries the class, the options and
+      data-leading-icon or data-trailing-icon, and draws the fill, the glyphs and the ring; the control inside is
+      westron-text-field__input, with no frame of its own. The <label> makes a press on a glyph or the padding focus
+      the field and adds no name: the control keeps its own, aria-label or a product's <label for>, since a <label>
+      cannot hold another. The glyphs are the wrapper's ::before (leadingIcon) and ::after (trailingIcon), masks of
+      westron's web glyphs over color.text.secondary, at the text's size, 1em, in a line's box beside the first line,
+      container.gap from the text; they take no press of their own and are in no accessibility tree; the start and
+      the end follow the writing direction. data-variant is required, as the contract gives it no default; without it
+      only westron.base's reset draws; data-size is m when absent. disabled is the native disabled, focus
+      :focus-visible, which a text field matches whenever it has focus, on the control or inside the wrapper;
+      data-westron-state="focus" on the element that carries the class forces the ring for the catalog. A framed
+      field of one line is a capsule, a border-radius of 9999px, at least container.height high, or a line of its text
+      where that is more, padded container.paddingHorizontal across and not at all up and down; of several lines a
+      rectangle with container.radius, held off its top by container.paddingVertical and off its bottom by it or by what
+      one line lacks of container.height, whichever is more, so that one line in it is container.height high. A framed
+      field's minimum height, container.height or a line where that is more, is its min-block-size, which replaces a
+      flex or grid item's automatic minimum, so that a layout that offers less height does not squeeze a field of one
+      line. A field of several lines has as many lines as its text and a product's max-block-size give, set on the
+      bare <textarea> or on the one inside the <label>, and scrolls past them. The placeholder is ::placeholder in
+      color.text.placeholder at full opacity in every engine. Several lines, the bare <textarea> or the <label> around
+      one, fill the width they are given (inline-size: 100%), as Apple's field takes the width offered, so that a
+      <textarea> grows a line at a time, and not in width, where the browser sizes a field by its content
+      (field-sizing: content), and otherwise keeps the rows the product gives it; it is never resized by hand. The
+      product may give it its own width, an inline-size or a flex basis, which wins; where its container sizes itself by
+      its content (an auto grid column, an inline-block, a float, an absolutely placed box), the field is as wide as its
+      text, and the product gives it, or the container, a width. A one-line field keeps the width the browser gives an
+      <input>. A search field is <input type="search">, the searchbox role, named by the product as the accessibility
+      block says; the engine's clear button and decoration are hidden, as a glyph never acts. The focus ring is an
+      outline, focusRing.color and focusRing.width, touching a framed field's edge (outline-offset 0) and space.50 off
+      an inline one; westron.base's ring tokens are #156's. The high-contrast outline follows the themes' high-contrast
+      flag. The glyphs print (print-color-adjust). Under forced colors a transparent border keeps a framed field's edge
+      inside the same box, the system drawing it, and the glyphs take the field's text color, FieldText, GrayText when
+      disabled. No JavaScript. Differences from Apple: a layout that offers a field of several lines less height than
+      its lines, a flex column or a grid row of a fixed height, squeezes it, as it does any native <textarea>, a
+      framed one down to container.height and an inline one to the height offered (Firefox keeps an inline one's
+      lines in a flex column), and its lines scroll, where Apple's field takes its text's height; the product gives
+      it room, or limits it with max-block-size; corners are circular, where Apple's are continuous; the
+      placeholder is color.text.placeholder, which Apple cannot set; the inline ring lies space.50 off the field on
+      every side, where Apple's lies space.100 across and space.50 up and down; an inline field's hit area is its text's
+      box and is not extended to size.target.minimum, where Apple takes a tap on the line's frame; a framed field's hit
+      area is the field, as Button's is, so that a size drawn below size.target.minimum takes presses only in what it
+      draws (s under a fine pointer, 24 px against 28 px; s and m under a coarse one, 28 and 36 px against 44 px), where
+      Apple keeps a hit area of the target's height; under a coarse pointer the browser's own touch adjustment does the
+      rest; the field is named by aria-label or a <label for>, as Apple's product gives .accessibilityLabel; the glyphs
+      stand in a flex row beside the control, the first line's box, and not on its first baseline as Apple measures it;
+      Firefox sets a one-line <input> no tighter than its font's normal line, a pixel taller than heading.small's 1.294
+      in Onest.
   linux:
     strategy: style-on-system-control
     base: GtkEntry

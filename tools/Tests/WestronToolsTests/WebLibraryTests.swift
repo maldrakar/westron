@@ -172,6 +172,50 @@ struct WebLibraryTests {
         #expect(color("insertion") == "color.border.insertion")
     }
 
+    @Test("a case of all its states matches only their combination, which no sheet's single state is: Chip's fill")
+    func bindingsAll() throws {
+        let source = path("spec/components/chip/chip.spec.yaml")
+        let text = try String(contentsOfFile: source, encoding: .utf8)
+        let contract = try ComponentContract(yaml: text, source: source)
+        let bindings = try WebBindings(
+            document: try ContractYAML.parse(text, source: source), contract: contract, source: source)
+        func fill(_ state: String?) -> String? {
+            bindings.resolve(options: ["form": "selectable", "variant": "chip"], state: state)
+                .first { $0.name == "container.background" }?.value
+        }
+        #expect(fill(nil) == "color.background.muted")
+        #expect(fill("checked") == "color.background.accent")
+        #expect(fill("hover") == "color.background.muted-hover")
+        #expect(fill("pressed") == "color.background.muted-pressed")
+    }
+
+    @Test(
+        "draws Checkbox, Chip and TextField: each native control's state on it, the forced ones on the class's element")
+    func formComponents() throws {
+        let checkbox = try #require(WebMatrixCell.all["checkbox"])
+        let checked = checkbox.html(["variant": "check"], "checked", nil)
+        #expect(checked.hasPrefix(#"<label class="westron-checkbox" data-variant="check"><input type="checkbox""#))
+        #expect(checked.contains(#"class="westron-checkbox__input" checked>"#))
+        let focus = checkbox.html(["variant": "check"], "focus", nil)
+        #expect(focus.contains(#"<label class="westron-checkbox" data-variant="check" data-westron-state="focus">"#))
+        let chip = try #require(WebMatrixCell.all["chip"])
+        #expect(
+            chip.html(["form": "pressable", "variant": "chip"], "disabled", nil).hasPrefix(#"<button type="button""#))
+        #expect(chip.html(["form": "static", "variant": "chip"], nil, nil).hasPrefix(#"<span class="westron-chip""#))
+        #expect(
+            chip.html(["form": "selectable", "variant": "chip"], nil, "lit").contains("westron-chip__input\" checked")
+        )
+        let field = try #require(WebMatrixCell.all["text-field"])
+        let options = ["variant": "framed", "size": "s", "lines": "multiple"]
+        #expect(
+            field.html(options, nil, nil).contains(
+                #"<textarea class="westron-text-field" data-variant="framed" data-size="s""#))
+        let glyphs = field.html(options, "disabled", "glyphs-both")
+        #expect(glyphs.contains(#"data-leading-icon="magnifier" data-trailing-icon="hash""#))
+        #expect(glyphs.contains(#"<textarea class="westron-text-field__input" disabled"#))
+        #expect(!field.html(["variant": "inline", "size": "m", "lines": "single"], nil, nil).contains("data-size"))
+    }
+
     @Test("names the list colors as the tokens do: in base.css, the catalog's cell and the IconTile tests")
     func listColors() throws {
         let model = try AppleTokenModel(Resolution(resolverFile: path(TokenCheck.defaultResolver)))

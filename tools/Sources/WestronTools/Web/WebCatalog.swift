@@ -238,11 +238,17 @@ public struct WebCatalog: Generator {
             if page.supplement != nil {
                 lines.append("<p class=\"catalog-badge\">Not a contract option</p>")
             }
+            // How the page sets its rows' states: the forced ones and the native attributes it uses.
+            let setters =
+                ["data-westron-state"]
+                + [("checked", "checked"), ("disabled", "disabled"), ("loading", "aria-busy")]
+                .filter { page.rows.contains($0.0) }.map(\.1)
             let rows =
                 page.rowAxis.map { "rows are \(escape($0)), each at rest" }
                 ?? (page.rows == [nil]
                     ? "at rest"
-                    : "rows are rest and each state alone, forced through data-westron-state, disabled and aria-busy")
+                    : "rows are rest and each state alone, forced through "
+                        + ContextMarkdown.list(setters))
             lines.append(
                 "<p class=\"catalog-note\">Snapshot matrix from the contract: columns are \(escape(page.columnAxis)), "
                     + "\(rows).</p>")
