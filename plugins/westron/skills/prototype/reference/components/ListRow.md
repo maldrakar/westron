@@ -89,13 +89,14 @@ holding the title, the second line and the trailing slot, so that its name is th
 today 12", and the leading slot, before it, and the Disclosure chevron, the row's last child, stay elements of their
 own; the static form has no action, its title, second line and trailing slot children of the row, read as the row's
 text. A row with no words, a glyph alone, is named by aria-label on its action, which replaces every word the action
-holds, the trailing slot's too ("Inbox, 12 due" for a tray and a count); a static row has no such name on a `<div>`,
-where aria-label is prohibited and dropped, and on an `<li>` it names the list item in the engines' accessibility trees,
-which a screen reader may or may not read, so a static row that needs a name has words. A list is the product's
-`<ul role="list">`, a tree's branches Disclosure groups whose content is such a list; the row adds no role of its own.
-level is data-level, 1 to 10, or any level through style="--westron-list-row-level: 12", which wins and which the rows
-inside the row's element inherit unless they set their own; selected is aria-current (any value but "false") on the
-action, or on a static row, announced as current; chosen is role="radio" on the action of every row of the choice,
+holds, the trailing slot's too ("Inbox, 12 due" for a tray and a count); a static row has no such name: on a `<div>`,
+where aria-label is prohibited, Playwright's computation of the name and its ARIA snapshot drop it, and on an `<li>`
+they name the list item with it in the three engines, which a screen reader may or may not read, so a static row that
+needs a name has words. A list is the product's `<ul role="list">`, a tree's branches Disclosure groups whose content is
+such a list; the row adds no role of its own. level is data-level, 1 to 10, or any level through
+style="--westron-list-row-level: 12", which wins and which the rows inside the row's element inherit unless they set the
+custom property themselves (their data-level does not win over it); selected is aria-current (any value but "false") on
+the action, or on a static row, announced as current; chosen is role="radio" on the action of every row of the choice,
 aria-checked="true" on the chosen one and aria-checked="false" on the others, the rows in a role="radiogroup" named by
 its title, announced as a checked radio, the group's arrow keys and its single Tab stop the product's, as ARIA's radio
 group asks, and on a static row data-chosen, which draws and announces nothing; disabled is the action's native
@@ -127,7 +128,8 @@ are Highlight and the guides GrayText. No JavaScript. Differences from Apple: th
 row carries no aria-level, which only the product's own tree (role tree and treeitem, with its arrow keys) would; a
 chosen pressable row is a checked radio, where Apple's is a button announced as selected, and a chosen static row is not
 announced, where Apple's is selected; a selected row is announced as current, where Apple's is selected; the insertion
-mark moves to its new row and level at once, where Apple fades the old one out and the new one in, in motion.fade; the
+mark moved to another edge or level of the same row moves there at once, where Apple fades the old one out and the new
+one in, in motion.fade (moved to another row, the old row's mark fades out and the new row's fades in, as on Apple); the
 disabled row does not disable a control at its start, which the product disables, where Apple's .disabled(_:) reaches it
 through the environment; the row's spacing is the tokens' pixels at every text size, where Apple's scales with the
 person's text size, and the trailing slot stays on the first line at any root font size, where Apple's moves under the

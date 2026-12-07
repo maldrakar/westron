@@ -3206,7 +3206,8 @@
  *
  * Options are data attributes (decisions/0020, point 2.2): data-level, the nesting level (0 when absent; 1 to 10 read
  * here, a deeper one also written as style="--westron-list-row-level: 12", which the rows inside the row's element
- * inherit unless they set their own), and data-guides="false" to leave the guides out. States: hover is the row's
+ * inherit unless they set the custom property themselves; their data-level does not win over it), and
+ * data-guides="false" to leave the guides out. States: hover is the row's
  * :hover under a pointer that hovers, pressed and focus the action's own (:active, :focus-visible), the ring drawn
  * around the row, and data-westron-state on a pressable row forces them (a static row enters none); selected, the
  * open row, is aria-current on the action (on a static row, on the row), announced as "current"; chosen, the current
@@ -3217,7 +3218,9 @@
  * product disables too; dropTarget is data-drop-target on the row. The insertion mark is
  * data-list-row-insertion="top" or "bottom" on the row, at the level data-list-row-insertion-level gives (0 when
  * absent; a deeper one also as --westron-list-row-insertion-level), drawn by the row's ::after, hidden from
- * assistive technology; it moves at once, with no fade. A Disclosure's chevron (disclosure.css) is the row's last
+ * assistive technology. Moved to another edge or level of the same row, the mark moves there at once, where Apple
+ * fades the old one out and the new one in; moved to another row, the old row's mark fades out and the new row's
+ * fades in, as on Apple. A Disclosure's chevron (disclosure.css) is the row's last
  * child when the row is a branch's
  * label; data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column empty. A section that is a choice,
  * whose title is a labelled Rule, is a row whose element is the product's heading, <h3 class="westron-list-row">, the

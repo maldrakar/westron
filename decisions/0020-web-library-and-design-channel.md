@@ -1015,8 +1015,9 @@ point 2.2's rule for integer options, which point 4 departs from.
    second line and the trailing slot, so that the action's name is their words in reading order; the static row has
    none. The leading slot and a Disclosure chevron stay siblings of the action, elements of their own. A row with no
    words is named by `aria-label` on its action, which replaces every word the action holds, the trailing slot's too.
-   A static row has no name every reader gives: `aria-label` is prohibited on a generic `<div>` and dropped; on an
-   `<li>` the three engines name the list item, but a screen reader need not read it. So a static row that needs a
+   A static row has no name every reader gives: `aria-label` is prohibited on a generic `<div>`, and Playwright's
+   computation of the name and its ARIA snapshot drop it; on an `<li>` they name the list item with it in the three
+   engines, but a screen reader need not read it. So a static row that needs a
    name has words. A link cannot be disabled, so a row that can be disabled has a `<button>`; a link takes a page's
    own unlayered color for links, as does its trailing slot, which inherits it, while the title and the second line
    keep theirs.
@@ -1037,11 +1038,14 @@ point 2.2's rule for integer options, which point 4 departs from.
    one is written as `style="--westron-list-row-level: 12"`, which wins where both are written. Point 2.2 asks both
    for an unbounded integer, held equal; but a product that writes `data-level="3"` should get level 3 without
    writing it twice, and ten levels are more than the pilot's tree. The custom property is inherited: the rows
-   inside the element that sets it take its level unless they set their own. The insertion mark's level is the same,
-   `data-list-row-insertion-level` and `--westron-list-row-insertion-level`. The mark moves at once, with no fade,
-   where Apple fades it in motion.fade: a fade between two rows' pseudo-elements would need both drawn at once, and
-   the difference is recorded rather than built. `tools/westron prototype check` accepts
-   both custom properties in a page's `style`, as parameters a component's CSS reads and does not declare.
+   inside the element that sets it take its level unless they set the custom property themselves; their
+   `data-level` does not win over it, as the custom property wins wherever it reaches. The insertion mark's level is
+   the same, `data-list-row-insertion-level` and `--westron-list-row-insertion-level`. Each row draws its mark on its
+   own `::after`, its opacity a transition in motion.fade, so a mark moved to another row fades out on the old row
+   and in on the new one, as on Apple. Moved to another edge or level of the same row, the mark moves there at once,
+   where Apple fades the old one out and the new one in: one pseudo-element cannot be drawn in two places, and the
+   difference is recorded rather than built. `tools/westron prototype check` accepts both custom properties
+   in a page's `style`, as parameters a component's CSS reads and does not declare.
 5. **One hit area, two controls above it.** The action's `::after` covers the whole row; the leading slot stands
    above it and lets presses through but for a control in it, and the chevron stands above it too, so a press on
    the check or the chevron is theirs alone, as on Apple.

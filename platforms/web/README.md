@@ -191,7 +191,8 @@ data-variant="check" aria-labelledby="t1"></span><span class="westron-list-row__
 milk</span></div>`. A row with no words is named by `aria-label` on its action, which replaces every word the action
 holds, the trailing slot's too (`aria-label="Inbox, 12 due"`); a static row that needs a name has words, as
 `aria-label` is prohibited on a `<div>`. The level is `data-level`, 1 to 10, or `style="--westron-list-row-level: 12"`
-for any, which the rows inside that element inherit unless they set their own; `data-guides="false"` leaves the guides
+for any, which the rows inside that element inherit unless they set the custom property themselves (their `data-level`
+does not win over it); `data-guides="false"` leaves the guides
 out. selected is `aria-current` on the action (on a static row, on the row), announced as "current"; chosen, a single
 choice's current value, is `role="radio"` on the action of every row of the choice, `aria-checked="true"` on the chosen
 one and `aria-checked="false"` on the others, the rows in a named `role="radiogroup"`, whose arrow keys and single Tab
@@ -199,7 +200,9 @@ stop are the product's (a static row: `data-chosen`); disabled the action's `dis
 row that can be disabled has a `<button>` (a static row: `aria-disabled="true"`). The row's disabled does not reach a
 check at its start: the product sets `disabled` on the check too, and the row dims it once. A drop target is
 `data-drop-target`. The insertion mark is `data-list-row-insertion="top"` or `"bottom"`, at
-`data-list-row-insertion-level`, and moves at once. A link action takes a page's own unlayered color for links, as
+`data-list-row-insertion-level`. Moved to another edge or level of the same row, the mark moves there at once, where
+Apple fades the old one out and the new one in; moved to another row, the old row's mark fades out and the new row's
+fades in, as on Apple. A link action takes a page's own unlayered color for links, as
 does its trailing slot, which inherits it; the title and the second line keep their colors. A section that is a
 choice, whose title is a labelled Rule, is a row on the product's heading, `<h3 class="westron-list-row">`, the Rule a
 `<span class="westron-rule">` inside the title.
