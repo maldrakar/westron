@@ -6,8 +6,14 @@
 #   by it and syncs it between devices), so a released name is never renamed or removed. It is a lowerCamelCase Swift
 #   identifier; the names are the pilot's own, byte for byte.
 # - `description` is one line on what the glyph draws; it becomes the doc comment of the Swift case.
-# - `apple` is the SF Symbol, which must exist on iOS 17, macOS 14 and watchOS 10. The other platforms get their
-#   glyphs with their phases: 6 (web), 7 (GNOME), 8 (Android).
+# - `apple` is the SF Symbol, which must exist on iOS 17, macOS 14 and watchOS 10.
+# - `web` is the web's glyph, `<set>/<name>`: the set, `lucide` or `tabler` (`spec/icons/web/sources.json` gives each
+#   one's version, address and license), and the glyph's path in the set's npm package below `icons/`, without `.svg`
+#   (`lucide/shopping-bag`, `tabler/filled/circle-check`); the glyph itself is `spec/icons/web/<icon's name>.svg`
+#   (`bag.svg`). `none` where neither set draws what the description says: the web draws the default there, until
+#   westron draws its own glyph (decisions/0011, notes of 2026-12-06 and 2026-12-07); the default is never `none`.
+#   `tools/westron icons check` holds this field, the SVGs and `sources.json` together.
+# - GNOME and Android get their glyphs with their phases, 7 and 8.
 # - `default` is the icon drawn for a name this version does not know, such as one a newer version of a product wrote.
 # - The order of `icons` is the order of `Westron.Icon.allCases`. A new icon goes at the end.
 
@@ -18,114 +24,150 @@ icons:
   - name: tray
     description: An open tray, as for incoming mail.
     apple: tray
+    web: lucide/inbox
   - name: sun
     description: The sun with its rays.
     apple: sun.max
+    web: lucide/sun
   - name: calendar
     description: A calendar page.
     apple: calendar
+    web: lucide/calendar
   - name: week
     description: A calendar page with a clock badge.
     apple: calendar.badge.clock
+    web: lucide/calendar-clock
   - name: logbook
     description: A closed book with lines of text on its cover.
     apple: text.book.closed
+    web: lucide/book-text
   - name: trash
     description: A trash can.
     apple: trash
+    web: lucide/trash
   - name: briefcase
     description: A briefcase.
     apple: briefcase
+    web: lucide/briefcase
   - name: house
     description: A house.
     apple: house
+    web: lucide/house
   - name: hourglass
     description: An hourglass.
     apple: hourglass
+    web: lucide/hourglass
   - name: pen
     description: A pencil.
     apple: pencil
+    web: lucide/pencil
   - name: bag
     description: A shopping bag.
     apple: bag
+    web: lucide/shopping-bag
   - name: wrench
     description: A wrench.
     apple: wrench
+    web: lucide/wrench
   - name: book
     description: An open book.
     apple: book
+    web: lucide/book-open
   - name: folder
     description: A folder.
     apple: folder
+    web: lucide/folder
   - name: list
     description: Lines of text, each after a round check box, the first one checked.
     apple: checklist
+    web: none  # Neither set draws it; the web draws the default (decisions/0011, note of 2026-12-06).
   - name: bullets
     description: Lines of text, each after a dot.
     apple: list.bullet
+    web: lucide/list
 
   # The glyphs of controls.
   - name: ellipsis
     description: Three dots in a row.
     apple: ellipsis
+    web: lucide/ellipsis
   - name: plus
     description: A plus sign.
     apple: plus
+    web: lucide/plus
   - name: check
     description: A check mark.
     apple: checkmark
+    web: lucide/check
   - name: chevron
     description: A chevron pointing down.
     apple: chevron.down
+    web: lucide/chevron-down
   - name: grip
     description: Three horizontal lines, one above another.
     apple: line.3.horizontal
+    web: lucide/menu
   - name: magnifier
     description: A magnifying glass.
     apple: magnifyingglass
+    web: lucide/search
   - name: microphone
     description: A microphone.
     apple: mic
+    web: lucide/mic
   - name: newWindow
     description: A window with a plus badge.
     apple: macwindow.badge.plus
+    web: lucide/app-window-plus
   - name: checkCircle
     description: A check mark in a circle.
     apple: checkmark.circle
+    web: lucide/circle-check
   - name: divider
     description: A rectangle split by a horizontal line into a top and a bottom half.
     apple: rectangle.split.1x2
+    web: lucide/rows-2
 
   # The glyphs of a list's tasks and views.
   - name: flag
     description: A flag on a pole.
     apple: flag
+    web: lucide/flag
   - name: hash
     description: A number sign.
     apple: number
+    web: lucide/hash
   - name: note
     description: A note card with lines of text.
     apple: note.text
+    web: lucide/notepad-text
   - name: expand
     description: Two diagonal arrows pointing away from each other.
     apple: arrow.up.left.and.arrow.down.right
+    web: lucide/maximize-2
   - name: columns
     description: A rectangle split into three columns.
     apple: rectangle.split.3x1
+    web: lucide/columns-3
   - name: chevronLeft
     description: A chevron pointing left.
     apple: chevron.left
+    web: lucide/chevron-left
 
   # The glyphs of the statuses: a status always shows an icon beside its word (decisions/0012).
   - name: checkCircleFill
     description: A check mark cut out of a filled circle.
     apple: checkmark.circle.fill
+    web: tabler/filled/circle-check
   - name: xmarkCircleFill
     description: An x cut out of a filled circle.
     apple: xmark.circle.fill
+    web: tabler/filled/circle-x
   - name: exclamationTriangleFill
     description: An exclamation mark cut out of a filled triangle.
     apple: exclamationmark.triangle.fill
+    web: tabler/filled/alert-triangle
   - name: infoCircleFill
     description: A lowercase i cut out of a filled circle.
     apple: info.circle.fill
+    web: tabler/filled/info-circle

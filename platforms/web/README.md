@@ -288,7 +288,8 @@ converted.
 `role="img"` and `aria-label` when it has a label, as the glyph's SVG masked over `currentColor`, at 1 em, and in
 `CanvasText` under forced colors (`ButtonText` inside a Button, `GrayText` in a disabled one). An Icon without
 `data-glyph` draws nothing. Its glyphs are the SVGs of `spec/icons/web/`, one per registry name: every name has one
-but `list`, which neither set draws as the registry describes it (decisions/0011, note of 2026-12-06). A name without
+but `list`, which neither set draws as the registry describes it and whose `web` the registry gives as `none`
+(decisions/0011, notes of 2026-12-06 and 2026-12-07). A name without
 a glyph, and one this version does not know, draws the registry's default, `bullets`, and the file's header lists the
 names without one. Each SVG is one `<svg>` on the 24-unit grid, `viewBox="0 0 24 24"`, drawn in `currentColor` alone
 (Lucide's as strokes of 2 units, Tabler's as fills); the generator refuses one that holds another color, a style, a
@@ -297,8 +298,10 @@ to a mask the browser decodes.
 
 The glyphs are third-party, and `dist/westron.css` carries them as data URIs: the outlined ones from Lucide
 (`lucide-static` 1.88.0) under Lucide's ISC license, ten of them deriving from Feather (MIT), and the filled ones,
-`…Fill`, from Tabler's filled set (`@tabler/icons` 3.55.0) under Tabler's MIT license. `spec/icons/web/sources.json`
-names each glyph's set, version, name there and license, and the generator fails on a glyph it does not list. It
+`…Fill`, from Tabler's filled set (`@tabler/icons` 3.55.0) under Tabler's MIT license. The registry's `web` names each
+glyph's set and its name there (`lucide/shopping-bag`), and `spec/icons/web/sources.json` each set's version, address
+and license and the Feather notes; `tools/westron icons check` and the generator fail when the registry, the SVGs and
+that file disagree. It
 writes the notice where the glyphs travel, a `/*!`
 comment, which minifiers keep, in `icons.css` and at the head of `dist/westron.css`, and copies the license texts into
 `dist/licenses/`. So `dist/` holds third-party material of two kinds: those glyphs, with `dist/licenses/`, and the

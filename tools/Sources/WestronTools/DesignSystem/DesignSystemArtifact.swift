@@ -429,13 +429,14 @@ public struct DesignSystemArtifact: Generator {
                 + "the text's size, in the text's color. One that means something on its own, with no word beside it, "
                 + "takes `role=\"img\"` and an `aria-label` that says what it does, not what it draws. The names are "
                 + "westron's, the same on every platform. A name without a web glyph draws the registry's default, "
-                + "`\(registry.fallback)`, on the web today; the glyphs are in the asset group Icons.")
+                + "`\(registry.fallback)`, on the web today; the glyphs are in the asset group Icons. \"On the web\" "
+                + "names each glyph's set and its name there.")
         out += ["", "| Name | Draws | On the web | SF Symbol |", "|---|---|---|---|"]
         for icon in registry.icons {
+            let web = icon.web.flatMap { glyph in svgs[icon.name].map { _ in "`\(glyph)`" } }
             out.append(
                 "| `\(icon.name)` | \(icon.description.replacingOccurrences(of: "|", with: "\\|")) | "
-                    + (svgs[icon.name] != nil ? "its glyph" : "the default, `\(registry.fallback)`")
-                    + " | `\(icon.apple)` |")
+                    + (web ?? "the default, `\(registry.fallback)`") + " | `\(icon.apple)` |")
         }
         return withNotice(
             out.joined(separator: "\n"), "Generated from \(source) and the web glyphs by `tools/westron generate`.")
