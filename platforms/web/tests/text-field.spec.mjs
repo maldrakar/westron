@@ -150,6 +150,12 @@ function measureFields({ cells, sections, supplement, firefox }) {
           // In Playwright's Linux image system-ui's normal line at body.regular's 17 px is 23 px, a pixel more than
           // body.regular's 22, so there the <input>'s line is 23 and the glyph's, rightly, 22.
           const line = parseFloat(style.lineHeight);
+          // The label's line is text.font's (the context's for null), the line the probe above reads: so the glyph's is.
+          check(
+            "the label's line-height",
+            style.lineHeight,
+            font === null ? context.lineHeight : probe({ "font-size": v(font, "font-size"), "line-height": v(font, "line-height") }, "line-height"),
+          );
           if (!near(start, pad + (glyphs[0] ? size + gap : 0), 0.5)) problems.push(`${at}: the text starts ${start} in, expected ${pad + (glyphs[0] ? size + gap : 0)}`);
           if (!near(end, pad + (glyphs[1] ? size + gap : 0), 0.5)) problems.push(`${at}: the text ends ${end} in, expected ${pad + (glyphs[1] ? size + gap : 0)}`);
           for (const [pseudo, name, part] of [["::before", glyphs[0], "leadingIcon"], ["::after", glyphs[1], "trailingIcon"]]) {

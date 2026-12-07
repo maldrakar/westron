@@ -89,7 +89,7 @@ accessibility, and a table of what a platform writes for each attribute.
 
 {{components}}
 
-## Not on the web yet
+## Not in westron, or not on the web yet
 
 {{missing}}
 

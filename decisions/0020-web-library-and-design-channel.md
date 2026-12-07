@@ -1000,3 +1000,152 @@ Open, not decided here:
 - Chip's horizontal minimum, which widens the drawn capsule on the web (point 8), against Apple's wider hit area;
 - a check inside a disabled row, which Apple dims through the row: ListRow is not on the web yet (#42);
 - a `<textarea>` that does not grow with its text in WebKit and Firefox until they ship `field-sizing`.
+
+## Note of 2026-12-07: ListRow and Disclosure on the web
+
+#42's last piece brought ListRow and Disclosure to the web, so all eleven contracts are there. It made the choices
+below, which the contracts' provisional web blocks and the body above leave open. Each is accepted under the owner's
+standing permission of 2026-12-06, pending the owner's confirmation. The two web blocks are rewritten to what was
+built (gate 1); the body and the notes above are unchanged, but open points 3 and 8, which points 3 and 2 decide, and
+point 2.2's rule for integer options, which point 4 departs from.
+
+1. **ListRow is an own component on the web** (`strategy: own-component`): the class on the product's element, an
+   `<li>` in a list or a `<div>` alone, with the slots as children. Its forms are its markup: the pressable row holds
+   the action, a child `<button type="button" class="westron-list-row__action">` or `<a href>`, around the title, the
+   second line and the trailing slot, so that the action's name is their words in reading order; the static row has
+   none. The leading slot and a Disclosure chevron stay siblings of the action, elements of their own. A row with no
+   words is named by `aria-label` on its action, which replaces every word the action holds, the trailing slot's too.
+   A static row has no name every reader gives: `aria-label` is prohibited on a generic `<div>`, and Playwright's
+   computation of the name and its ARIA snapshot drop it; on an `<li>` they name the list item with it in the three
+   engines, but a screen reader need not read it. So a static row that needs a
+   name has words. A link cannot be disabled, so a row that can be disabled has a `<button>`; a link takes a page's
+   own unlayered color for links, as does its trailing slot, which inherits it, while the title and the second line
+   keep theirs.
+2. **No tree role (open point 8).** A tree is a `<ul role="list">` of rows whose branches are Disclosure groups,
+   their content a list again; the row adds no role. The tree role needs the arrow keys and one tab stop, which HTML
+   lacks and which would make `westron.js` a tree's keyboard; the rows stay a list of buttons, each reached by Tab.
+   The level is drawn, not announced: the row writes no `aria-level`, where Apple gives "Level, 2" as more content.
+3. **chosen is a checked radio (open point 3)**: `role="radio"` on the action of every row of the choice,
+   `aria-checked="true"` on the chosen one and `aria-checked="false"` on the others, the rows in a named
+   `role="radiogroup"`; the group's arrow keys and its single Tab stop, which ARIA's radio group asks for, are the
+   product's, as `westron.js` keeps no focus. The native `<button>` keeps its own Tab stop and activation, Space, Enter and a
+   press, with no script, and the choice is announced as checked, as macOS's own list of choices is a radio group
+   (ListRow's decisions/0002); an `option` in a `listbox` would need the script to move focus and selection. Apple's
+   row is a button announced as selected; ListRow's `platforms.web` records the difference. A static row's chosen is
+   `data-chosen`, which draws and announces nothing. selected is `aria-current`, announced as "current", where Apple's
+   is selected; recorded too. `tools/westron prototype check` refuses `aria-selected` on the action.
+4. **The level's attribute alone sets it, to 10.** `data-level` 1 to 10 sets the level by a rule per value; a deeper
+   one is written as `style="--westron-list-row-level: 12"`, which wins where both are written. Point 2.2 asks both
+   for an unbounded integer, held equal; but a product that writes `data-level="3"` should get level 3 without
+   writing it twice, and ten levels are more than the pilot's tree. The custom property is inherited: the rows
+   inside the element that sets it take its level unless they set the custom property themselves; their
+   `data-level` does not win over it, as the custom property wins wherever it reaches. The insertion mark's level is
+   the same, `data-list-row-insertion-level` and `--westron-list-row-insertion-level`. Each row draws its mark on its
+   own `::after`, its opacity a transition in motion.fade, so a mark moved to another row fades out on the old row
+   and in on the new one, as on Apple. Moved to another edge or level of the same row, the mark moves there at once,
+   where Apple fades the old one out and the new one in: one pseudo-element cannot be drawn in two places, and the
+   difference is recorded rather than built. `tools/westron prototype check` accepts both custom properties
+   in a page's `style`, as parameters a component's CSS reads and does not declare.
+5. **One hit area, two controls above it.** The action's `::after` covers the whole row; the leading slot stands
+   above it and lets presses through but for a control in it, and the chevron stands above it too, so a press on
+   the check or the chevron is theirs alone, as on Apple.
+6. **No baseline alignment.** The row is a grid: the leading slot, the words, the trailing slot and the chevron's
+   cell across, the action a subgrid of the middle columns. The slots and the chevron stand on a band one line of the
+   row's text high, centred on the title's first line. A row with a control at the start or a chevron is padded, above
+   and below alike, to hold the largest frame such a control takes, the target, size.control.m or Checkbox's 1.2
+   lines, so a row of one line with a check, a static chip, a tile or a chevron is as high as one without. Apple
+   aligns the slots on the first baseline; on the web a box's height then follows each font's metrics, and the
+   matrix must render the same twice and in each browser alike.
+7. **The guides** are a repeating gradient on a pseudo-element, one line per ancestor level, under that level's
+   leading slot; `stroke.regular` under `(pointer: coarse)` stands in for the compact size class the web has not got,
+   `stroke.thin` otherwise.
+8. **The selected bar and the drop target's ring** are the title's `::before` and `::after`, the row their containing
+   block, so a title cut to one line does not cut them. The selected title's `body.strong` is matched with no
+   specificity, so a role the product sets on the title, Text's `data-role`, wins.
+9. **A disabled row dims each child once but the chevron** at opacity.disabled, and its selected tint and guides by
+   `color-mix` at the same opacity; a Checkbox at the start and a row inside a slot are not dimmed again, which
+   answers the note above's open item on a check inside a disabled row. The row's disabled does not reach the check:
+   HTML has no environment that disables what a row holds, so the product sets `disabled` on the check too, and the
+   row's reset wins over the check's own dimming, so it stands at opacity.disabled once and takes no press. Apple's
+   `.disabled(_:)` reaches it; recorded. The catalog's disabled task row writes its check disabled. The chevron takes
+   its look from its group: a row disabled alone keeps a chevron that folds.
+10. **The focus ring is westron.base's shared outline**, drawn around the row inside its edge (`outline-offset:
+    calc(-1 * stroke.thick)`), as rows abut and one outside would pass under the next row's highlight, and around the
+    chevron's round cell. No new token: the ring's tokens are #156's.
+11. **Hover only under `(hover: hover)`**, for the row and the chevron, as Chip's: a finger's tap leaves the element
+    matching `:hover` in Chromium, and a tint stayed behind. A pressable row's hover is the row's own `:hover`, so the
+    whole row tints under the pointer, the slots beside the action too. `data-westron-state` forces hover, pressed and
+    focus on a pressable row and on a chevron only: a static row enters none of them, and its forced state draws
+    nothing, as the selectors ask for a direct child action; `tools/westron prototype check` refuses a forced state on
+    a static row, on the action and on a Disclosure group.
+12. **A section that is a choice** (spec/patterns/choice-list-sheet.md), whose title is a labelled Rule, is a row on
+    the product's heading, `<h3 class="westron-list-row">`, the action inside it and the Rule a `<span
+    class="westron-rule">` with its label inside the title: a heading inside a `<button>` loses its role, a button's
+    children being presentational, and is not valid HTML; the Rule's class on the title itself would draw its line on
+    the title's `::after`, which is the row's ring. The provisional block's `role="heading"` is replaced by the
+    product's own heading element, as for a labelled Rule (point 2.2). It reads "heading, level 3, button Work"; Apple's
+    row is one button announced as a heading too.
+13. **Disclosure is ARIA's disclosure pattern on a native `<button>`**, as its provisional block said: the group the
+    element with the class and `data-variant="chevron"`, the label any element with `westron-disclosure__label`, the
+    chevron an empty button after it, named by `aria-labelledby`, with `aria-expanded` and `aria-controls`, and the
+    content `westron-disclosure__content`, hidden by the native `hidden` while collapsed, with no margin, padding or
+    marker of its own, as a tree's content is a `<ul>`. With a ListRow label the row is the group's first child and
+    the chevron the row's last, named by the row's title. `data-variant="chevron"` is written because the option has
+    no default, not because the stylesheet needs it: it draws the same without. `aria-disabled="true"` on the chevron
+    is disabled as `disabled` is, dimmed and still, rather than a state only the script knows.
+14. **`data-westron-toggle` (point 1.2) is built**: a `click` listener of `westron.js` on `window` that, for a chevron
+    with the attribute, not disabled and whose click no earlier handler cancelled, flips `aria-expanded` and sets
+    `hidden` on what `aria-controls` names. Space and Enter are the native button's. The platform cannot do it alone:
+    no HTML element keeps a button's `aria-expanded`, and `<details>` toggles on its whole `<summary>`, where only the
+    chevron folds (Disclosure's Q1). A product that keeps the state leaves the attribute out or calls
+    `preventDefault()`. The listener reads the pressed element from `event.composedPath()`, so a chevron in an open
+    shadow root folds too. `tools/westron prototype check` now refuses the attribute on anything but a chevron, a
+    chevron without `aria-expanded`, `aria-controls` or a name, and one whose `aria-controls` or `aria-labelledby`
+    names an id the page lacks.
+15. **The fold is a fade.** The content's opacity fades in content.revealMotion, kept in the layout until it ends by
+    a transition of `display` (`allow-discrete`); the group's height changes at once, where Apple grows it in
+    motion.move. The reveal starts from opacity 0 by an `@starting-style` of the stylesheet, not by the script, so a
+    product that unhides the content itself fades the same; it holds only while the chevron is hovered or focused, a
+    person's press, since an unscoped one faded every expanded group in at load and with it the contrast the page is
+    checked for. Content drawn expanded with the page, or unhidden while the chevron is neither, appears at once. Under
+    reduced motion the chevron points its new way at once, the press loses its scale and the content fades in
+    motion.fade. Firefox has no transition of `display`, so it folds at once, with no fade out; it unfolds with the
+    fade, as Chromium and WebKit do.
+16. **The chevron's cell** is `max(size.target.minimum, 1lh)` square, a capsule, its circle `max(size.control.s,
+    1lh)`, the glyph a 0.8em mask turned by `rotate` to the trailing side by `:dir()`: the contract's minimum, and a
+    line of a larger text where that is more, as the contract scales it with the text; with no cap at xxxLarge, where
+    Apple's stops, and a mask of one stroke that does not follow the label's weight, where Apple's symbol does. It is
+    centred on the header's first line, its line box, where Apple sits it on the first text baseline (point 6's
+    reason). Outside a ListRow the header is at least the cell's height: the label's first line is padded down by
+    `max(0px, (cell - 1lh) / 2)`, so the cell, which stood half a target above and below a short line, stays inside
+    the header and above the content and takes no press meant for them. All four are recorded in Disclosure's
+    `platforms.web`.
+17. **alignsLeaves is `data-disclosure-aligns-leaves`** on the tree's element (point 2.2's table): a leaf row below
+    keeps an empty chevron column.
+18. **The catalog prefixes a cell's ids with its theme's section**, so each of a page's four sections names and
+    toggles its own elements; every chevron of a Disclosure cell carries the cell's state. The Design System's
+    ListRow preview is 64 px high, to hold its cell.
+19. **The prototype check and brief** know both: the states are read from the element and from its action or
+    chevron; the attributes a component's CSS matches beyond its options (`data-drop-target`, `data-chosen`,
+    `data-list-row-insertion`) are accepted. No example in `spec/prototypes/examples/` writes a row yet: the only one,
+    `lists-empty.html`, draws an empty list. The Design System's README and the reference say every component is on
+    the web; the gap of a contract not on the web stays in the format, for a later contract.
+20. **Playwright's Firefox crashes its page** when axe and an ARIA snapshot both read a button named by
+    `aria-labelledby` in one load, in either order; the accessibility test loads the page again in Firefox between
+    the two. Not a product's concern; the tests say so where they do it.
+21. **One assertion beyond the piece**: `tests/text-field.spec.mjs` now holds the field's label to its role's
+    line-height, which the review of #294 asked for and which this piece added.
+
+The points above were revised in the piece's review round, where the review found the content's list kept the
+browser's padding, a disabled row dimmed its check twice and the catalog drew that check enabled, the chevron's cell
+reached above and below a bare label's header, the reveal faded only through the script, and a forced state drew on a
+static row; each fix has a test that fails without it.
+
+Open, not decided here:
+- a tree's keyboard (role `tree`, the arrow keys) and the level announced, for a product that needs them;
+- a chosen static row, which the web does not announce, and the arrow keys of a radio group of rows, which are the
+  product's;
+- the trailing slot under the title at large text, which Apple does at the accessibility sizes and the web, whose
+  spacing is the tokens' pixels at every size, does not;
+- the group's height in motion.move, and the fade out in Firefox;
+- the focus ring's tokens (#156).

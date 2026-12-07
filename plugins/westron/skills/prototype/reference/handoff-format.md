@@ -27,7 +27,7 @@ points 2.3 and 5.3). A JSON manifest would repeat the markup in a second file th
 - **One HTML file** per prototype, UTF-8, `*.html`, with a `<title>` that names it: `todo-app: Lists, empty`.
 - **westron's library beside it**, linked by a relative path, not inlined: `<link rel="stylesheet"
   href="westron/westron.css">`, and `<script src="westron/westron.js" defer></script>` where it needs the script (the
-  refusal of a click on a loading button today; a disclosure's fold once Disclosure is on the web, #42); no scheme,
+  refusal of a click on a loading button, and a Disclosure's fold by `data-westron-toggle`); no scheme,
   host, query or leading `/`. In a product the skill copies the plugin's
   `skills/prototype/westron/`, a copy of `platforms/web/dist/` that `tools/westron generate` keeps, beside the
   prototype; in westron's repository the examples link `platforms/web/dist/` itself. No other stylesheet, no other
@@ -53,8 +53,14 @@ Every westron component is written as `platforms/web/README.md` and its card sho
 - each option as `data-<option in kebab case>="<value>"`, a value the contract allows; an absent attribute is the
   option's default, and an option with no default is written; a bool option is present (or `"true"`) or `"false"`;
 - the states as the native element's own, on the control itself: `disabled`, `checked`, `aria-busy="true"`,
-  `aria-expanded`, `aria-current`, `aria-selected` or `aria-checked`, or `data-<state>`; a still frame of hover,
-  pressed or focus forces it with `data-westron-state="hover"` on the element that carries the class;
+  `aria-expanded`, `aria-current` or `aria-checked`, or `data-<state>`; a still frame of hover, pressed or focus
+  forces it with `data-westron-state="hover"` on the element that carries the class: a pressable ListRow's row, never
+  its action or a static row, which enters none, and a Disclosure's chevron, not its group;
+- a ListRow's action is a `<button type="button">` or a link, `<a href>`, and a row that can be disabled a `<button>`;
+  a chosen row is `role="radio"` on the action of every row of the choice, `aria-checked="true"` on the chosen one and
+  `"false"` on the others, in a named `role="radiogroup"` (`check` refuses `aria-selected` on the action); a disabled
+  row's check at its start is `disabled` too; a row with no words is named by `aria-label` on its action;
+- a Disclosure chevron's `aria-controls` and `aria-labelledby` name elements of the page;
 - each slot as a child `westron-<id>__<slot>`; a glyph as `<span class="westron-icon" data-glyph="<name>"
   aria-hidden="true"></span>`, a name of the icon registry (a name with no web glyph yet draws the default);
 - a list's color, which a component that reads it takes from its context (IconTile, Checkbox and a lit Chip), as
@@ -73,8 +79,9 @@ westron component yet** where a reader sees them (not in an element that is `hid
 `display: none`), and carries `data-westron-gap="<what is missing>"`. A stand-in never imitates the component's look
 closely enough to pass for it. A gap is one of two kinds:
 
-- **A contract's component, missing only on the web**, written `<id>: not on the web yet`:
-  `data-westron-gap="list-row: not on the web yet"`. westron has it (here `ListRow`, a list's row), and usually so
+- **A contract's component, missing only on the web**, written `<id>: not on the web yet`, as
+  `data-westron-gap="<id>: not on the web yet"`. Every contract westron has is on the web today (#42); a contract
+  approved before its web implementation is such a gap until it lands. westron has it, and usually so
   does the platform: the platform agent builds it with that component from its card, never from the stand-in's
   parts. The stand-in shows its content (a glyph, words); its options, which the stand-in cannot show, go in the
   notes, or the platform agent asks. The brief names the contract and its card, and prints no call. `check` refuses a
@@ -101,7 +108,7 @@ lookalike, and a problem.
 | `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet" | a gap: `<id>: not on the web yet` is built with that contract's component from its card; one that names no contract becomes a question to the person and an issue draft |
 | `<aside data-westron-notes>` | beside the screen it is about, inside its root | what markup cannot say: a gesture, an animation's intent, a rule about the data, an assumption; `hidden` keeps it off the picture |
 | `data-westron-state` | a westron component | a forced state of a still frame: `hover`, `pressed`, `focus` |
-| `data-westron-toggle` | a disclosure's button | reserved for Disclosure, which comes to the web with #42; until then nothing folds it, and `check` warns: say in the notes what the button folds |
+| `data-westron-toggle` | a Disclosure's chevron, `<button class="westron-disclosure__chevron">` | `westron.js` folds and unfolds the group: a click flips the chevron's `aria-expanded` and the `hidden` of what its `aria-controls` names; `check` refuses it on any other element, and a chevron without `aria-expanded`, `aria-controls` or a name; a prototype that keeps the state in a script of its own leaves it out |
 
 Every component, gap, pattern, product part and system part stands inside a screen. No other `data-westron-*`
 attribute is allowed.

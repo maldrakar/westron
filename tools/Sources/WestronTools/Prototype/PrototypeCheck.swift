@@ -65,7 +65,7 @@ public enum PrototypeCheck {
         /// By contract id.
         let cards: [String: ComponentCard]
         /// The contract ids whose component `westron.css` draws.
-        let web: Set<String>
+        var web: Set<String>
         /// `button__label`: the parts `westron.css` draws.
         let webParts: Set<String>
         /// The custom properties `westron.css` reads but does not take from the tokens, `--_button-fill`: a page that
@@ -83,6 +83,12 @@ public enum PrototypeCheck {
         /// The list colors, `data-category`'s values, in token order: the name in the tokens (`color.category.<name>`)
         /// and the case of `Westron.Category`.
         var categories: [(name: String, caseName: String)] = []
+        /// The custom properties `westron.css` reads under westron's prefix and declares nowhere, a component's
+        /// parameters that a page sets on the component, `--westron-list-row-level`.
+        var parameters: Set<String> = []
+        /// By contract id, the data attributes `westron.css` reads on the component's element, `.westron-list-row[…]`:
+        /// its options and states, and those the web adds, `data-list-row-insertion`.
+        var webAttributes: [String: Set<String>] = [:]
     }
 
     /// The prototypes in a directory, `*.html`, sorted.
@@ -145,8 +151,17 @@ public enum PrototypeCheck {
         let ids = Set(cards.map(\.contract.id))
         let web = ids.filter { drawn.contains($0) }
         let parts = Set(drawn.filter { $0.contains("__") })
-        let read = Set(PrototypeCSS.matches(#"var\(\s*(--[A-Za-z0-9_-]+)"#, in: css, group: 1))
-            .filter { !$0.hasPrefix("--westron-") }
+        let reads = Set(PrototypeCSS.matches(#"var\(\s*(--[A-Za-z0-9_-]+)"#, in: css, group: 1))
+        let read = reads.filter { !$0.hasPrefix("--westron-") }
+        let rules = css.replacingOccurrences(of: #"/\*[\s\S]*?\*/"#, with: "", options: .regularExpression)
+        let declaredInCSS = Set(PrototypeCSS.matches(#"(--westron-[a-z0-9-]+)\s*:"#, in: rules, group: 1))
+        let parameters = reads.filter { $0.hasPrefix("--westron-") && !declaredInCSS.contains($0) }
+        var webAttributes: [String: Set<String>] = [:]
+        for match in PrototypeCSS.matches(#"\.westron-[a-z0-9]+(?:-[a-z0-9]+)*\[data-[a-z0-9-]+"#, in: rules, group: 0)
+        {
+            let pieces = match.dropFirst(".westron-".count).split(separator: "[")
+            webAttributes[String(pieces[0]), default: []].insert(String(pieces[1]))
+        }
 
         // The tokens: every custom property `tokens.css` declares, by the token it is.
         let tokensCSS = try WebTokens(resolverFile: resolverFile).run().map(\.contents).joined(separator: "\n")
@@ -183,7 +198,8 @@ public enum PrototypeCheck {
             libraryProperties: read,
             icons: Set(glyphs.registry.icons.map(\.name)), webGlyphs: Set(glyphs.svgs.keys),
             fallbackIcon: glyphs.registry.fallback, tokens: tokens, patterns: patterns,
-            categories: model.categories?.categories.map { ($0.rawValue, $0.caseName) } ?? [])
+            categories: model.categories?.categories.map { ($0.rawValue, $0.caseName) } ?? [],
+            parameters: parameters, webAttributes: webAttributes)
     }
 
     /// Checks one prototype; its brief when it has no problem.

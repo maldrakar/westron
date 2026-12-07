@@ -61,6 +61,21 @@ export interface ChipProps {
 }
 
 /**
+ * Disclosure: The collapse chevron of a group that folds and unfolds: westron's style on the platform's own disclosure group, which keeps its role, its expanded or collapsed value and its binding.
+ *
+ * Markup: <div class="westron-disclosure" data-variant="chevron" style="inline-size: 14em"><div class="westron-disclosure__label"><p class="westron-text" data-role="body.strong" id="disclosure-variant-chevron-rest-cell-label">Groceries</p></div><button type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="disclosure-variant-chevron-rest-cell-content" aria-labelledby="disclosure-variant-chevron-rest-cell-label" data-westron-toggle></button><div class="westron-disclosure__content" id="disclosure-variant-chevron-rest-cell-content" hidden><div style="display: grid; gap: var(--westron-space-50)"><p class="westron-text" data-role="body.regular" style="color: var(--westron-color-text-secondary)">Milk, eggs, bread</p><p class="westron-text" data-role="body.regular" style="color: var(--westron-color-text-secondary)">Apples and pears</p></div></div></div>
+ */
+export type DisclosureVariant = "chevron";
+/** The states: expanded (`aria-expanded="true"`), hover (`data-westron-state="hover"`), focus (`data-westron-state="focus"`), pressed (`data-westron-state="pressed"`), disabled (`disabled`). */
+export type DisclosureState = "expanded" | "hover" | "focus" | "pressed" | "disabled";
+/** The slots, children of the element: `westron-disclosure__label`, `westron-disclosure__content`. */
+export type DisclosureSlot = "label" | "content";
+export interface DisclosureProps {
+  /** `data-variant`; required. The chevron; the only variant, so that a call reads .disclosureGroupStyle(.chevron). */
+  variant: DisclosureVariant;
+}
+
+/**
  * Icon: An icon of westron's registry, drawn as the platform's own glyph image: westron adds the names, how a glyph is drawn and what assistive technology hears of it (design-language/07, decisions/0011).
  *
  * Markup: <span class="westron-icon" data-glyph="tray" aria-hidden="true"></span>
@@ -88,6 +103,22 @@ export interface IconTileProps {
   glyph: IconName;
   /** `data-scale`; absent: `medium`. The platform's relative scale against the text role the tile takes its size from: medium is the role's own tile. */
   scale?: IconTileScale;
+}
+
+/**
+ * ListRow: The core row of a list or a tree: a title, a second line under it, a leading slot and a trailing slot, at a nesting level with guide lines, on a highlight that shows hover, pressed, selected and a drop onto it.
+ *
+ * Markup: <div style="inline-size: 18em"><div class="westron-list-row" data-level="1"><span class="westron-list-row__leading"><span class="westron-icon" data-glyph="tray" aria-hidden="true"></span></span><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span class="westron-list-row__subtitle">Due today</span><span class="westron-list-row__trailing"><span class="westron-text" data-role="subheadline.regular" style="color: var(--westron-color-text-secondary)">12</span></span></button></div></div>
+ */
+/** The states: hover (`data-westron-state="hover"`), focus (`data-westron-state="focus"`), pressed (`data-westron-state="pressed"`), selected (`aria-current="true"`), chosen (`role="radio" aria-checked="true"`), disabled (`disabled`), dropTarget (`data-drop-target`). */
+export type ListRowState = "hover" | "focus" | "pressed" | "selected" | "chosen" | "disabled" | "dropTarget";
+/** The slots, children of the element: `westron-list-row__title`, `westron-list-row__subtitle`, `westron-list-row__leading`, `westron-list-row__trailing`. */
+export type ListRowSlot = "title" | "subtitle" | "leading" | "trailing";
+export interface ListRowProps {
+  /** `data-level`; absent: `0`. The row's nesting level: 0 at the top of a tree, one more for each level below. */
+  level?: number;
+  /** `data-guides`; absent: `true`. Whether a row at level 1 or deeper draws its guides. */
+  guides?: boolean;
 }
 
 /**

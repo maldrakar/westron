@@ -15,8 +15,10 @@ component, and anything westron lacks, is a stand-in marked `data-westron-gap`.
 - Button, `westron-button`: its card `../../westron/context/components/button.md`; its markup, options and states on the web `components/Button.md`
 - Checkbox, `westron-checkbox`: its card `../../westron/context/components/checkbox.md`; its markup, options and states on the web `components/Checkbox.md`
 - Chip, `westron-chip`: its card `../../westron/context/components/chip.md`; its markup, options and states on the web `components/Chip.md`
+- Disclosure, `westron-disclosure`: its card `../../westron/context/components/disclosure.md`; its markup, options and states on the web `components/Disclosure.md`
 - Icon, `westron-icon`: its card `../../westron/context/components/icon.md`; its markup, options and states on the web `components/Icon.md`
 - IconTile, `westron-icon-tile`: its card `../../westron/context/components/icon-tile.md`; its markup, options and states on the web `components/IconTile.md`
+- ListRow, `westron-list-row`: its card `../../westron/context/components/list-row.md`; its markup, options and states on the web `components/ListRow.md`
 - Rule, `westron-rule`: its card `../../westron/context/components/rule.md`; its markup, options and states on the web `components/Rule.md`
 - Surface, `westron-surface`: its card `../../westron/context/components/surface.md`; its markup, options and states on the web `components/Surface.md`
 - Text, `westron-text`: its card `../../westron/context/components/text.md`; its markup, options and states on the web `components/Text.md`
