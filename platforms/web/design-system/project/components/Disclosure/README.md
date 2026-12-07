@@ -91,15 +91,15 @@ motion the chevron points its new way at once, the press loses its scale and the
 alignsLeaves is data-disclosure-aligns-leaves on the tree's element, which a ListRow leaf reads to keep the chevron's
 column. The focus ring is the shared outline of westron.base, stroke.focus in color.border.focus, space.focus-offset off
 the round cell (decisions/0020, point 6.2, taken in #156); the glyph prints, and under forced colors it is CanvasText,
-GrayText while disabled. Differences from Apple: the group's height changes at once and the content only fades, where
-Apple grows the height in motion.move; Firefox, which has no transition of display, folds at once with no fade out, and
-fades the reveal as the others do; a reveal the product makes with no press, the chevron neither hovered nor focused,
-does not fade; the cell grows with the text past xxxLarge, where Apple's stops; the glyph keeps its stroke under the
-label's weight, where Apple's symbol takes the text role's weight; the chevron is centred on the label's first line,
-where Apple's sits on its first text baseline; the chevron is a button with aria-expanded, announced as expanded or
-collapsed in each browser's words, where macOS's is a disclosure triangle with the value 1 or 0; the arrow keys do not
-expand or collapse it, as they do on macOS, Space and Enter toggle it; hover begins in the cell's whole hit area, where
-Apple's begins at the drawn circle.
+GrayText while disabled. Differences from Apple: the focus ring is westron's, where Apple's is the system's; the group's
+height changes at once and the content only fades, where Apple grows the height in motion.move; Firefox, which has no
+transition of display, folds at once with no fade out, and fades the reveal as the others do; a reveal the product makes
+with no press, the chevron neither hovered nor focused, does not fade; the cell grows with the text past xxxLarge, where
+Apple's stops; the glyph keeps its stroke under the label's weight, where Apple's symbol takes the text role's weight;
+the chevron is centred on the label's first line, where Apple's sits on its first text baseline; the chevron is a button
+with aria-expanded, announced as expanded or collapsed in each browser's words, where macOS's is a disclosure triangle
+with the value 1 or 0; the arrow keys do not expand or collapse it, as they do on macOS, Space and Enter toggle it;
+hover begins in the cell's whole hit area, where Apple's begins at the drawn circle.
 
 ## Behaviour
 

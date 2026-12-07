@@ -235,11 +235,13 @@ platforms:
       input, stretched over the chip and its margin, or the button's ::after takes presses in, so the rows of a wrapping
       bar move apart rather than share it, and the capsule is at least size.target.minimum wide. The focus ring is
       westron.base's shared ring around the capsule, an outline of stroke.focus in color.border.focus,
-      space.focus-offset off it, as Button's (decisions/0020, point 6.2, taken in #156). The high-contrast outline follows the themes' high-contrast flag. The check prints
-      (print-color-adjust). Under forced colors a transparent border keeps the capsule's edge inside the same box, the
+      space.focus-offset off it, as Button's (decisions/0020, point 6.2, taken in #156). The high-contrast outline
+      follows the themes' high-contrast flag. The check prints (print-color-adjust). Under forced colors a transparent
+      border keeps the capsule's edge inside the same box, the
       system drawing it, and the check takes the chip's text color, CanvasText, GrayText when disabled. No JavaScript.
-      Differences from Apple: the focus ring is westron's, where Apple's is the system's; the selectable form is a checkbox everywhere, where iOS announces a switch; a text-only chip's width
-      changes at once, and its check leaves at once, as Apple's chip does under Reduce Motion, where Apple otherwise
+      Differences from Apple: the focus ring is westron's, where Apple's is the system's; the selectable form is a
+      checkbox everywhere, where iOS announces a switch; a text-only chip's width changes at once, and its check leaves
+      at once, as Apple's chip does under Reduce Motion, where Apple otherwise
       animates both with motion.fade: the check's room is a track of the chip's grid, with the gap, which no transition
       can take below nothing; on release from pressed the fill returns in motion.fade, not motion.press: a CSS
       transition takes the state it goes to, which cannot tell a release from a hover; the horizontal minimum widens the

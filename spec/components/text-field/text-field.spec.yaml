@@ -419,8 +419,9 @@ platforms:
       block says; the engine's clear button and decoration are hidden, as a glyph never acts. The focus ring is an
       outline, focusRing.color and focusRing.width, touching a framed field's edge (outline-offset 0) and space.50 off
       an inline one: the shared ring's color and width, which its bindings give, at an offset of its own, not
-      space.focus-offset (decisions/0020, point 6.2, taken in #156). The high-contrast outline follows the themes' high-contrast
-      flag. The glyphs print (print-color-adjust). Under forced colors a transparent border keeps a framed field's edge
+      space.focus-offset (decisions/0020, point 6.2, taken in #156). The high-contrast outline follows the themes'
+      high-contrast flag. The glyphs print (print-color-adjust). Under forced colors a transparent border keeps a framed
+      field's edge
       inside the same box, the system drawing it, and the glyphs take the field's text color, FieldText, GrayText when
       disabled. No JavaScript. Differences from Apple: a layout that offers a field of several lines less height than
       its lines, a flex column or a grid row of a fixed height, squeezes it, as it does any native <textarea>, a
