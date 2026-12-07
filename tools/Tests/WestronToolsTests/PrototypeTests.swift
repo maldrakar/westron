@@ -22,6 +22,20 @@ private func check(_ text: String) -> PrototypeCheck.Report {
 /// The messages of a prototype's problems.
 private func problems(_ text: String) -> [String] { check(text).problems.map(\.message) }
 
+/// The references as if ListRow were not on the web yet: every contract is on the web since #42, and a gap that names
+/// a contract the web does not draw is still the format's for the next one.
+private let offWeb: PrototypeCheck.References = {
+    var copy = references
+    copy.web.remove("list-row")
+    return copy
+}()
+
+private func checkOffWeb(_ text: String) -> PrototypeCheck.Report {
+    PrototypeCheck.check(text, source: exampleSource, references: offWeb)
+}
+
+private func problemsOffWeb(_ text: String) -> [String] { checkOffWeb(text).problems.map(\.message) }
+
 /// A small valid page; tests put markup and CSS into it.
 private func page(_ body: String, style: String = "") -> String {
     """
@@ -121,25 +135,31 @@ struct PrototypeTests {
 
     @Test("a stand-in that says what it is without data-westron-gap is a problem, and a gap that does not say it")
     func missingGapMarker() throws {
-        #expect(problems(page(rowGap)).isEmpty)
+        #expect(problemsOffWeb(page(rowGap)).isEmpty)
         // A gap that names a contract names its card, never a call: it is built with the component from its card.
-        let brief = try #require(check(page(rowGap)).brief)
+        let brief = try #require(checkOffWeb(page(rowGap)).brief)
         #expect(brief.contains("gap “list-row: not on the web yet”: ListRow, card `components/list-row.md`"))
         #expect(brief.contains("ListRow is westron's, missing only on the web: build it with ListRow from its card"))
         #expect(!brief.contains("ListRow("))
         let unmarked = rowGap.replacingOccurrences(of: #" data-westron-gap="list-row: not on the web yet""#, with: "")
         #expect(
-            problems(page(unmarked)).contains {
+            problemsOffWeb(page(unmarked)).contains {
                 $0.contains("neither it nor an element around it carries data-westron-gap")
             })
         let silent = rowGap.replacingOccurrences(of: "ListRow · Not a westron component yet", with: "ListRow")
         #expect(
-            problems(page(silent)).contains { $0.contains("does not say, visibly, “Not a westron component yet”") })
+            problemsOffWeb(page(silent)).contains {
+                $0.contains("does not say, visibly, “Not a westron component yet”")
+            })
         // A gap that names a component the web library draws is refused: the component is written instead.
         let drawn = rowGap.replacingOccurrences(of: "list-row:", with: "icon-tile:")
         #expect(
-            problems(page(drawn)).contains {
+            problemsOffWeb(page(drawn)).contains {
                 $0.contains("names IconTile, which the web library draws: write westron-icon-tile")
+            })
+        #expect(
+            problems(page(rowGap)).contains {
+                $0.contains("names ListRow, which the web library draws: write westron-list-row")
             })
     }
 
@@ -169,7 +189,7 @@ struct PrototypeTests {
     func components() {
         #expect(problems(page(button)).isEmpty)
         #expect(
-            problems(page(#"<div class="westron-list-row">Work</div>"#)).contains {
+            problemsOffWeb(page(#"<div class="westron-list-row">Work</div>"#)).contains {
                 $0.contains("ListRow is not on the web yet")
             })
         let tile = #"<span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>"#
@@ -450,8 +470,8 @@ struct PrototypeTests {
         let standIn = page(
             #"<div data-westron-gap="list-row: not on the web yet"><input type="text" placeholder="Name"> Not a westron component yet</div><hr>"#
         )
-        #expect(problems(standIn).isEmpty)
-        let brief = try #require(check(standIn).brief)
+        #expect(problemsOffWeb(standIn).isEmpty)
+        let brief = try #require(checkOffWeb(standIn).brief)
         #expect(brief.contains("native `<input type=\"text\">`, not a westron component, named “Name”"))
         #expect(brief.contains("not read: `<hr>`"))
     }
@@ -473,7 +493,7 @@ struct PrototypeTests {
         let row = page(
             #"<div data-westron-gap="list-row: not on the web yet">ListRow · Not a westron component yet \#(button)</div>"#
         )
-        let rowBrief = try #require(check(row).brief)
+        let rowBrief = try #require(checkOffWeb(row).brief)
         #expect(
             rowBrief.contains("the contract `list-row`, card `components/list-row.md`: build it with that component")
         )
@@ -482,14 +502,54 @@ struct PrototypeTests {
         #expect(!rowBrief.contains(".buttonStyle("))
     }
 
-    @Test("data-westron-toggle is reserved for Disclosure, which is not on the web yet: a warning")
-    func toggle() {
-        let report = check(
-            page(
-                #"<button type="button" data-westron-toggle aria-expanded="true" data-westron-product="Folder">Work</button>"#
-            ))
+    @Test(
+        "ListRow and Disclosure pass with their web attributes; the brief reads their states off the action and the chevron"
+    )
+    func listRowAndDisclosure() throws {
+        let tree = page(
+            #"""
+            <ul role="list" data-disclosure-aligns-leaves>
+              <li class="westron-disclosure" data-variant="chevron">
+                <div class="westron-list-row" data-list-row-insertion="bottom" data-list-row-insertion-level="1">
+                  <span class="westron-list-row__leading"><span class="westron-icon" data-glyph="folder" aria-hidden="true"></span></span>
+                  <button type="button" class="westron-list-row__action" aria-current="true"><span id="work" class="westron-list-row__title">Work</span></button>
+                  <button type="button" class="westron-disclosure__chevron" aria-expanded="true" aria-controls="work-items" aria-labelledby="work" data-westron-toggle></button>
+                </div>
+                <ul id="work-items" class="westron-disclosure__content" role="list">
+                  <li class="westron-list-row" data-level="12" style="--westron-list-row-level: 12" data-drop-target data-westron-state="hover"><span class="westron-list-row__title">Errands</span></li>
+                </ul>
+              </li>
+            </ul>
+            """#)
+        let report = check(tree)
         #expect(report.problems.isEmpty, "\(report.problems)")
-        #expect(report.warnings.contains { $0.message.contains("data-westron-toggle is reserved for Disclosure") })
+        let brief = try #require(report.brief)
+        #expect(brief.contains("ListRow (`westron-list-row`"))
+        #expect(brief.contains("Disclosure (`westron-disclosure`"))
+        #expect(brief.contains("state `selected`"))
+        #expect(brief.contains("state `expanded`"))
+        #expect(brief.contains("state `dropTarget`"))
+        #expect(brief.contains("state `hover`, forced in the still frame"))
+        // A token's name is still not the page's to declare.
+        #expect(
+            problems(page(#"<p style="--westron-space-200: 3px">x</p>"#)).contains { $0.contains("is declared again") })
+    }
+
+    @Test("data-westron-toggle goes on Disclosure's chevron alone, which names what it folds and is named by its label")
+    func toggle() {
+        #expect(
+            problems(
+                page(
+                    #"<button type="button" data-westron-toggle aria-expanded="true" data-westron-product="Folder">Work</button>"#
+                )
+            ).contains { $0.contains("data-westron-toggle on a <button> that is not Disclosure's chevron") })
+        let bare = problems(
+            page(
+                #"<div class="westron-disclosure" data-variant="chevron"><span class="westron-disclosure__label">Work</span><button type="button" class="westron-disclosure__chevron" data-westron-toggle></button></div>"#
+            ))
+        #expect(bare.contains { $0.contains("has no aria-expanded") })
+        #expect(bare.contains { $0.contains("has no aria-controls") })
+        #expect(bare.contains { $0.contains("has no aria-labelledby") })
     }
 
     @Test("a raw value in any spelling is a problem; a scaled token is a question")
@@ -541,7 +601,7 @@ struct PrototypeTests {
             "<span class=\"off\">Not a westron component yet</span>",
         ] {
             #expect(
-                problems(
+                problemsOffWeb(
                     page(
                         #"<div data-westron-gap="list-row: not on the web yet">ListRow \#(hidden)</div>"#,
                         style: ".off { display: none; }")

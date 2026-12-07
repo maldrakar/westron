@@ -1,0 +1,664 @@
+// ListRow on the web: every row of every catalog page held to its bindings in the four themes, its level's indent and
+// guides, its slots on the title's first line and its height; on the contract's sheets each state's highlight, bar,
+// ring, dimming, motion and focus ring; the keyboard, the pointer over the whole row, a control at the start and a
+// chevron taking their own presses, disabled, the insertion mark, levels past ten, right to left, a larger root font
+// and a finger; printed, and drawn in the system's colors under forced colors
+// (spec/components/list-row/list-row.spec.yaml, platforms.web).
+import { test, expect } from "@playwright/test";
+import { pages, themedSections } from "./support.mjs";
+
+const rowPages = pages.filter((page) => page.component === "list-row");
+
+async function open(page, path) {
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/**
+ * Runs in the page: each drawn cell's rows in each section, held to the bindings (`cell.tokens`) and to what the
+ * description says the bindings cannot: the indent and the guides of its level, the slots centred on the title's first
+ * line, the height. On the contract's sheets, where each cell is one row in the cell's state, the state's bindings
+ * too; a supplement's rows carry states of their own, which the contract's sheets check. Returns the differences.
+ */
+function measureRows({ cells, sections, supplement }) {
+  const problems = [];
+  const known = new Set([
+    "container.minHeight", "container.paddingHorizontal", "container.paddingVertical", "container.gap",
+    "container.trailingGap", "container.indent", "container.radius", "container.background", "container.opacity",
+    "container.pressMotion", "container.highlightMotion", "ring.color", "ring.width", "bar.color", "bar.width",
+    "title.font", "title.color", "subtitle.font", "subtitle.color", "subtitle.gap", "leading.font", "trailing.font",
+    "guide.color", "guide.width",
+  ]);
+  for (const name of new Set(cells.flatMap((cell) => Object.keys(cell.tokens)))) {
+    if (!known.has(name)) problems.push(`the binding ${name} is not held by measureRows`);
+  }
+  const v = (path, part) => `var(--westron-${path.replaceAll(".", "-")}${part ? `-${part}` : ""})`;
+  const near = (a, b, tolerance = 0.05) => Math.abs(a - b) <= tolerance;
+  // A row drawn in a state runs no motion: its fades are transitions, which only a change of state starts.
+  for (const animation of document.getAnimations()) {
+    problems.push(`a motion runs at load: ${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty ?? animation.animationName}`);
+  }
+  const parts = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing"];
+  for (const { selector, theme } of sections) {
+    const section = document.querySelector(selector);
+    const probe = (styles, read) => {
+      const element = document.createElement("div");
+      for (const [name, value] of Object.entries(styles)) element.style.setProperty(name, value);
+      section.append(element);
+      const result = getComputedStyle(element).getPropertyValue(read);
+      element.remove();
+      return result;
+    };
+    const px = (value) => parseFloat(probe({ "inline-size": value }, "inline-size"));
+    const color = (path) => (path === null ? "rgba(0, 0, 0, 0)" : probe({ color: v(path) }, "color"));
+    // A text role's parts set together, so that a line height relative to the size resolves against the role's size.
+    const font = (path) => {
+      const element = document.createElement("div");
+      for (const part of parts) element.style.setProperty(part, v(path, part));
+      section.append(element);
+      const result = fontOf(element);
+      element.remove();
+      return result;
+    };
+    const fontOf = (element) => JSON.stringify(parts.map((part) => getComputedStyle(element).getPropertyValue(part)));
+    for (const cell of cells) {
+      if (cell.excluded !== null) continue;
+      const where = `${theme} ${cell.column}/${cell.row}`;
+      const td = section.querySelector(`td[data-column="${cell.column}"][data-row="${cell.row}"]`);
+      const rows = [...td.querySelectorAll(".westron-list-row")];
+      if (rows.length === 0 || (supplement === null && rows.length !== 1)) problems.push(`${where}: ${rows.length} rows`);
+      const tokens = cell.tokens;
+      const padX = px(v(tokens["container.paddingHorizontal"]));
+      const padY = px(v(tokens["container.paddingVertical"]));
+      const indent = px(v(tokens["container.indent"]));
+      const gap = px(v(tokens["container.gap"]));
+      const trailingGap = px(v(tokens["container.trailingGap"]));
+      const guideWidth = px(v(tokens["guide.width"]));
+      const minHeight = px(v(tokens["container.minHeight"]));
+      rows.forEach((row, index) => {
+        const at = `${where} #${index}`;
+        // A row in a collapsed group's content is not drawn.
+        if (row.getClientRects().length === 0) return;
+        const check = (what, actual, expected) => {
+          if (actual !== expected) problems.push(`${at}: ${what} is ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+        };
+        const style = getComputedStyle(row);
+        const rtl = style.direction === "rtl";
+        const level = Number(row.dataset.level ?? 0);
+        const action = row.querySelector(":scope > .westron-list-row__action");
+        const title = row.querySelector(":scope > .westron-list-row__title, :scope > .westron-list-row__action > .westron-list-row__title");
+        const subtitle = row.querySelector(":scope > .westron-list-row__subtitle, :scope > .westron-list-row__action > .westron-list-row__subtitle");
+        const leading = row.querySelector(":scope > .westron-list-row__leading");
+        const trailing = row.querySelector(":scope > .westron-list-row__trailing, :scope > .westron-list-row__action > .westron-list-row__trailing");
+        const chevron = row.querySelector(":scope > .westron-disclosure__chevron");
+        const current = (element) => element?.hasAttribute("aria-current") && element.getAttribute("aria-current") !== "false";
+        const selected = current(action) || current(row);
+        const disabled = action?.disabled || row.getAttribute("aria-disabled") === "true";
+
+        // The container: the indent of its level, container.paddingHorizontal at both ends, the height and the radius.
+        const start = parseFloat(rtl ? style.paddingRight : style.paddingLeft);
+        const end = parseFloat(rtl ? style.paddingLeft : style.paddingRight);
+        if (!near(start, padX + level * indent)) problems.push(`${at}: the leading padding is ${start}, expected ${padX + level * indent} at level ${level}`);
+        if (!near(end, padX)) problems.push(`${at}: the trailing padding is ${end}, expected ${padX}`);
+        check("container.minHeight", style.minHeight, `${minHeight}px`);
+        const box = row.getBoundingClientRect();
+        if (box.height < minHeight - 0.05) problems.push(`${at}: ${box.height}px tall, below ${minHeight}`);
+        const top = parseFloat(style.paddingTop);
+        if (top < padY - 0.05 || !near(top, parseFloat(style.paddingBottom))) problems.push(`${at}: the padding is ${style.paddingTop} over ${style.paddingBottom}, under ${padY}px or uneven`);
+        check("container.radius", style.borderTopLeftRadius, probe({ "border-top-left-radius": v(tokens["container.radius"]) }, "border-top-left-radius"));
+
+        // The words and the slots in their fonts and colors; the gaps between them.
+        if (!title) {
+          problems.push(`${at}: no title`);
+          return;
+        }
+        if (!title.classList.contains("westron-text")) {
+          check("title.font", fontOf(title), selected ? font("typography.body.strong") : font("typography.body.regular"));
+          check("title.color", getComputedStyle(title).color, color(tokens["title.color"]));
+        }
+        if (subtitle) {
+          check("subtitle.font", fontOf(subtitle), font(tokens["subtitle.font"]));
+          check("subtitle.color", getComputedStyle(subtitle).color, color(tokens["subtitle.color"]));
+          check("subtitle.gap", getComputedStyle(subtitle).marginTop, `${px(v(tokens["subtitle.gap"]))}px`);
+        }
+        if (leading) {
+          check("leading.font", fontOf(leading), font(tokens["leading.font"]));
+          check("container.gap", getComputedStyle(leading).getPropertyValue(rtl ? "margin-left" : "margin-right"), `${gap}px`);
+        }
+        if (trailing) {
+          check("trailing.font", fontOf(trailing), font(tokens["trailing.font"]));
+          check("container.trailingGap", getComputedStyle(trailing).getPropertyValue(rtl ? "margin-right" : "margin-left"), `${trailingGap}px`);
+        }
+        if (chevron) check("the chevron's container.trailingGap", getComputedStyle(chevron).getPropertyValue(rtl ? "margin-right" : "margin-left"), `${trailingGap}px`);
+
+        // Every slot centred on the title's first line, whatever its height: a glyph, a tile, a check, a chip, a chevron.
+        const titleBox = title.getBoundingClientRect();
+        const line = titleBox.top + parseFloat(getComputedStyle(title).lineHeight) / 2;
+        const scale = (element) => (element.closest('[data-westron-state~="pressed"]') && element.matches(".westron-checkbox, .westron-chip") ? 0.98 : 1);
+        for (const [name, element] of [
+          ["the leading slot's content", leading?.firstElementChild],
+          ["the trailing slot's content", trailing?.firstElementChild ?? trailing],
+          ["the chevron", chevron],
+        ]) {
+          if (!element) continue;
+          const rect = element.getBoundingClientRect();
+          const middle = rect.top + rect.height / 2;
+          if (!near(middle, line, 0.75 / scale(element))) problems.push(`${at}: ${name} is centred at ${middle}, the title's first line at ${line}`);
+        }
+        // A frame taller than the line stands in the padding, never past the row.
+        for (const element of [leading?.firstElementChild, chevron]) {
+          if (!element) continue;
+          const rect = element.getBoundingClientRect();
+          if (rect.top < box.top - 0.5 || rect.bottom > box.bottom + 0.5) problems.push(`${at}: ${element.className} reaches past the row (${rect.top}–${rect.bottom}, the row ${box.top}–${box.bottom})`);
+        }
+
+        // The guides: one per ancestor level, guide.width wide in guide.color, the first under level 0's leading slot.
+        const guides = getComputedStyle(leading ?? row, "::before");
+        if (row.dataset.guides === "false") {
+          check("the guides, left out", guides.content, "none");
+        } else {
+          const width = Math.max(0, (level - 1) * indent + guideWidth);
+          if (!near(parseFloat(guides.width), width)) problems.push(`${at}: the guides are ${guides.width} across, expected ${width}px at level ${level}`);
+          if (!disabled) {
+            check(
+              "guide.color and guide.width",
+              guides.backgroundImage,
+              probe({ "background-image": `linear-gradient(to right, ${v(tokens["guide.color"])} 0 ${v(tokens["guide.width"])}, transparent 0)` }, "background-image"),
+            );
+          }
+          const offset = parseFloat(guides.getPropertyValue(rtl ? "right" : "left"));
+          const expected = leading
+            ? Math.min(leading.getBoundingClientRect().width / 2, indent - gap / 2) - level * indent - guideWidth / 2
+            : padX;
+          if (!near(offset, expected, 0.1)) problems.push(`${at}: the guides start at ${offset}, expected ${expected}`);
+        }
+
+        // A pressable row's hit area is the whole row: its action's ::after, the row its containing block.
+        if (action) {
+          const area = getComputedStyle(action, "::after");
+          check("the hit area's position", [area.position, area.top, area.left].join(" "), "absolute 0px 0px");
+          if (!near(parseFloat(area.width), box.width, 0.01) || !near(parseFloat(area.height), box.height, 0.01)) {
+            problems.push(`${at}: the hit area is ${area.width} by ${area.height}, the row ${box.width} by ${box.height}`);
+          }
+        }
+
+        if (supplement !== null) return;
+        // The contract's sheets: the cell's state, on its one row.
+        check("selected", selected, cell.state === "selected");
+        check("disabled", !!disabled, cell.state === "disabled");
+        check("dropTarget", row.hasAttribute("data-drop-target"), cell.state === "dropTarget");
+        if (cell.options.form === "pressable") {
+          check("the action", action?.localName, "button");
+          check("chosen", action.getAttribute("role") === "radio" && action.getAttribute("aria-checked") === "true", cell.state === "chosen");
+        } else {
+          check("no action", action, null);
+          check("chosen", row.hasAttribute("data-chosen"), cell.state === "chosen");
+        }
+        check("container.background", style.backgroundColor, color(tokens["container.background"]));
+        const opacity = tokens["container.opacity"];
+        for (const child of row.children) {
+          check(`container.opacity on ${child.className}`, getComputedStyle(child).opacity, opacity === null ? "1" : probe({ opacity: v(opacity) }, "opacity"));
+        }
+        const bar = getComputedStyle(title, "::before");
+        check("bar.color", bar.backgroundColor, color(tokens["bar.color"]));
+        if (tokens["bar.width"] !== null) check("bar.width", bar.width, `${px(v(tokens["bar.width"]))}px`);
+        check("the bar at the leading edge", bar.getPropertyValue(rtl ? "right" : "left"), "0px");
+        const ring = getComputedStyle(title, "::after");
+        check("ring.color", ring.borderTopColor, color(tokens["ring.color"]));
+        if (tokens["ring.width"] !== null) check("ring.width", ring.borderTopWidth, `${px(v(tokens["ring.width"]))}px`);
+        if (!near(parseFloat(ring.width), box.width, 0.01) || !near(parseFloat(ring.height), box.height, 0.01)) {
+          problems.push(`${at}: the ring is ${ring.width} by ${ring.height}, the row ${box.width} by ${box.height}`);
+        }
+        // The motions: container.highlightMotion, container.pressMotion while pressed.
+        const motion = cell.state === "pressed" ? tokens["container.pressMotion"] : tokens["container.highlightMotion"];
+        check("the highlight's motion", style.transitionDuration, probe({ "transition-duration": v(motion, "duration") }, "transition-duration"));
+        check("the highlight's curve", style.transitionTimingFunction, probe({ "transition-timing-function": v(motion, "timing-function") }, "transition-timing-function"));
+        // The shared focus ring, inside the row's edge.
+        if (cell.state === "focus") {
+          check("the focus ring", [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset].join(" "), [
+            "solid",
+            `${px(v("stroke.thick"))}px`,
+            color("color.border.focus"),
+            `${-px(v("stroke.thick"))}px`,
+          ].join(" "));
+        } else {
+          check("no focus ring", style.outlineStyle, "none");
+        }
+      });
+    }
+  }
+  return problems;
+}
+
+test("the catalog draws the row in every form and state, with the supplements", () => {
+  const sheets = rowPages.map((page) => page.sheet);
+  expect(sheets.filter((sheet) => !sheet.includes("_form") || sheet.startsWith("form")).sort()).toEqual(["form-pressable_rows-1", "form-pressable_rows-2", "form-static"]);
+  const states = (sheet) => rowPages.find((page) => page.sheet === sheet).cells.filter((cell) => cell.column === "true").map((cell) => cell.state);
+  expect(states("form-pressable_rows-1")).toEqual([null, "hover", "focus", "pressed", "selected", "chosen"]);
+  expect(states("form-pressable_rows-2")).toEqual(["disabled", "dropTarget"]);
+  expect(states("form-static")).toEqual([null, "selected", "chosen", "disabled", "dropTarget"]);
+  expect(new Set(rowPages.map((page) => page.supplement).filter(Boolean))).toEqual(
+    new Set(["selected", "tree", "slots", "task", "long-title", "drag", "right-to-left", "composition"]),
+  );
+});
+
+test.describe("computed styles by data-theme", () => {
+  for (const sheet of rowPages) {
+    test(sheet.sheet, async ({ page }) => {
+      await open(page, sheet.path);
+      const problems = await page.evaluate(measureRows, { cells: sheet.cells, sections: themedSections, supplement: sheet.supplement });
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
+async function mount(page, html) {
+  await open(page, "catalog/index.html");
+  await page.evaluate((html) => (document.body.innerHTML = html), html);
+}
+
+const computed = (page, selector, property, pseudo) =>
+  page.locator(selector).evaluate((element, [property, pseudo]) => getComputedStyle(element, pseudo).getPropertyValue(property), [property, pseudo ?? null]);
+
+const settle = (page) => page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+
+/** The color a token resolves to on the page, as getComputedStyle writes it. */
+const tokenColor = (page, path) =>
+  page.evaluate((path) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(--westron-${path.replaceAll(".", "-")})`;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  }, path);
+
+const icon = (glyph) => `<span class="westron-icon" data-glyph="${glyph}" aria-hidden="true"></span>`;
+
+const list = `
+  <main class="westron-text" data-role="body.regular" style="inline-size: 20em">
+    <input id="field" aria-label="Before">
+    <ul role="list" style="margin: 0; padding: 0">
+      <li id="inbox" class="westron-list-row"><span class="westron-list-row__leading">${icon("tray")}</span><button id="inbox-action" type="button" class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span class="westron-list-row__subtitle">Due today</span><span class="westron-list-row__trailing">12</span></button></li>
+      <li id="static" class="westron-list-row"><span class="westron-list-row__title">Static</span></li>
+      <li id="off" class="westron-list-row"><button id="off-action" type="button" class="westron-list-row__action" disabled><span class="westron-list-row__title">Archive</span></button></li>
+      <li id="task" class="westron-list-row" data-level="1"><span class="westron-list-row__leading"><input id="task-check" type="checkbox" class="westron-checkbox" data-variant="check" aria-labelledby="task-title"></span><button id="task-action" type="button" class="westron-list-row__action"><span id="task-title" class="westron-list-row__title">Call the plumber</span></button></li>
+      <li class="westron-disclosure" data-variant="chevron">
+        <div id="work" class="westron-list-row"><span class="westron-list-row__leading">${icon("briefcase")}</span><button id="work-action" type="button" class="westron-list-row__action"><span id="work-title" class="westron-list-row__title">Work</span><span class="westron-list-row__trailing">9</span></button><button id="work-chevron" type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="work-items" aria-labelledby="work-title" data-westron-toggle></button></div>
+        <ul id="work-items" class="westron-disclosure__content" role="list" style="margin: 0; padding: 0" hidden>
+          <li class="westron-list-row" data-level="1"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Errands</span></button></li>
+        </ul>
+      </li>
+    </ul>
+    <input id="last" aria-label="After">
+  </main>
+  <script>
+    window.presses = {};
+    for (const action of document.querySelectorAll(".westron-list-row__action")) {
+      action.addEventListener("click", () => (window.presses[action.id] = (window.presses[action.id] ?? 0) + 1));
+    }
+  </script>`;
+
+/** The list, with a click counter on each action: innerHTML runs no script. */
+async function mountList(page) {
+  await mount(page, list);
+  await page.evaluate(() => {
+    window.presses = {};
+    for (const action of document.querySelectorAll(".westron-list-row__action")) {
+      action.addEventListener("click", () => (window.presses[action.id] = (window.presses[action.id] ?? 0) + 1));
+    }
+  });
+}
+
+test("the keyboard reaches each pressable row, Enter and Space press it, the ring drawn around the row; a static and a disabled row are skipped", async ({ page, browserName }) => {
+  await mountList(page);
+  await page.locator("#field").focus();
+  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  await page.keyboard.press(tab);
+  await expect(page.locator("#inbox-action")).toBeFocused();
+  expect(await computed(page, "#inbox", "outline-style")).toBe("solid");
+  expect(await computed(page, "#inbox", "outline-width")).toBe("2px");
+  expect(await computed(page, "#inbox", "outline-offset")).toBe("-2px");
+  expect(await computed(page, "#inbox-action", "outline-style")).toBe("none");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  expect(await page.evaluate(() => window.presses)).toEqual({ "inbox-action": 2 });
+  await page.keyboard.press(tab);
+  await expect(page.locator("#task-check")).toBeFocused();
+  expect(await computed(page, "#task", "outline-style")).toBe("none");
+  await page.keyboard.press(tab);
+  await expect(page.locator("#task-action")).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.locator("#work-action")).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.locator("#work-chevron")).toBeFocused();
+  expect(await computed(page, "#work", "outline-style")).toBe("none");
+  await page.keyboard.press(tab);
+  await expect(page.locator("#last")).toBeFocused();
+  await expect(page.locator("main > ul")).toMatchAriaSnapshot(`
+    - list:
+      - listitem:
+        - button "Inbox Due today 12"
+      - listitem: Static
+      - listitem:
+        - button "Archive" [disabled]
+      - listitem:
+        - checkbox "Call the plumber"
+        - button "Call the plumber"
+      - listitem:
+        - button "Work 9"
+        - button "Work"`);
+});
+
+test("a press anywhere on the row presses its action; a check at the start and the chevron take their own", async ({ page }) => {
+  await mountList(page);
+  const box = await page.locator("#inbox").boundingBox();
+  // The start padding, the glyph in the leading slot, the gap after it and the end padding.
+  await page.mouse.click(box.x + 3, box.y + box.height / 2);
+  const glyph = await page.locator("#inbox .westron-icon").boundingBox();
+  await page.mouse.click(glyph.x + glyph.width / 2, glyph.y + glyph.height / 2);
+  await page.mouse.click(box.x + box.width - 3, box.y + 3);
+  expect(await page.evaluate(() => window.presses)).toEqual({ "inbox-action": 3 });
+  // A press draws no focus ring.
+  expect(await computed(page, "#inbox", "outline-style")).toBe("none");
+
+  await page.locator("#task-check").click();
+  await expect(page.locator("#task-check")).toBeChecked();
+  const check = await page.locator("#task-check").boundingBox();
+  await page.mouse.click(check.x + 2, check.y + check.height - 2);
+  await expect(page.locator("#task-check")).not.toBeChecked();
+  expect(await page.evaluate(() => window.presses["task-action"])).toBeUndefined();
+
+  await page.locator("#work-chevron").click();
+  await expect(page.locator("#work-chevron")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#work-items")).toBeVisible();
+  expect(await page.evaluate(() => window.presses["work-action"])).toBeUndefined();
+  await page.locator("#work .westron-list-row__title").click();
+  expect(await page.evaluate(() => window.presses["work-action"])).toBe(1);
+  await expect(page.locator("#work-chevron")).toHaveAttribute("aria-expanded", "true");
+});
+
+test("hover and a held press tint the row; a disabled row takes no press, enters neither, and dims its words once", async ({ page }) => {
+  await mountList(page);
+  const background = () => computed(page, "#inbox", "background-color");
+  await page.locator("#inbox .westron-list-row__subtitle").hover();
+  await settle(page);
+  expect(await background()).toBe(await tokenColor(page, "color.background.hover"));
+  await page.mouse.down();
+  await settle(page);
+  expect(await background()).toBe(await tokenColor(page, "color.background.pressed"));
+  expect(await computed(page, "#inbox", "transition-duration")).toBe(
+    await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.transitionDuration = "var(--westron-motion-press-duration)";
+      document.body.append(probe);
+      const value = getComputedStyle(probe).transitionDuration;
+      probe.remove();
+      return value;
+    }),
+  );
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  await settle(page);
+  expect(await background()).toBe("rgba(0, 0, 0, 0)");
+
+  await page.locator("#off").hover();
+  await page.mouse.down();
+  await settle(page);
+  expect(await computed(page, "#off", "background-color")).toBe("rgba(0, 0, 0, 0)");
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.presses["off-action"])).toBeUndefined();
+  expect(await computed(page, "#off-action", "opacity")).toBe("0.4");
+  expect(await computed(page, "#off .westron-list-row__title", "opacity")).toBe("1");
+});
+
+test("a disabled branch dims its words and slots, not its chevron, which still folds", async ({ page }) => {
+  await mountList(page);
+  await page.evaluate(() => (document.getElementById("work-action").disabled = true));
+  expect(await computed(page, "#work .westron-list-row__leading", "opacity")).toBe("0.4");
+  expect(await computed(page, "#work-action", "opacity")).toBe("0.4");
+  expect(await computed(page, "#work-chevron", "opacity")).toBe("1");
+  await page.locator("#work-chevron").click();
+  await expect(page.locator("#work-chevron")).toHaveAttribute("aria-expanded", "true");
+});
+
+test("selected tints the row, sets the title in body.strong and draws the bar at the leading edge; aria-current=\"false\" is none", async ({ page }) => {
+  await mountList(page);
+  await page.evaluate(() => document.getElementById("inbox-action").setAttribute("aria-current", "page"));
+  await settle(page);
+  expect(await computed(page, "#inbox", "background-color")).toBe(await tokenColor(page, "color.background.selected"));
+  expect(await computed(page, "#inbox .westron-list-row__title", "font-weight")).toBe(
+    await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--westron-typography-body-strong-font-weight").trim()),
+  );
+  expect(await computed(page, "#inbox .westron-list-row__title", "background-color", "::before")).toBe(await tokenColor(page, "color.border.focus"));
+  await page.evaluate(() => document.getElementById("inbox-action").setAttribute("aria-current", "false"));
+  await settle(page);
+  expect(await computed(page, "#inbox", "background-color")).toBe("rgba(0, 0, 0, 0)");
+  expect(await computed(page, "#inbox .westron-list-row__title", "background-color", "::before")).toBe("rgba(0, 0, 0, 0)");
+});
+
+test("the level indents the row by container.indent, ten through data-level and any through the custom property", async ({ page }) => {
+  await mount(
+    page,
+    [0, 1, 3, 10]
+      .map((level) => `<div id="l${level}" class="westron-list-row" data-level="${level}"><span class="westron-list-row__title">L${level}</span></div>`)
+      .join("") +
+      `<div id="l12" class="westron-list-row" data-level="12" style="--westron-list-row-level: 12"><span class="westron-list-row__title">L12</span></div>` +
+      `<div id="l14" class="westron-list-row" style="--westron-list-row-level: 14"><span class="westron-list-row__title">L14</span></div>`,
+  );
+  for (const level of [0, 1, 3, 10, 12, 14]) {
+    expect(await computed(page, `#l${level}`, "padding-left")).toBe(`${12 + level * 24}px`);
+    expect(await computed(page, `#l${level}`, "padding-right")).toBe("12px");
+  }
+  // A row at level 0 draws no guide; one at level 3 two, then three at its own start.
+  expect(parseFloat(await computed(page, "#l0", "width", "::before"))).toBe(0);
+  expect(await computed(page, "#l3", "width", "::before")).toBe(`${2 * 24 + 1}px`);
+});
+
+test("the insertion mark: over the top or the bottom edge, from its level's leading slot, above the next row", async ({ page }) => {
+  await mount(
+    page,
+    `<div style="inline-size: 20em">
+       <div id="top" class="westron-list-row" data-list-row-insertion="top"><span class="westron-list-row__title">Top</span></div>
+       <div id="bottom" class="westron-list-row" data-level="1" data-list-row-insertion="bottom" data-list-row-insertion-level="2"><span class="westron-list-row__title">Bottom</span></div>
+       <div id="none" class="westron-list-row" aria-current="true"><span class="westron-list-row__title">None</span></div>
+     </div>`,
+  );
+  const mark = (id) =>
+    page.evaluate((id) => {
+      const style = getComputedStyle(document.getElementById(id), "::after");
+      return { opacity: style.opacity, left: style.left, right: style.right, top: style.top, bottom: style.bottom, height: style.height };
+    }, id);
+  const top = await mark("top");
+  expect(top).toMatchObject({ opacity: "1", left: "12px", right: "12px", top: "-1px", height: "2px" });
+  const bottom = await mark("bottom");
+  expect(bottom).toMatchObject({ opacity: "1", left: `${12 + 2 * 24}px`, right: "12px", bottom: "-1px", height: "2px" });
+  expect((await mark("none")).opacity).toBe("0");
+  expect(await computed(page, "#top", "background-color", "::after")).toBe(await tokenColor(page, "color.border.insertion"));
+  // The row with the mark stands above the selected row after it.
+  expect(await computed(page, "#bottom", "z-index")).toBe("1");
+  expect(await computed(page, "#none", "z-index")).toBe("0");
+  // The mark fades in motion.fade, moving at once to another edge.
+  await page.evaluate(() => document.getElementById("none").setAttribute("data-list-row-insertion", "top"));
+  expect(await page.evaluate(() => document.getAnimations().map((animation) => `${animation.effect.pseudoElement} ${animation.transitionProperty}`))).toEqual(["::after opacity"]);
+});
+
+test("right to left: the indent and the slots from the right, the bar at the right edge, the guides under the slots", async ({ page }) => {
+  await mount(
+    page,
+    `<div dir="rtl" style="inline-size: 20em">
+       <div id="rtl" class="westron-list-row" data-level="2"><span class="westron-list-row__leading">${icon("tray")}</span><button type="button" class="westron-list-row__action" aria-current="true"><span class="westron-list-row__title">Inbox</span><span class="westron-list-row__trailing">12</span></button></div>
+     </div>`,
+  );
+  expect(await computed(page, "#rtl", "padding-right")).toBe(`${12 + 2 * 24}px`);
+  expect(await computed(page, "#rtl", "padding-left")).toBe("12px");
+  expect(await computed(page, "#rtl .westron-list-row__title", "right", "::before")).toBe("0px");
+  const seen = await page.evaluate(() => {
+    const row = document.getElementById("rtl").getBoundingClientRect();
+    const leading = document.querySelector("#rtl .westron-list-row__leading").getBoundingClientRect();
+    const trailing = document.querySelector("#rtl .westron-list-row__trailing").getBoundingClientRect();
+    return { leading: row.right - leading.right, trailing: trailing.left - row.left };
+  });
+  expect(seen.leading).toBeCloseTo(12 + 2 * 24, 1);
+  expect(seen.trailing).toBeCloseTo(12, 1);
+});
+
+test("a larger root font grows the row with its text, the slots still on the first line", async ({ page }) => {
+  await mountList(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "32px"));
+  const seen = await page.evaluate(() => {
+    const title = document.querySelector("#inbox .westron-list-row__title");
+    const line = title.getBoundingClientRect().top + parseFloat(getComputedStyle(title).lineHeight) / 2;
+    const middle = (selector) => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    };
+    return {
+      line,
+      glyph: middle("#inbox .westron-icon"),
+      count: middle("#inbox .westron-list-row__trailing"),
+      chevronLine: (() => {
+        const work = document.querySelector("#work .westron-list-row__title");
+        return work.getBoundingClientRect().top + parseFloat(getComputedStyle(work).lineHeight) / 2;
+      })(),
+      chevron: middle("#work-chevron"),
+      chevronSide: document.getElementById("work-chevron").getBoundingClientRect().width,
+      chevronLineHeight: parseFloat(getComputedStyle(document.getElementById("work-chevron")).lineHeight),
+      height: document.getElementById("inbox").getBoundingClientRect().height,
+      fontSize: parseFloat(getComputedStyle(title).fontSize),
+    };
+  });
+  expect(seen.fontSize).toBeGreaterThan(28);
+  expect(Math.abs(seen.glyph - seen.line)).toBeLessThan(0.75);
+  expect(Math.abs(seen.count - seen.line)).toBeLessThan(0.75);
+  expect(Math.abs(seen.chevron - seen.chevronLine)).toBeLessThan(0.75);
+  expect(seen.chevronSide).toBeGreaterThanOrEqual(seen.chevronLineHeight - 0.05);
+  expect(seen.height).toBeGreaterThan(2 * seen.fontSize);
+});
+
+test("selected fades the row's tint and its bar in; reduced motion keeps the fades", async ({ page }) => {
+  await mountList(page);
+  // The styles before the change, read, so that the change starts a transition from them.
+  const flip = (on) =>
+    page.evaluate((on) => {
+      getComputedStyle(document.getElementById("inbox")).backgroundColor;
+      getComputedStyle(document.querySelector("#inbox .westron-list-row__title"), "::before").backgroundColor;
+      const action = document.getElementById("inbox-action");
+      if (on) action.setAttribute("aria-current", "true");
+      else action.removeAttribute("aria-current");
+    }, on);
+  await flip(true);
+  const running = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .map((animation) => `${animation.effect.target.id || animation.effect.target.className}${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty}`)
+        .sort(),
+    );
+  expect(await running()).toEqual(["inbox background-color", "westron-list-row__title::before background-color"]);
+  await settle(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await settle(page);
+  await flip(false);
+  expect(await running()).toEqual(["inbox background-color", "westron-list-row__title::before background-color"]);
+});
+
+test("the guides, the bar, the ring and the mark print", async ({ page }) => {
+  await mount(
+    page,
+    `<div id="row" class="westron-list-row" data-level="2" data-drop-target aria-current="true" data-list-row-insertion="top"><span class="westron-list-row__leading">${icon("tray")}</span><span class="westron-list-row__title">Inbox</span></div>`,
+  );
+  await page.emulateMedia({ media: "print" });
+  for (const [selector, pseudo] of [
+    ["#row", "::after"],
+    ["#row .westron-list-row__leading", "::before"],
+    ["#row .westron-list-row__title", "::before"],
+    ["#row .westron-list-row__title", "::after"],
+  ]) {
+    expect(await computed(page, selector, "print-color-adjust", pseudo), `${selector}${pseudo}`).toBe("exact");
+  }
+});
+
+test("forced colors draw the guides in GrayText, the bar, the ring and the mark in Highlight", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Playwright emulates forced colors in Chromium only");
+  await mount(
+    page,
+    `<div id="row" class="westron-list-row" data-level="2" data-drop-target aria-current="true" data-list-row-insertion="top"><span class="westron-list-row__leading">${icon("tray")}</span><span class="westron-list-row__title">Inbox</span></div>
+     <div id="bare" class="westron-list-row" data-level="2"><span class="westron-list-row__title">Bare</span></div>
+     <span id="system" style="forced-color-adjust: none"></span>`,
+  );
+  await page.emulateMedia({ forcedColors: "active" });
+  await settle(page);
+  const system = (color) =>
+    page.evaluate((color) => {
+      const probe = document.getElementById("system");
+      probe.style.color = color;
+      return getComputedStyle(probe).color;
+    }, color);
+  const gray = await system("GrayText");
+  expect(await computed(page, "#row .westron-list-row__leading", "background-image", "::before")).toContain(gray);
+  expect(await computed(page, "#bare", "background-image", "::before")).toContain(gray);
+  const highlight = await system("Highlight");
+  expect(await computed(page, "#row", "background-color", "::after")).toBe(highlight);
+  expect(await computed(page, "#row .westron-list-row__title", "background-color", "::before")).toBe(highlight);
+  expect(await computed(page, "#row .westron-list-row__title", "border-top-color", "::after")).toBe(highlight);
+});
+
+test("a section that is a choice: the row is the product's heading, its title a labelled Rule inside the action", async ({ page }) => {
+  // A heading inside a <button> would lose its role (a button's children are presentational) and is not valid HTML;
+  // so the row's element is the heading and the action its child. The Rule is a <span> inside the title, not the
+  // title itself, whose ::before and ::after are the row's bar and ring.
+  await mount(
+    page,
+    `<ul role="list" style="margin: 0; padding: 0; inline-size: 20em"><li><h3 id="row" class="westron-list-row"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title"><span id="title" class="westron-rule"><span class="westron-rule__label">Work</span></span></span></button></h3></li></ul>`,
+  );
+  await expect(page.locator("ul")).toMatchAriaSnapshot(`
+    - list:
+      - listitem:
+        - heading "Work" [level=3]:
+          - button "Work"`);
+  // Rule draws the label in heading.overline and its line after it, across the rest of the title's column.
+  expect(await computed(page, "#title .westron-rule__label", "font-size")).toBe(await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.fontSize = "var(--westron-typography-heading-overline-font-size)";
+    document.body.append(probe);
+    return getComputedStyle(probe).fontSize;
+  }));
+  const label = await page.locator("#title .westron-rule__label").boundingBox();
+  const title = await page.locator("#title").boundingBox();
+  const line = parseFloat(await computed(page, "#title", "width", "::after"));
+  expect(line).toBeGreaterThan(title.width / 2);
+  expect(label.width + 8 + line).toBeCloseTo(title.width, 0);
+  // The browser's margins and weight of a heading are the row's: none, and body.regular's. (Without the catalog's own
+  // rule on h3, which, unlayered, wins over westron's layers, as a product's would.)
+  await page.evaluate(() => document.querySelector('link[href="catalog.css"]').remove());
+  expect(await computed(page, "#row", "margin-top")).toBe("0px");
+  expect(await computed(page, "#row", "font-weight")).toBe(await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.fontWeight = "var(--westron-typography-body-regular-font-weight)";
+    document.body.append(probe);
+    return getComputedStyle(probe).fontWeight;
+  }));
+  expect((await page.locator("#row").boundingBox()).height).toBeGreaterThanOrEqual(28);
+});
+
+test.describe("under a finger", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("the guides are stroke.regular, a tap presses the row, and a pointer over it draws no hover tint", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Playwright emulates a mobile pointer in Chromium only");
+    await mountList(page);
+    expect(await computed(page, "#task .westron-list-row__leading", "width", "::before")).toBe("1.5px");
+    const box = await page.locator("#inbox").boundingBox();
+    await page.touchscreen.tap(box.x + box.width - 4, box.y + box.height / 2);
+    expect(await page.evaluate(() => window.presses)).toEqual({ "inbox-action": 1 });
+    // The row under the pointer, not held: no hover, which only a pointer that hovers draws.
+    await page.locator("#static").hover();
+    await page.locator("#off").hover();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await settle(page);
+    expect(await page.locator("#inbox").evaluate((row) => [row.matches(":hover"), matchMedia("(hover: hover)").matches])).toEqual([true, false]);
+    expect(await computed(page, "#inbox", "background-color")).toBe("rgba(0, 0, 0, 0)");
+    // The target under a finger is 44 px: the row is never lower.
+    expect((await page.locator("#static").boundingBox()).height).toBeGreaterThanOrEqual(44);
+  });
+});

@@ -379,17 +379,54 @@ platforms:
         no insertion mark: .insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS,
         at least 44 pt high.
   web:
-    status: planned
+    strategy: own-component
     description: >-
-      Provisional until phase 6 (#40): an element of westron's own holding the row's slots, its action a native <button>
-      or a link (<a>) over the row's text, so that the control at the start stays a sibling of it; in a list with role
-      list and listitem, or in a tree with role tree, treeitem and aria-level from the level; for selected, the open
-      row, aria-current; for chosen, the current value of a choice, aria-selected on an option of a listbox or
-      aria-checked on a radio, decided with the library's shape (decisions/0002). :hover, :active and :focus-visible are
-      the native element's. The insertion mark is westron's CSS rule, hidden from assistive technology. A row whose
-      title is a labelled Rule, a section that is a choice, is, as provisionally as the rest, an element with the
-      heading role as spec/conventions.md maps it, role="heading" with aria-level, its level decided with #40, holding
-      the <button>; the Rule's label inside the button then takes no heading role of its own.
+      The class westron-list-row on an element of the product's, an <li> in a list or a tree, a <div> alone, holding
+      the slots as children: <li class="westron-list-row" data-level="1"><span class="westron-list-row__leading"><span
+      class="westron-icon" data-glyph="tray" aria-hidden="true"></span></span><button type="button"
+      class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span
+      class="westron-list-row__subtitle">Due today</span><span class="westron-list-row__trailing">12</span></button></li>.
+      The pressable form is the one with westron-list-row__action, a native <button type="button">, or a link (<a
+      href>) where the action navigates, holding the title, the second line and the trailing slot, so that its name is
+      their words in reading order, "Inbox Due today 12", and the leading slot, before it, and the Disclosure chevron,
+      the row's last child, stay elements of their own; the static form has no action, its title, second line and
+      trailing slot children of the row, read as the row's text. A list is the product's <ul role="list">, a tree's
+      branches Disclosure groups whose content is such a list; the row adds no role of its own. level is data-level, 1
+      to 10, or any level through style="--westron-list-row-level: 12", which wins; absent, 0. guides is on unless
+      data-guides="false". hover, pressed and focus are the action's :hover under a pointer that hovers (@media (hover:
+      hover)), :active and :focus-visible, drawn on the row, and data-westron-state="hover pressed focus" on a pressable
+      row forces them for the catalog; selected is aria-current (any value but "false") on the action, or on a static
+      row; chosen is role="radio" with aria-checked="true" on the action, the rows of the choice in a role="radiogroup",
+      announced as a checked radio, and on a static row data-chosen, which draws and announces nothing; disabled is the
+      action's native disabled, or aria-disabled="true" on a static row; dropTarget is data-drop-target on the row. The
+      mark is data-list-row-insertion="top" or "bottom" on the row, at data-list-row-insertion-level (a deeper one also
+      --westron-list-row-insertion-level), absent for none, the row's ::after, hidden from assistive technology, above
+      the rows beside it. The row is a grid: the leading slot, the words, the trailing slot and the chevron's cell
+      across, the action a subgrid of the middle columns; the slots stand on the title's first line, centred on a band
+      one line of the row's text high, with no baseline alignment. A row with a control at the start or a chevron is
+      padded, above and below alike, to hold the largest frame such a control takes, the target, size.control.m or
+      Checkbox's 1.2 lines, centred on the first line, so a row of one line with a check, a chip or a tile is as high as
+      one with a chevron. The action's ::after takes presses over the whole row; the leading slot and the chevron stand
+      above it, the slot letting presses through but for a control in it. The guides are a gradient on a
+      pseudo-element, under each ancestor level's leading slot, stroke.regular under a coarse pointer, the web's stand-in
+      for the compact size class, and stroke.thin otherwise. The selected bar and the drop target's ring are the
+      title's ::before and ::after, the row their containing block. A disabled row dims each child but the chevron at
+      opacity.disabled, a Checkbox at the start and a row inside a slot not again, and its selected tint and guides by
+      color-mix at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column. A section
+      that is a choice, whose title is a labelled Rule, is a row whose element is the product's heading, <h3
+      class="westron-list-row">, holding the action, the Rule a <span class="westron-rule"> with its label inside the
+      title: a heading inside a <button> loses its role, as a button's children are presentational, and the title's own
+      pseudo-elements are the row's bar and ring. The focus ring is the shared outline of westron.base, focusRing's
+      proposal of decisions/0020 pending #156, drawn around the row inside its edge (outline-offset -stroke.thick), as
+      rows abut. The guides, the bar, the ring and the mark print (print-color-adjust); under forced colors the bar,
+      the ring and the mark are Highlight and the guides GrayText. No JavaScript. Differences from Apple: the level is
+      drawn, not announced, as the row carries no aria-level, which only the product's own tree (role tree and treeitem,
+      with its arrow keys) would; a chosen pressable row is a checked radio, where Apple's is a button announced as
+      selected, and a chosen static row is not announced, where Apple's is selected; the row's spacing is the tokens'
+      pixels at every text size, where Apple's scales with the person's text size, and the trailing slot stays on the
+      first line at any root font size, where Apple's moves under the title at the accessibility sizes; the guides
+      follow the pointer, not the window's size class; a section whose title is a labelled Rule is a heading holding
+      the row's button, where Apple's row is one button announced as a heading too.
   linux:
     status: planned
     description: >-

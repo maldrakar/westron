@@ -113,8 +113,14 @@ struct DesignSystemComponent {
         "focus": "`:focus-visible`, from the keyboard; a click draws no ring",
         "pressed": "`:active`, while a press is held",
         "checked": "the native `checked` attribute or property of the checkbox, which a press toggles",
-        "disabled": "the native `disabled` attribute",
+        "disabled": "the native `disabled` attribute; on a static ListRow, `aria-disabled=\"true\"`",
         "loading": "`aria-busy=\"true\"`; `bundle.js` refuses its presses",
+        "expanded": "`aria-expanded=\"true\"` on the chevron, and the content without `hidden`; `bundle.js` "
+            + "toggles both on a press of a chevron with `data-westron-toggle`",
+        "selected": "`aria-current` on a pressable row's action, or on a static row: the row the view shows",
+        "chosen": "`role=\"radio\" aria-checked=\"true\"` on a pressable row's action, its rows in a "
+            + "`role=\"radiogroup\"`; `data-chosen` on a static row",
+        "dropTarget": "`data-drop-target` on the row, while a dragged row would drop into it",
     ]
 
     /// Fails for a state `liveStates` does not know, naming the component and the state.
@@ -186,9 +192,11 @@ struct DesignSystemComponent {
                     ": " + values.map { "`\"\($0)\"`" }.joined(separator: ", ") + ". "
                     + (value.map { "Absent: `\"\($0)\"`." } ?? "Required: every instance names one.")
             case .bool(let value):
+                // A default of true is turned off by its spelling, as ListRow's data-guides="false".
                 text +=
-                    ": present, empty or `\"true\"`, is true; absent is false"
-                    + (value ? ", and the default is true." : ", the default.")
+                    value
+                    ? ": `\"false\"` is false; absent, empty or `\"true\"` is true, the default."
+                    : ": present, empty or `\"true\"`, is true; absent is false, the default."
             case .tokenGroup(let group, let value):
                 text +=
                     ": a \(group) token's path after `\(group).`, "

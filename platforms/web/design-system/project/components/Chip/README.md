@@ -32,7 +32,7 @@ or imitate it. The options are data attributes on it, `data-variant`, which has 
   frame, a mockup's or a prototype's.
 - `pressed`: `:active`, while a press is held. `data-westron-state="pressed"` draws it in a still frame, a mockup's or a
   prototype's.
-- `disabled`: the native `disabled` attribute.
+- `disabled`: the native `disabled` attribute; on a static ListRow, `aria-disabled="true"`.
 
 ## Accessibility
 

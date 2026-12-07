@@ -31,8 +31,9 @@ struct WebMatrixCell: Sendable {
 
     /// The cells by component id.
     static let all: [String: WebMatrixCell] = [
-        "button": button, "checkbox": checkbox, "chip": chip, "icon": icon, "icon-tile": iconTile, "rule": rule,
-        "surface": surface, "text": text, "text-field": textField,
+        "button": button, "checkbox": checkbox, "chip": chip, "disclosure": disclosure, "icon": icon,
+        "icon-tile": iconTile, "list-row": listRow, "rule": rule, "surface": surface, "text": text,
+        "text-field": textField,
     ]
 
     /// The attributes of an element's options, `data-<option>="<value>"`, in the order given, leaving out the values
@@ -57,7 +58,8 @@ struct WebMatrixCell: Sendable {
     enum StateCarrier: Sendable {
         /// Every attribute, on the one element that is both.
         case both
-        /// The native control's own: checked, disabled, aria-busy.
+        /// The native control's own: checked, disabled, aria-busy, and the ARIA and data attributes of the states a
+        /// list sets (expanded, selected, chosen, dropTarget).
         case native
         /// `data-westron-state`, on the element that carries the class.
         case forced
@@ -73,6 +75,10 @@ struct WebMatrixCell: Sendable {
         case "checked": (native, attribute) = (true, " checked")
         case "disabled": (native, attribute) = (true, " disabled")
         case "loading": (native, attribute) = (true, " aria-busy=\"true\"")
+        case "expanded": (native, attribute) = (true, " aria-expanded=\"true\"")
+        case "selected": (native, attribute) = (true, " aria-current=\"true\"")
+        case "chosen": (native, attribute) = (true, " role=\"radio\" aria-checked=\"true\"")
+        case "dropTarget": (native, attribute) = (true, " data-drop-target")
         case let state?: (native, attribute) = (false, " data-westron-state=\"\(WebIcons.kebab(state))\"")
         }
         switch carrier {

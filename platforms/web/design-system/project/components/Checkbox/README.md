@@ -30,7 +30,7 @@ it.
   prototype's.
 - `focus`: `:focus-visible`, from the keyboard; a click draws no ring. `data-westron-state="focus"` draws it in a still
   frame, a mockup's or a prototype's.
-- `disabled`: the native `disabled` attribute.
+- `disabled`: the native `disabled` attribute; on a static ListRow, `aria-disabled="true"`.
 
 ## Accessibility
 

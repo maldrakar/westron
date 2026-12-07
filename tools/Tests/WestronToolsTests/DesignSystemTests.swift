@@ -346,11 +346,11 @@ struct DesignSystemTests {
             ["hover", "focus", "pressed", "disabled", "loading"], component: "button", source: "button.spec.yaml")
         do {
             try DesignSystemComponent.checkStates(
-                ["hover", "selected"], component: "list-row", source: "list-row.spec.yaml")
+                ["hover", "glowing"], component: "list-row", source: "list-row.spec.yaml")
             Issue.record("a state with no web spelling passed")
         } catch let failure as DesignSystemArtifact.Failure {
             #expect(failure.description.contains("list-row"))
-            #expect(failure.description.contains("\"selected\""))
+            #expect(failure.description.contains("\"glowing\""))
             #expect(!failure.description.contains("\"hover\""))
         }
     }
@@ -381,8 +381,10 @@ struct DesignSystemTests {
         #expect(!readme.contains("{{"))
         #expect(!readme.hasPrefix("#"))
         #expect(readme.contains("**Button** (`westron-button`"))
-        #expect(readme.contains("#42") && readme.contains("spec/prototypes/README.md"))
-        #expect(readme.contains("Not a westron component yet"))
+        #expect(readme.contains("spec/prototypes/README.md"))
+        // Every contract is on the web since #42; a gap is still marked, for a component westron does not have.
+        #expect(readme.contains("Every westron component is on the web"))
+        #expect(readme.contains("Not a westron component yet") && readme.contains("data-westron-gap"))
         let tokens = try DesignSystemTokens(
             Resolution(resolverFile: path(TokenCheck.defaultResolver)), fonts: [], meta: .object([]))
         let registry = try IconRegistry.load(file: path(IconRegistry.defaultFile))
