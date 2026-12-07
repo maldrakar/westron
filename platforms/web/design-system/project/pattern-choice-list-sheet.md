@@ -172,7 +172,9 @@ current choice measured again with `.chosen` on 2026-11-27, below). The title an
 title is the bar's heading. The hint is text. Each choice is one button labelled by its words, "Inbox": the tile adds
 no word. The current one is the button whose label is "Project" alone and which is selected: `.chosen` gives the
 row's element the selected trait, and no other row has it; the check adds no word (iOS 26.3, 2026-11-27: the label
-"Project", the traits button, selected and static text, the frame the words' column). On macOS nothing of `.chosen` was
+"Project", the traits button, selected and static text, the frame the words' column; still the words' column on iOS
+27.0 and 27.1, while on iOS 27.2, the CI runner's iPhone 17 on 2026-12-06, a row's frame is the whole row, 362 pt from
+x 20, its tile included, #290). On macOS nothing of `.chosen` was
 measured in this code: the pattern's test was run there on 2026-11-27 and the catalog opened no window; the prototype
 of ListRow's decisions/0002 measured a chosen row a button, selected, on macOS 26.7.1. The decorative check is no
 element: on iOS no image of it stands in the hierarchy, under the row's button or anywhere (2026-11-29); until #182 it
@@ -204,7 +206,12 @@ with no name beside its row's button, which the
 audit's description check did not report. The accessibility audit fails Cancel's contrast on the CI
 runner's iOS 27.0 simulator, in every theme and text size, and not on iOS 26.3, where its pixels are black on white
 glass; the button and its ground are the system's, so the catalog suppresses the finding, and a product's audit of its
-own sheet on iOS 27 may meet it too.
+own sheet on iOS 27 may meet it too. On iOS 27.2 it may meet a second one, on rows whose tile has a list's color: with
+the tile in the row's frame (above), the audit reports "Contrast failed" on amber's "Website" in the light themes and
+"Contrast nearly passed" on violet's "Project" and pink's "Reading" in dark (the CI runner, 2026-12-06), and not on iOS
+27.0 or 27.1. The frame's change is established; that the audit measures the tile's fill, 1.90, 3.85 and 4.11:1 on
+the ground, is a correlation with exceptions. What the rows draw meets its minimum, the words and the glyphs on their
+fills, and IconTile's contract holds the fill to none, so the catalog suppresses these findings for its entry (#290).
 
 ## Apple
 
