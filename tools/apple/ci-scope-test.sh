@@ -90,7 +90,7 @@ expect "documents only" nothing \
   .claude/rules/tools.md .claude/agents/spec-reviewer.md .claude/settings.json .claude/test-command \
   spec/components/chip/decisions.md platforms/apple/README.md platforms/apple/Snapshots/README.md tools/README.md
 expect "the other workflows" nothing \
-  .github/workflows/accessibility-audit.yml .github/workflows/snapshot-references.yml
+  .github/workflows/accessibility-audit.yml .github/workflows/snapshot-references.yml .github/workflows/docs.yml
 expect "Linux-only scripts and their tests" nothing \
   tools/apple/audit-scope.sh tools/apple/audit-scope-test.sh tools/apple/lock-test.sh tools/apple/ci-scope-test.sh \
   tools/apple/catalog-screenshot.sh
