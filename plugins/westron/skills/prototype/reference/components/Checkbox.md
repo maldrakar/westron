@@ -63,14 +63,14 @@ the accent. Checking pops the disc and the mark in from 80 % with motion.check, 
 with no scale; unchecking fades the disc and the mark out with motion.fade. Both are CSS transitions, which only a
 change of the checked state starts, so that a check drawn checked, or put into the page again, does not move; the disc
 grows by its size, a registered number (@property --_checkbox-pop), so that the ring at rest keeps its own; a press
-scales the whole check, its label included, to 98 % with motion.press, which reduced motion drops. The focus ring is an
-outline around the circle, focusRing.color and focusRing.width, space.25 off it; westron.base's ring tokens are #156's.
-The high-contrast ring follows the themes' high-contrast flag, as Button's outline does. The circle and the mark print
-(print-color-adjust). Under forced colors the ring is a border in CanvasText, with no shadow under it, a checked circle
-Highlight with its mark in HighlightText, GrayText when disabled, and the focus ring Highlight. No JavaScript.
-Differences from Apple: the focus ring is westron's, where Apple's is the system's, so the focusRing bindings apply
-here; the label's gap is space.50 fixed, from the hit area, as Apple's is; the hit area is the input's box alone, the
-label's own box taking presses through the `<label>`, where Apple's square takes them and the label beside it too
+scales the whole check, its label included, to 98 % with motion.press, which reduced motion drops. The focus ring is the
+shared ring's tokens drawn around the circle, an outline of stroke.focus in color.border.focus, space.focus-offset off
+it (decisions/0020, point 6.2, taken in #156). The high-contrast ring follows the themes' high-contrast flag, as
+Button's outline does. The circle and the mark print (print-color-adjust). Under forced colors the ring is a border in
+CanvasText, with no shadow under it, a checked circle Highlight with its mark in HighlightText, GrayText when disabled,
+and the focus ring Highlight. No JavaScript. Differences from Apple: the focus ring is westron's, where Apple's is the
+system's; the label's gap is space.50 fixed, from the hit area, as Apple's is; the hit area is the input's box alone,
+the label's own box taking presses through the `<label>`, where Apple's square takes them and the label beside it too
 through its button; the role is the browser's checkbox, a toggle announced as checked or not checked, where iOS
 announces a switch; a check with no drawn label is the bare input named by aria-label, the product hiding the separate
 title (aria-hidden) as on Apple; a check in a disabled row, which Apple dims through the row, is dimmed only by its own

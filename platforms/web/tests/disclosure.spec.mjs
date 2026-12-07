@@ -24,7 +24,6 @@ function measureChevrons({ cells, sections }) {
   const known = new Set([
     "chevron.color", "chevron.turnMotion", "indicator.shape", "indicator.size", "indicator.background",
     "indicator.opacity", "indicator.pressMotion", "indicator.hoverMotion", "hitArea.size", "content.revealMotion",
-    "focusRing.color", "focusRing.width",
   ]);
   for (const name of new Set(cells.flatMap((cell) => Object.keys(cell.tokens)))) {
     if (!known.has(name)) problems.push(`the binding ${name} is not held by measureChevrons`);
@@ -98,10 +97,11 @@ function measureChevrons({ cells, sections }) {
 
         // The shared ring.
         if (cell.state === "focus") {
-          check("the focus ring", [style.outlineStyle, style.outlineWidth, style.outlineColor].join(" "), [
+          check("the focus ring", [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset].join(" "), [
             "solid",
-            `${px(v(tokens["focusRing.width"]))}px`,
-            color(tokens["focusRing.color"]),
+            `${px(v("stroke.focus"))}px`,
+            color("color.border.focus"),
+            `${px(v("space.focus-offset"))}px`,
           ].join(" "));
         } else {
           check("no focus ring", style.outlineStyle, "none");

@@ -30,7 +30,7 @@ there, and a control a person must find meets the non-text target in high contra
 since a case has no contrast key, so this description is the contract for it, as Button's is for its outline. inline is
 a field set into a text it belongs to, such as the title and the notes inside an open task card: no fill, no outline and
 no padding, in the text role and the text color of its context. Focus is westron's ring, color.border.focus at
-stroke.thick, around the field in both variants, on iOS, on macOS and on the web; around a framed field it lies against
+stroke.focus, around the field in both variants, on iOS, on macOS and on the web; around a framed field it lies against
 the field's edge, outside it with no gap, and follows the field's shape, the capsule or the rounded rectangle; the
 system's own focus ring is turned off where it has one. watchOS enters no focus. Disabled draws the whole field at
 opacity.disabled, with no colors of its own (design-language/08). The placeholder is in color.text.placeholder. A field
@@ -108,7 +108,7 @@ dark, and about 3.9:1 on macOS in light, where color.text.placeholder gives 5.27
 misses chapter 08's contrast target for text. Decided on 2026-11-19 under the owner's delegation of 2026-11-18, pending
 the owner's confirmation, as is the label above; westron drawing its own prompt, an API change, stays open for the owner
 (decisions/0001). westron's focus ring is drawn outside the field's laid out frame, so a focused field needs room around
-it that no clipping parent and no close neighbor takes: on framed stroke.thick beyond the field's edge on every side,
+it that no clipping parent and no close neighbor takes: on framed stroke.focus beyond the field's edge on every side,
 the ring touching the edge with no gap (the owner's decision of 2026-11-20, decisions/0002), on inline space.100 across
 and space.50 up and down beyond the field (a proposal of the implementation, decisions/0001, I4). Corners are
 continuous. leadingIcon and trailingIcon are labeled arguments of the overload, Westron.Icon? with nil as their default:

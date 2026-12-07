@@ -73,9 +73,9 @@ name (.accessibilityLabel(\_:)), so the style draws the circle's hit area alone,
 the representation takes the name from it: the same on every OS, measured on iOS 17.5 and 26.3 (decisions/0002).
 .labelsHidden() also hides the label, and keeps it as the name, only from iOS 18, macOS 15 and watchOS 11, where a
 custom style sees it (labelsVisibility); on iOS 17, macOS 14 and watchOS 10 the style draws the label beside the circle,
-so a row with a separate title writes the initializer, not .labelsHidden(). The focus ring is the system's, so the
-focusRing bindings do not apply, as for Button. The mark is the registry's check glyph. The high-contrast ring follows
-colorSchemeContrast, as Button's outline does.
+so a row with a separate title writes the initializer, not .labelsHidden(). The focus ring is the system's, as Button's
+is. The mark is the registry's check glyph. The high-contrast ring follows colorSchemeContrast, as Button's outline
+does.
 
 ### iOS
 

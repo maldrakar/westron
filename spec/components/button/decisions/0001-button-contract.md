@@ -238,6 +238,8 @@ and the owner confirmed P1–P15 as proposed on 2026-11-16, when approving the c
 | P14 | On Apple, `role` is SwiftUI's `ButtonRole`: no enum is generated for it, and `.cancel` or no role draws as `default` | A generated `ButtonRole` would collide with SwiftUI's, and the system already carries the role to VoiceOver and dialogs | decisions/0003, point 3; spec/conventions.md |
 | P15 | Hover on the web only under `(hover: hover)` | The owner's "hover only with a pointer", in CSS terms | the owner's platforms decision |
 
+P10's `focusRing` bindings are superseded by decisions/0020, "Note of 2026-12-07: the focus ring's tokens (#156)".
+
 ## Consequences
 
 - The contract schema allows an enum option without a default, which every use must name; the variant is the first.

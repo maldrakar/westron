@@ -91,7 +91,7 @@
       var(--westron-motion-fade-delay);
     /* The shared focus ring (westron.base), inside the row's edge: rows abut, and one outside would pass under the
        next row's highlight. */
-    outline-offset: calc(-1 * var(--westron-stroke-thick));
+    outline-offset: calc(-1 * var(--westron-stroke-focus));
   }
 
   /* A row with a second line is taller than the target by its text; one with a control at the start or a chevron

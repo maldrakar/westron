@@ -101,7 +101,7 @@ and 6.22:1: on Apple the placeholder misses chapter 08's contrast target for tex
 owner's delegation of 2026-11-18, pending the owner's confirmation, as is the label above; westron drawing its own
 prompt, an API change, stays open for the owner (decisions/0001). westron's focus ring is drawn outside the field's laid
 out frame, so a focused field needs room around it that no clipping parent and no close neighbor takes: on framed
-stroke.thick beyond the field's edge on every side, the ring touching the edge with no gap (the owner's decision of
+stroke.focus beyond the field's edge on every side, the ring touching the edge with no gap (the owner's decision of
 2026-11-20, decisions/0002), on inline space.100 across and space.50 up and down beyond the field (a proposal of the
 implementation, decisions/0001, I4). Corners are continuous. leadingIcon and trailingIcon are labeled arguments of the
 overload, Westron.Icon? with nil as their default: .textFieldStyle(.framed, leadingIcon: .magnifier, trailingIcon:

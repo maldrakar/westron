@@ -84,6 +84,16 @@
         }
       }
     },
+    "focus-offset": {
+      "$value": "{space.25}",
+      "$description": "The gap between a control's edge and its focus ring, where westron draws the ring on the web: 2 px, so that the ring stands on the canvas outside the control, the ground its contrast is declared against (decisions/0020, point 6.2).",
+      "$extensions": {
+        "dev.westron.usage": {
+          "use": ["outline-offset of the focus ring westron draws on the web"],
+          "avoid": "A gap between elements or a padding: use the ladder or a role. A ring that touches its control, as a framed text field's does, or one inside a row's edge, as a ListRow's is: their contracts give those offsets."
+        }
+      }
+    },
     "page": {
       "narrow": {
         "$value": "{space.250}",

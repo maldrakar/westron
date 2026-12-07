@@ -194,8 +194,6 @@ tokens:
       - { when: { variant: [secondary, tertiary], role: destructive }, token: color.status.danger.text }
       - { when: { variant: secondary }, token: color.text.primary }
       - { when: { variant: tertiary }, token: color.text.accent }
-  focusRing.color: color.border.focus
-  focusRing.width: stroke.thick
 
 accessibility:
   role: button
@@ -219,9 +217,9 @@ platforms:
       iconOnly is a labeled argument of the style, .buttonStyle(.primary, iconOnly: true): the style hides the title,
       keeps it as the accessible label and draws the circle. A product's own .labelStyle(.iconOnly) is not the way to
       it: the style's label style overrides it, and the style cannot read it to draw the circle (spec/conventions.md).
-      A call without size: takes it from controlSize (spec/conventions.md). The focus ring is the system's, so the
-      focusRing bindings do not apply. The shape is SwiftUI's Capsule with its default continuous ends, as the
-      prototype the owner chose drew it; in icon-only's square frame it draws a circle.
+      A call without size: takes it from controlSize (spec/conventions.md). The focus ring is the system's. The shape is
+      SwiftUI's Capsule with its default continuous ends, as the prototype the owner chose drew it; in icon-only's
+      square frame it draws a circle.
       The icon beside the label is set to .imageScale(.small) and laid out with the label in an HStack aligned on
       .firstTextBaseline; icon-only draws the glyph at the same small scale. The high-contrast outline follows
       colorSchemeContrast, as Surface's line does. floating is a labeled argument too,
@@ -319,7 +317,8 @@ platforms:
       reader announces aria-busy on a button is not verified; the accessible name stays the label. The progress
       indicator is westron's own, an eight-spoke CSS spinner in progress.color, turning once a second in eight steps,
       and still under prefers-reduced-motion. The focus ring is westron's, as no browser draws one westron can match:
-      an outline in focusRing.color and focusRing.width, offset by space.25, on :focus-visible, so a click draws none.
+      the shared ring of westron.base, an outline of stroke.focus in color.border.focus, space.focus-offset off the
+      capsule, on :focus-visible, so a click draws none (decisions/0020, point 6.2, taken in #156).
       icon-only keeps the label in the accessibility tree and hides it visually. The label's lines and the icon sit in
       a grid centered in the height, the icon on the label's first baseline, so a wrapped label grows the button by its
       lines alone. The capsule is a border-radius of half the height or more, so its ends stay round as the button
@@ -348,7 +347,7 @@ platforms:
     base: GtkButton
     description: >-
       Provisional until phase 7: how the variants and the role map to style classes is decided there. The focus ring
-      is the system's, so the focusRing bindings do not apply. The capsule is a border-radius of half the height or
+      is the system's. The capsule is a border-radius of half the height or
       more, as on the web. floating draws the bindings; whether a floating secondary takes libadwaita's osd style
       class, its own look for controls over content, is decided there.
   android:

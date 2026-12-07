@@ -235,7 +235,7 @@ extension WebMatrixCell {
                         trailing: trailing)
             }
             // As `TextFieldMatrixCell`: apart by more than two rings reach outside their fields (an inline field's,
-            // space.50 off it, stroke.thick wide), padded for one.
+            // space.50 off it, stroke.focus wide), padded for one.
             let column =
                 "display: grid; gap: var(--westron-space-200); inline-size: 14em; padding: var(--westron-space-100)"
             switch supplement {

@@ -20,7 +20,7 @@ export function measureButtons({ cells, sections, checkMotion, reducedMotion }) 
   const known = new Set([
     "container.height", "container.shape", "container.paddingHorizontal", "container.gap", "container.background",
     "container.opacity", "container.shadow", "container.pressMotion", "container.hoverMotion",
-    "label.font", "label.color", "icon.font", "icon.color", "progress.color", "focusRing.color", "focusRing.width",
+    "label.font", "label.color", "icon.font", "icon.color", "progress.color",
   ]);
   for (const name of new Set(cells.flatMap((cell) => Object.keys(cell.tokens ?? {})))) {
     if (!known.has(name)) problems.push(`the binding ${name} is not held by measureButtons`);
@@ -156,12 +156,13 @@ export function measureButtons({ cells, sections, checkMotion, reducedMotion }) 
       }
       widths.set(`${cell.column}/${cell.row}`, { width: button.offsetWidth, icon: !!slot });
 
-      // focusRing: westron's on the web (platforms.web), the system's on Apple.
+      // The shared focus ring of westron.base on the web (platforms.web), the system's on Apple.
       if (cell.state === "focus") {
-        check("focusRing", [value("outline-style"), value("outline-width"), value("outline-color")].join(" "), [
+        check("the focus ring", [value("outline-style"), value("outline-width"), value("outline-color"), value("outline-offset")].join(" "), [
           "solid",
-          probe({ "outline-style": "solid", "outline-width": v(tokens["focusRing.width"]) }, "outline-width"),
-          probe({ "outline-color": v(tokens["focusRing.color"]) }, "outline-color"),
+          probe({ "outline-style": "solid", "outline-width": v("stroke.focus") }, "outline-width"),
+          probe({ "outline-color": v("color.border.focus") }, "outline-color"),
+          probe({ "outline-offset": v("space.focus-offset") }, "outline-offset"),
         ].join(" "));
       } else {
         check("no focus ring", value("outline-style"), "none");

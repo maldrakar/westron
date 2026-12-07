@@ -217,6 +217,17 @@ extension CGFloat {
             CGFloat(Westron.Dimension.space.betweenGroups)
         }
 
+        /// The gap between a control's edge and its focus ring, where westron draws the ring on the web: 2 px, so that
+        /// the ring stands on the canvas outside the control, the ground its contrast is declared against
+        /// (decisions/0020, point 6.2).
+        ///
+        /// Use for: outline-offset of the focus ring westron draws on the web. Avoid: A gap between elements or a
+        /// padding: use the ladder or a role. A ring that touches its control, as a framed text field's does, or one
+        /// inside a row's edge, as a ListRow's is: their contracts give those offsets.
+        public static var focusOffset: CGFloat {
+            CGFloat(Westron.Dimension.space.focusOffset)
+        }
+
         /// The lengths `space.page.*` in points.
         public enum page {
             /// The page margin on a narrow window: on Apple, the horizontal size class compact. 20 px; a density keeps
@@ -258,9 +269,16 @@ extension CGFloat {
             CGFloat(Westron.Dimension.stroke.regular)
         }
 
-        /// A focus ring, a drop indicator, a selection ring.
+        /// A drop indicator, a selection ring, a selected row's bar; the focus ring through stroke.focus.
         public static var thick: CGFloat {
             CGFloat(Westron.Dimension.stroke.thick)
+        }
+
+        /// The focus ring's width, where westron draws the ring: every focusable westron element on the web, the text
+        /// field on iOS and macOS. 2 px; a role of its own so that the ring can change without the other thick lines
+        /// (decisions/0020, point 6.2).
+        public static var focus: CGFloat {
+            CGFloat(Westron.Dimension.stroke.focus)
         }
     }
 

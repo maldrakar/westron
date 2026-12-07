@@ -91,8 +91,6 @@ tokens:
   indicator.hoverMotion: motion.fade
   hitArea.size: size.target.minimum
   content.revealMotion: motion.move
-  focusRing.color: color.border.focus
-  focusRing.width: stroke.thick
 
 accessibility:
   role: disclosure
@@ -138,7 +136,7 @@ platforms:
       automatic style again. The style hands the cell to its label through
       ListRow's package-internal environment value; a ListRow that draws it says so through a preference, and for any
       other label the style lays the cell out after the label itself. The focus ring is the system's, on macOS on the
-      circle (contentShape .focusEffect), so the focusRing bindings do not apply, as for Button, Chip and ListRow; on
+      circle (contentShape .focusEffect), as Button's, Chip's and ListRow's are the system's; on
       iOS, where only Full Keyboard Access focuses, the system draws its own around the cell. The context alignsLeaves is
       .disclosureAlignsLeaves(_: Bool = true), set through the environment and cascading; a ListRow reads it and draws
       the hidden cell. The style applies to every DisclosureGroup under the modifier, OutlineGroup's included; inside a
@@ -206,8 +204,9 @@ platforms:
       focused, appears at once, so nothing fades in at load. Under reduced motion the chevron points
       its new way at once, the press loses its scale and the content fades in motion.fade. alignsLeaves is
       data-disclosure-aligns-leaves on the tree's element, which a ListRow leaf reads to keep the chevron's column. The
-      focus ring is the shared outline of westron.base, focusRing.color and focusRing.width, around the round cell;
-      the glyph prints, and under forced colors it is CanvasText, GrayText while disabled. Differences from Apple: the
+      focus ring is the shared outline of westron.base, stroke.focus in color.border.focus, space.focus-offset off the
+      round cell (decisions/0020, point 6.2, taken in #156); the glyph prints, and under forced colors it is CanvasText,
+      GrayText while disabled. Differences from Apple: the focus ring is westron's, where Apple's is the system's; the
       group's height changes at once and the content only fades, where Apple grows the height in motion.move;
       Firefox, which has no transition of display, folds at once with no fade out, and fades the reveal as the others
       do; a reveal the product makes with no press, the chevron neither hovered nor focused, does not fade; the cell

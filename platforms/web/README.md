@@ -61,9 +61,9 @@ the reset never undoes westron's look:
 `background-color` (`color.background.canvas`), so that a themed island draws its own ground and text (the rule in
 "Themes" below). It sets a flag, `--westron-high-contrast`, 1 under `prefers-contrast: more` or in a `-hc` theme and 0
 otherwise, which a component multiplies a width by where high contrast adds a line (Button's outline). It resets the
-native look of the elements westron styles, and draws westron's focus ring: an outline of `stroke.thick` in
-`color.border.focus`, offset by `space.25`, on `:focus-visible` (decisions/0020, point 6.2), never a shadow, so it
-stays under forced colors.
+native look of the elements westron styles, and draws westron's focus ring: an outline of `stroke.focus` in
+`color.border.focus`, offset by `space.focus-offset`, on `:focus-visible` (decisions/0020, point 6.2, taken in #156),
+never a shadow, so it stays under forced colors.
 
 ### Button
 

@@ -143,7 +143,9 @@ within about 16 pt shares (Button's contract, `platforms.apple.ios`, #102).
 - Focus is always visible, and the platform draws it, except where a component's contract says westron draws it:
   today the text field on iOS and macOS, by the owner's decision of 2026-11-18 (spec/components/text-field,
   decisions/0001). Button and the checkbox keep the system's ring. A custom component shows focus the way the
-  platform does.
+  platform does. On the web no browser draws a ring westron can match, so westron draws every focusable component's:
+  an outline of `stroke.focus` in `color.border.focus`, `space.focus-offset` off the control unless its contract
+  gives an offset of its own (TextField, ListRow) (decisions/0020, point 6.2).
 - Focus order follows reading order. Escape closes what is open. Shortcuts use the platform's modifier (chapter 09).
 - On watchOS, the Digital Crown scrolls and adjusts values.
 

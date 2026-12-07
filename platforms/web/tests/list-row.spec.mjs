@@ -217,9 +217,9 @@ function measureRows({ cells, sections, supplement }) {
         if (cell.state === "focus") {
           check("the focus ring", [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset].join(" "), [
             "solid",
-            `${px(v("stroke.thick"))}px`,
+            `${px(v("stroke.focus"))}px`,
             color("color.border.focus"),
-            `${-px(v("stroke.thick"))}px`,
+            `${-px(v("stroke.focus"))}px`,
           ].join(" "));
         } else {
           check("no focus ring", style.outlineStyle, "none");

@@ -24,8 +24,8 @@
 
   .site a:focus-visible,
   .site select:focus-visible {
-    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
-    outline-offset: var(--westron-space-25);
+    outline: var(--westron-stroke-focus) solid var(--westron-color-border-focus);
+    outline-offset: var(--westron-space-focus-offset);
   }
 
   /* The skip link: out of sight until the keyboard reaches it. */
