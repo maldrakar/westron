@@ -781,15 +781,19 @@ still fits.
 
 A pull request audits only the entries of the components it changes, in `.github/workflows/ci.yml`: the job
 `audit-scope` passes the merge commit's changed paths to `tools/apple/audit-scope.sh`, which prints the entry ids, and
-one job runs all five tests for them (`WESTRON_ENTRY`), 55 minutes with a retry budget of 50 and a deadline of 51, in
-shards of at most 3 entries when there are more (`tools/apple/audit-scope.sh --legs`). Until 2026-11-30 a shard held
-up to 5, and on PR #203 a leg of 5 was cancelled at the 55 minutes four times in a row, with no logs; legs of 3 were
-still cancelled, until each test got a run of its own, the simulator a restart after a failed run, and the leg a
-deadline (#153; the workflow has the arithmetic). Since 2026-12-07 a heavy entry (`heavy_entries` in the script:
-list-row, list-row-in-list, disclosure, button-states, button-floating) is alone in its shard: PR #295's one leg of
-list-row, list-row-in-list and disclosure met the deadline twice, by its times about 63 minutes of work for the three,
-and one alone takes about 30. The shards are still every n-th entry from the i-th, the fewest that leave each heavy
-entry alone, so a scope with one takes more legs (list-row's 2, Checkbox's 5, IconTile's 4, Button's 8). A path
+one job runs all five tests for them, 55 minutes with a retry budget of 50 and a deadline of 51, in legs of at most 3
+entries when there are more, each leg a Mac job with its own list of entries (`WESTRON_ENTRY`;
+`tools/apple/audit-scope.sh --legs`). Until 2026-11-30 a leg held up to 5, and on PR #203 a leg of 5 was cancelled at
+the 55 minutes four times in a row, with no logs; legs of 3 were still cancelled, until each test got a run of its
+own, the simulator a restart after a failed run, and the leg a deadline (#153; the workflow has the arithmetic).
+Since 2026-12-07 a heavy entry (`heavy_entries` in the script: list-row, list-row-in-list, disclosure, button-states,
+button-floating) is alone in its leg: PR #295's one leg of list-row, list-row-in-list and disclosure met the deadline
+twice, by its times about 63 minutes of work for the three, and one alone takes about 30. At first the legs were still
+shards of the line (`WESTRON_ENTRY_SHARD`, every n-th entry from the i-th), and only more of them could leave each
+heavy entry alone: PR #300's 22 entries, 5 of them heavy, ran in 20 legs, most of one light entry, and 11 were still
+queued after 90 minutes (run 47797670067). Now each leg names its entries, a heavy one alone and the light ones packed
+3 a leg in the line's order, so a scope takes heavy + ⌈light / 3⌉ legs: those 22 entries 11, Button's 10 entries 5,
+Checkbox's 5 entries 4, IconTile's 5 entries 3, list-row's 2 entries 2. A path
 counts for a component when it is in the component's
 WestronUI directory, its
 generated `<Name>+Contract.swift` or `<Name>+Matrix.swift`, its catalog page `Components/<Name>Pages.swift` or its
@@ -836,12 +840,14 @@ What a change to one file of each component directory selects, before (main at 4
 | Surface/ | surface | + rule, text-field-behavior, text-field-focus-framed, text-field-focus-inline, color-in-use (6) |
 | Chip/, Icon/ (base), IconTile/, TextField/ | their own | their own, unchanged |
 
-A change to ButtonPages.swift also gives checkbox, chip, color-categories, color-in-use and controls (15); the other
+A change to ButtonPages.swift then also gave checkbox, chip, color-categories, color-in-use and controls (15); since
+Button is base (2026-11-27) it gives Button's own 10 entries, as `tools/apple/audit-scope.sh` does today. The other
 pages give their own entries only. The largest scope was Button's, 15 entries, in 5 legs of 3 since 2026-11-30
 (`tools/apple/audit-scope.sh --legs`): about 2.3 runner-hours by ci.yml's estimate (10.4 minutes before a leg's first
-entry and 5.6 an entry, 5 × 27.2 minutes), an estimate, not a measured run. Button base, its scope is its own 10
-entries, in 8 legs since 2026-12-07 (button-states and button-floating each alone): by the same estimate 8 × 10.4 +
-10 × 5.6 = 139 minutes, again about 2.3 runner-hours, the two heavy entries longer.
+entry and 5.6 an entry, 5 × 27.2 minutes), an estimate, not a measured run. Button base, a change to its
+implementation or its page gives its own 10 entries (`tools/apple/audit-scope.sh` today), in 8 shards from 2026-12-07
+(button-states and button-floating each alone) and in 5 legs since lists replaced the shards the same day: by the
+same estimate 5 × 10.4 + 10 × 5.6 = 108 minutes, about 1.8 runner-hours, the two heavy entries longer.
 
 ```sh
 git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a pull request from this branch audits:
@@ -981,8 +987,9 @@ git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a 
     used. When there are none, as with a stall in the first entry, each entry counts at a time measured on CI with a
     margin: 90 s for `testDefaultSettings`,
     130 s for `testAccessibilityDynamicType`, 38 s for the other three. A whole test, after its runner failed to start,
-    is estimated so for the leg's entry count, from `WESTRON_ENTRY` and `WESTRON_ENTRY_SHARD` (a pull request's leg of 3
-    entries: 3.4–8 minutes; a targeted nightly run's legs set `WESTRON_ENTRY` too); when the count is not known, with no
+    is estimated so for the leg's entry count, from `WESTRON_ENTRY` and `WESTRON_ENTRY_SHARD` (a pull request's leg,
+    its own list of at most 3 entries with no shard: 3.4–8 minutes; a targeted nightly run's legs set `WESTRON_ENTRY`
+    so too); when the count is not known, with no
     `WESTRON_ENTRY`, as on the full nightly run's legs (a contrast shard of 14–15 entries among them), it is retried
     only in the first half of the budget, 29 minutes there. Past it, the leg fails with a line that says so. On CI the
     step spends 6.5–17.1 minutes, median 10.0 and mean 10.4, before its first entry, so with the nightly's legs of phase

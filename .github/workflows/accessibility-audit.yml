@@ -142,10 +142,11 @@ jobs:
     name: >-
       Accessibility audit — ${{ matrix.label || matrix.test }}${{ matrix.shard && format(' ({0}/{1})', matrix.shard, matrix.shards) || '' }}
     # In a full run, sixteen parallel jobs, each with its own catalog build. In a targeted run, the legs `audit-needed`
-    # builds for the entries named, as a pull request's (ci.yml): at most 3 entries a leg, and a heavy entry alone in
-    # its leg (tools/apple/audit-scope.sh --legs, heavy_entries; since 2026-12-07), each with the tests named
-    # or all five, named after the entries (`label`), their artifacts `a11y[-retried]-entries[-shard<i>of<n>]`
-    # (`slug`); none when no entries are named. When this `if:` is false, GitHub reports one skipped check under the
+    # builds for the entries named, as a pull request's (ci.yml): each leg its own list of entries (`entries`, no
+    # shard), at most 3 a leg, and a heavy entry alone in its leg (tools/apple/audit-scope.sh --legs, heavy_entries;
+    # since 2026-12-07), each with the tests named or all five, named after its own entries and, with more than one
+    # leg, "(<i>/<n>)" (`label`), their artifacts `a11y[-retried]-entries[-leg<i>of<n>]` (`slug`); none when no
+    # entries are named. When this `if:` is false, GitHub reports one skipped check under the
     # unexpanded matrix name, so the legs must never be required checks. A full run fails open (`audit-needed` failed:
     # its fallback matrix below); a targeted one does not.
     needs: audit-needed
@@ -278,8 +279,8 @@ jobs:
         # no line for 5 min (WESTRON_A11Y_STALL_LIMIT) is stopped and counts as a failure for infrastructure, retried
         # like one. At 65 min the step stops itself, and at 67 the runner stops it, so that the uploads below run before
         # the job's timeout (the arithmetic is above).
-        # A targeted leg sets WESTRON_ENTRY and may name no test (all five) or several; a full one names one test and
-        # no entries (all of them).
+        # A targeted leg sets WESTRON_ENTRY, its own entries, no shard, and may name no test (all five) or several; a
+        # full one names one test, no entries (all of them) and its shard.
         timeout-minutes: 67
         env:
           WESTRON_ENTRY: ${{ matrix.entries }}

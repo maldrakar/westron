@@ -10,7 +10,8 @@
 #     testing (run 46730947369) and one that crashed while bootstrapping (run 47061167790) are retried whole; the
 #     runner's own "Failed to initialize" line without xcodebuild's is not, nor is the runner's line in a run whose
 #     test started and found something; a11y_run's filter prints xcodebuild's line and not the runner's;
-#   - a11y_whole_retry_estimate for legs of 1, 3 and 15 entries, for shards of a list of entries, and for an unknown
+#   - a11y_whole_retry_estimate for legs of 1, 3 and 15 entries (a pull request's leg, its own list with no shard,
+#     among them), for shards of a list of entries, and for an unknown
 #     count (no WESTRON_ENTRY, as on a nightly leg, sharded or not), which takes half the budget;
 #   - restart_simulator with xcrun and the end of CoreSimulatorService stubbed (the real service is never ended), on a
 #     CI runner (GITHUB_ACTIONS set): a restart that works prints each phase's time; a shutdown that fails without
@@ -82,6 +83,10 @@ expect "15 entries of testDefaultSettings" "$(whole testDefaultSettings "$fiftee
 expect "3 entries of testAccessibilityDynamicType (run 47061167790)" \
   "$(whole testAccessibilityDynamicType button-states,button-floating,chip "")" 480
 expect "3 entries of testDarkAppearance" "$(whole testDarkAppearance chip,rule,icon "")" 204
+# A pull request's leg since 2026-12-07: its own list (audit-scope.sh --legs), no shard; a heavy entry alone.
+expect "a leg's own list of 3, no shard" \
+  "$(whole testDefaultSettings button-states-destructive-disabled,button-behavior,button-floating-sizes "")" 360
+expect "a heavy entry alone in its leg, no shard" "$(whole testAccessibilityDynamicType button-states "")" 220
 expect "shard 1/3 of 7 entries: 3" "$(whole testDefaultSettings a,b,c,d,e,f,g 1/3)" 360
 expect "shard 3/3 of 7 entries: 2" "$(whole testDefaultSettings a,b,c,d,e,f,g 3/3)" 270
 expect "shard 3/3 of 2 entries: none" "$(whole testDefaultSettings a,b 3/3)" 90

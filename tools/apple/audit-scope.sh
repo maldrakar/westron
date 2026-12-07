@@ -105,20 +105,25 @@
 #                                           page selects beyond its own entries, and through which units; then the
 #                                           same for each pattern's catalog directory
 #   tools/apple/audit-scope.sh --legs       reads the line of entry ids the script printed and prints the audit's legs
-#                                           as JSON, ci.yml's matrix: at most 3 entries a leg (leg_size), one leg with
-#                                           empty fields for up to 3, else one per 3 entries or part of 3, each with its
-#                                           shard (`WESTRON_ENTRY_SHARD`, "<i>/<n>"), a name and an artifact slug.
+#                                           as JSON, ci.yml's matrix, each leg with its own list of entries
+#                                           (`entries`, comma-separated, what the job passes as WESTRON_ENTRY), a name
+#                                           and an artifact slug: a heavy entry (`heavy_entries`) alone in its leg,
+#                                           the light ones packed at most 3 a leg (leg_size) in the line's order, the
+#                                           legs in the order of their first entries. One leg, or none, keeps the
+#                                           single-leg form, name and slug empty, its entries the whole line; more
+#                                           are named " (<i>/<n>: <entries>)" and slugged "-leg<i>of<n>".
 #                                           Legs of 3, not 5, since 2026-11-30 (#153): a leg of 5 entries outran the
 #                                           job's 55 minutes four times in a row on PR #203, and a leg the timeout
 #                                           kills uploads no logs (ci.yml has the arithmetic). Since 2026-12-07
 #                                           (#153) a heavy entry (`heavy_entries`, with the runs that showed it) is
-#                                           alone in its leg: with one in the line, the legs are the fewest shards
-#                                           that leave each heavy entry alone and no leg above 3, so possibly more
-#                                           legs than ⌈entries / 3⌉ (list-row,list-row-in-list,disclosure: three of
-#                                           one; Button's 10 entries: 8, not 4). The shards stay CatalogShard's,
-#                                           every n-th entry from the i-th, so the legs print what WESTRON_ENTRY_SHARD
-#                                           selects; a targeted nightly run (tools/apple/targeted-legs.sh) takes the
-#                                           same legs
+#                                           alone in its leg. At first (#296) the legs were still shards of the line
+#                                           (WESTRON_ENTRY_SHARD, CatalogShard's every n-th entry from the i-th),
+#                                           and leaving a heavy entry alone forced n up: PR #300's 22 entries, 5 of
+#                                           them heavy, became 20 legs, most of one light entry, and 11 of them were
+#                                           still queued after 90 minutes (run 47797670067, #153). With lists the
+#                                           legs are heavy + ⌈light / 3⌉: those 22 entries 11 legs, Button's 10 (2
+#                                           heavy) 5, not 8; list-row,list-row-in-list,disclosure still three of one.
+#                                           A targeted nightly run (tools/apple/targeted-legs.sh) takes the same legs
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -161,38 +166,46 @@ list-row list-row-in-list disclosure: PR #295 (run 47756071763), one leg of thes
 "
 if [ "${1:-}" = --legs ]; then
   IFS= read -r line || true
-  # The ids in their order, which is the order WESTRON_ENTRY gives CatalogShard.
+  # The ids in their order, the registry's (the script's line).
   ids=()
   IFS=, read -ra fields <<< "$line" || true
   for id in ${fields[@]+"${fields[@]}"}; do
     if [ -n "$id" ]; then ids+=("$id"); fi
   done
   count=${#ids[@]}
-  shards=$(((count + leg_size - 1) / leg_size))
-  # A shard i/n takes every n-th entry from the i-th, so the entry at index k (from 0) is alone in its shard exactly
-  # when no other index is k modulo n: k < n and k + n ≥ count. The fewest shards that leave every heavy entry alone,
-  # and no light leg above leg_size: n ≥ k + 1 and n ≥ count − k for each heavy k, and n ≥ ⌈count / leg_size⌉.
+  # Each leg its own list of entries: a heavy entry alone, the light ones packed leg_size a leg in the line's order
+  # (the k-th light entry in the ⌈k / leg_size⌉-th light leg, whatever heavy ones stand between), and the legs in the
+  # order of their first entries. So heavy + ⌈light / leg_size⌉ legs.
   heavy_names="$(sed -nE 's/^([a-z0-9-]+( [a-z0-9-]+)*):.*/\1/p' <<< "$heavy_entries" | tr ' ' '\n')"
-  alone=""
+  legs=() sizes=() alone="" light=-1
   for ((k = 0; k < count; k++)); do
     if grep -qxF -- "${ids[k]}" <<< "$heavy_names"; then
       alone+="${alone:+, }${ids[k]}"
-      need=$((k + 1 > count - k ? k + 1 : count - k))
-      if [ "$need" -gt "$shards" ]; then shards=$need; fi
+      legs+=("${ids[k]}")
+      sizes+=(0)
+    elif [ "$light" -ge 0 ] && [ "${sizes[light]}" -lt "$leg_size" ]; then
+      legs[light]+=",${ids[k]}"
+      sizes[light]=$((sizes[light] + 1))
+    else
+      light=${#legs[@]}
+      legs+=("${ids[k]}")
+      sizes+=(1)
     fi
   done
+  n=${#legs[@]}
   if [ -n "$alone" ] && [ "$count" -gt 1 ]; then
-    note "--legs: heavy, each in a leg of its own: $alone; $count entries in $shards legs"
+    note "--legs: heavy, each in a leg of its own: $alone; $count entries in $n legs"
   fi
-  if [ "$shards" -le 1 ]; then
-    echo '[{"shard":"","name":"","slug":""}]'
+  if [ "$n" -le 1 ]; then
+    echo "[{\"entries\":\"${legs[0]:-}\",\"name\":\"\",\"slug\":\"\"}]"
     exit
   fi
-  legs=""
-  for ((i = 1; i <= shards; i++)); do
-    legs+="${legs:+,}{\"shard\":\"$i/$shards\",\"name\":\" ($i/$shards)\",\"slug\":\"-shard${i}of$shards\"}"
+  json=""
+  for ((i = 1; i <= n; i++)); do
+    entries="${legs[i - 1]}"
+    json+="${json:+,}{\"entries\":\"$entries\",\"name\":\" ($i/$n: ${entries//,/, })\",\"slug\":\"-leg${i}of$n\"}"
   done
-  echo "[$legs]"
+  echo "[$json]"
   exit
 fi
 
