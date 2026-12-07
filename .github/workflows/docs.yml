@@ -66,6 +66,10 @@ jobs:
     # On Linux, as ci.yml's job tools: the tools must not depend on Apple (decisions/0009).
     container: swift:6.4-noble
     timeout-minutes: 30
+    defaults:
+      run:
+        # bash -eo pipefail, named: in a container the default is sh, which has no pipefail (run 47790382335).
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
