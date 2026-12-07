@@ -285,10 +285,12 @@ a11y_entry_count() {
 # `retry *`), from <log>, the first run's <entries> and <shard> (WESTRON_ENTRY, WESTRON_ENTRY_SHARD) and the retry
 # <budget> in seconds. Nothing was audited, so nothing in the log times an entry: with the leg's entry count known
 # (a11y_entry_count), a11y_retry_estimate for that many, 90 s and then the time per entry it takes when no entry
-# finished (90, 130 or 38 s by the test); a pull request's leg of 3 entries comes to 3.4–8 minutes. Unknown, as on a
-# nightly leg, which shards the whole catalog: half the budget, so that a whole test is retried only in the budget's
-# first half. Until 2026-12-05 every whole test was estimated so, and a pull request's leg of 3 entries, whose runner
-# crashed while bootstrapping 37 minutes in, was refused a retry of "about 25 min" (run 47061167790).
+# finished (90, 130 or 38 s by the test); a pull request's leg of 3 entries, given by its own list with no shard
+# since 2026-12-07 (tools/apple/audit-scope.sh --legs), so its count is the list's length, comes to 3.4–8 minutes.
+# Unknown, as on a nightly leg, which shards the whole catalog: half the budget, so that a whole test is retried only
+# in the budget's first half. Until 2026-12-05 every whole test was estimated so, and a pull request's leg of 3
+# entries, whose runner crashed while bootstrapping 37 minutes in, was refused a retry of "about 25 min" (run
+# 47061167790).
 a11y_whole_retry_estimate() {
   local log="$1" test="$2" entries="$3" shard="$4" budget="$5" count
   count="$(a11y_entry_count "$entries" "$shard")"

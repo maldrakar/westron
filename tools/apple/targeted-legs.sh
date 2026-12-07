@@ -16,9 +16,11 @@
 #             <class>…); only with a platform
 # All four empty is the full run: both matrices are printed empty, and the workflow takes its own (its fallbacks in
 # `fromJSON(… || '[…]')`). Any one given makes the run targeted, and what it does not ask for does not run:
-#   - the audit: with entries, the legs of the pull request's audit in ci.yml (`tools/apple/audit-scope.sh --legs`: at
-#     most 3 entries a leg, one leg with no shard for up to 3 light ones, and a heavy entry alone in its leg, so that
-#     list-row,list-row-in-list,disclosure takes three), each running the tests given or all five; with none, no leg;
+#   - the audit: with entries, the legs of the pull request's audit in ci.yml (`tools/apple/audit-scope.sh --legs`),
+#     each with its own list of entries and no shard: a heavy entry alone in its leg, the light ones at most 3 a leg,
+#     so that list-row,list-row-in-list,disclosure takes three and Button's ten entries five; each running the tests
+#     given or all five, its job named after its own entries (`label`, "(<i>/<n>)" added when there are more legs than
+#     one) and its artifacts `entries[-leg<i>of<n>]` (`slug`); with none, no leg;
 #   - the behaviour tests: on the platform given (both: iOS and macOS); with classes, one leg a platform running them,
 #     no shards; without, the platform's legs of the full run, read from the workflow's matrix (iOS in its shards);
 #     with no platform, or none, no leg.
@@ -162,19 +164,23 @@ done <<< "$tests"
 audit_legs="[]"
 if [ -n "$entries" ]; then
   entry_list="$(paste -sd, - <<< "$entries")"
-  count="$(wc -l <<< "$entries" | tr -d ' ')"
-  if [ "$count" -le 3 ]; then label="$(sed 's/,/, /g' <<< "$entry_list")"; else label="$count entries"; fi
   test_list="$(paste -sd' ' - <<< "$tests")"
-  if [ -n "$test_list" ]; then label+=": $(sed 's/ /, /g' <<< "$test_list")"; fi
-  common="\"test\":\"$test_list\",\"entries\":\"$entry_list\",\"label\":\"$label\",\"slug\":\"entries\""
-  audit_legs=""
-  while IFS= read -r shard; do
-    if [ -z "$shard" ]; then
-      audit_legs+="${audit_legs:+,}{$common}"
-    else
-      audit_legs+="${audit_legs:+,}{$common,\"shard\":${shard%/*},\"shards\":${shard#*/}}"
+  # Each leg's own entries, as audit-scope.sh --legs gives them, one list a line.
+  leg_lists="$(tools/apple/audit-scope.sh --legs <<< "$entry_list" | grep -oE '"entries":"[^"]*"' | cut -d'"' -f4)"
+  n="$(wc -l <<< "$leg_lists" | tr -d ' ')"
+  audit_legs="" i=0
+  while IFS= read -r leg; do
+    i=$((i + 1))
+    # The job's name: the leg's own entries, the tests named, and which leg of how many.
+    label="${leg//,/, }"
+    if [ -n "$test_list" ]; then label+=": ${test_list// /, }"; fi
+    slug=entries
+    if [ "$n" -gt 1 ]; then
+      label+=" ($i/$n)"
+      slug+="-leg${i}of$n"
     fi
-  done < <(tools/apple/audit-scope.sh --legs <<< "$entry_list" | grep -oE '"shard":"[0-9/]*"' | cut -d'"' -f4)
+    audit_legs+="${audit_legs:+,}{\"test\":\"$test_list\",\"entries\":\"$leg\",\"label\":\"$label\",\"slug\":\"$slug\"}"
+  done <<< "$leg_lists"
   audit_legs="[$audit_legs]"
   summary="audit $entry_list, ${test_list:-every test}"
 else

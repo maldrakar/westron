@@ -719,7 +719,8 @@ a11y_run() {
 # minutes, and its legs now time out at 70, set a budget of 58 and a deadline of 65 (a budget of 60 and no deadline
 # until 2026-12-05, when each contrast test went from one leg of all the entries to three of 14–15; #153, the workflow
 # has the measured times and its own sum). A pull request's audit of the entries it changes, all five tests in one leg
-# of at most 3 entries (5 until 2026-11-30, #153), times out at 55 minutes, sets a budget of 50 and a deadline of 51
+# of at most 3 entries (5 until 2026-11-30, #153; since 2026-12-07 each leg its own list, WESTRON_ENTRY with no
+# WESTRON_ENTRY_SHARD, a heavy entry alone), times out at 55 minutes, sets a budget of 50 and a deadline of 51
 # (WESTRON_A11Y_DEADLINE; .github/workflows/ci.yml has its arithmetic).
 # The budget does not count a restart of the simulator before the retry (restart_simulator, at most
 # WESTRON_SIM_RESTART_LIMIT, 340 s; 300 until 2026-12-05), nor stopping the test daemon after it: it is decided first,
@@ -770,7 +771,9 @@ a11y_at_deadline() {
 }
 
 # The audit. Each test runs in an xcodebuild run of its own, `a11y-<platform>-<test>[-shard<i>of<n>]` its log's and
-# result bundle's name (#153): on CI, after one test of a single run of all five failed for infrastructure, every later
+# result bundle's name (#153; the shard's suffix only with WESTRON_ENTRY_SHARD, as on a nightly full leg: a pull
+# request's or a targeted run's leg names its entries instead, and the workflows tell its artifacts apart by the leg's
+# slug, `-leg<i>of<n>`): on CI, after one test of a single run of all five failed for infrastructure, every later
 # test failed in its first entry, as the simulator was wedged (restart_simulator). After a run that failed, for whatever
 # reason, the simulator restarts before the next run on it, the next test's or a retry (iOS only). A run costs about
 # 40 s more than a test in a shared run, derived, not measured as a whole: 38 s to start xcodebuild and the test

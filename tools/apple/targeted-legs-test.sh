@@ -13,10 +13,11 @@
 #     1/n to n/n, each once, with n no more than the entries (CatalogShard deals every n-th entry from the i-th, so
 #     such shards hold each entry exactly once; CatalogShardTests), and no leg has a field but test, shard and shards
 #     (`entries` would narrow it, unseen in the jobs' names); the check is shown to fail on broken matrices;
-#   - the audit: one entry, one leg with no shard; 4 light entries, two shards; 4 with two heavy ones
-#     (tools/apple/audit-scope.sh, heavy_entries), three, each heavy one alone; every registered entry, the legs
-#     audit-scope.sh --legs gives for them; the tests named go into each leg; `none` and no entries in a targeted
-#     run, no audit;
+#   - the audit, each leg its own list of entries and no shard: one entry, one leg; 4 light entries, two legs of 3 and
+#     1; 4 with two heavy ones (tools/apple/audit-scope.sh, heavy_entries), three, each heavy one alone;
+#     list-row,list-row-in-list,disclosure, three legs of one; Button's ten entries, five jobs, each named after its
+#     own entries and "(<i>/<n>)"; every registered entry, the legs audit-scope.sh --legs gives for them; the tests
+#     named go into each leg and its name; `none` and no entries in a targeted run, no audit;
 #   - the behaviour tests: classes, one leg a platform; a platform with no classes, its legs of the full run; both;
 #   - the brief's targets: an entry and a class on iOS start at most 3 Mac jobs, a class on macOS 1; a targeted run
 #     always skips "Full run";
@@ -217,22 +218,45 @@ expect "[$chip]" "[]" chip "" "" ""
 expect "[$chip]" "[]" " chip, chip " "" "" ""
 expect '[{"test":"testDarkAppearance testIncreasedContrast","entries":"chip,rule","label":"chip, rule: testDarkAppearance, testIncreasedContrast","slug":"entries"}]' \
   "[]" "chip rule" "testDarkAppearance,testIncreasedContrast" "" ""
-four='"test":"","entries":"icon,icon-tile,surface,rule","label":"4 entries","slug":"entries"'
-expect "[{$four,\"shard\":1,\"shards\":2},{$four,\"shard\":2,\"shards\":2}]" "[]" icon,icon-tile,surface,rule "" "" ""
-heavy='"test":"","entries":"icon,list-row,disclosure,empty-state","label":"4 entries","slug":"entries"'
-expect "[{$heavy,\"shard\":1,\"shards\":3},{$heavy,\"shard\":2,\"shards\":3},{$heavy,\"shard\":3,\"shards\":3}]" "[]" \
-  icon,list-row,disclosure,empty-state "" "" ""
+# More than one leg: each its own entries, no shard, named after them and "(<i>/<n>)", its artifacts its own.
+leg() { echo "{\"test\":\"$1\",\"entries\":\"$2\",\"label\":\"$3\",\"slug\":\"entries-leg$4\"}"; }
+expect "[$(leg "" icon,icon-tile,surface "icon, icon-tile, surface (1/2)" 1of2),$(leg "" rule "rule (2/2)" 2of2)]" "[]" \
+  icon,icon-tile,surface,rule "" "" ""
+# A heavy entry alone (tools/apple/audit-scope.sh, heavy_entries), the light ones packed around it.
+expect "[$(leg "" icon,empty-state "icon, empty-state (1/3)" 1of3),$(leg "" list-row "list-row (2/3)" 2of3),$(leg \
+  "" disclosure "disclosure (3/3)" 3of3)]" "[]" icon,list-row,disclosure,empty-state "" "" ""
+expect "[$(leg testDarkAppearance list-row "list-row: testDarkAppearance (1/3)" 1of3),$(leg testDarkAppearance \
+  list-row-in-list "list-row-in-list: testDarkAppearance (2/3)" 2of3),$(leg testDarkAppearance disclosure \
+  "disclosure: testDarkAppearance (3/3)" 3of3)]" "[]" list-row,list-row-in-list,disclosure testDarkAppearance "" ""
+# Button's ten entries, two of them heavy: five legs, each job naming its own entries only.
+button="button,button-destructive,button-states,button-states-destructive,button-states-destructive-disabled,\
+button-behavior,button-floating,button-floating-sizes,button-floating-states,button-floating-before-26"
+expect_jobs "linux Accessibility audit — anything new
+skipped Full run
+mac Accessibility audit — button, button-destructive, button-states-destructive (1/5)
+mac Accessibility audit — button-states (2/5)
+mac Accessibility audit — button-states-destructive-disabled, button-behavior, button-floating-sizes (3/5)
+mac Accessibility audit — button-floating (4/5)
+mac Accessibility audit — button-floating-states, button-floating-before-26 (5/5)
+skipped Behaviour UI tests (one skipped check under the matrix's unexpanded name)
+mac jobs: 5" "$button" "" "" ""
+# Every registered entry: the legs are audit-scope.sh --legs's, each with its own entries.
 all_ids="$(tools/apple/audit-scope.sh --registry | wc -l | tr -d ' ')"
 every="$(find platforms/apple/Sources/WestronCatalog -name '*.swift' -print0 | xargs -0 perl -0777 -ne \
   'while (/static\s+let\s+\w+\s*=\s*CatalogEntry\(\s*id:\s*"([^"]+)"/g) { print "$1\n" }' | paste -sd, -)"
-legs="$("$script" "$every" "" "" "" 2> /dev/null | sed -n 's/^audit-legs=//p' | grep -oE '"shard":[0-9]+' | wc -l |
-  tr -d ' ')" || legs=""
-want="$(tools/apple/audit-scope.sh --legs <<< "$every" 2> /dev/null | grep -oE '"shard":"[0-9]' | wc -l | tr -d ' ')" ||
-  want=""
+legs="$("$script" "$every" "" "" "" 2> /dev/null | sed -n 's/^audit-legs=//p' | grep -oE '"entries":"[^"]*"')" ||
+  legs=""
+want="$(tools/apple/audit-scope.sh --legs <<< "$every" 2> /dev/null | grep -oE '"entries":"[^"]*"')" || want=""
 if [ -n "$want" ] && [ "$legs" = "$want" ]; then
-  ok "every entry the catalog declares ($all_ids) is accepted, in the $legs legs audit-scope.sh --legs gives"
+  ok "every entry the catalog declares ($all_ids) is accepted, in the $(wc -l <<< "$legs" | tr -d ' ') legs" \
+    "audit-scope.sh --legs gives, each with its own entries"
 else
-  fail "every entry the catalog declares ($all_ids): \"$legs\" legs, expected ${want:-?}, audit-scope.sh --legs's"
+  fail "every entry the catalog declares ($all_ids): legs"$'\n'"$legs"$'\n'"expected audit-scope.sh --legs's"$'\n'"$want"
+fi
+if grep -q '"shard"' <<< "$("$script" "$every" "" "" "" 2> /dev/null)"; then
+  fail "a targeted run's audit legs have a shard; each names its own entries"
+else
+  ok "a targeted run's audit legs have no shard"
 fi
 
 # The behaviour tests.

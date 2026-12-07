@@ -26,10 +26,11 @@
 #     of either fails here and asks for a look at the cut and the limit;
 #   - the registry: every entry it holds is read from it, and every entry the catalog declares is in what the script
 #     reads, so that a change of its shape fails here, not silently in CI; a registry read as empty fails the script;
-#   - the legs (`--legs`): none to 3 light entries give one leg with no shard, 4 give two, 10 give four; a heavy entry
-#     (heavy_entries) is alone in its leg (list-row,list-row-in-list,disclosure: three legs), and for each contract's
-#     scope and for every entry of the catalog the shards select, as CatalogShard does, every entry once, no leg
-#     above 3 and each heavy entry alone; each heavy entry is an entry of the catalog;
+#   - the legs (`--legs`), each its own list of entries: none to 3 light entries give the single-leg form, 4 give two,
+#     10 give four; a heavy entry (heavy_entries) is alone in its leg (list-row,list-row-in-list,disclosure: three
+#     legs; Button's ten entries: five; PR #300's 22: eleven), and for each contract's scope, #300's and every entry of
+#     the catalog the legs hold every entry once, in the line's order, no leg above 3, each heavy entry alone, in
+#     heavy + ⌈light / 3⌉ legs; each heavy entry is an entry of the catalog;
 #   - in copies of the sources, each with one use added, with no change to the script: a use through a type, a
 #     top-level `let`, an extension's property (`\.forcedChipStates`), a function (`.onChipHover { … }`), an
 #     initializer added to a system type (`Toggle(isOn:accessibilityLabel:)`) is followed; with Button's cut lifted,
@@ -283,34 +284,52 @@ expect_legs() {
     fail "--legs of \"$entries\" → $got, expected $expected"
   fi
 }
-one_leg='[{"shard":"","name":"","slug":""}]'
-# The legs <i>/<n> for i in 1…n, as --legs prints them.
+# One leg: the single-leg form, its entries the whole line.
+one_leg() { echo "[{\"entries\":\"$1\",\"name\":\"\",\"slug\":\"\"}]"; }
+# The legs whose entries are the arguments, one leg an argument, as --legs prints them.
 legs_of() {
-  local n="$1" i legs=""
-  for ((i = 1; i <= n; i++)); do
-    legs+="${legs:+,}{\"shard\":\"$i/$n\",\"name\":\" ($i/$n)\",\"slug\":\"-shard${i}of$n\"}"
+  local n=$# i=0 entries legs=""
+  for entries in "$@"; do
+    i=$((i + 1))
+    legs+="${legs:+,}{\"entries\":\"$entries\",\"name\":\" ($i/$n: ${entries//,/, })\",\"slug\":\"-leg${i}of$n\"}"
   done
   echo "[$legs]"
 }
 # Light entries keep the legs of 3.
-run_case expect_legs "" "$one_leg"
-run_case expect_legs icon "$one_leg"
-run_case expect_legs icon,icon-tile,surface "$one_leg"
-run_case expect_legs icon,icon-tile,surface,rule "$(legs_of 2)"
-run_case expect_legs icon,icon-tile,surface,rule,chip,choice-list-sheet,empty-state,errors,loading,icons "$(legs_of 4)"
-# A heavy entry alone in its leg (heavy_entries): alone it is one leg; PR #295's three, three legs; beside light ones,
-# the fewest shards that leave it alone.
-run_case expect_legs list-row "$one_leg"
-run_case expect_legs list-row,list-row-in-list,disclosure "$(legs_of 3)"
-run_case expect_legs icon,list-row,disclosure "$(legs_of 3)"
-run_case expect_legs icon,list-row,disclosure,empty-state "$(legs_of 3)"
-run_case expect_legs checkbox,checkbox-in-list,list-row,list-row-in-list,disclosure "$(legs_of 5)"
+run_case expect_legs "" "$(one_leg "")"
+run_case expect_legs icon "$(one_leg icon)"
+run_case expect_legs icon,icon-tile,surface "$(one_leg icon,icon-tile,surface)"
+run_case expect_legs icon,icon-tile,surface,rule "$(legs_of icon,icon-tile,surface rule)"
+run_case expect_legs icon,icon-tile,surface,rule,chip,choice-list-sheet,empty-state,errors,loading,icons \
+  "$(legs_of icon,icon-tile,surface rule,chip,choice-list-sheet empty-state,errors,loading icons)"
+# A heavy entry alone in its leg (heavy_entries): alone it is one leg; PR #295's three, three legs; the light ones
+# packed 3 a leg around them, each leg in the line's order and the legs in the order of their first entries.
+run_case expect_legs list-row "$(one_leg list-row)"
+run_case expect_legs list-row,list-row-in-list,disclosure "$(legs_of list-row list-row-in-list disclosure)"
+run_case expect_legs icon,list-row,disclosure "$(legs_of icon list-row disclosure)"
+run_case expect_legs icon,list-row,disclosure,empty-state "$(legs_of icon,empty-state list-row disclosure)"
+run_case expect_legs checkbox,checkbox-in-list,list-row,list-row-in-list,disclosure \
+  "$(legs_of checkbox,checkbox-in-list list-row list-row-in-list disclosure)"
 run_case expect_legs \
-  icon,icon-tile,list-row,list-row-in-list,disclosure,choice-list-sheet,empty-state,errors,loading,icons "$(legs_of 8)"
+  icon,icon-tile,list-row,list-row-in-list,disclosure,choice-list-sheet,empty-state,errors,loading,icons \
+  "$(legs_of icon,icon-tile,choice-list-sheet list-row list-row-in-list disclosure empty-state,errors,loading icons)"
+# Button's ten entries, two heavy: 2 + ⌈8 / 3⌉ = 5 legs, not the 8 shards of #296.
+run_case expect_legs "$button_entries" "$(legs_of button,button-destructive,button-states-destructive button-states \
+  button-states-destructive-disabled,button-behavior,button-floating-sizes button-floating \
+  button-floating-states,button-floating-before-26)"
+# PR #300's scope (run 47797670067, #153): 22 entries, 5 heavy, 11 legs, not the 20 shards it ran in.
+pr300="$button_entries,checkbox,checkbox-in-list,chip,list-row,list-row-in-list,disclosure,text-field,\
+text-field-glyphs,text-field-behavior,text-field-focus-framed,text-field-focus-inline,form"
+run_case expect_legs "$pr300" "$(legs_of button,button-destructive,button-states-destructive button-states \
+  button-states-destructive-disabled,button-behavior,button-floating-sizes button-floating \
+  button-floating-states,button-floating-before-26,checkbox checkbox-in-list,chip,text-field list-row \
+  list-row-in-list disclosure text-field-glyphs,text-field-behavior,text-field-focus-framed \
+  text-field-focus-inline,form)"
 
-# What the legs select, as CatalogShard does (every n-th entry from the i-th of WESTRON_ENTRY's order): every entry
-# once, no leg above 3, and each heavy entry alone; for the scopes a contract gives and for every entry the catalog
-# declares. And each heavy entry the script names is an entry of the catalog, so that a renamed one fails here.
+# What the legs hold, each its own list (WESTRON_ENTRY): every entry of the line once, each leg in the line's order
+# and the legs in the order of their first entries, no leg above 3, each heavy entry alone, and heavy + ⌈light / 3⌉
+# legs; for the scopes a contract gives, for #300's and for every entry the catalog declares. And each heavy entry
+# the script names is an entry of the catalog, so that a renamed one fails here.
 catalog_ids() {
   find "$catalog" -name '*.swift' -print0 | xargs -0 perl -0777 -ne \
     'while (/static\s+let\s+\w+\s*=\s*CatalogEntry\(\s*id:\s*"([^"]+)"/g) { print "$1\n" }'
@@ -319,7 +338,8 @@ heavy_names() {
   sed -n '/^heavy_entries="$/,/^"$/p' "$script" | sed -nE 's/^([a-z0-9-]+( [a-z0-9-]+)*):.*/\1/p' | tr ' ' '\n'
 }
 expect_legs_select() {
-  local line="$1" label="$2" legs n i k size ids problems="" heavy
+  local line="$1" label="$2" legs n i k size ids leg members problems="" heavy heavies=0 lights=0 want last=-1 pos
+  local -a order=()
   if [ -z "$line" ]; then
     ok "--legs of $label: nothing to audit"
     return
@@ -330,21 +350,46 @@ expect_legs_select() {
     fail "--legs of $label: the script failed"
     return
   fi
-  n="$(grep -oE '"shard":"[0-9]+/[0-9]+"' <<< "$legs" | head -1 | sed -E 's/.*\/([0-9]+)"/\1/')" || n=""
-  n="${n:-1}"
-  for ((i = 1; i <= n; i++)); do
-    size=0
-    for ((k = i - 1; k < ${#ids[@]}; k += n)); do size=$((size + 1)); done
-    [ "$size" -ge 1 ] || problems+=" leg $i/$n selects nothing;"
-    for ((k = i - 1; k < ${#ids[@]}; k += n)); do
-      if [ "$size" -gt 1 ] && grep -qxF -- "${ids[k]}" <<< "$heavy"; then
-        problems+=" ${ids[k]} shares leg $i/$n;"
-      fi
-    done
-    if [ "$size" -gt 3 ]; then problems+=" leg $i/$n holds $size;"; fi
+  for ((k = 0; k < ${#ids[@]}; k++)); do
+    if grep -qxF -- "${ids[k]}" <<< "$heavy"; then heavies=$((heavies + 1)); else lights=$((lights + 1)); fi
   done
+  want=$((heavies + (lights + 2) / 3))
+  n=0
+  while IFS= read -r leg; do
+    n=$((n + 1))
+    IFS=, read -ra members <<< "$leg"
+    size=${#members[@]}
+    [ "$size" -ge 1 ] || problems+=" leg $n holds nothing;"
+    if [ "$size" -gt 3 ]; then problems+=" leg $n holds $size;"; fi
+    pos=-1
+    for ((i = 0; i < size; i++)); do
+      if [ "$size" -gt 1 ] && grep -qxF -- "${members[i]}" <<< "$heavy"; then
+        problems+=" ${members[i]} shares leg $n;"
+      fi
+      # Its place in the line: after the leg's previous entry, and the leg's first after the previous leg's first.
+      for ((k = 0; k < ${#ids[@]}; k++)); do
+        if [ "${ids[k]}" = "${members[i]}" ]; then break; fi
+      done
+      if [ "$k" -ge ${#ids[@]} ]; then
+        problems+=" ${members[i]} in leg $n is not in the line;"
+      elif [ "$k" -le "$pos" ]; then
+        problems+=" ${members[i]} out of the line's order in leg $n;"
+      fi
+      if [ "$i" -eq 0 ]; then
+        if [ "$k" -le "$last" ]; then problems+=" leg $n starts before leg $((n - 1));"; fi
+        last=$k
+      fi
+      pos=$k
+      order+=("${members[i]}")
+    done
+  done < <(grep -oE '"entries":"[^"]*"' <<< "$legs" | cut -d'"' -f4)
+  if [ "$(printf '%s\n' "${order[@]}" | sort)" != "$(printf '%s\n' "${ids[@]}" | sort)" ]; then
+    problems+=" the legs do not hold every entry of the line exactly once;"
+  fi
+  if [ "$n" -ne "$want" ]; then problems+=" $n legs, not $heavies heavy + ⌈$lights / 3⌉ = $want;"; fi
   if [ -z "$problems" ]; then
-    ok "--legs of $label: $n leg$([ "$n" = 1 ] || echo s), each heavy entry alone, none above 3"
+    ok "--legs of $label: ${#ids[@]} entries in $n leg$([ "$n" = 1 ] || echo s), each once and in order," \
+      "each heavy entry alone, none above 3"
   else
     fail "--legs of $label:$problems"
   fi
@@ -353,6 +398,7 @@ for spec in spec/components/*/*.spec.yaml; do
   run_case expect_legs_select "$(printf '%s\n' "$spec" | "$script" 2> /dev/null)" \
     "$(basename "$spec" .spec.yaml)'s scope"
 done
+run_case expect_legs_select "$pr300" "PR #300's scope"
 run_case expect_legs_select "$(catalog_ids | paste -sd, -)" "every entry of the catalog"
 heavy_in_catalog() {
   local name ids
