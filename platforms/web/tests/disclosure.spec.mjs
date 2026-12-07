@@ -119,6 +119,23 @@ function measureChevrons({ cells, sections }) {
         check("the content's hidden", content.hidden, !expanded);
         check("the content shown", content.getClientRects().length > 0, expanded);
         check("content.revealMotion", getComputedStyle(content).transitionDuration.split(", ")[0], duration(tokens["content.revealMotion"]));
+
+        // The cell inside its header, a ListRow or the group's first row, and above the content: it never takes a
+        // press meant for what is beside or under it. The content directly under the header, across the group.
+        const group = chevron.closest(".westron-disclosure");
+        const row = chevron.closest(".westron-list-row");
+        const header = (row ?? group).getBoundingClientRect();
+        if (box.top < header.top - 0.05) problems.push(`${at}: the cell reaches ${header.top - box.top}px above its header`);
+        if (row && box.bottom > header.bottom + 0.05) problems.push(`${at}: the cell reaches ${box.bottom - header.bottom}px below its row`);
+        if (expanded) {
+          const shown = content.getBoundingClientRect();
+          const label = group.querySelector(":scope > .westron-disclosure__label");
+          const headerBottom = row ? header.bottom : Math.max(box.bottom, label.getBoundingClientRect().bottom);
+          if (box.bottom > shown.top + 0.05) problems.push(`${at}: the cell reaches ${box.bottom - shown.top}px into the content`);
+          if (!near(shown.top, headerBottom)) problems.push(`${at}: the content starts at ${shown.top}, the header ends at ${headerBottom}`);
+          const across = group.getBoundingClientRect();
+          if (!near(shown.left, across.left) || !near(shown.right, across.right)) problems.push(`${at}: the content spans ${shown.left} to ${shown.right}, the group ${across.left} to ${across.right}`);
+        }
       });
     }
   }
@@ -242,6 +259,71 @@ test("hover and a held press fill the circle; disabled dims the cell and enters 
   await settle(page);
   expect(await fill("off")).toBe("rgba(0, 0, 0, 0)");
   expect(await computed(page, "#off", "opacity")).toBe("0.4");
+  // aria-disabled="true" is disabled too: dimmed, still, and not toggled by westron.js.
+  await page.locator("#held").hover();
+  await page.mouse.down();
+  await settle(page);
+  expect(await fill("held")).toBe("rgba(0, 0, 0, 0)");
+  expect(await computed(page, "#held", "scale", "::after")).toBe("none");
+  expect(await computed(page, "#held", "opacity")).toBe("0.4");
+  await page.mouse.up();
+});
+
+test("a product that keeps the state itself fades the reveal of a press too; content unhidden with the chevron neither hovered nor focused, or drawn with the page, appears at once", async ({ page }) => {
+  await mount(page, groups);
+  await page.evaluate(() =>
+    document.getElementById("own").addEventListener("click", (event) => {
+      const chevron = event.currentTarget;
+      const expanded = chevron.getAttribute("aria-expanded") !== "true";
+      chevron.setAttribute("aria-expanded", String(expanded));
+      document.getElementById("own-items").hidden = !expanded;
+    }),
+  );
+  const running = () => page.evaluate(() => document.getAnimations().map((animation) => `${animation.effect.target.id}${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty}`).sort());
+  await page.locator("#own").focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#own")).toHaveAttribute("aria-expanded", "true");
+  expect(await running()).toEqual(["own-items opacity", "own::after rotate"]);
+  await settle(page);
+  await page.locator("#field").focus();
+  await page.evaluate(() => {
+    document.getElementById("one").setAttribute("aria-expanded", "true");
+    document.getElementById("one-items").hidden = false;
+  });
+  expect(await running()).toEqual(["one::after rotate"]);
+  await open(page, disclosurePages.find((sheet) => sheet.supplement === "expanded").path);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test("westron.js folds a chevron inside a shadow root", async ({ page }) => {
+  await mount(page, `<div id="host"></div>`);
+  const seen = await page.evaluate((html) => {
+    const root = document.getElementById("host").attachShadow({ mode: "open" });
+    root.innerHTML = html;
+    root.getElementById("shadow").click();
+    return [root.getElementById("shadow").getAttribute("aria-expanded"), root.getElementById("shadow-items").hidden];
+  }, group("shadow"));
+  expect(seen).toEqual(["true", false]);
+});
+
+test("a tree's content list keeps no margin, padding or marker of its own: a child row's indent is the level's alone", async ({ page }) => {
+  await mount(page, `
+    <ul role="list" style="margin: 0; padding: 0; inline-size: 20em">
+      <li class="westron-disclosure" data-variant="chevron">
+        <div id="branch" class="westron-list-row"><span id="branch-title" class="westron-list-row__title">Work</span><button type="button" class="westron-disclosure__chevron" aria-expanded="true" aria-controls="branch-items" aria-labelledby="branch-title"></button></div>
+        <ul id="branch-items" role="list" class="westron-disclosure__content"><li id="child" class="westron-list-row" data-level="1"><span class="westron-list-row__title">Errands</span></li></ul>
+      </li>
+    </ul>`);
+  const seen = await page.evaluate(() => {
+    const list = getComputedStyle(document.getElementById("branch-items"));
+    const branch = document.getElementById("branch").getBoundingClientRect();
+    return {
+      list: [list.marginBlockStart, list.paddingInlineStart, list.listStyleType],
+      edge: document.getElementById("child").getBoundingClientRect().left - branch.left,
+      gap: document.getElementById("branch-items").getBoundingClientRect().top - branch.bottom,
+    };
+  });
+  expect(seen).toEqual({ list: ["0px", "0px", "none"], edge: 0, gap: 0 });
 });
 
 test("unfolding turns the glyph in motion.move and fades the content in; folding fades it out; reduced motion turns at once", async ({ page, browserName }) => {
@@ -253,10 +335,11 @@ test("unfolding turns the glyph in motion.move and fades the content in; folding
         .map((animation) => `${animation.effect.target.id}${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty}`)
         .sort(),
     );
-  // A press from the script: a pointer's press would add the scale's motion.
+  // A press from the script, the chevron focused as a press leaves it: a pointer's press would add the scale's motion.
   const press = () =>
     page.evaluate(() => {
       getComputedStyle(document.getElementById("one"), "::after").rotate;
+      document.getElementById("one").focus();
       document.getElementById("one").click();
     });
   await press();
@@ -302,7 +385,8 @@ test("a larger root font grows the cell and the glyph with the text, centred on 
     const chevron = document.getElementById("big");
     const style = getComputedStyle(chevron);
     const box = chevron.getBoundingClientRect();
-    const label = document.getElementById("big-label").parentElement.getBoundingClientRect();
+    const named = document.getElementById("big-label");
+    const label = { top: named.getBoundingClientRect().top + parseFloat(getComputedStyle(named).paddingTop) };
     return {
       line: parseFloat(style.lineHeight),
       fontSize: parseFloat(style.fontSize),
@@ -347,12 +431,28 @@ test("forced colors draw the glyph in CanvasText, GrayText while disabled, and k
 
 test.describe("under a finger", () => {
   test.use({ hasTouch: true, isMobile: true });
-  test("the cell is the 44 px target, and a tap toggles it", async ({ page, browserName }) => {
+  test("the cell is the 44 px target, and a tap toggles it; the content under it is not the cell", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Playwright emulates a mobile pointer in Chromium only");
     await mount(page, group("tap"));
     const box = await page.locator("#tap").boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(44);
     await page.touchscreen.tap(box.x + 2, box.y + box.height / 2);
     await expect(page.locator("#tap")).toHaveAttribute("aria-expanded", "true");
+    await settle(page);
+    const content = await page.locator("#tap-items").boundingBox();
+    expect(content.y).toBeGreaterThanOrEqual(box.y + box.height - 0.05);
+    // What is under a point 5 px into the content, below the cell's middle, is the content, not the chevron (a real
+    // tap there is the browser's: Chromium's touch adjustment moves a tap near a button onto it).
+    const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest("#tap, #tap-items")?.id, [box.x + box.width / 2, content.y + 5]);
+    expect(under).toBe("tap-items");
   });
+
+  for (const sheet of disclosurePages) {
+    test(`computed styles under a finger: ${sheet.sheet}`, async ({ page, browserName }) => {
+      test.skip(browserName !== "chromium", "Playwright emulates a mobile pointer in Chromium only");
+      await open(page, sheet.path);
+      expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+      expect(await page.evaluate(measureChevrons, { cells: sheet.cells, sections: themedSections })).toEqual([]);
+    });
+  }
 });

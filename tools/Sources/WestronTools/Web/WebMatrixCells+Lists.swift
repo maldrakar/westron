@@ -133,7 +133,7 @@ extension WebMatrixCell {
             expanded: expanded, controls: "\(id)-content", labelledBy: "\(id)-title", state: chevronState)
         return "<\(element) class=\"westron-disclosure\" data-variant=\"chevron\">" + row(chevron, "\(id)-title")
             + "<ul class=\"westron-disclosure__content\" role=\"list\" id=\"\(id)-content\""
-            + (expanded ? "" : " hidden") + " style=\"margin: 0; padding: 0\">\(children)</ul></\(element)>"
+            + (expanded ? "" : " hidden") + ">\(children)</ul></\(element)>"
     }
 
     /// ListRow's cell, as `ListRowMatrixCell` on Apple: the sample row at level 1, 18 em wide. Its supplements are
@@ -159,7 +159,8 @@ extension WebMatrixCell {
             Supplement(
                 id: "task", title: "a task's row", applies: { $0["form"] == "static" },
                 note: "Static: a Checkbox with no drawn label at the start, named by the title (aria-labelledby), its "
-                    + "hit area standing in the row's padding, a title that wraps, and the meta line under it."),
+                    + "hit area standing in the row's padding, a title that wraps, and the meta line under it; in a "
+                    + "disabled row the check is disabled too, by the product, and dimmed once, with the row."),
             Supplement(
                 id: "long-title", title: "a long title at level 4", applies: { $0["form"] == "pressable" },
                 note: "The product sets one line on the title (overflow, white-space and text-overflow); the row is "
@@ -215,9 +216,10 @@ extension WebMatrixCell {
                         + listRow("Second line", subtitle: "Under the title", guides: guides, state: state)
                         + branch)
             case "task":
+                // The row's disabled does not reach the control at its start: the product disables it too.
                 let check =
                     "<input type=\"checkbox\" class=\"westron-checkbox\" data-variant=\"check\" "
-                    + "aria-labelledby=\"\(id)-title\">"
+                    + "aria-labelledby=\"\(id)-title\"" + (state == "disabled" ? " disabled" : "") + ">"
                 return listColumn(
                     listRow(
                         "Call the plumber about the kitchen tap that drips at night", subtitle: "Tomorrow · Home",

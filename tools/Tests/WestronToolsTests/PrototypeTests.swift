@@ -516,7 +516,7 @@ struct PrototypeTests {
                   <button type="button" class="westron-disclosure__chevron" aria-expanded="true" aria-controls="work-items" aria-labelledby="work" data-westron-toggle></button>
                 </div>
                 <ul id="work-items" class="westron-disclosure__content" role="list">
-                  <li class="westron-list-row" data-level="12" style="--westron-list-row-level: 12" data-drop-target data-westron-state="hover"><span class="westron-list-row__title">Errands</span></li>
+                  <li class="westron-list-row" data-level="12" style="--westron-list-row-level: 12" data-drop-target data-westron-state="hover"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Errands</span></button></li>
                 </ul>
               </li>
             </ul>
@@ -533,6 +533,50 @@ struct PrototypeTests {
         // A token's name is still not the page's to declare.
         #expect(
             problems(page(#"<p style="--westron-space-200: 3px">x</p>"#)).contains { $0.contains("is declared again") })
+    }
+
+    @Test(
+        "forced states on a pressable row or a chevron; the action a button or a link; idrefs resolve; no aria-selected"
+    )
+    func listRowAndDisclosureMarkup() {
+        func refused(_ body: String, _ message: String) {
+            #expect(problems(page(body)).contains { $0.contains(message) }, "\(body)")
+        }
+        let title = #"<span class="westron-list-row__title">Inbox</span>"#
+        refused(
+            #"<div class="westron-list-row" data-westron-state="hover">\#(title)</div>"#,
+            "data-westron-state on a static westron-list-row")
+        refused(
+            #"<div class="westron-list-row"><button type="button" class="westron-list-row__action" data-westron-state="hover">\#(title)</button></div>"#,
+            "data-westron-state on westron-list-row__action")
+        refused(
+            #"<div class="westron-list-row"><div class="westron-list-row__action">\#(title)</div></div>"#,
+            "westron-list-row__action on a <div>")
+        refused(
+            #"<div class="westron-list-row"><button type="button" class="westron-list-row__action" aria-selected="true">\#(title)</button></div>"#,
+            "aria-selected on westron-list-row__action")
+        let chevron =
+            #"<button type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="gone" aria-labelledby="missing"></button>"#
+        refused(
+            #"<div class="westron-disclosure" data-variant="chevron" data-westron-state="hover"><span class="westron-disclosure__label" id="missing">Work</span>\#(chevron)<div id="gone" class="westron-disclosure__content" hidden></div></div>"#,
+            "data-westron-state on westron-disclosure")
+        let dangling = problems(
+            page(
+                #"<div class="westron-disclosure" data-variant="chevron"><span class="westron-disclosure__label">Work</span>\#(chevron)</div>"#
+            ))
+        #expect(
+            dangling.contains { $0.contains("aria-controls=\"gone\" on westron-disclosure__chevron names no element") })
+        #expect(
+            dangling.contains {
+                $0.contains("aria-labelledby=\"missing\" on westron-disclosure__chevron names no element")
+            }
+        )
+        #expect(
+            problems(
+                page(
+                    #"<ul role="list"><li class="westron-list-row" data-westron-state="hover pressed"><a class="westron-list-row__action" href="inbox.html">\#(title)</a></li></ul>"#
+                )
+            ).isEmpty)
     }
 
     @Test("data-westron-toggle goes on Disclosure's chevron alone, which names what it folds and is named by its label")

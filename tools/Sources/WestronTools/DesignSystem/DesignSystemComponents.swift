@@ -113,7 +113,7 @@ struct DesignSystemComponent {
         "focus": "`:focus-visible`, from the keyboard; a click draws no ring",
         "pressed": "`:active`, while a press is held",
         "checked": "the native `checked` attribute or property of the checkbox, which a press toggles",
-        "disabled": "the native `disabled` attribute; on a static ListRow, `aria-disabled=\"true\"`",
+        "disabled": "the native `disabled` attribute",
         "loading": "`aria-busy=\"true\"`; `bundle.js` refuses its presses",
         "expanded": "`aria-expanded=\"true\"` on the chevron, and the content without `hidden`; `bundle.js` "
             + "toggles both on a press of a chevron with `data-westron-toggle`",
@@ -121,6 +121,24 @@ struct DesignSystemComponent {
         "chosen": "`role=\"radio\" aria-checked=\"true\"` on a pressable row's action, its rows in a "
             + "`role=\"radiogroup\"`; `data-chosen` on a static row",
         "dropTarget": "`data-drop-target` on the row, while a dragged row would drop into it",
+    ]
+
+    /// What one component's markup sets differently from `liveStates`, by component and state: said on its page
+    /// alone.
+    static let componentLiveStates = [
+        "disclosure": [
+            "disabled": "the native `disabled` attribute on the chevron, or `aria-disabled=\"true\"` on it: either "
+                + "dims it and stills its hover and press, and `bundle.js` toggles neither"
+        ],
+        "list-row": [
+            "disabled": "the native `disabled` attribute on a pressable row's `<button>` action (a link cannot be "
+                + "disabled: a row that can be disabled is a `<button>`); `aria-disabled=\"true\"` on a static row. "
+                + "Neither reaches the control at the row's start, a check: the product sets `disabled` on it too",
+            "chosen": "`role=\"radio\"` on the action of every row of the choice, `aria-checked=\"true\"` on the "
+                + "chosen one and `aria-checked=\"false\"` on the others, the rows in a `role=\"radiogroup\"` with "
+                + "a name; the group's arrow keys and its single Tab stop are the product's. `data-chosen` on a "
+                + "static row",
+        ],
     ]
 
     /// Fails for a state `liveStates` does not know, naming the component and the state.
@@ -157,7 +175,9 @@ struct DesignSystemComponent {
         }
     }
 
-    func stateLive(_ state: String) -> String { Self.liveStates[state] ?? "" }
+    func stateLive(_ state: String) -> String {
+        Self.componentLiveStates[contract.id]?[state] ?? Self.liveStates[state] ?? ""
+    }
 
     func stillAttributes(_ state: String) -> String {
         WebMatrixCell.stateAttributes(state).trimmingCharacters(in: .whitespaces)

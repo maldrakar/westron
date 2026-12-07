@@ -45,6 +45,8 @@ struct PrototypeReader {
     /// The list's color each element is in, `data-category` on it or the closest element around it, and whether it is
     /// its own.
     private var categories: [ObjectIdentifier: (name: String, own: Bool)] = [:]
+    /// The ids of the page's elements: what an idref, a chevron's aria-controls or aria-labelledby, must name.
+    private var pageIDs: Set<String> = []
 
     /// The native elements that draw a control or a picture of their own: each is a westron component, or stands
     /// inside a stand-in (a gap, a system part, a part of the product's own); `a` only with an `href`.
@@ -77,6 +79,7 @@ struct PrototypeReader {
         for problem in html.problems { report(problem.line, problem.message) }
         let elements = html.elements
         westronElements = elements.filter { $0.classes.contains { $0.hasPrefix("westron-") } }
+        pageIDs = Set(elements.compactMap { $0.attribute("id") })
 
         // The page: its title, its theme, westron's stylesheet, no other.
         if let title = elements.first(where: { $0.name == "title" }), !title.text.isEmpty {
@@ -495,6 +498,54 @@ struct PrototypeReader {
                     "westron-disclosure__chevron has no aria-labelledby: the group's label names it, as Disclosure's "
                         + "contract requires")
             }
+            for attribute in ["aria-controls", "aria-labelledby"] {
+                for id in (element.attribute(attribute) ?? "").split(separator: " ").map(String.init)
+                where !pageIDs.contains(id) {
+                    report(
+                        element.line,
+                        "\(attribute)=\"\(id)\" on westron-disclosure__chevron names no element of the page: "
+                            + (attribute == "aria-controls"
+                                ? "give the group's content that id" : "give the group's label that id"))
+                }
+            }
+        }
+        // Where the forced states are drawn: on a pressable row, the row itself, and on a Disclosure's chevron.
+        if element.classes.contains("westron-list-row__action") {
+            if !(element.name == "button" || (element.name == "a" && element.has("href"))) {
+                report(
+                    element.line,
+                    "westron-list-row__action on a <\(element.name)>: the action is a <button type=\"button\"> or a "
+                        + "link, <a href>")
+            }
+            if element.has("data-westron-state") {
+                report(
+                    element.line,
+                    "data-westron-state on westron-list-row__action: a row's forced states go on the row, "
+                        + "westron-list-row, around its action")
+            }
+            if element.has("aria-selected") {
+                report(
+                    element.line,
+                    "aria-selected on westron-list-row__action: a chosen row is role=\"radio\" with "
+                        + "aria-checked=\"true\", its choice's rows in a role=\"radiogroup\"; selected is aria-current")
+            }
+        }
+        if element.classes.contains("westron-list-row"), element.has("data-westron-state"),
+            !element.children.contains(where: {
+                if case .element(let child) = $0 { return child.classes.contains("westron-list-row__action") }
+                return false
+            })
+        {
+            report(
+                element.line,
+                "data-westron-state on a static westron-list-row: a row with no action enters no hover, pressed or "
+                    + "focus")
+        }
+        if element.classes.contains("westron-disclosure"), element.has("data-westron-state") {
+            report(
+                element.line,
+                "data-westron-state on westron-disclosure: a group's forced states go on its chevron, "
+                    + "westron-disclosure__chevron")
         }
         if let gap = element.attribute("data-westron-gap") {
             if gap.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -1036,8 +1087,11 @@ struct PrototypeReader {
             + (element.descendantsAndSelf.dropFirst().first { !Set($0.classes).isDisjoint(with: parts) }.map { [$0] }
                 ?? [])
         func any(_ test: (PrototypeHTML.Element) -> Bool) -> Bool { carriers.contains(where: test) }
-        let forced = carriers.flatMap { ($0.attribute("data-westron-state") ?? "").split(separator: " ") }
-            .map(String.init)
+        // Forced states as the stylesheet draws them: on a Disclosure's chevron, and on the element of any other.
+        let forcedCarrier =
+            carriers.first { $0.classes.contains("westron-\(contract.id)__chevron") }
+            ?? (contract.id == "disclosure" ? nil : element)
+        let forced = (forcedCarrier?.attribute("data-westron-state") ?? "").split(separator: " ").map(String.init)
         for state in contract.states {
             switch state {
             case "disabled": on(state, any { $0.has("disabled") || $0.attribute("aria-disabled") == "true" })
@@ -1048,10 +1102,7 @@ struct PrototypeReader {
             case "chosen":
                 on(
                     state,
-                    any {
-                        $0.attribute("aria-selected") == "true" || $0.attribute("aria-checked") == "true"
-                            || $0.has("data-chosen")
-                    })
+                    any { $0.attribute("aria-checked") == "true" || $0.has("data-chosen") })
             default:
                 if forced.contains(state) {
                     out.append((state, true))

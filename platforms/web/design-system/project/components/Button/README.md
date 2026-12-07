@@ -46,7 +46,7 @@ which has none: every instance writes it.
   frame, a mockup's or a prototype's.
 - `pressed`: `:active`, while a press is held. `data-westron-state="pressed"` draws it in a still frame, a mockup's or a
   prototype's.
-- `disabled`: the native `disabled` attribute; on a static ListRow, `aria-disabled="true"`.
+- `disabled`: the native `disabled` attribute.
 - `loading`: `aria-busy="true"`; `bundle.js` refuses its presses.
 
 ## Rules

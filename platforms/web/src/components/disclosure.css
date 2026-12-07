@@ -14,17 +14,21 @@
  * label through aria-labelledby, with aria-expanded and aria-controls naming the content, westron-disclosure__content,
  * which the native hidden attribute hides while the group is collapsed. Only the chevron folds and unfolds the group:
  * the label keeps whatever it does. westron.js toggles a button with data-westron-toggle, aria-expanded and the
- * content's hidden together, and fades the content in; a product that keeps the state itself leaves the attribute
- * out, or calls preventDefault() on the click, and sets both. Where the label is a ListRow (list-row.css), the row is
- * the group's first child and the chevron the row's last, named by the row's title.
+ * content's hidden together; a product that keeps the state itself leaves the attribute out, or calls
+ * preventDefault() on the click, and sets both. Either way the reveal of a press, the chevron hovered or focused,
+ * fades in from the @starting-style below; content drawn expanded with the page, or unhidden while the chevron is
+ * neither hovered nor focused, appears at once. Where the label is a ListRow (list-row.css), the row is the group's
+ * first child and the chevron the row's last, named by the row's title; outside one, the header is at least the
+ * cell's height, the label's first line padded down by half of what its line leaves of the cell.
  *
- * The chevron's cell is size.target.minimum across and high, or a line of the text around it where that is more,
- * centred on the group's first line, a capsule, so that the shared focus ring (westron.base) is round. Its circle,
- * indicator.size or a line, shows hover and pressed; the glyph is the registry's chevron at the small scale, 0.8 of
- * the text's size, in chevron.color, pointing to the trailing side while collapsed and down while expanded, turning
- * in chevron.turnMotion. States: hover (under a pointer that hovers), pressed and focus are the button's own,
- * disabled its native disabled, expanded aria-expanded="true"; data-westron-state forces the first three in a still
- * frame.
+ * The chevron's cell is size.target.minimum across and high, or a line of the text around it where that is more, with
+ * no cap at the largest text sizes, centred on the group's first line (its box, not the text's first baseline), a
+ * capsule, so that the shared focus ring (westron.base) is round. Its circle, indicator.size or a line, shows hover
+ * and pressed; the glyph is the registry's chevron at the small scale, 0.8 of the text's size, in chevron.color, a
+ * mask of one stroke that does not follow the label's weight, pointing to the trailing side while collapsed and down
+ * while expanded, turning in chevron.turnMotion. States: hover (under a pointer that hovers), pressed and focus are
+ * the button's own, disabled its native disabled or aria-disabled="true", expanded aria-expanded="true";
+ * data-westron-state on the chevron forces the first three in a still frame.
  */
 
 @layer westron.components {
@@ -37,15 +41,20 @@
     list-style: none;
   }
 
+  /* Outside a ListRow the header is as high as the chevron's cell at least: the label's first line padded down by
+     half of what the line leaves of the cell, so that the cell, centred on it, stays inside the header, above the
+     content, and never takes a press meant for what is under it. */
   .westron-disclosure > .westron-disclosure__label {
     grid-column: 1;
     grid-row: 1;
     min-inline-size: 0;
+    padding-block-start: max(0px, (max(var(--westron-size-target-minimum), 1lh) - 1lh) / 2); /* westron-lint: allow half of what the label's line leaves of the chevron's cell */
   }
 
   .westron-disclosure > .westron-disclosure__chevron {
     grid-column: 2;
     grid-row: 1;
+    margin-block: 0;
   }
 
   /* A ListRow label holds the chevron itself, across the whole header. */
@@ -54,12 +63,15 @@
     grid-row: 1;
   }
 
-  /* The content: directly under the header, flush with its leading edge, no gap of the style's own; its reveal and
-     its fold a fade in content.revealMotion, its height at once. */
+  /* The content: directly under the header, flush with its leading edge, no gap of the style's own (a list's margin,
+     padding and markers too, as a tree's <ul> holds its rows); its reveal and its fold a fade in content.revealMotion,
+     its height at once. */
   .westron-disclosure > .westron-disclosure__content {
     grid-column: 1 / -1;
     min-inline-size: 0;
     margin: 0;
+    padding: 0;
+    list-style: none;
     transition:
       opacity var(--westron-motion-move-duration) var(--westron-motion-move-timing-function)
         var(--westron-motion-move-delay),
@@ -68,6 +80,19 @@
 
   .westron-disclosure > .westron-disclosure__content[hidden] {
     opacity: 0;
+  }
+
+  /* The reveal a person makes, a press of the chevron, hovered or focused while its content appears, starts from
+     nothing, whoever unhides the content, westron.js or the product; content drawn expanded with the page, or unhidden
+     while the chevron is neither, appears at once. */
+  @starting-style {
+    .westron-disclosure:has(
+        > .westron-disclosure__chevron:is(:hover, :focus),
+        > .westron-list-row > .westron-disclosure__chevron:is(:hover, :focus)
+      )
+      > .westron-disclosure__content {
+      opacity: 0;
+    }
   }
 
   .westron-disclosure__chevron {
@@ -131,33 +156,34 @@
     rotate: 0deg;
   }
 
-  .westron-disclosure__chevron:where([data-westron-state~="hover"]):not(:disabled) {
+  .westron-disclosure__chevron:where([data-westron-state~="hover"]):not(:disabled, [aria-disabled="true"]) {
     --_chevron-background: var(--westron-color-background-hover);
   }
 
   /* hover only under a pointer that hovers: a finger's tap leaves no tint behind. */
   @media (hover: hover) {
-    .westron-disclosure__chevron:where(:hover):not(:disabled) {
+    .westron-disclosure__chevron:where(:hover):not(:disabled, [aria-disabled="true"]) {
       --_chevron-background: var(--westron-color-background-hover);
     }
   }
 
-  .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled) {
+  .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled, [aria-disabled="true"]) {
     --_chevron-background: var(--westron-color-background-pressed);
   }
 
-  .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled)::before {
+  .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled, [aria-disabled="true"])::before {
     transition-duration: var(--westron-motion-press-duration);
     transition-timing-function: var(--westron-motion-press-timing-function);
     transition-delay: var(--westron-motion-press-delay);
   }
 
-  .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled)::after {
+  .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled, [aria-disabled="true"])::after {
     scale: 0.98; /* westron-lint: allow the contract's press, 98 % */
   }
 
-  /* indicator.opacity: the cell dims itself once, whatever its label. */
-  .westron-disclosure__chevron:disabled {
+  /* indicator.opacity: the cell dims itself once, whatever its label; aria-disabled="true" is disabled too, which
+     westron.js does not toggle either. */
+  .westron-disclosure__chevron:is(:disabled, [aria-disabled="true"]) {
     opacity: var(--westron-opacity-disabled);
   }
 
@@ -168,7 +194,7 @@
       transition: none;
     }
 
-    .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled)::after {
+    .westron-disclosure__chevron:where(:active, [data-westron-state~="pressed"]):not(:disabled, [aria-disabled="true"])::after {
       scale: none;
     }
 
@@ -186,7 +212,7 @@
       background-color: CanvasText;
     }
 
-    .westron-disclosure__chevron:disabled::after {
+    .westron-disclosure__chevron:is(:disabled, [aria-disabled="true"])::after {
       background-color: GrayText;
     }
   }

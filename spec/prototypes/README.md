@@ -51,9 +51,14 @@ Every westron component is written as `platforms/web/README.md` and its card sho
 - each option as `data-<option in kebab case>="<value>"`, a value the contract allows; an absent attribute is the
   option's default, and an option with no default is written; a bool option is present (or `"true"`) or `"false"`;
 - the states as the native element's own, on the control itself: `disabled`, `checked`, `aria-busy="true"`,
-  `aria-expanded`, `aria-current`, `aria-selected` or `aria-checked`, or `data-<state>`; a still frame of hover,
-  pressed or focus forces it with `data-westron-state="hover"` on the element that carries the class (a Disclosure's
-  on its chevron);
+  `aria-expanded`, `aria-current` or `aria-checked`, or `data-<state>`; a still frame of hover, pressed or focus
+  forces it with `data-westron-state="hover"` on the element that carries the class: a pressable ListRow's row, never
+  its action or a static row, which enters none, and a Disclosure's chevron, not its group;
+- a ListRow's action is a `<button type="button">` or a link, `<a href>`, and a row that can be disabled a `<button>`;
+  a chosen row is `role="radio"` on the action of every row of the choice, `aria-checked="true"` on the chosen one and
+  `"false"` on the others, in a named `role="radiogroup"` (`check` refuses `aria-selected` on the action); a disabled
+  row's check at its start is `disabled` too; a row with no words is named by `aria-label` on its action;
+- a Disclosure chevron's `aria-controls` and `aria-labelledby` name elements of the page;
 - each slot as a child `westron-<id>__<slot>`; a glyph as `<span class="westron-icon" data-glyph="<name>"
   aria-hidden="true"></span>`, a name of the icon registry (a name with no web glyph yet draws the default);
 - a list's color, which a component that reads it takes from its context (IconTile, Checkbox and a lit Chip), as

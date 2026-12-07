@@ -188,13 +188,21 @@ whole row's hit area, and the leading slot and a Disclosure chevron stand beside
 row has no action, its words children of the row, as a subtask's row beside its check: `<div class="westron-list-row"
 data-level="2"><span class="westron-list-row__leading"><input type="checkbox" class="westron-checkbox"
 data-variant="check" aria-labelledby="t1"></span><span class="westron-list-row__title" id="t1">Buy
-milk</span></div>`. The level is `data-level`, 1 to 10, or `style="--westron-list-row-level: 12"` for any;
-`data-guides="false"` leaves the guides out. selected is `aria-current` on the action (on a static row, on the row);
-chosen, a single choice's current value, `role="radio" aria-checked="true"` on the action, the rows in a
-`role="radiogroup"` (a static row: `data-chosen`); disabled the action's `disabled` (a static row: `aria-disabled="true"`);
-a drop target `data-drop-target`. The insertion mark is `data-list-row-insertion="top"` or `"bottom"`, at
-`data-list-row-insertion-level`. A section that is a choice, whose title is a labelled Rule, is a row on the product's
-heading, `<h3 class="westron-list-row">`, the Rule a `<span class="westron-rule">` inside the title.
+milk</span></div>`. A row with no words is named by `aria-label` on its action, which replaces every word the action
+holds, the trailing slot's too (`aria-label="Inbox, 12 due"`); a static row that needs a name has words, as
+`aria-label` is prohibited on a `<div>`. The level is `data-level`, 1 to 10, or `style="--westron-list-row-level: 12"`
+for any, which the rows inside that element inherit unless they set their own; `data-guides="false"` leaves the guides
+out. selected is `aria-current` on the action (on a static row, on the row), announced as "current"; chosen, a single
+choice's current value, is `role="radio"` on the action of every row of the choice, `aria-checked="true"` on the chosen
+one and `aria-checked="false"` on the others, the rows in a named `role="radiogroup"`, whose arrow keys and single Tab
+stop are the product's (a static row: `data-chosen`); disabled the action's `disabled`, which a link cannot take, so a
+row that can be disabled has a `<button>` (a static row: `aria-disabled="true"`). The row's disabled does not reach a
+check at its start: the product sets `disabled` on the check too, and the row dims it once. A drop target is
+`data-drop-target`. The insertion mark is `data-list-row-insertion="top"` or `"bottom"`, at
+`data-list-row-insertion-level`, and moves at once. A link action takes a page's own unlayered color for links, as
+does its trailing slot, which inherits it; the title and the second line keep their colors. A section that is a
+choice, whose title is a labelled Rule, is a row on the product's heading, `<h3 class="westron-list-row">`, the Rule a
+`<span class="westron-rule">` inside the title.
 
 ### Disclosure
 
@@ -212,7 +220,10 @@ A group that folds, ARIA's disclosure pattern, only the chevron toggling it:
 In a tree, the group is the branch's `<li>`, its first child the branch's ListRow with the chevron as the row's last
 child, named by the row's title, and its content a `<ul role="list">` of the child rows; `data-disclosure-aligns-leaves`
 on the tree keeps a leaf's chevron column empty, so the counts line up. `westron.js` folds a chevron with
-`data-westron-toggle` (below); without it, the product sets `aria-expanded` and the content's `hidden` itself.
+`data-westron-toggle` (below); without it, the product sets `aria-expanded` and the content's `hidden` itself. Either
+way the content fades in when it appears after a press, the chevron hovered or focused, and appears at once when it is
+drawn expanded with the page or unhidden otherwise. A chevron with `disabled` or `aria-disabled="true"` is dimmed and
+still, and `westron.js` toggles neither. Outside a ListRow, the header is at least as high as the chevron's cell.
 
 ### The list's color: `data-category`
 
@@ -232,8 +243,9 @@ of `tools/` holds `base.css`, the catalog and the tests to them.
 `window` that cancels and stops a click on a `button[aria-busy="true"]`, so a loading button takes no press from the
 pointer, Space, Return or a form's implicit submission, before any handler of the page or a framework sees it. For
 Disclosure it adds a `click` listener on `window` that, for a button with `data-westron-toggle` that is not disabled
-and whose click no handler before it cancelled with `preventDefault()`, flips `aria-expanded` and sets `hidden` on
-each element `aria-controls` names, starting the content's fade from nothing. HTML has no element whose state is a
+(natively or by `aria-disabled="true"`) and whose click no handler before it cancelled with `preventDefault()`, flips
+`aria-expanded` and sets `hidden` on each element `aria-controls` names, in the document or in the chevron's shadow
+root; the fade is the stylesheet's. HTML has no element whose state is a
 button's `aria-expanded`, and `<details>` toggles on its whole summary, where only the chevron folds here. Loaded
 twice, it listens once. Without it a loading button draws loading but takes presses, and a chevron folds nothing.
 
@@ -242,7 +254,8 @@ twice, it listens once. Without it a loading button draws loading but takes pres
 `data-westron-state="hover pressed focus"`, any of the three, draws those states without the pointer or the keyboard,
 wherever the CSS matches `:hover`, `:active` or `:focus-visible`. It goes on the element that carries the class, also
 where that is a `<label>` around the native control (Checkbox, a selectable Chip, a TextField with a glyph) and on a
-pressable ListRow's row, around its action; a Disclosure's goes on its chevron. The catalog and the snapshot matrix
+pressable ListRow's row, around its action (a static row enters none, and forces none); a Disclosure's goes on its
+chevron, not on the group. The catalog and the snapshot matrix
 draw their rows with it; a mockup's still frame may too. It is the one `data-westron-*` attribute westron's CSS matches (decisions/0020,
 point 2.3). Disabled, checked and loading are not forced: they are `disabled`, `checked` and `aria-busy="true"`, on the native
 control, as in a product.

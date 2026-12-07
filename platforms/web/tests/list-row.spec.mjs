@@ -285,7 +285,7 @@ const list = `
       <li id="task" class="westron-list-row" data-level="1"><span class="westron-list-row__leading"><input id="task-check" type="checkbox" class="westron-checkbox" data-variant="check" aria-labelledby="task-title"></span><button id="task-action" type="button" class="westron-list-row__action"><span id="task-title" class="westron-list-row__title">Call the plumber</span></button></li>
       <li class="westron-disclosure" data-variant="chevron">
         <div id="work" class="westron-list-row"><span class="westron-list-row__leading">${icon("briefcase")}</span><button id="work-action" type="button" class="westron-list-row__action"><span id="work-title" class="westron-list-row__title">Work</span><span class="westron-list-row__trailing">9</span></button><button id="work-chevron" type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="work-items" aria-labelledby="work-title" data-westron-toggle></button></div>
-        <ul id="work-items" class="westron-disclosure__content" role="list" style="margin: 0; padding: 0" hidden>
+        <ul id="work-items" class="westron-disclosure__content" role="list" hidden>
           <li class="westron-list-row" data-level="1"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Errands</span></button></li>
         </ul>
       </li>
@@ -420,6 +420,85 @@ test("a disabled branch dims its words and slots, not its chevron, which still f
   expect(await computed(page, "#work-chevron", "opacity")).toBe("1");
   await page.locator("#work-chevron").click();
   await expect(page.locator("#work-chevron")).toHaveAttribute("aria-expanded", "true");
+});
+
+test("a disabled row with a check at its start: the product disables the check too, dimmed once with the slot, and a press does nothing", async ({ page }) => {
+  await mount(page, `
+    <main class="westron-text" data-role="body.regular" style="inline-size: 20em">
+      <div id="bare" class="westron-list-row" aria-disabled="true"><span class="westron-list-row__leading"><input id="bare-check" type="checkbox" class="westron-checkbox" data-variant="check" aria-labelledby="bare-title" disabled></span><span id="bare-title" class="westron-list-row__title">Call the plumber</span></div>
+      <div id="labelled" class="westron-list-row" aria-disabled="true"><span class="westron-list-row__leading"><label id="labelled-check" class="westron-checkbox" data-variant="check"><input id="labelled-input" type="checkbox" class="westron-checkbox__input" disabled><span class="westron-checkbox__label">Done</span></label></span><span class="westron-list-row__title">Pay the rent</span></div>
+    </main>`);
+  for (const id of ["bare", "labelled"]) {
+    expect(await computed(page, `#${id} > .westron-list-row__leading`, "opacity")).toBe("0.4");
+    expect(await computed(page, `#${id}-check`, "opacity")).toBe("1");
+  }
+  await page.locator("#bare-check").evaluate((check) => check.click());
+  await page.locator("#labelled-check").evaluate((label) => label.click());
+  await page.locator("#bare-check").click({ force: true });
+  expect(await page.evaluate(() => [document.getElementById("bare-check").checked, document.getElementById("labelled-input").checked])).toEqual([false, false]);
+  await expect(page.locator("#bare-check")).toBeDisabled();
+});
+
+test("data-westron-state forces nothing on a static row, which enters no hover, pressed or focus", async ({ page }) => {
+  await mount(page, `
+    <div id="static" class="westron-list-row" data-westron-state="hover pressed focus"><span class="westron-list-row__title">Static</span></div>
+    <div id="pressable" class="westron-list-row" data-westron-state="hover focus"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Pressable</span></button></div>`);
+  expect(await computed(page, "#static", "background-color")).toBe("rgba(0, 0, 0, 0)");
+  expect(await computed(page, "#static", "outline-style")).toBe("none");
+  expect(await computed(page, "#pressable", "background-color")).toBe(await tokenColor(page, "color.background.hover"));
+  expect(await computed(page, "#pressable", "outline-style")).toBe("solid");
+});
+
+test("a row with no words is named by aria-label on its action, which replaces every word the action holds; a static <div> takes no name", async ({ page }) => {
+  await mount(page, `
+    <ul role="list" style="margin: 0; padding: 0">
+      <li class="westron-list-row"><span class="westron-list-row__leading">${icon("tray")}</span><button id="named" type="button" class="westron-list-row__action" aria-label="Inbox, 12 due"><span class="westron-list-row__trailing">12</span></button></li>
+    </ul>
+    <ul role="list" style="margin: 0; padding: 0"><li id="item" class="westron-list-row" aria-label="Inbox"><span class="westron-list-row__leading">${icon("tray")}</span></li></ul>
+    <section id="alone" aria-label="Alone"><div class="westron-list-row" aria-label="Inbox"><span class="westron-list-row__leading">${icon("tray")}</span></div></section>`);
+  await expect(page.locator("#named")).toHaveAccessibleName("Inbox, 12 due");
+  // On an <li>, the three engines give the listitem the name; what a screen reader reads of it is its own.
+  await expect(page.locator("#item")).toHaveAccessibleName("Inbox");
+  // aria-label is prohibited on a generic <div> (axe's aria-prohibited-attr): the accessibility tree drops it.
+  expect(await page.locator("#alone").ariaSnapshot()).toBe(`- region "Alone"`);
+});
+
+test("a link as the action: named by its words, a press follows it anywhere on the row; the title keeps its color under a page's own link color, the trailing slot takes it", async ({ page }) => {
+  await mount(page, `
+    <ul role="list" style="margin: 0; padding: 0; inline-size: 20em">
+      <li id="row" class="westron-list-row"><span class="westron-list-row__leading">${icon("tray")}</span><a id="link" class="westron-list-row__action" href="#opened"><span class="westron-list-row__title">Inbox</span><span class="westron-list-row__subtitle">Due today</span><span class="westron-list-row__trailing">12</span></a></li>
+    </ul>`);
+  await expect(page.locator("#link")).toHaveAccessibleName("Inbox Due today 12");
+  await expect(page.locator("#row")).toMatchAriaSnapshot(`- link "Inbox Due today 12"`);
+  // catalog.css, unlayered, colors every link: what the action's own color does not reach.
+  const pageLink = await tokenColor(page, "color.text.accent");
+  expect(await computed(page, "#link", "color")).toBe(pageLink);
+  expect(await computed(page, "#row .westron-list-row__title", "color")).toBe(await tokenColor(page, "color.text.primary"));
+  expect(await computed(page, "#row .westron-list-row__subtitle", "color")).toBe(await tokenColor(page, "color.text.secondary"));
+  expect(await computed(page, "#row .westron-list-row__trailing", "color")).toBe(pageLink);
+  const box = await page.locator("#row").boundingBox();
+  await page.mouse.click(box.x + 3, box.y + box.height / 2);
+  expect(await page.evaluate(() => location.hash)).toBe("#opened");
+});
+
+test("rows of one line with a tile, a chip, a check or a chevron are as high as a title alone; data-disclosure-aligns-leaves lines the leaves' ends up with the branches'", async ({ page }) => {
+  const tile = (glyph) => `<span class="westron-icon-tile" data-glyph="${glyph}" aria-hidden="true"></span>`;
+  await mount(page, `
+    <main class="westron-text" data-role="body.regular">
+      <ul role="list" style="margin: 0; padding: 0; inline-size: 20em" data-disclosure-aligns-leaves>
+        <li id="tile" class="westron-list-row"><span class="westron-list-row__leading">${tile("tray")}</span><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span id="tile-end" class="westron-list-row__trailing">12</span></button></li>
+        <li id="chip" class="westron-list-row"><span class="westron-list-row__leading">${tile("bag")}</span><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Groceries</span><span id="chip-end" class="westron-list-row__trailing"><span class="westron-chip" data-variant="chip"><span class="westron-chip__label">Shared</span></span></span></button></li>
+        <li id="check" class="westron-list-row"><span class="westron-list-row__leading"><input type="checkbox" class="westron-checkbox" data-variant="check" aria-labelledby="check-title"></span><span id="check-title" class="westron-list-row__title">Task</span></li>
+        <li class="westron-disclosure" data-variant="chevron"><div id="branch" class="westron-list-row"><span class="westron-list-row__leading">${tile("briefcase")}</span><button type="button" class="westron-list-row__action"><span id="branch-title" class="westron-list-row__title">Work</span><span id="branch-end" class="westron-list-row__trailing">9</span></button><button type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="branch-items" aria-labelledby="branch-title"></button></div><ul id="branch-items" role="list" class="westron-disclosure__content" hidden></ul></li>
+        <li id="title" class="westron-list-row"><span class="westron-list-row__title">Title alone</span></li>
+      </ul>
+    </main>`);
+  const seen = await page.evaluate(() => {
+    const box = (id) => document.getElementById(id).getBoundingClientRect();
+    return { heights: ["tile", "chip", "check", "branch", "title"].map((id) => box(id).height), ends: ["tile-end", "chip-end", "branch-end"].map((id) => box(id).right) };
+  });
+  for (const height of seen.heights) expect(height).toBeCloseTo(seen.heights[4], 1);
+  for (const end of seen.ends) expect(end).toBeCloseTo(seen.ends[2], 1);
 });
 
 test("selected tints the row, sets the title in body.strong and draws the bar at the leading edge; aria-current=\"false\" is none", async ({ page }) => {

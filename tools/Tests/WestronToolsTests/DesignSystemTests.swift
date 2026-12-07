@@ -340,6 +340,23 @@ struct DesignSystemTests {
         #expect(flat(button).contains("an absent one meaning its default, but `data-variant`, which has none"))
     }
 
+    @Test("says what ListRow's markup sets for disabled and chosen on ListRow's page alone")
+    func componentStates() throws {
+        let flat = { (text: String) in text.replacingOccurrences(of: "\n", with: " ") }
+        let row = flat(try text("components/ListRow/README.md"))
+        #expect(row.contains("`aria-disabled=\"true\"` on a static row"))
+        #expect(row.contains("the product sets `disabled` on it too"))
+        #expect(row.contains("`aria-checked=\"false\"` on the others"))
+        for component in ["Button", "Checkbox", "Chip", "TextField"] {
+            #expect(
+                try text("components/\(component)/README.md").contains(
+                    "- `disabled`: the native `disabled` attribute.\n"), "\(component)")
+        }
+        #expect(
+            flat(try text("components/Disclosure/README.md")).contains(
+                "- `disabled`: the native `disabled` attribute on the chevron, or `aria-disabled=\"true\"` on it"))
+    }
+
     @Test("fails on a state with no web spelling, naming the component and the state")
     func unknownState() throws {
         try DesignSystemComponent.checkStates(

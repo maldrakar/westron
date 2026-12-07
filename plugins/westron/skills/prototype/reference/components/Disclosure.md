@@ -37,7 +37,8 @@ it.
   frame, a mockup's or a prototype's.
 - `pressed`: `:active`, while a press is held. `data-westron-state="pressed"` draws it in a still frame, a mockup's or a
   prototype's.
-- `disabled`: the native `disabled` attribute; on a static ListRow, `aria-disabled="true"`.
+- `disabled`: the native `disabled` attribute on the chevron, or `aria-disabled="true"` on it: either dims it and stills
+  its hover and press, and `westron.js` toggles neither.
 
 ## Accessibility
 
@@ -58,37 +59,48 @@ it.
 
 ARIA's disclosure pattern on a native `<button>`, with westron's CSS:
 `<div class="westron-disclosure" data-variant="chevron">``<span class="westron-disclosure__label" id="groceries">`Groceries`</span>``<button type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="groceries-items" aria-labelledby="groceries" data-westron-toggle>``</button>``<div class="westron-disclosure__content" id="groceries-items" hidden>`…`</div>``</div>`.
-The group is the element with the class and data-variant="chevron", required, the only value; the label is any element
-of the product's with westron-disclosure__label, and the chevron an empty `<button>` after it, named by the label
-through aria-labelledby, never after its glyph, with aria-expanded, true or false, and aria-controls naming the content,
+The group is the element with the class and data-variant="chevron", the only value, which every group writes as the
+contract gives the option no default (the stylesheet draws the same without it); the label is any element of the
+product's with westron-disclosure__label, and the chevron an empty `<button>` after it, named by the label through
+aria-labelledby, never after its glyph, with aria-expanded, true or false, and aria-controls naming the content,
 westron-disclosure__content, which the native hidden attribute hides while collapsed. Where the label is a ListRow the
 row is the group's first child and the chevron the row's last, named by the row's title's id; a tree's group is the
-product's `<li>`, its content a list. Not `<details>` and `<summary>`: a summary toggles on the whole header, while only
-the chevron toggles here (decisions/0001, Q1). expanded is aria-expanded="true"; disabled the button's native disabled,
-which the label does not reach, so a ListRow disabled alone keeps a chevron that folds; hover (under a pointer that
-hovers, @media (hover: hover)), pressed and focus are the button's :hover, :active and :focus-visible, and
-data-westron-state on the chevron forces them in a still frame. westron.js keeps the state of a chevron with
-data-westron-toggle: a click, from a pointer, Space or Enter, that no handler before it cancelled flips aria-expanded
-and sets hidden on each element aria-controls names, to match; a disabled or aria-disabled chevron is left alone. The
-platform has no element whose state is a button's aria-expanded, so one attribute of the library's script does what a
-product would otherwise write for every group; a product that keeps the state itself, in a framework's model, leaves the
-attribute out, or calls preventDefault() on the click, and sets both attributes. The chevron's cell is hitArea.size
-across and high, or a line of the text around it where that is more, centred on the header's first line, a capsule; its
-circle, indicator.size or a line, takes indicator.background in indicator.hoverMotion, indicator.pressMotion while
-pressed; the glyph is the registry's chevron, a mask 0.8em square, SF Symbols' small scale, in chevron.color, turned a
-quarter to the trailing side while collapsed, right or left by :dir(), and down while expanded, the turn a transition of
-rotate in chevron.turnMotion; pressed scales it to 98 % in indicator.pressMotion; disabled dims the cell once at
-indicator.opacity. The content stands under the header, flush with its leading edge; its reveal and its fold fade its
-opacity in content.revealMotion, its height at once, hidden after the fade (a transition of display, allow-discrete).
-Under reduced motion the chevron points its new way at once, the press loses its scale and the content fades in
-motion.fade. alignsLeaves is data-disclosure-aligns-leaves on the tree's element, which a ListRow leaf reads to keep the
-chevron's column. The focus ring is the shared outline of westron.base, focusRing.color and focusRing.width, around the
-round cell; the glyph prints, and under forced colors it is CanvasText, GrayText while disabled. Differences from Apple:
-the group's height changes at once and the content only fades, where Apple grows the height in motion.move; Firefox,
-which has no transition of display, folds at once with no fade out; the chevron is a button with aria-expanded,
-announced as expanded or collapsed in each browser's words, where macOS's is a disclosure triangle with the value 1 or
-0; the arrow keys do not expand or collapse it, as they do on macOS, Space and Enter toggle it; hover begins in the
-cell's whole hit area, where Apple's begins at the drawn circle.
+product's `<li>`, its content a list, whose margin, padding and markers the content's style removes. Outside a ListRow
+the header is at least as high as the chevron's cell: the label's first line is padded down by max(0px, (cell - 1lh) /
+2), so that the cell, centred on that line, stays inside the header and above the content. Not `<details>` and
+`<summary>`: a summary toggles on the whole header, while only the chevron toggles here (decisions/0001, Q1). expanded
+is aria-expanded="true"; disabled the button's native disabled or aria-disabled="true", either of which dims the cell
+and stills its hover and press, and which the label does not reach, so a ListRow disabled alone keeps a chevron that
+folds; hover (under a pointer that hovers, @media (hover: hover)), pressed and focus are the button's :hover, :active
+and :focus-visible, and data-westron-state on the chevron forces them in a still frame. westron.js keeps the state of a
+chevron with data-westron-toggle: a click, from a pointer, Space or Enter, that no handler before it cancelled flips
+aria-expanded and sets hidden on each element aria-controls names, to match; a disabled or aria-disabled chevron is left
+alone. The platform has no element whose state is a button's aria-expanded, so one attribute of the library's script
+does what a product would otherwise write for every group; a product that keeps the state itself, in a framework's
+model, leaves the attribute out, or calls preventDefault() on the click, and sets both attributes. The chevron's cell is
+hitArea.size across and high, or a line of the text around it where that is more, with no cap at the largest text sizes,
+centred on the header's first line, its line box, not its first baseline, a capsule; its circle, indicator.size or a
+line, takes indicator.background in indicator.hoverMotion, indicator.pressMotion while pressed; the glyph is the
+registry's chevron, a mask 0.8em square, SF Symbols' small scale, of one stroke that does not follow the label's weight,
+in chevron.color, turned a quarter to the trailing side while collapsed, right or left by :dir(), and down while
+expanded, the turn a transition of rotate in chevron.turnMotion; pressed scales it to 98 % in indicator.pressMotion;
+disabled dims the cell once at indicator.opacity. The content stands under the header, flush with its leading edge; its
+reveal and its fold fade its opacity in content.revealMotion, its height at once, hidden after the fade (a transition of
+display, allow-discrete). The reveal fades from an @starting-style that holds while the chevron is hovered or focused, a
+person's press, whoever unhides the content, westron.js or the product: content drawn expanded with the page, or
+unhidden while the chevron is neither hovered nor focused, appears at once, so nothing fades in at load. Under reduced
+motion the chevron points its new way at once, the press loses its scale and the content fades in motion.fade.
+alignsLeaves is data-disclosure-aligns-leaves on the tree's element, which a ListRow leaf reads to keep the chevron's
+column. The focus ring is the shared outline of westron.base, focusRing.color and focusRing.width, around the round
+cell; the glyph prints, and under forced colors it is CanvasText, GrayText while disabled. Differences from Apple: the
+group's height changes at once and the content only fades, where Apple grows the height in motion.move; Firefox, which
+has no transition of display, folds at once with no fade out, and fades the reveal as the others do; a reveal the
+product makes with no press, the chevron neither hovered nor focused, does not fade; the cell grows with the text past
+xxxLarge, where Apple's stops; the glyph keeps its stroke under the label's weight, where Apple's symbol takes the text
+role's weight; the chevron is centred on the label's first line, where Apple's sits on its first text baseline; the
+chevron is a button with aria-expanded, announced as expanded or collapsed in each browser's words, where macOS's is a
+disclosure triangle with the value 1 or 0; the arrow keys do not expand or collapse it, as they do on macOS, Space and
+Enter toggle it; hover begins in the cell's whole hit area, where Apple's begins at the drawn circle.
 
 ## Behaviour
 

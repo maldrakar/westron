@@ -36,9 +36,12 @@ redraw or imitate it. The options are data attributes on it, an absent one meani
 - `pressed`: `:active`, while a press is held. `data-westron-state="pressed"` draws it in a still frame, a mockup's or a
   prototype's.
 - `selected`: `aria-current` on a pressable row's action, or on a static row: the row the view shows.
-- `chosen`: `role="radio" aria-checked="true"` on a pressable row's action, its rows in a `role="radiogroup"`;
-  `data-chosen` on a static row.
-- `disabled`: the native `disabled` attribute; on a static ListRow, `aria-disabled="true"`.
+- `chosen`: `role="radio"` on the action of every row of the choice, `aria-checked="true"` on the chosen one and
+  `aria-checked="false"` on the others, the rows in a `role="radiogroup"` with a name; the group's arrow keys and its
+  single Tab stop are the product's. `data-chosen` on a static row.
+- `disabled`: the native `disabled` attribute on a pressable row's `<button>` action (a link cannot be disabled: a row
+  that can be disabled is a `<button>`); `aria-disabled="true"` on a static row. Neither reaches the control at the
+  row's start, a check: the product sets `disabled` on it too.
 - `dropTarget`: `data-drop-target` on the row, while a dragged row would drop into it.
 
 ## Accessibility
@@ -83,39 +86,51 @@ with westron-list-row__action, a native `<button type="button">`, or a link (`<a
 holding the title, the second line and the trailing slot, so that its name is their words in reading order, "Inbox Due
 today 12", and the leading slot, before it, and the Disclosure chevron, the row's last child, stay elements of their
 own; the static form has no action, its title, second line and trailing slot children of the row, read as the row's
-text. A list is the product's `<ul role="list">`, a tree's branches Disclosure groups whose content is such a list; the
-row adds no role of its own. level is data-level, 1 to 10, or any level through style="--westron-list-row-level: 12",
-which wins; selected is aria-current (any value but "false") on the action, or on a static row; chosen is role="radio"
-with aria-checked="true" on the action, the rows of the choice in a role="radiogroup", announced as a checked radio, and
-on a static row data-chosen, which draws and announces nothing; disabled is the action's native disabled, or
-aria-disabled="true" on a static row; dropTarget is data-drop-target on the row. The mark is
-data-list-row-insertion="top" or "bottom" on the row, at data-list-row-insertion-level (a deeper one also
---westron-list-row-insertion-level), absent for none, the row's ::after, hidden from assistive technology, above the
-rows beside it. The row is a grid: the leading slot, the words, the trailing slot and the chevron's cell across, the
-action a subgrid of the middle columns; the slots stand on the title's first line, centred on a band one line of the
-row's text high, with no baseline alignment. A row with a control at the start or a chevron is padded, above and below
-alike, to hold the largest frame such a control takes, the target, size.control.m or Checkbox's 1.2 lines, centred on
-the first line, so a row of one line with a check, a chip or a tile is as high as one with a chevron. The action's
-::after takes presses over the whole row; the leading slot and the chevron stand above it, the slot letting presses
-through but for a control in it. The guides are a gradient on a pseudo-element, under each ancestor level's leading
-slot, stroke.regular under a coarse pointer, the web's stand-in for the compact size class, and stroke.thin otherwise.
-The selected bar and the drop target's ring are the title's ::before and ::after, the row their containing block. A
-disabled row dims each child but the chevron at opacity.disabled, a Checkbox at the start and a row inside a slot not
-again, and its selected tint and guides by color-mix at the same opacity. data-disclosure-aligns-leaves on the tree
-keeps a leaf's chevron column. A section that is a choice, whose title is a labelled Rule, is a row whose element is the
-product's heading, `<h3 class="westron-list-row">`, holding the action, the Rule a `<span class="westron-rule">` with
-its label inside the title: a heading inside a `<button>` loses its role, as a button's children are presentational, and
-the title's own pseudo-elements are the row's bar and ring. The focus ring is the shared outline of westron.base,
-focusRing's proposal of decisions/0020 pending #156, drawn around the row inside its edge (outline-offset
--stroke.thick), as rows abut. The guides, the bar, the ring and the mark print (print-color-adjust); under forced colors
-the bar, the ring and the mark are Highlight and the guides GrayText. No JavaScript. Differences from Apple: the level
-is drawn, not announced, as the row carries no aria-level, which only the product's own tree (role tree and treeitem,
-with its arrow keys) would; a chosen pressable row is a checked radio, where Apple's is a button announced as selected,
-and a chosen static row is not announced, where Apple's is selected; the row's spacing is the tokens' pixels at every
-text size, where Apple's scales with the person's text size, and the trailing slot stays on the first line at any root
-font size, where Apple's moves under the title at the accessibility sizes; the guides follow the pointer, not the
-window's size class; a section whose title is a labelled Rule is a heading holding the row's button, where Apple's row
-is one button announced as a heading too.
+text. A row with no words, a glyph alone, is named by aria-label on its action, which replaces every word the action
+holds, the trailing slot's too ("Inbox, 12 due" for a tray and a count); a static row has no such name on a `<div>`,
+where aria-label is prohibited and dropped, and on an `<li>` it names the list item in the engines' accessibility trees,
+which a screen reader may or may not read, so a static row that needs a name has words. A list is the product's
+`<ul role="list">`, a tree's branches Disclosure groups whose content is such a list; the row adds no role of its own.
+level is data-level, 1 to 10, or any level through style="--westron-list-row-level: 12", which wins and which the rows
+inside the row's element inherit unless they set their own; selected is aria-current (any value but "false") on the
+action, or on a static row, announced as current; chosen is role="radio" on the action of every row of the choice,
+aria-checked="true" on the chosen one and aria-checked="false" on the others, the rows in a role="radiogroup" named by
+its title, announced as a checked radio, the group's arrow keys and its single Tab stop the product's, as ARIA's radio
+group asks, and on a static row data-chosen, which draws and announces nothing; disabled is the action's native
+disabled, which a link cannot take, so a row that can be disabled has a `<button>`, or aria-disabled="true" on a static
+row; neither reaches a control at the row's start, which the product disables too (a check, `<input disabled>`), so that
+a press of it does nothing; dropTarget is data-drop-target on the row. A link as the action takes the page's own color
+for links where the page sets one outside westron's layers, as the action and the trailing slot inherit it; the title
+and the second line keep theirs. The mark is data-list-row-insertion="top" or "bottom" on the row, at
+data-list-row-insertion-level (a deeper one also --westron-list-row-insertion-level), absent for none, the row's
+::after, hidden from assistive technology, above the rows beside it. The row is a grid: the leading slot, the words, the
+trailing slot and the chevron's cell across, the action a subgrid of the middle columns; the slots stand on the title's
+first line, centred on a band one line of the row's text high, with no baseline alignment. A row with a control at the
+start or a chevron is padded, above and below alike, to hold the largest frame such a control takes, the target,
+size.control.m or Checkbox's 1.2 lines, centred on the first line, so a row of one line with a check, a chip or a tile
+is as high as one with a chevron. The action's ::after takes presses over the whole row; the leading slot and the
+chevron stand above it, the slot letting presses through but for a control in it. The guides are a gradient on a
+pseudo-element, under each ancestor level's leading slot, stroke.regular under a coarse pointer, the web's stand-in for
+the compact size class, and stroke.thin otherwise. The selected bar and the drop target's ring are the title's ::before
+and ::after, the row their containing block. A disabled row dims each child but the chevron at opacity.disabled, a
+Checkbox at the start, disabled by the product, and a row inside a slot not again, and its selected tint and guides by
+color-mix at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column. A section that
+is a choice, whose title is a labelled Rule, is a row whose element is the product's heading,
+`<h3 class="westron-list-row">`, holding the action, the Rule a `<span class="westron-rule">` with its label inside the
+title: a heading inside a `<button>` loses its role, as a button's children are presentational, and the title's own
+pseudo-elements are the row's bar and ring. The focus ring is the shared outline of westron.base, focusRing's proposal
+of decisions/0020 pending #156, drawn around the row inside its edge (outline-offset -stroke.thick), as rows abut. The
+guides, the bar, the ring and the mark print (print-color-adjust); under forced colors the bar, the ring and the mark
+are Highlight and the guides GrayText. No JavaScript. Differences from Apple: the level is drawn, not announced, as the
+row carries no aria-level, which only the product's own tree (role tree and treeitem, with its arrow keys) would; a
+chosen pressable row is a checked radio, where Apple's is a button announced as selected, and a chosen static row is not
+announced, where Apple's is selected; a selected row is announced as current, where Apple's is selected; the insertion
+mark moves to its new row and level at once, where Apple fades the old one out and the new one in, in motion.fade; the
+disabled row does not disable a control at its start, which the product disables, where Apple's .disabled(_:) reaches it
+through the environment; the row's spacing is the tokens' pixels at every text size, where Apple's scales with the
+person's text size, and the trailing slot stays on the first line at any root font size, where Apple's moves under the
+title at the accessibility sizes; the guides follow the pointer, not the window's size class; a section whose title is a
+labelled Rule is a heading holding the row's button, where Apple's row is one button announced as a heading too.
 
 ## Behaviour
 

@@ -218,7 +218,7 @@
    * (list-row.css); Disclosure around the chevron's round cell. Checkbox draws it around its circle (checkbox.css) and
    * TextField at the field's edge (text-field.css).
    */
-  :where(.westron-button, .westron-chip, .westron-list-row, .westron-disclosure__chevron):is(
+  :where(.westron-button, .westron-chip, .westron-list-row:has(> .westron-list-row__action), .westron-disclosure__chevron):is(
       :focus-visible,
       :has(> .westron-chip__input:focus-visible),
       :has(> .westron-list-row__action:focus-visible),

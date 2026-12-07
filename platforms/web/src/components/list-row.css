@@ -15,19 +15,25 @@
  * line and the trailing slot, so that its name is their words in reading order, "Inbox Due today 12"; its hit area is
  * the whole row (the action's ::after), but for the control at the start and the Disclosure chevron, which stand above
  * it and take their own presses. Static: no action, the title, the second line and the trailing slot children of the
- * row itself. The element of the row is the product's: an <li> in a list or a tree, a <div> alone.
+ * row itself. The element of the row is the product's: an <li> in a list or a tree, a <div> alone. A row with no words
+ * is named by aria-label on its action, which replaces every word the action holds, the trailing slot's too; a static
+ * row has no name of its own that every engine gives (aria-label is prohibited on a generic <div>).
  *
  * Options are data attributes (decisions/0020, point 2.2): data-level, the nesting level (0 when absent; 1 to 10 read
- * here, a deeper one also written as style="--westron-list-row-level: 12"), and data-guides="false" to leave the
- * guides out. States: hover, pressed and focus are the action's own (:hover under a pointer that hovers, :active,
- * :focus-visible), the ring drawn around the row, and data-westron-state on the row forces them; selected, the open
- * row, is aria-current on the action (on a static row, on the row); chosen, the current value of a single choice, is
- * role="radio" with aria-checked="true" on the action, the rows of the choice in a role="radiogroup" (a static row:
- * data-chosen), and draws nothing; disabled is the action's native disabled (a
- * static row: aria-disabled="true" on the row); dropTarget is data-drop-target on the row. The insertion mark is
+ * here, a deeper one also written as style="--westron-list-row-level: 12", which the rows inside the row's element
+ * inherit unless they set their own), and data-guides="false" to leave the guides out. States: hover is the row's
+ * :hover under a pointer that hovers, pressed and focus the action's own (:active, :focus-visible), the ring drawn
+ * around the row, and data-westron-state on a pressable row forces them (a static row enters none); selected, the
+ * open row, is aria-current on the action (on a static row, on the row), announced as "current"; chosen, the current
+ * value of a single choice, is role="radio" on the action of every row of the choice, aria-checked="true" on the
+ * chosen one and "false" on the others, in a named role="radiogroup" whose arrow keys and single Tab stop are the
+ * product's (a static row: data-chosen), and draws nothing; disabled is the action's native disabled, which a link
+ * cannot take (a static row: aria-disabled="true" on the row), and reaches no control at the row's start, which the
+ * product disables too; dropTarget is data-drop-target on the row. The insertion mark is
  * data-list-row-insertion="top" or "bottom" on the row, at the level data-list-row-insertion-level gives (0 when
  * absent; a deeper one also as --westron-list-row-insertion-level), drawn by the row's ::after, hidden from
- * assistive technology. A Disclosure's chevron (disclosure.css) is the row's last child when the row is a branch's
+ * assistive technology; it moves at once, with no fade. A Disclosure's chevron (disclosure.css) is the row's last
+ * child when the row is a branch's
  * label; data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column empty. A section that is a choice,
  * whose title is a labelled Rule, is a row whose element is the product's heading, <h3 class="westron-list-row">, the
  * Rule a <span class="westron-rule"> inside the title: a heading inside the <button> would lose its role, and the
@@ -286,7 +292,7 @@
    *   disabled:  the action's :disabled, or aria-disabled="true" on the row;
    *   selected:  aria-current (not "false") on the action, or on the row.
    */
-  .westron-list-row:where([data-westron-state~="hover"]):not(
+  .westron-list-row:where([data-westron-state~="hover"]:has(> .westron-list-row__action)):not(
       :where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
     ) {
     --_row-background: var(--westron-color-background-hover);
@@ -310,7 +316,7 @@
 
   .westron-list-row:where(
       :has(> .westron-list-row__action:active),
-      [data-westron-state~="pressed"]
+      [data-westron-state~="pressed"]:has(> .westron-list-row__action)
     ):not(:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])) {
     --_row-background: var(--westron-color-background-pressed);
     transition-duration: var(--westron-motion-press-duration);
@@ -420,6 +426,7 @@
   }
 
   .westron-list-row:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
+    > .westron-list-row__leading
     .westron-checkbox[data-variant="check"],
   .westron-list-row:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
     .westron-list-row
