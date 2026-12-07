@@ -110,7 +110,15 @@
 #                                           shard (`WESTRON_ENTRY_SHARD`, "<i>/<n>"), a name and an artifact slug.
 #                                           Legs of 3, not 5, since 2026-11-30 (#153): a leg of 5 entries outran the
 #                                           job's 55 minutes four times in a row on PR #203, and a leg the timeout
-#                                           kills uploads no logs (ci.yml has the arithmetic)
+#                                           kills uploads no logs (ci.yml has the arithmetic). Since 2026-12-07
+#                                           (#153) a heavy entry (`heavy_entries`, with the runs that showed it) is
+#                                           alone in its leg: with one in the line, the legs are the fewest shards
+#                                           that leave each heavy entry alone and no leg above 3, so possibly more
+#                                           legs than ⌈entries / 3⌉ (list-row,list-row-in-list,disclosure: three of
+#                                           one; Button's 10 entries: 8, not 4). The shards stay CatalogShard's,
+#                                           every n-th entry from the i-th, so the legs print what WESTRON_ENTRY_SHARD
+#                                           selects; a targeted nightly run (tools/apple/targeted-legs.sh) takes the
+#                                           same legs
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -141,10 +149,41 @@ note() { echo "audit-scope: $*" >&2; }
 
 # The legs of the audit (see "--legs" above): at most this many entries a leg.
 leg_size=3
+# The heavy entries (see "--legs" above), each alone in its leg: on CI one of them takes about as long as three others.
+heavy_entries="
+button-states button-floating: PR #285 (run 47640066221), shard 3/4 held these two alone and met the deadline of 51 min
+  at the start of its fourth test, each a screen whose audit gives up in 15 s twice a test (Code=-56); its other three
+  shards, 2–3 entries each, passed in 27–34 min; PR #236 (run 46832602730), the same two, red in every attempt
+list-row list-row-in-list disclosure: PR #295 (run 47756071763), one leg of these three, lost twice at the limit:
+  testDefaultSettings took 728.8 s for the three, 243 s an entry against the 90 s estimated, and the leg met the
+  deadline at its fourth test; on PR #209 list-row and list-row-in-list beside icon, and on PR #169 all three in a
+  shard of 7, were cancelled at the limit; the nightly's contrast legs stalled in list-row and disclosure (#153)
+"
 if [ "${1:-}" = --legs ]; then
   IFS= read -r line || true
-  count="$(tr ',' '\n' <<< "$line" | sed '/^$/d' | wc -l | tr -d ' ')"
+  # The ids in their order, which is the order WESTRON_ENTRY gives CatalogShard.
+  ids=()
+  IFS=, read -ra fields <<< "$line" || true
+  for id in ${fields[@]+"${fields[@]}"}; do
+    if [ -n "$id" ]; then ids+=("$id"); fi
+  done
+  count=${#ids[@]}
   shards=$(((count + leg_size - 1) / leg_size))
+  # A shard i/n takes every n-th entry from the i-th, so the entry at index k (from 0) is alone in its shard exactly
+  # when no other index is k modulo n: k < n and k + n ≥ count. The fewest shards that leave every heavy entry alone,
+  # and no light leg above leg_size: n ≥ k + 1 and n ≥ count − k for each heavy k, and n ≥ ⌈count / leg_size⌉.
+  heavy_names="$(sed -nE 's/^([a-z0-9-]+( [a-z0-9-]+)*):.*/\1/p' <<< "$heavy_entries" | tr ' ' '\n')"
+  alone=""
+  for ((k = 0; k < count; k++)); do
+    if grep -qxF -- "${ids[k]}" <<< "$heavy_names"; then
+      alone+="${alone:+, }${ids[k]}"
+      need=$((k + 1 > count - k ? k + 1 : count - k))
+      if [ "$need" -gt "$shards" ]; then shards=$need; fi
+    fi
+  done
+  if [ -n "$alone" ] && [ "$count" -gt 1 ]; then
+    note "--legs: heavy, each in a leg of its own: $alone; $count entries in $shards legs"
+  fi
   if [ "$shards" -le 1 ]; then
     echo '[{"shard":"","name":"","slug":""}]'
     exit

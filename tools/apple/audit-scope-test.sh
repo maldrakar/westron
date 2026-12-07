@@ -26,7 +26,10 @@
 #     of either fails here and asks for a look at the cut and the limit;
 #   - the registry: every entry it holds is read from it, and every entry the catalog declares is in what the script
 #     reads, so that a change of its shape fails here, not silently in CI; a registry read as empty fails the script;
-#   - the legs (`--legs`): none to 3 entries give one leg with no shard, 4 give two, 10 give four;
+#   - the legs (`--legs`): none to 3 light entries give one leg with no shard, 4 give two, 10 give four; a heavy entry
+#     (heavy_entries) is alone in its leg (list-row,list-row-in-list,disclosure: three legs), and for each contract's
+#     scope and for every entry of the catalog the shards select, as CatalogShard does, every entry once, no leg
+#     above 3 and each heavy entry alone; each heavy entry is an entry of the catalog;
 #   - in copies of the sources, each with one use added, with no change to the script: a use through a type, a
 #     top-level `let`, an extension's property (`\.forcedChipStates`), a function (`.onChipHover { … }`), an
 #     initializer added to a system type (`Toggle(isOn:accessibilityLabel:)`) is followed; with Button's cut lifted,
@@ -269,7 +272,7 @@ EOF
 }
 run_case unknown_registry
 
-# The legs (`--legs`, ci.yml's matrix): at most 3 entries a leg; up to 3, one leg with no shard.
+# The legs (`--legs`, ci.yml's matrix): at most 3 entries a leg; up to 3, one leg with no shard; a heavy entry alone.
 expect_legs() {
   local entries="$1" expected="$2" got
   if ! got="$(printf '%s\n' "$entries" | "$script" --legs 2> /dev/null)"; then
@@ -281,15 +284,86 @@ expect_legs() {
   fi
 }
 one_leg='[{"shard":"","name":"","slug":""}]'
+# The legs <i>/<n> for i in 1…n, as --legs prints them.
+legs_of() {
+  local n="$1" i legs=""
+  for ((i = 1; i <= n; i++)); do
+    legs+="${legs:+,}{\"shard\":\"$i/$n\",\"name\":\" ($i/$n)\",\"slug\":\"-shard${i}of$n\"}"
+  done
+  echo "[$legs]"
+}
+# Light entries keep the legs of 3.
 run_case expect_legs "" "$one_leg"
 run_case expect_legs icon "$one_leg"
-run_case expect_legs icon,list-row,disclosure "$one_leg"
-run_case expect_legs icon,list-row,disclosure,empty-state \
-  '[{"shard":"1/2","name":" (1/2)","slug":"-shard1of2"},{"shard":"2/2","name":" (2/2)","slug":"-shard2of2"}]'
+run_case expect_legs icon,icon-tile,surface "$one_leg"
+run_case expect_legs icon,icon-tile,surface,rule "$(legs_of 2)"
+run_case expect_legs icon,icon-tile,surface,rule,chip,choice-list-sheet,empty-state,errors,loading,icons "$(legs_of 4)"
+# A heavy entry alone in its leg (heavy_entries): alone it is one leg; PR #295's three, three legs; beside light ones,
+# the fewest shards that leave it alone.
+run_case expect_legs list-row "$one_leg"
+run_case expect_legs list-row,list-row-in-list,disclosure "$(legs_of 3)"
+run_case expect_legs icon,list-row,disclosure "$(legs_of 3)"
+run_case expect_legs icon,list-row,disclosure,empty-state "$(legs_of 3)"
+run_case expect_legs checkbox,checkbox-in-list,list-row,list-row-in-list,disclosure "$(legs_of 5)"
 run_case expect_legs \
-  icon,icon-tile,list-row,list-row-in-list,disclosure,choice-list-sheet,empty-state,errors,loading,icons \
-  '[{"shard":"1/4","name":" (1/4)","slug":"-shard1of4"},{"shard":"2/4","name":" (2/4)","slug":"-shard2of4"},'\
-'{"shard":"3/4","name":" (3/4)","slug":"-shard3of4"},{"shard":"4/4","name":" (4/4)","slug":"-shard4of4"}]'
+  icon,icon-tile,list-row,list-row-in-list,disclosure,choice-list-sheet,empty-state,errors,loading,icons "$(legs_of 8)"
+
+# What the legs select, as CatalogShard does (every n-th entry from the i-th of WESTRON_ENTRY's order): every entry
+# once, no leg above 3, and each heavy entry alone; for the scopes a contract gives and for every entry the catalog
+# declares. And each heavy entry the script names is an entry of the catalog, so that a renamed one fails here.
+catalog_ids() {
+  find "$catalog" -name '*.swift' -print0 | xargs -0 perl -0777 -ne \
+    'while (/static\s+let\s+\w+\s*=\s*CatalogEntry\(\s*id:\s*"([^"]+)"/g) { print "$1\n" }'
+}
+heavy_names() {
+  sed -n '/^heavy_entries="$/,/^"$/p' "$script" | sed -nE 's/^([a-z0-9-]+( [a-z0-9-]+)*):.*/\1/p' | tr ' ' '\n'
+}
+expect_legs_select() {
+  local line="$1" label="$2" legs n i k size ids problems="" heavy
+  if [ -z "$line" ]; then
+    ok "--legs of $label: nothing to audit"
+    return
+  fi
+  heavy="$(heavy_names)"
+  IFS=, read -ra ids <<< "$line"
+  if ! legs="$(printf '%s\n' "$line" | "$script" --legs 2> /dev/null)"; then
+    fail "--legs of $label: the script failed"
+    return
+  fi
+  n="$(grep -oE '"shard":"[0-9]+/[0-9]+"' <<< "$legs" | head -1 | sed -E 's/.*\/([0-9]+)"/\1/')" || n=""
+  n="${n:-1}"
+  for ((i = 1; i <= n; i++)); do
+    size=0
+    for ((k = i - 1; k < ${#ids[@]}; k += n)); do size=$((size + 1)); done
+    [ "$size" -ge 1 ] || problems+=" leg $i/$n selects nothing;"
+    for ((k = i - 1; k < ${#ids[@]}; k += n)); do
+      if [ "$size" -gt 1 ] && grep -qxF -- "${ids[k]}" <<< "$heavy"; then
+        problems+=" ${ids[k]} shares leg $i/$n;"
+      fi
+    done
+    if [ "$size" -gt 3 ]; then problems+=" leg $i/$n holds $size;"; fi
+  done
+  if [ -z "$problems" ]; then
+    ok "--legs of $label: $n leg$([ "$n" = 1 ] || echo s), each heavy entry alone, none above 3"
+  else
+    fail "--legs of $label:$problems"
+  fi
+}
+for spec in spec/components/*/*.spec.yaml; do
+  run_case expect_legs_select "$(printf '%s\n' "$spec" | "$script" 2> /dev/null)" \
+    "$(basename "$spec" .spec.yaml)'s scope"
+done
+run_case expect_legs_select "$(catalog_ids | paste -sd, -)" "every entry of the catalog"
+heavy_in_catalog() {
+  local name ids
+  ids="$(catalog_ids)"
+  for name in $(heavy_names); do
+    if grep -qxF -- "$name" <<< "$ids"; then ok "the heavy entry $name is an entry of the catalog"; else
+      fail "the heavy entry $name (heavy_entries in $script) is no entry of the catalog"
+    fi
+  done
+}
+run_case heavy_in_catalog
 
 # Copies of the sources, each with one use added; the script follows it with no change of its own. Each case makes
 # its own copy, in its own directory (`copy`, set by run_case).

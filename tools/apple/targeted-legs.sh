@@ -17,8 +17,8 @@
 # All four empty is the full run: both matrices are printed empty, and the workflow takes its own (its fallbacks in
 # `fromJSON(… || '[…]')`). Any one given makes the run targeted, and what it does not ask for does not run:
 #   - the audit: with entries, the legs of the pull request's audit in ci.yml (`tools/apple/audit-scope.sh --legs`: at
-#     most 3 entries a leg, one leg with no shard for up to 3), each running the tests given or all five; with none,
-#     no leg;
+#     most 3 entries a leg, one leg with no shard for up to 3 light ones, and a heavy entry alone in its leg, so that
+#     list-row,list-row-in-list,disclosure takes three), each running the tests given or all five; with none, no leg;
 #   - the behaviour tests: on the platform given (both: iOS and macOS); with classes, one leg a platform running them,
 #     no shards; without, the platform's legs of the full run, read from the workflow's matrix (iOS in its shards);
 #     with no platform, or none, no leg.

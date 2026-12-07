@@ -758,10 +758,11 @@ CI runs the full audit once a night on `main`, and by hand with no inputs for a 
 accessibility-audit.yml --ref main`). On a branch, run it only targeted at the entries the branch needs (the owner's
 decision of 2026-12-04: full runs started on branches held the 5 Mac jobs that run at once for hours): `gh workflow
 run accessibility-audit.yml --ref <branch> -f entries=chip,list-row` audits those entries in all five tests, in legs
-of at most 3 entries as a pull request's are (`-f tests=testDarkAppearance` for some tests only; add `-f behavior=ios
--f classes=ChipBehaviorTests` for behaviour tests, below); a wrong name fails the run's Linux job before any Mac job
-starts, and a targeted run never counts for the release (its job "Full run" is skipped). `tools/apple/targeted-legs.sh`
-builds the legs; with `--jobs` and the four inputs (`--jobs chip '' ios ChipBehaviorTests`) it prints the jobs a run
+of at most 3 entries, each heavy entry alone, as a pull request's are (`-f tests=testDarkAppearance` for some tests
+only; add `-f behavior=ios -f classes=ChipBehaviorTests` for behaviour tests, below); a wrong name fails the run's
+Linux job before any Mac job starts, and a targeted run never counts for the release (its job "Full run" is skipped).
+`tools/apple/targeted-legs.sh` builds the legs; with `--jobs` and the four inputs (`--jobs chip '' ios
+ChipBehaviorTests`) it prints the jobs a run
 would start. The full audit runs in its own workflow, `.github/workflows/accessibility-audit.yml`: sixteen legs side by
 side (`fail-fast: false`, 70 minutes each, with a retry budget of 58 and a deadline of 65, after which the step stops
 itself so that its logs upload) for the catalog's 44 entries, `testDefaultSettings` in three shards
@@ -784,7 +785,12 @@ one job runs all five tests for them (`WESTRON_ENTRY`), 55 minutes with a retry 
 shards of at most 3 entries when there are more (`tools/apple/audit-scope.sh --legs`). Until 2026-11-30 a shard held
 up to 5, and on PR #203 a leg of 5 was cancelled at the 55 minutes four times in a row, with no logs; legs of 3 were
 still cancelled, until each test got a run of its own, the simulator a restart after a failed run, and the leg a
-deadline (#153; the workflow has the arithmetic). A path counts for a component when it is in the component's
+deadline (#153; the workflow has the arithmetic). Since 2026-12-07 a heavy entry (`heavy_entries` in the script:
+list-row, list-row-in-list, disclosure, button-states, button-floating) is alone in its shard: PR #295's one leg of
+list-row, list-row-in-list and disclosure met the deadline twice, by its times about 63 minutes of work for the three,
+and one alone takes about 30. The shards are still every n-th entry from the i-th, the fewest that leave each heavy
+entry alone, so a scope with one takes more legs (list-row's 2, Checkbox's 5, IconTile's 4, Button's 8). A path
+counts for a component when it is in the component's
 WestronUI directory, its
 generated `<Name>+Contract.swift` or `<Name>+Matrix.swift`, its catalog page `Components/<Name>Pages.swift` or its
 contract `spec/components/<id>/`, and gives the entries that page declares; a Foundations page that shares nothing
@@ -831,9 +837,11 @@ What a change to one file of each component directory selects, before (main at 4
 | Chip/, Icon/ (base), IconTile/, TextField/ | their own | their own, unchanged |
 
 A change to ButtonPages.swift also gives checkbox, chip, color-categories, color-in-use and controls (15); the other
-pages give their own entries only. The largest scope is Button's, 15 entries, in 5 legs of 3 since 2026-11-30
+pages give their own entries only. The largest scope was Button's, 15 entries, in 5 legs of 3 since 2026-11-30
 (`tools/apple/audit-scope.sh --legs`): about 2.3 runner-hours by ci.yml's estimate (10.4 minutes before a leg's first
-entry and 5.6 an entry, 5 × 27.2 minutes), an estimate, not a measured run.
+entry and 5.6 an entry, 5 × 27.2 minutes), an estimate, not a measured run. Button base, its scope is its own 10
+entries, in 8 legs since 2026-12-07 (button-states and button-floating each alone): by the same estimate 8 × 10.4 +
+10 × 5.6 = 139 minutes, again about 2.3 runner-hours, the two heavy entries longer.
 
 ```sh
 git diff --name-only main...HEAD | tools/apple/audit-scope.sh   # the entries a pull request from this branch audits:
