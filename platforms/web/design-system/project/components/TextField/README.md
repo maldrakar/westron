@@ -95,8 +95,9 @@ itself by its content (an auto grid column, an inline-block, a float, an absolut
 its text, and the product gives it, or the container, a width. A one-line field keeps the width the browser gives an
 `<input>`. A search field is `<input type="search">`, the searchbox role, named by the product as the accessibility
 block says; the engine's clear button and decoration are hidden, as a glyph never acts. The focus ring is an outline,
-focusRing.color and focusRing.width, touching a framed field's edge (outline-offset 0) and space.50 off an inline one;
-westron.base's ring tokens are #156's. The high-contrast outline follows the themes' high-contrast flag. The glyphs
+focusRing.color and focusRing.width, touching a framed field's edge (outline-offset 0) and space.50 off an inline one:
+the shared ring's color and width, which its bindings give, at an offset of its own, not space.focus-offset
+(decisions/0020, point 6.2, taken in #156). The high-contrast outline follows the themes' high-contrast flag. The glyphs
 print (print-color-adjust). Under forced colors a transparent border keeps a framed field's edge inside the same box,
 the system drawing it, and the glyphs take the field's text color, FieldText, GrayText when disabled. No JavaScript.
 Differences from Apple: a layout that offers a field of several lines less height than its lines, a flex column or a
@@ -127,7 +128,7 @@ there, and a control a person must find meets the non-text target in high contra
 since a case has no contrast key, so this description is the contract for it, as Button's is for its outline. inline is
 a field set into a text it belongs to, such as the title and the notes inside an open task card: no fill, no outline and
 no padding, in the text role and the text color of its context. Focus is westron's ring, color.border.focus at
-stroke.thick, around the field in both variants, on iOS, on macOS and on the web; around a framed field it lies against
+stroke.focus, around the field in both variants, on iOS, on macOS and on the web; around a framed field it lies against
 the field's edge, outside it with no gap, and follows the field's shape, the capsule or the rounded rectangle; the
 system's own focus ring is turned off where it has one. watchOS enters no focus. Disabled draws the whole field at
 opacity.disabled, with no colors of its own (design-language/08). The placeholder is in color.text.placeholder. A field

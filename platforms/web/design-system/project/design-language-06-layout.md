@@ -36,6 +36,7 @@ B spends space generously, on the 8 px base. Each place has a role, and the role
 | The gap inside a group | `space.within-group` | `space.150` |
 | The gap between groups | `space.between-groups` | `space.300` |
 | The page margin on a narrow window and on a wide one | `space.page.narrow`, `space.page.wide` | `space.250`, `space.400` |
+| The gap between a control's edge and the focus ring westron draws on the web | `space.focus-offset` | `space.25` |
 
 - **Use the role, not its step.** A contract or a screen that pads a card takes `space.card`, not `space.200`. The
   role says why the space is there, and the compact density can point it at another step without touching the code

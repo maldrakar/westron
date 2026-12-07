@@ -177,13 +177,13 @@
     appearance: none;
   }
 
-  /* focusRing: stroke.thick in color.border.focus, touching a framed field's edge; an inline field's lies space.50 out. */
+  /* focusRing: stroke.focus in color.border.focus, touching a framed field's edge; an inline field's lies space.50 out. */
   .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):is(
       :focus-visible,
       :has(> .westron-text-field__input:focus-visible),
       [data-westron-state~="focus"]
     ) {
-    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
+    outline: var(--westron-stroke-focus) solid var(--westron-color-border-focus);
   }
 
   .westron-text-field[data-variant="inline"] {

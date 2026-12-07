@@ -212,11 +212,11 @@
   }
 
   /*
-   * The focus ring: an outline, never a shadow, so forced colors keep it (design-language/04). Its width and offset are
-   * decisions/0020's proposal (point 6.2), pending #156: stroke.thick, offset by space.25. A selectable chip draws it
-   * around the label that holds its checkbox; ListRow around the row that holds its action, inside the row's edge
-   * (list-row.css); Disclosure around the chevron's round cell. Checkbox draws it around its circle (checkbox.css) and
-   * TextField at the field's edge (text-field.css).
+   * The focus ring: an outline, never a shadow, so forced colors keep it (design-language/04). Its tokens are
+   * decisions/0020's (point 6.2, taken in #156): stroke.focus in color.border.focus, offset by space.focus-offset. A
+   * selectable chip draws it around the label that holds its checkbox; ListRow around the row that holds its action,
+   * inside the row's edge (list-row.css); Disclosure around the chevron's round cell. Checkbox draws it with the same
+   * tokens around its circle (checkbox.css), and TextField in its bindings at the field's edge (text-field.css).
    */
   :where(.westron-button, .westron-chip, .westron-list-row:has(> .westron-list-row__action), .westron-disclosure__chevron):is(
       :focus-visible,
@@ -224,7 +224,7 @@
       :has(> .westron-list-row__action:focus-visible),
       [data-westron-state~="focus"]
     ) {
-    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
-    outline-offset: var(--westron-space-25);
+    outline: var(--westron-stroke-focus) solid var(--westron-color-border-focus);
+    outline-offset: var(--westron-space-focus-offset);
   }
 }

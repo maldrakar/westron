@@ -2710,6 +2710,15 @@ extension Westron.Dimension {
         /// The gap inside a group: use space.within-group. A separator line where the space already shows the grouping.
         public static let betweenGroups = Westron.Dimension(name: "space.between-groups", value: 24)
 
+        /// The gap between a control's edge and its focus ring, where westron draws the ring on the web: 2 px, so that
+        /// the ring stands on the canvas outside the control, the ground its contrast is declared against
+        /// (decisions/0020, point 6.2).
+        ///
+        /// Use for: outline-offset of the focus ring westron draws on the web. Avoid: A gap between elements or a
+        /// padding: use the ladder or a role. A ring that touches its control, as a framed text field's does, or one
+        /// inside a row's edge, as a ListRow's is: their contracts give those offsets.
+        public static let focusOffset = Westron.Dimension(name: "space.focus-offset", value: 2)
+
         /// The lengths `space.page.*`.
         public enum page {
             /// The page margin on a narrow window: on Apple, the horizontal size class compact. 20 px; a density keeps
@@ -2741,8 +2750,13 @@ extension Westron.Dimension {
         /// Guides on a phone, a dashed outline, a small check's ring.
         public static let regular = Westron.Dimension(name: "stroke.regular", value: 1.5)
 
-        /// A focus ring, a drop indicator, a selection ring.
+        /// A drop indicator, a selection ring, a selected row's bar; the focus ring through stroke.focus.
         public static let thick = Westron.Dimension(name: "stroke.thick", value: 2)
+
+        /// The focus ring's width, where westron draws the ring: every focusable westron element on the web, the text
+        /// field on iOS and macOS. 2 px; a role of its own so that the ring can change without the other thick lines
+        /// (decisions/0020, point 6.2).
+        public static let focus = Westron.Dimension(name: "stroke.focus", value: 2)
     }
 
     /// The lengths `size.*`.
@@ -2883,12 +2897,14 @@ extension Westron.Dimension {
         space.card,
         space.withinGroup,
         space.betweenGroups,
+        space.focusOffset,
         space.page.narrow,
         space.page.wide,
         stroke.hairline,
         stroke.thin,
         stroke.regular,
         stroke.thick,
+        stroke.focus,
         size.control.s,
         size.control.m,
         size.control.l,

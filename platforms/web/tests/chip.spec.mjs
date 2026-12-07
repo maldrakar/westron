@@ -24,7 +24,7 @@ function measureChips({ cells, sections, supplement, categories }) {
   const known = new Set([
     "container.height", "container.shape", "container.paddingHorizontal", "container.gap", "container.background",
     "container.opacity", "container.pressMotion", "container.hoverMotion", "container.checkMotion", "label.font",
-    "label.color", "icon.font", "icon.color", "focusRing.color", "focusRing.width",
+    "label.color", "icon.font", "icon.color",
   ]);
   for (const name of new Set(cells.flatMap((cell) => Object.keys(cell.tokens)))) {
     if (!known.has(name)) problems.push(`the binding ${name} is not held by measureChips`);
@@ -163,12 +163,12 @@ function measureChips({ cells, sections, supplement, categories }) {
         const opacity = tokens["container.opacity"];
         check("container.opacity", style.opacity, opacity === null ? "1" : probe({ opacity: v(opacity) }, "opacity"));
 
-        // focusRing: an outline around the capsule, space.25 off it.
+        // The shared focus ring: an outline around the capsule, space.focus-offset off it.
         if (cell.state === "focus") {
-          check("focusRing.color", style.outlineColor, color(tokens["focusRing.color"]));
-          check("focusRing.width", style.outlineWidth, probe({ "border-top-width": v(tokens["focusRing.width"]), "border-top-style": "solid" }, "border-top-width"));
+          check("the ring's color", style.outlineColor, color("color.border.focus"));
+          check("the ring's width", style.outlineWidth, probe({ "border-top-width": v("stroke.focus"), "border-top-style": "solid" }, "border-top-width"));
           check("the ring's style", style.outlineStyle, "solid");
-          check("the ring's offset", style.outlineOffset, probe({ "outline-offset": v("space.25") }, "outline-offset"));
+          check("the ring's offset", style.outlineOffset, probe({ "outline-offset": v("space.focus-offset") }, "outline-offset"));
         } else {
           check("the ring's style", style.outlineStyle, "none");
         }

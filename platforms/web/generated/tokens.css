@@ -231,12 +231,14 @@
     --westron-space-card: 16px;
     --westron-space-within-group: 12px;
     --westron-space-between-groups: 24px;
+    --westron-space-focus-offset: 2px;
     --westron-space-page-narrow: 20px;
     --westron-space-page-wide: 32px;
     --westron-stroke-hairline: 0.5px;
     --westron-stroke-thin: 1px;
     --westron-stroke-regular: 1.5px;
     --westron-stroke-thick: 2px;
+    --westron-stroke-focus: 2px;
     --westron-typography-heading-large-font-family: "Onest", system-ui, sans-serif;
     --westron-typography-heading-large-font-size: 2.125rem;
     --westron-typography-heading-large-font-weight: 700;

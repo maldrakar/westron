@@ -73,19 +73,19 @@ any ancestor, the closest one winning, its fill and on-fill for a checked chip i
 name, or none, is the accent's three steps. The hit area of the selectable and pressable forms is at least
 size.target.minimum high, laid out as a vertical margin around the capsule that the input, stretched over the chip and
 its margin, or the button's ::after takes presses in, so the rows of a wrapping bar move apart rather than share it, and
-the capsule is at least size.target.minimum wide. The focus ring is an outline around the capsule, focusRing.color and
-focusRing.width, space.25 off it, as Button's; westron.base's ring tokens are #156's. The high-contrast outline follows
-the themes' high-contrast flag. The check prints (print-color-adjust). Under forced colors a transparent border keeps
-the capsule's edge inside the same box, the system drawing it, and the check takes the chip's text color, CanvasText,
-GrayText when disabled. No JavaScript. Differences from Apple: the focus ring is westron's, where Apple's is the
-system's, so the focusRing bindings apply here; the selectable form is a checkbox everywhere, where iOS announces a
-switch; a text-only chip's width changes at once, and its check leaves at once, as Apple's chip does under Reduce
-Motion, where Apple otherwise animates both with motion.fade: the check's room is a track of the chip's grid, with the
-gap, which no transition can take below nothing; on release from pressed the fill returns in motion.fade, not
-motion.press: a CSS transition takes the state it goes to, which cannot tell a release from a hover; the horizontal
-minimum widens the drawn capsule, where Apple widens the hit area around it; hover starts in the hit area's margin,
-where macOS tests the pointer against the drawn capsule; the accessibility shape is the element's box, the capsule's,
-with the selectable form's input over the margin.
+the capsule is at least size.target.minimum wide. The focus ring is westron.base's shared ring around the capsule, an
+outline of stroke.focus in color.border.focus, space.focus-offset off it, as Button's (decisions/0020, point 6.2, taken
+in #156). The high-contrast outline follows the themes' high-contrast flag. The check prints (print-color-adjust). Under
+forced colors a transparent border keeps the capsule's edge inside the same box, the system drawing it, and the check
+takes the chip's text color, CanvasText, GrayText when disabled. No JavaScript. Differences from Apple: the focus ring
+is westron's, where Apple's is the system's; the selectable form is a checkbox everywhere, where iOS announces a switch;
+a text-only chip's width changes at once, and its check leaves at once, as Apple's chip does under Reduce Motion, where
+Apple otherwise animates both with motion.fade: the check's room is a track of the chip's grid, with the gap, which no
+transition can take below nothing; on release from pressed the fill returns in motion.fade, not motion.press: a CSS
+transition takes the state it goes to, which cannot tell a release from a hover; the horizontal minimum widens the drawn
+capsule, where Apple widens the hit area around it; hover starts in the hit area's margin, where macOS tests the pointer
+against the drawn capsule; the accessibility shape is the element's box, the capsule's, with the selectable form's input
+over the margin.
 
 ## Behaviour
 

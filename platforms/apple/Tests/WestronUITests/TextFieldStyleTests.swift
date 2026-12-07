@@ -301,7 +301,7 @@ struct TextFieldStyleTests {
             #else
                 #expect(TextFieldState.focus.isEntered)
                 #expect(focused.focusRingColor == .border.focus)
-                #expect(focused.focusRingWidth == .stroke.thick)
+                #expect(focused.focusRingWidth == .stroke.focus)
             #endif
         }
     }

@@ -66,26 +66,26 @@ Button(role: .destructive), and the style reads configuration.role; any other ro
 labeled argument of the style, .buttonStyle(.primary, iconOnly: true): the style hides the title, keeps it as the
 accessible label and draws the circle. A product's own .labelStyle(.iconOnly) is not the way to it: the style's label
 style overrides it, and the style cannot read it to draw the circle (spec/conventions.md). A call without size: takes it
-from controlSize (spec/conventions.md). The focus ring is the system's, so the focusRing bindings do not apply. The
-shape is SwiftUI's Capsule with its default continuous ends, as the prototype the owner chose drew it; in icon-only's
-square frame it draws a circle. The icon beside the label is set to .imageScale(.small) and laid out with the label in
-an HStack aligned on .firstTextBaseline; icon-only draws the glyph at the same small scale. The high-contrast outline
-follows colorSchemeContrast, as Surface's line does. floating is a labeled argument too, .buttonStyle(.secondary, size:
-.l, iconOnly: true, floating: true). A floating secondary's glass is glassEffect(.regular.interactive(isInteractive),
-in: Capsule()) inside if #available(iOS 26, macOS 26, watchOS 26, \*), isInteractive false while the button is disabled
-or loading. Its underlay is the background behind the label,
-Capsule().fill(color.background.surface).opacity(opacity.underlay), opaque where accessibilityReduceTransparency is on
-(the coordinating agent's decision under the owner's delegation of 2026-11-28, confirmed by the owner on 2026-12-01),
-resolved in the button's own environment with the label: one environment for both, so the two take the same color scheme
-by construction, the glass's where the glass switches its content's, as they did in every case seen. The glass is
-applied after the content, the padding, the frame and the background with the underlay, as glassEffect asks, so it lies
-beneath them, and before the content shapes and the disabled opacity, which so dims the glass and the underlay too; the
-else branch draws the surface, the shadow and the tints of the bindings. A floating tertiary or destructive secondary,
-which the constraints forbid, draws as the same button not floating, silently: no assertionFailure, while
-spec/conventions.md's open question 3 is open. These two looks by OS version are one contract: the platforms block has
-no field for an OS version, so this description is the record of the difference (decisions/0015). westron adds no
-GlassEffectContainer, glassEffectID or glassEffectUnion: a product that sets floating buttons side by side, or morphs
-one into another, writes the system's own around them from OS 26. The shadow is View.shadow(\_:), as Surface's.
+from controlSize (spec/conventions.md). The focus ring is the system's. The shape is SwiftUI's Capsule with its default
+continuous ends, as the prototype the owner chose drew it; in icon-only's square frame it draws a circle. The icon
+beside the label is set to .imageScale(.small) and laid out with the label in an HStack aligned on .firstTextBaseline;
+icon-only draws the glyph at the same small scale. The high-contrast outline follows colorSchemeContrast, as Surface's
+line does. floating is a labeled argument too, .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true). A
+floating secondary's glass is glassEffect(.regular.interactive(isInteractive), in: Capsule()) inside if #available(iOS
+26, macOS 26, watchOS 26, \*), isInteractive false while the button is disabled or loading. Its underlay is the
+background behind the label, Capsule().fill(color.background.surface).opacity(opacity.underlay), opaque where
+accessibilityReduceTransparency is on (the coordinating agent's decision under the owner's delegation of 2026-11-28,
+confirmed by the owner on 2026-12-01), resolved in the button's own environment with the label: one environment for
+both, so the two take the same color scheme by construction, the glass's where the glass switches its content's, as they
+did in every case seen. The glass is applied after the content, the padding, the frame and the background with the
+underlay, as glassEffect asks, so it lies beneath them, and before the content shapes and the disabled opacity, which so
+dims the glass and the underlay too; the else branch draws the surface, the shadow and the tints of the bindings. A
+floating tertiary or destructive secondary, which the constraints forbid, draws as the same button not floating,
+silently: no assertionFailure, while spec/conventions.md's open question 3 is open. These two looks by OS version are
+one contract: the platforms block has no field for an OS version, so this description is the record of the difference
+(decisions/0015). westron adds no GlassEffectContainer, glassEffectID or glassEffectUnion: a product that sets floating
+buttons side by side, or morphs one into another, writes the system's own around them from OS 26. The shadow is
+View.shadow(\_:), as Surface's.
 
 ### iOS
 

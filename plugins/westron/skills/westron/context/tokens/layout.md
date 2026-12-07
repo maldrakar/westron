@@ -61,6 +61,11 @@ of the product's own for a padding, a gap, a radius, a line or a size. The desig
   twice the gap within a group; a density keeps it. Use for: stack spacing between sections, gap between groups of a
   form, gap between blocks of a page. Avoid: The gap inside a group: use space.within-group. A separator line where the
   space already shows the grouping.
+- `space.focus-offset` → `.space.focusOffset` (2 pt): The gap between a control's edge and its focus ring, where westron
+  draws the ring on the web: 2 px, so that the ring stands on the canvas outside the control, the ground its contrast is
+  declared against (decisions/0020, point 6.2). Use for: outline-offset of the focus ring westron draws on the web.
+  Avoid: A gap between elements or a padding: use the ladder or a role. A ring that touches its control, as a framed
+  text field's does, or one inside a row's edge, as a ListRow's is: their contracts give those offsets.
 - `space.page.narrow` → `.space.page.narrow` (20 pt): The page margin on a narrow window: on Apple, the horizontal size
   class compact. 20 px; a density keeps it. It applies to layout the product builds itself, such as a ScrollView or a
   stack; the system's List, Form and bars keep their own insets. Use for: horizontal margin of a scrolling page on a
@@ -78,7 +83,11 @@ of the product's own for a padding, a gap, a radius, a line or a size. The desig
   of westron's (decisions/0015).
 - `stroke.thin` → `.stroke.thin` (1 pt): Rules, dividers, tree guides in a sidebar.
 - `stroke.regular` → `.stroke.regular` (1.5 pt): Guides on a phone, a dashed outline, a small check's ring.
-- `stroke.thick` → `.stroke.thick` (2 pt): A focus ring, a drop indicator, a selection ring.
+- `stroke.thick` → `.stroke.thick` (2 pt): A drop indicator, a selection ring, a selected row's bar; the focus ring
+  through stroke.focus.
+- `stroke.focus` → `.stroke.focus` (2 pt): The focus ring's width, where westron draws the ring: every focusable westron
+  element on the web, the text field on iOS and macOS. 2 px; a role of its own so that the ring can change without the
+  other thick lines (decisions/0020, point 6.2).
 
 ## `size`
 
