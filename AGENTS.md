@@ -5,7 +5,7 @@ contracts, design language) and a native library on each platform. Its look is i
 The pilot platform is Apple (SwiftUI), the pilot product is [todo-app](https://github.com/maldrakar/todo-app)
 (decisions/0006): its screens decide which components come first, and it is the first to adopt westron's look.
 
-Phases 1 to 5 are done; phases are GitHub milestones, tasks are issues. Phase 3 "Primitives and forms (Apple)" gave
+Phases 1 to 6 are done; phases are GitHub milestones, tasks are issues. Phase 3 "Primitives and forms (Apple)" gave
 six components (Text, Icon, Surface, Rule, TextField, Checkbox), and their snapshot matrices passed the second gate
 (decisions/0005). Phase 4 "Pilot components (Apple)", closed by the owner on 2026-11-24, gave the small core the pilot
 composes its screens from (decisions/0014): Chip (#117), IconTile (#118), ListRow (#119) and Disclosure (#120), and
@@ -17,16 +17,15 @@ UI reads and runs (decisions/0016): the Claude Code plugin `westron` in `plugins
 generated from the sources (#37), with `llms.txt` for other agents; five patterns in `spec/patterns/` (#35,
 decisions/0018); `WestronContract`, the contracts' option enums for a product's shared code (#162, decisions/0017); and
 the rules for consumer repositories (#38, decisions/0019): `WestronLint` and its package plugin, `swift package
-westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 "Web" is under way, led by the coordinator under
-the owner's standing permission (CLAUDE.md), and not closed: done are the decision on the web library and the design
-channel (#40, decisions/0020), the tokens as CSS custom properties (#39), Button with the catalog, the Playwright
-tests, CI's job `web` and its snapshot references (#41), the raw-values lint's rules for CSS (#277), the Design System
-artifact's tree (#272), prototypes with their handoff to a platform agent (#273), Text and Icon on the web, with the
-catalog's row axis (#42's first piece), and Surface, Rule and IconTile on the web, with the list's color
-`data-category` (#42's second piece), and Checkbox, Chip and TextField on the web, each native control in a `<label>`
-where it cannot hold the slots (#42's third piece), and ListRow and Disclosure on the web, the chevron folded by
-`westron.js` (#42's last piece): all eleven components, and the focus ring's tokens, `stroke.focus` and
-`space.focus-offset` (#156). Left in the phase: documentation (#36).
+westron-lint`, and the block for a product's `AGENTS.md`. Phase 6 "Web", led by the coordinator under the owner's
+standing permission (CLAUDE.md) and closed by the owner on 2026-12-07, gave the decision on the web library and the
+design channel (#40, decisions/0020); the tokens as CSS custom properties (#39); all eleven components on the web, with
+the catalog, the Playwright tests, CI's job `web` and its snapshot references (#41, #42); the raw-values lint's rules
+for CSS (#277); the focus ring's tokens, `stroke.focus` and `space.focus-offset` (#156); the web's glyphs and their
+place in the icon registry (decisions/0011, notes of 2026-12-06 and 2026-12-07); the Design System artifact's tree
+(#272); prototypes with their handoff to a platform agent (#273); and documentation (#36, decisions/0021): the DocC
+catalogs and the site, published at `https://maldrakar.github.io/westron/`. The next phases are GitHub milestones,
+phase 7 "Linux (GNOME)" and phase 8 "Android".
 Order matters more than speed:
 tokens (phase 1), then the contract schema, API generation, the parity lint, the snapshot matrix and the end-to-end
 Button slice on Apple (phase 2), before a second component (`reports/`, section "Work plan").
