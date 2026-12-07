@@ -241,7 +241,11 @@ public struct WebCatalog: Generator {
             // How the page sets its rows' states: the forced ones and the native attributes it uses.
             let setters =
                 ["data-westron-state"]
-                + [("checked", "checked"), ("disabled", "disabled"), ("loading", "aria-busy")]
+                + [
+                    ("checked", "checked"), ("disabled", "disabled"), ("loading", "aria-busy"),
+                    ("expanded", "aria-expanded"), ("selected", "aria-current"), ("chosen", "aria-checked"),
+                    ("dropTarget", "data-drop-target"),
+                ]
                 .filter { page.rows.contains($0.0) }.map(\.1)
             let rows =
                 page.rowAxis.map { "rows are \(escape($0)), each at rest" }
@@ -270,7 +274,7 @@ public struct WebCatalog: Generator {
                     let cell = page.cells[columnIndex][rowIndex]
                     let content =
                         cell.excluded.map { "<span class=\"catalog-excluded\">excluded: constraints[\($0)]</span>" }
-                        ?? cell.html
+                        ?? themed(cell.html, theme: theme)
                     line += "<td data-column=\"\(escape(column))\" data-row=\"\(escape(name))\">\(content)</td>"
                 }
                 lines.append(line + "</tr>")
@@ -279,6 +283,24 @@ public struct WebCatalog: Generator {
         }
         lines += ["</main>", "</body>", "</html>"]
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// A cell's markup in the section of one theme: each id it declares or names (`id`, `for`, `aria-controls`,
+    /// `aria-labelledby`, `aria-describedby`) prefixed with the theme, so that the four sections of a page hold four
+    /// sets of ids and a name or a toggle reaches its own section's element.
+    static func themed(_ html: String, theme: String) -> String {
+        let pattern = try! NSRegularExpression(
+            pattern: #"( (?:id|for|aria-controls|aria-labelledby|aria-describedby)=")([^"]*)""#)
+        let text = html as NSString
+        var out = ""
+        var last = 0
+        for match in pattern.matches(in: html, range: NSRange(location: 0, length: text.length)) {
+            out += text.substring(with: NSRange(location: last, length: match.range.location - last))
+            let ids = text.substring(with: match.range(at: 2)).split(separator: " ").map { "\(theme)-\($0)" }
+            out += text.substring(with: match.range(at: 1)) + ids.joined(separator: " ") + "\""
+            last = match.range.location + match.range.length
+        }
+        return out + text.substring(from: last)
     }
 
     static func index(_ pages: [Page]) -> String {

@@ -373,7 +373,15 @@ public struct DesignSystemArtifact: Generator {
 
     /// The components with a contract and no web implementation, and what a mockup does instead.
     static func missingText(_ cards: [ComponentCard], readme: String) -> String {
-        guard !cards.isEmpty else { return "Every westron component is on the web." }
+        guard !cards.isEmpty else {
+            return ContextMarkdown.wrap(
+                "Every westron component is on the web. Where a screen needs one westron does not have, do not imitate "
+                    + "a platform's: compose a stand-in from the tokens, write on it, visibly, \"Not a westron component "
+                    + "yet\", and mark it with `data-westron-gap=\"<what is missing>\"`, so that the platform agent asks "
+                    + "the person (spec/prototypes/README.md, \"The components\")."
+            )
+            .joined(separator: "\n")
+        }
         let names = cards.map { "**\($0.component)** (`westron-\($0.contract.id)`)" }
         var lines = ContextMarkdown.wrap(
             ContextMarkdown.list(names) + " have approved contracts and are built on Apple, but not on the web yet; "

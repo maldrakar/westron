@@ -340,17 +340,34 @@ struct DesignSystemTests {
         #expect(flat(button).contains("an absent one meaning its default, but `data-variant`, which has none"))
     }
 
+    @Test("says what ListRow's markup sets for disabled and chosen on ListRow's page alone")
+    func componentStates() throws {
+        let flat = { (text: String) in text.replacingOccurrences(of: "\n", with: " ") }
+        let row = flat(try text("components/ListRow/README.md"))
+        #expect(row.contains("`aria-disabled=\"true\"` on a static row"))
+        #expect(row.contains("the product sets `disabled` on it too"))
+        #expect(row.contains("`aria-checked=\"false\"` on the others"))
+        for component in ["Button", "Checkbox", "Chip", "TextField"] {
+            #expect(
+                try text("components/\(component)/README.md").contains(
+                    "- `disabled`: the native `disabled` attribute.\n"), "\(component)")
+        }
+        #expect(
+            flat(try text("components/Disclosure/README.md")).contains(
+                "- `disabled`: the native `disabled` attribute on the chevron, or `aria-disabled=\"true\"` on it"))
+    }
+
     @Test("fails on a state with no web spelling, naming the component and the state")
     func unknownState() throws {
         try DesignSystemComponent.checkStates(
             ["hover", "focus", "pressed", "disabled", "loading"], component: "button", source: "button.spec.yaml")
         do {
             try DesignSystemComponent.checkStates(
-                ["hover", "selected"], component: "list-row", source: "list-row.spec.yaml")
+                ["hover", "glowing"], component: "list-row", source: "list-row.spec.yaml")
             Issue.record("a state with no web spelling passed")
         } catch let failure as DesignSystemArtifact.Failure {
             #expect(failure.description.contains("list-row"))
-            #expect(failure.description.contains("\"selected\""))
+            #expect(failure.description.contains("\"glowing\""))
             #expect(!failure.description.contains("\"hover\""))
         }
     }
@@ -381,8 +398,10 @@ struct DesignSystemTests {
         #expect(!readme.contains("{{"))
         #expect(!readme.hasPrefix("#"))
         #expect(readme.contains("**Button** (`westron-button`"))
-        #expect(readme.contains("#42") && readme.contains("spec/prototypes/README.md"))
-        #expect(readme.contains("Not a westron component yet"))
+        #expect(readme.contains("spec/prototypes/README.md"))
+        // Every contract is on the web since #42; a gap is still marked, for a component westron does not have.
+        #expect(readme.contains("Every westron component is on the web"))
+        #expect(readme.contains("Not a westron component yet") && readme.contains("data-westron-gap"))
         let tokens = try DesignSystemTokens(
             Resolution(resolverFile: path(TokenCheck.defaultResolver)), fonts: [], meta: .object([]))
         let registry = try IconRegistry.load(file: path(IconRegistry.defaultFile))

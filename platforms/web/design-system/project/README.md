@@ -98,12 +98,18 @@ accessibility, and a table of what a platform writes for each attribute.
   done: westron's style on the platform's own toggle, which keeps its role, its value and its keyboard.
 - **Chip** (`westron-chip`, `components/Chip/README.md`): A compact capsule with a short label and an optional leading
   icon: a tag, a filter, a value.
+- **Disclosure** (`westron-disclosure`, `components/Disclosure/README.md`): The collapse chevron of a group that folds
+  and unfolds: westron's style on the platform's own disclosure group, which keeps its role, its expanded or collapsed
+  value and its binding.
 - **Icon** (`westron-icon`, `components/Icon/README.md`): An icon of westron's registry, drawn as the platform's own
   glyph image: westron adds the names, how a glyph is drawn and what assistive technology hears of it
   (design-language/07, decisions/0011).
 - **IconTile** (`westron-icon-tile`, `components/IconTile/README.md`): A list's mark: a rounded square in the list's
   color with the list's glyph on it, which stands beside a list's title in a row, a screen header, a picker and the card
   a drag carries, and alone above the words of an empty screen.
+- **ListRow** (`westron-list-row`, `components/ListRow/README.md`): The core row of a list or a tree: a title, a second
+  line under it, a leading slot and a trailing slot, at a nesting level with guide lines, on a highlight that shows
+  hover, pressed, selected and a drop onto it.
 - **Rule** (`westron-rule`, `components/Rule/README.md`): A straight line that separates two groups, or marks where a
   dragged item would land: westron's own line, the same on every platform, rather than the system's separator, whose
   thickness and color the system fixes.
@@ -115,12 +121,12 @@ accessibility, and a table of what a platform writes for each attribute.
   style on the platform's own text field, which keeps editing, selection, input methods, the keyboard and the system's
   text input.
 
-## Not on the web yet
+## Not in westron, or not on the web yet
 
-**Disclosure** (`westron-disclosure`) and **ListRow** (`westron-list-row`) have approved contracts and are built on
-Apple, but not on the web yet; issue #42 in westron's repository brings them. Do not imitate them. Where a screen needs
-one, compose a stand-in from the tokens, write on it, visibly, "Not a westron component yet", and mark it with
-`data-westron-gap="<id>: not on the web yet"`, so the platform agent uses the real component.
+Every westron component is on the web. Where a screen needs one westron does not have, do not imitate a platform's:
+compose a stand-in from the tokens, write on it, visibly, "Not a westron component yet", and mark it with
+`data-westron-gap="<what is missing>"`, so that the platform agent asks the person (spec/prototypes/README.md, "The
+components").
 
 ## Patterns
 
