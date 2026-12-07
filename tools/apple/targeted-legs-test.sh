@@ -13,8 +13,10 @@
 #     1/n to n/n, each once, with n no more than the entries (CatalogShard deals every n-th entry from the i-th, so
 #     such shards hold each entry exactly once; CatalogShardTests), and no leg has a field but test, shard and shards
 #     (`entries` would narrow it, unseen in the jobs' names); the check is shown to fail on broken matrices;
-#   - the audit: one entry, one leg with no shard; 4 entries, two shards; every registered entry, one shard per 3; the
-#     tests named go into each leg; `none` and no entries in a targeted run, no audit;
+#   - the audit: one entry, one leg with no shard; 4 light entries, two shards; 4 with two heavy ones
+#     (tools/apple/audit-scope.sh, heavy_entries), three, each heavy one alone; every registered entry, the legs
+#     audit-scope.sh --legs gives for them; the tests named go into each leg; `none` and no entries in a targeted
+#     run, no audit;
 #   - the behaviour tests: classes, one leg a platform; a platform with no classes, its legs of the full run; both;
 #   - the brief's targets: an entry and a class on iOS start at most 3 Mac jobs, a class on macOS 1; a targeted run
 #     always skips "Full run";
@@ -215,17 +217,22 @@ expect "[$chip]" "[]" chip "" "" ""
 expect "[$chip]" "[]" " chip, chip " "" "" ""
 expect '[{"test":"testDarkAppearance testIncreasedContrast","entries":"chip,rule","label":"chip, rule: testDarkAppearance, testIncreasedContrast","slug":"entries"}]' \
   "[]" "chip rule" "testDarkAppearance,testIncreasedContrast" "" ""
-four='"test":"","entries":"icon,list-row,disclosure,empty-state","label":"4 entries","slug":"entries"'
-expect "[{$four,\"shard\":1,\"shards\":2},{$four,\"shard\":2,\"shards\":2}]" "[]" icon,list-row,disclosure,empty-state "" "" ""
+four='"test":"","entries":"icon,icon-tile,surface,rule","label":"4 entries","slug":"entries"'
+expect "[{$four,\"shard\":1,\"shards\":2},{$four,\"shard\":2,\"shards\":2}]" "[]" icon,icon-tile,surface,rule "" "" ""
+heavy='"test":"","entries":"icon,list-row,disclosure,empty-state","label":"4 entries","slug":"entries"'
+expect "[{$heavy,\"shard\":1,\"shards\":3},{$heavy,\"shard\":2,\"shards\":3},{$heavy,\"shard\":3,\"shards\":3}]" "[]" \
+  icon,list-row,disclosure,empty-state "" "" ""
 all_ids="$(tools/apple/audit-scope.sh --registry | wc -l | tr -d ' ')"
 every="$(find platforms/apple/Sources/WestronCatalog -name '*.swift' -print0 | xargs -0 perl -0777 -ne \
   'while (/static\s+let\s+\w+\s*=\s*CatalogEntry\(\s*id:\s*"([^"]+)"/g) { print "$1\n" }' | paste -sd, -)"
 legs="$("$script" "$every" "" "" "" 2> /dev/null | sed -n 's/^audit-legs=//p' | grep -oE '"shard":[0-9]+' | wc -l |
   tr -d ' ')" || legs=""
-if [ "$legs" = $(((all_ids + 2) / 3)) ]; then
-  ok "every entry the catalog declares ($all_ids) is accepted, in $legs legs of at most 3"
+want="$(tools/apple/audit-scope.sh --legs <<< "$every" 2> /dev/null | grep -oE '"shard":"[0-9]' | wc -l | tr -d ' ')" ||
+  want=""
+if [ -n "$want" ] && [ "$legs" = "$want" ]; then
+  ok "every entry the catalog declares ($all_ids) is accepted, in the $legs legs audit-scope.sh --legs gives"
 else
-  fail "every entry the catalog declares ($all_ids): \"$legs\" legs, expected $(((all_ids + 2) / 3))"
+  fail "every entry the catalog declares ($all_ids): \"$legs\" legs, expected ${want:-?}, audit-scope.sh --legs's"
 fi
 
 # The behaviour tests.
