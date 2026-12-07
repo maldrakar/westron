@@ -324,12 +324,17 @@ test("a check drawn checked, or put into the page again, runs no motion; checkin
     main.style.display = "";
   });
   expect(await running(page)).toEqual([]);
-  await page.locator("#bare").uncheck();
+  // Toggled with no press: a pointer's toggle starts the press motion's transform too whenever a frame falls between
+  // the button's down and up and sees the check :active, which this test does not hold (a loaded machine lists it).
+  const toggle = () => page.locator("#bare").evaluate((input) => input.click());
+  await toggle();
+  expect(await page.locator("#bare").isChecked()).toBe(false);
   expect(await running(page)).toEqual(["bare::after opacity", "bare::after scale", "bare::before background-color", "bare::before box-shadow"]);
   // The mark's scale goes back to the pop's start at once, but only once the fade has taken it out of sight.
   expect(await page.evaluate(() => document.getAnimations().find((animation) => animation.transitionProperty === "scale").effect.getTiming().duration)).toBe(0);
   await settle(page);
-  await page.locator("#bare").check();
+  await toggle();
+  expect(await page.locator("#bare").isChecked()).toBe(true);
   expect(await running(page)).toEqual(["bare::after opacity", "bare::after scale", "bare::before --_checkbox-pop", "bare::before background-color"]);
 });
 
@@ -369,6 +374,10 @@ test("forced colors draw the ring in CanvasText and a checked circle in Highligh
      <span id="system" style="forced-color-adjust: none"></span>`,
   );
   await page.emulateMedia({ forcedColors: "active" });
+  // Switched on under checks already drawn, forced colors start their transitions, as any change of the ring's or the
+  // disc's colors does: the ring's shadow fades out and the disc's fill into Highlight. Whether a frame drew the checks
+  // before the switch decides whether they run, so they are finished first, and the reads below see their ends.
+  await settle(page);
   const system = (color) =>
     page.evaluate((color) => {
       const probe = document.getElementById("system");

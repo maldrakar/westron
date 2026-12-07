@@ -145,6 +145,11 @@ function measureFields({ cells, sections, supplement, firefox }) {
           const start = rightToLeft ? box.right - control.getBoundingClientRect().right : control.getBoundingClientRect().left - box.left;
           const end = rightToLeft ? control.getBoundingClientRect().left - box.left : box.right - control.getBoundingClientRect().right;
           const pad = parseFloat(style.paddingInlineStart);
+          // A glyph is a line of the field's text, the line-height the field (the label) resolves, text.font's or the
+          // context's: not the one-line <input>'s, which Firefox never sets tighter than its font's normal line (above).
+          // In Playwright's Linux image system-ui's normal line at body.regular's 17 px is 23 px, a pixel more than
+          // body.regular's 22, so there the <input>'s line is 23 and the glyph's, rightly, 22.
+          const line = parseFloat(style.lineHeight);
           if (!near(start, pad + (glyphs[0] ? size + gap : 0), 0.5)) problems.push(`${at}: the text starts ${start} in, expected ${pad + (glyphs[0] ? size + gap : 0)}`);
           if (!near(end, pad + (glyphs[1] ? size + gap : 0), 0.5)) problems.push(`${at}: the text ends ${end} in, expected ${pad + (glyphs[1] ? size + gap : 0)}`);
           for (const [pseudo, name, part] of [["::before", glyphs[0], "leadingIcon"], ["::after", glyphs[1], "trailingIcon"]]) {
@@ -156,7 +161,7 @@ function measureFields({ cells, sections, supplement, firefox }) {
             const glyphFont = tokens[`${part}.font`];
             check(`${part}.font`, glyph.fontSize, glyphFont === null ? context.fontSize : probe({ "font-size": v(glyphFont, "font-size") }, "font-size"));
             if (!near(parseFloat(glyph.width), size)) problems.push(`${at}: ${part} is ${glyph.width} wide, expected ${size}px`);
-            if (!near(parseFloat(glyph.height), lineHeight, 0.5)) problems.push(`${at}: ${part} is ${glyph.height} high, expected a line, ${lineHeight}px`);
+            if (!near(parseFloat(glyph.height), line, 0.5)) problems.push(`${at}: ${part} is ${glyph.height} high, expected a line, ${line}px`);
             check(`${part}.color`, glyph.backgroundColor, probe({ "background-color": v(tokens[`${part}.color`]) }, "background-color"));
             check(`${part}'s glyph`, glyph.maskImage, probe({ "mask-image": v(`glyph.${name}`) }, "mask-image"));
           }
