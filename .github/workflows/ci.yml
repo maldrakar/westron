@@ -31,10 +31,8 @@ jobs:
   #     render reads, and
   #     when it changes a component an audit of that component's entries in legs of at most 3, a Mac job each
   #     (`tools/apple/audit-scope.sh --legs`, since 2026-11-30), each leg 10.4 min before its first entry and 5.6 min an
-  #     entry: Rule's one entry one leg of about 16 min, Button's five two legs of about 27 and 22; a heavy entry
-  #     (list-row, list-row-in-list, disclosure, button-states, button-floating) alone in a leg since 2026-12-07,
-  #     so a scope with one takes more legs (Button's 10 entries 8, not 4; see accessibility-audit). Documents alone
-  #     take no Mac job; the references alone (the commit snapshot-references.yml makes) take snapshots alone;
+  #     entry: Rule's one entry one leg of about 16 min, Button's five two legs of about 27 and 22. Documents alone take
+  #     no Mac job; the references alone (the commit snapshot-references.yml makes) take snapshots alone;
   #   a push to main: no apple; snapshots only when what the render reads changed since the head of the last push run
   #     on main that succeeded (mac-scope and the snapshots comment say why).
   # A job skipped by its `if:` reports "skipped", which a required status check takes as passed; on 2026-12-04 main
@@ -235,7 +233,7 @@ jobs:
           # Without rename detection, a file moved out of a component is listed under its old path too.
           git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           entries="$(tools/apple/audit-scope.sh < "$RUNNER_TEMP/changed.txt")"
-          # At most 3 entries a leg, and a heavy entry alone in its leg (see accessibility-audit below).
+          # At most 3 entries a leg (see accessibility-audit below); more are split into shards of up to 3.
           legs="$(tools/apple/audit-scope.sh --legs <<< "$entries")"
           echo "entries=$entries" | tee -a "$GITHUB_OUTPUT"
           echo "legs=$legs" | tee -a "$GITHUB_OUTPUT"
@@ -245,8 +243,7 @@ jobs:
     name: Accessibility audit — changed components${{ matrix.name }}
     # The five configurations of CatalogAccessibilityAuditTests (`tools/apple/check.sh a11y ios`, an xcodebuild run for
     # each since 2026-11-30, below) for the entries audit-scope found, in one job, in shards of at most 3 entries when
-    # they are more than 3, each heavy entry alone in its shard (`tools/apple/audit-scope.sh --legs`, heavy_entries;
-    # 2026-12-07 below). Skipped when there are none, and on a push to main.
+    # they are more than 3 (`tools/apple/audit-scope.sh --legs`). Skipped when there are none, and on a push to main.
     # When this `if:` is false, GitHub reports one skipped check under the unexpanded matrix name, so this job must
     # never be a required check: a pull request that skips it would wait for it forever.
     #
@@ -319,28 +316,6 @@ jobs:
     # leg; later the leg fails with its logs. Until 2026-12-05 the estimate was half the budget (25 min), and the leg
     # of run 47061167790 was refused its retry. A full nightly leg names no entries, so it still takes half its budget
     # of 58 and retries the same failure only in its first 29 min.
-    #
-    # 2026-12-07 (#153): some entries are heavy, about three others' time each, and three of them do not fit one leg.
-    # PR #295 put list-row, list-row-in-list and disclosure in one leg; both attempts lost (run 47756071763). Attempt
-    # 2: the build until 10.5 min in; testDefaultSettings 728.8 s, 243 s an entry against the 90 s estimated;
-    # testAccessibilityDynamicType failed for infrastructure in list-row after 261 s ("Timed out while evaluating UI
-    # query"), a restart of 99 s; testIncreasedContrast the same in disclosure after 375 s (about 125 s an entry), a
-    # restart of 101 s; at 51 min the deadline, at the start of testDarkAppearance. Even with no failure, by those
-    # times: 10.5 + 3 × (243 + 360 + 3 × 125) s + 5 × 40 s (a run each) = 10.5 + 48.9 + 3.3 = 62.7 min, past the 51.
-    # PR #285's shard 3/4 held button-states and button-floating alone, each with a screen whose audit gives up in
-    # 15 s twice a test, and met the deadline at the start of its fourth test while its other shards of 2–3 entries
-    # passed in 27–34 min. So `tools/apple/audit-scope.sh --legs` puts each heavy entry (its heavy_entries, with these
-    # runs) alone in its leg: the fewest shards n that leave each heavy entry alone and no leg above 3. A shard i/n
-    # takes every n-th entry from the i-th (CatalogShard), so the entry at index k is alone when k < n and k + n is at
-    # least the count; the legs are still WESTRON_ENTRY and WESTRON_ENTRY_SHARD, and what --legs prints is what the
-    # shards select (tools/apple/audit-scope-test.sh holds it for every contract's scope). One heavy entry's leg, by
-    # the same times: 10.5 + (243 + 360 + 3 × 125) / 60 + 3.3 = about 30 min, and about 35 with one failure, its
-    # restart and the retry of that entry, 16 min inside the deadline. The price: more legs, each paying the 10.4 min
-    # before its first entry again (list-row's scope 2 legs, not 1; Checkbox's 5, not 2; IconTile's 4, not 2;
-    # Button's 8, not 4), and with at most 5 Mac jobs at once, Button's last legs queue. Shards cannot do better: an
-    # entry is alone in a shard of every n-th only when n is at least about half the count, so a scope with a heavy
-    # entry in its middle takes at least half its count in legs; legs that each name their own entries would, but
-    # need ci.yml's matrix and the nightly's targeted legs (tools/apple/targeted-legs.sh) to carry them.
     needs: audit-scope
     if: ${{ needs.audit-scope.result == 'success' && needs.audit-scope.outputs.entries != '' }}
     runs-on: xcode-27
