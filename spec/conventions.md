@@ -32,15 +32,17 @@ decisions/0003 rejected.
 
 - **SwiftUI is authoritative.** It is the pilot platform (decisions/0002), and its column is what #20, #21 and
   every Apple component implement now.
-- **Web, GTK and Compose are provisional.** They record the expected mapping so that the contract does not quietly
-  take on SwiftUI assumptions. They are confirmed in phase 6 (web), phase 7 (GTK) and phase 8 (Compose), and
-  checked first by the Button prototype on web and GTK (#26). Until then, a provisional cell is a direction, not a
-  rule. The shape of the web library is decided (#40, decisions/0020: styles on native elements, no custom
-  elements). The web column is no longer provisional where a component is implemented, Button (#41), Text, Icon,
-  Surface, Rule, IconTile, Checkbox, Chip and TextField (#42): the rows for naming, forms, enum, token and icons
-  options, size, bool, states, the context a style reads, the extension of a system view, slots, the roles they have,
-  the label that is not drawn and defaults say what the web does. A cell that still names a custom element or a choice "decided
-  in #40" is read through that decision's point 2.2 until #42 brings the component that needs it.
+- **GTK and Compose are provisional; the web is implemented.** The provisional columns record the expected mapping so
+  that the contract does not quietly take on SwiftUI assumptions. They are confirmed in phase 7 (GTK) and phase 8
+  (Compose); the web's and GTK's were checked first by the Button prototype (#26). Until then, a provisional cell is a
+  direction, not a rule. The web's is no longer provisional since phase 6: the shape of the web library is decided (#40,
+  decisions/0020: styles on native elements, no custom elements), and all eleven components are implemented on the web,
+  Button (#41), Text, Icon, Surface, Rule, IconTile, Checkbox, Chip, TextField, ListRow and Disclosure (#42). The rows
+  for naming, forms, enum, token and icons options, size, bool, states, the context a style reads, the extension of a
+  system view, slots, the roles they have, the label that is not drawn and defaults say what the web does. Two cells
+  were not rewritten and still name a custom element, "Accessibility: keyboard intents" and "The `platforms` block": no
+  component needed one, since decisions/0020 rejected them, so they are read through its point 2.2: an own component is
+  the class `westron-<id>` on a native element or on the product's, never a custom element.
 - **Two cases on every platform** (decisions/0003, chapter 09): when the platform has a system control, westron
   gives it a style and extensions; when it has none, westron builds its own component, named as in the contract with
   no prefix. A cell covers both cases where they differ. A system view that takes no style, such as SwiftUI's
@@ -234,8 +236,9 @@ choose a form by a parameter the system control already says.
 - **The snapshot matrix** puts the form first among its axes, each form on a sheet of its own (`form-selectable`), its
   rows rest and the states that form enters; the generated `<Component>MatrixValues` gives the cell the form as
   `<Component>Form`. No option may be named `form`.
-- **Other platforms.** The web and GTK name their bases per form too (`<button>`, `<span>`; `GtkToggleButton`,
-  `GtkButton`, `GtkLabel`), provisional until their phases.
+- **Other platforms.** The web names its bases per form too, as built (Chip's `<label>` around `<input
+  type="checkbox">`, `<button>`, `<span>`), and GTK (`GtkToggleButton`, `GtkButton`, `GtkLabel`), provisional until
+  phase 7.
 
 ### Sizes and `controlSize`
 

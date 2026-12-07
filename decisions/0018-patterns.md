@@ -111,3 +111,9 @@ Considered and rejected:
 2. **A product's own patterns.** Whether a product keeps its own compositions in this format, in its repository.
 3. **The version an agent reads** is decisions/0016's open point 2: a pattern can be newer than the WestronUI a
    product is pinned to.
+
+## Note of 2026-12-07: the patterns' web sections are deferred
+
+Open point 1 expected each pattern's web section with phase 6. Phase 6 closed on 2026-12-07 without them, and the
+owner decided that day to defer them, to no phase yet; issue #306 holds them. Each pattern's "Not covered" names the
+web with #306. The body above is unchanged.

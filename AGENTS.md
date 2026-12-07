@@ -39,7 +39,7 @@ Button slice on Apple (phase 2), before a second component (`reports/`, section 
 | `tokens/` | DTCG 2025.10 tokens, the mode resolver `westron.resolver.json` (decisions/0010) and `palette.json`, the anchors the color ramps are generated from (decisions/0012) |
 | `spec/components/<id>/` | Component contract `<id>.spec.yaml`, its decisions and reference screenshots (phase 2) |
 | `spec/patterns/<id>.md` | Patterns: compositions of components, system containers and tokens for one job on a screen, with rules and an example; Markdown with front matter (decisions/0018), held by `tools/westron patterns check`; the approved ones are copied into the plugin's `context/patterns/` |
-| `spec/conventions.md` | How each contract concept maps to platform API: SwiftUI authoritative, web, GTK and Compose provisional |
+| `spec/conventions.md` | How each contract concept maps to platform API: SwiftUI authoritative, the web as implemented for the eleven components, GTK and Compose provisional |
 | `spec/icons/icons.yaml` | Icon registry: westron's icon names, what each glyph draws, its SF Symbol, its web glyph (`lucide/shopping-bag`, or `none`), the default (decisions/0011) |
 | `platforms/apple/Sources/WestronTokens/` | Token values as plain Swift with no imports, generated (decisions/0010) |
 | `platforms/apple/Sources/WestronContract/` | The contracts' vocabulary: the generated option enums (`ButtonVariant`, `RuleAxis`), with no imports, for a product's shared code; `WestronUI` re-exports it (decisions/0017) |
@@ -229,8 +229,8 @@ reopen the pull request), and merge only then, or the push to `main` fails.
 hand, `gh workflow run docs.yml --ref main` (decisions/0021, point 4): a Mac job builds DocC (`check.sh docs`), a
 Linux job the site with it (`tools/westron site --swift`) and uploads it with `actions/upload-pages-artifact`, and a
 job `deploy` publishes it, on `main` only; on a branch the run builds the artifact `github-pages` and deploys nothing.
-It costs one Mac job a run; nothing on a pull request runs it, so a change to it takes no Mac job. Its first
-deployment needs the repository's Pages source set to "GitHub Actions", the owner's setting.
+It costs one Mac job a run; nothing on a pull request runs it, so a change to it takes no Mac job. The
+repository's Pages source is "GitHub Actions".
 Before you push, know what the push will cost: `git fetch origin main && git diff --name-only --no-renames
 origin/main...HEAD | tools/apple/ci-scope.sh` prints the Mac jobs a pull request of the branch's commits starts
 (`apple` and its steps, `snapshots`, and `web`, the Linux job of the web; on stderr, why everything runs, when the

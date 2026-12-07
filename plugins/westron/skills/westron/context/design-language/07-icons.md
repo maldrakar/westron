@@ -79,9 +79,10 @@ registry, each a filled shape with its mark cut out:
 - **Every mapped symbol must exist.** A symbol name that does not exist draws nothing and says nothing. A test asks the
   system for every symbol, and another looks each one up in the system's availability list (`name_availability.plist`)
   for iOS 17, macOS 14 and watchOS 10.
-- **The platform phases map the names.** Phase 6 (web) maps them to westron's own set, phase 7 (GNOME) to Adwaita
-  icons, phase 8 (Android) to Material Symbols. The first of them draws the domain icons on westron's grid. The
-  formats in the table are the research's proposal (5.3); each platform settles its own.
+- **The platform phases map the names.** Phase 6 (web) mapped them to Lucide's and Tabler's glyphs, and `list`, which
+  neither draws, to the registry's default; phase 7 (GNOME) maps them to Adwaita icons, phase 8 (Android) to Material
+  Symbols. westron's own glyphs, the domain icons on westron's grid, are deferred to no phase yet (#307, the owner's
+  decision of 2026-12-07). The formats in the table are the research's proposal (5.3); each platform settles its own.
 - **The names do not change with the platform.** Each platform maps the same names to its own glyphs.
 
 ## Drawing

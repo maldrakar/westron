@@ -349,7 +349,7 @@ more than about ten seconds, which Nielsen gives "a percent-done indicator as we
 user to interrupt the operation", and its Cancel or Pause (the HIG: "When it’s feasible, let people halt processing");
 placeholder content in the shape of what comes (G2); a wait inside one row or one field, such as a row that saves on
 its own; the system's launch screen; a product's own loading animation, which the HIG keeps for games; watchOS (#34),
-where the HIG asks to "avoid showing a loading indicator" as much as possible; the web, with phase 6.
+where the HIG asks to "avoid showing a loading indicator" as much as possible; the web, deferred (#306).
 
 ## Gaps
 
