@@ -279,7 +279,20 @@ test("a product that keeps the state itself fades the reveal of a press too; con
       document.getElementById("own-items").hidden = !expanded;
     }),
   );
-  const running = () => page.evaluate(() => document.getAnimations().map((animation) => `${animation.effect.target.id}${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty}`).sort());
+  // Every motion that runs but the press's feedback, the circle's fill and the glyph's scale: a keyboard's press holds
+  // the chevron :active too, and when the list is read its release may still be in motion (WebKit on the CI runner).
+  // What this test proves is the reveal, the content's fade and the glyph's turn; any other motion still fails it.
+  const feedback = ["::before background-color", "::after scale"];
+  const running = () =>
+    page.evaluate(
+      (feedback) =>
+        document
+          .getAnimations()
+          .map((animation) => `${animation.effect.target.id}${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty}`)
+          .filter((motion) => !feedback.some((press) => motion.endsWith(press)))
+          .sort(),
+      feedback,
+    );
   await page.locator("#own").focus();
   await page.keyboard.press("Space");
   await expect(page.locator("#own")).toHaveAttribute("aria-expanded", "true");
