@@ -142,7 +142,8 @@ jobs:
     name: >-
       Accessibility audit — ${{ matrix.label || matrix.test }}${{ matrix.shard && format(' ({0}/{1})', matrix.shard, matrix.shards) || '' }}
     # In a full run, sixteen parallel jobs, each with its own catalog build. In a targeted run, the legs `audit-needed`
-    # builds for the entries named, as a pull request's (ci.yml): at most 3 entries a leg, each with the tests named
+    # builds for the entries named, as a pull request's (ci.yml): at most 3 entries a leg, and a heavy entry alone in
+    # its leg (tools/apple/audit-scope.sh --legs, heavy_entries; since 2026-12-07), each with the tests named
     # or all five, named after the entries (`label`), their artifacts `a11y[-retried]-entries[-shard<i>of<n>]`
     # (`slug`); none when no entries are named. When this `if:` is false, GitHub reports one skipped check under the
     # unexpanded matrix name, so the legs must never be required checks. A full run fails open (`audit-needed` failed:
