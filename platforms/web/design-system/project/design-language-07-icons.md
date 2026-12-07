@@ -65,6 +65,9 @@ registry, each a filled shape with its mark cut out:
 | Android | Material Symbols | westron's glyph as a vector drawable |
 | Web | westron's set | westron's glyph as an inline SVG |
 
+The web as built draws each name's Lucide or Tabler glyph as a CSS mask of its SVG over the text's color, generated
+into `icons.css` (Icon's contract, `platforms.web`; decisions/0020, point 2.2).
+
 - **Apple comes first.** Every name in the registry maps to an SF Symbol today, and every name but `list` to its web
   glyph, from Lucide or Tabler (`web` in the registry, decisions/0011, notes of 2026-12-06 and 2026-12-07). A domain
   icon from westron's set becomes a custom symbol. Converting the masters with SwiftDraw needs a spike first, with the
