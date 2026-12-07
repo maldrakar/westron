@@ -1,0 +1,101 @@
+name: Documentation site
+
+# Publishes westron's documentation site to GitHub Pages, at https://maldrakar.github.io/westron/ (decisions/0021,
+# point 4, option 1, chosen by the owner on 2026-12-07). Run by hand, never on a push, since each run costs a Mac job:
+#
+#   gh workflow run docs.yml --ref main
+#
+# (or "Run workflow" on the Actions tab). Three jobs:
+#   - `swift`, on a Mac: the DocC documentation of WestronUI, WestronContract and WestronTokens, as ci.yml's step
+#     "Documentation (DocC)" builds it (`tools/apple/check.sh docs`, with --warnings-as-errors), for the base path
+#     /westron/swift, and uploaded as one tar, as ci.yml's `docs-swift` is (DocC names some files with a colon, which
+#     upload-artifact refuses);
+#   - `site`, on Linux in the tools' container, as ci.yml's job `tools` runs them: `tools/westron site` builds the site
+#     from the commit the run is on, with DocC's output at swift/, checks that every page is there and every link and
+#     anchor resolves, and uploads it with actions/upload-pages-artifact (the artifact `github-pages`, a tar inside the
+#     zip, which can be downloaded and opened from any run). On Linux, not on the Mac, so that the Mac job builds no
+#     tools, and because the upload's archive step needs GNU tar on macOS (`gtar`), which the Mac image may lack;
+#   - `deploy`, only on main: actions/deploy-pages in the environment `github-pages`. On any other ref the two build
+#     jobs run and the artifact is there to open, but nothing is published.
+# Before the first deployment the repository's Pages source must be "GitHub Actions" (Settings, Pages, "Build and
+# deployment"), a setting only the owner changes; until then `deploy` fails, and the build jobs still pass.
+# Nothing on a pull request runs this workflow, so a change to it takes no Mac job there (tools/apple/ci-scope.sh).
+on:
+  workflow_dispatch:
+
+# One run at a time, whichever ref: two publications never overlap, and one in progress is never cancelled (a deployment
+# cut short can leave Pages between two versions); a newer run waits.
+concurrency:
+  group: docs-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    name: Swift documentation (DocC)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # The project site's path, /westron/, and swift/ under it (decisions/0021, point 2.5); check.sh's default too.
+      WESTRON_DOCS_BASE_PATH: westron/swift
+    steps:
+      - uses: actions/checkout@v7
+      - name: Xcode and Swift
+        run: |
+          source tools/apple/xcode-env.sh
+          xcodebuild -version
+          swift --version
+      - name: Documentation (DocC)
+        run: tools/apple/check.sh docs
+      - name: Documentation's site as a tar
+        run: tar -cf .build/docs/docs-swift.tar -C .build/docs swift
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs-swift
+          path: .build/docs/docs-swift.tar
+          retention-days: 14
+          if-no-files-found: error
+
+  site:
+    name: Site, with the Swift documentation
+    needs: swift
+    runs-on: ubuntu-24.04
+    # On Linux, as ci.yml's job tools: the tools must not depend on Apple (decisions/0009).
+    container: swift:6.4-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: docs-swift
+          path: .build/docs
+      - name: The site
+        run: |
+          set -euo pipefail
+          tar -xf .build/docs/docs-swift.tar -C .build/docs
+          # The commit in each page's footer: the one this run checked out (the tools' default on CI too).
+          tools/westron site --out .build/site --swift .build/docs/swift --commit "$GITHUB_SHA"
+          echo "$(du -sh .build/site | cut -f1) in $(find .build/site -type f | wc -l | tr -d ' ') files"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .build/site
+          retention-days: 14
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: site
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

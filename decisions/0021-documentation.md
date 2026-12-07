@@ -5,7 +5,8 @@ of 2026-12-06, recorded in CLAUDE.md ("Standing permission (the owner, 2026-12-0
 the owner's confirmation when the coordinator shows him what it decided. Written by an implementer of the coordinating
 agent from the issue and the sources as they stand at `8f8d5b10`; the coordinating agent accepted it as written and
 answered four of its open questions under the delegation, and the three that make something public or change a
-repository setting stay the owner's ("Open questions for the owner"). The toolchain facts below were measured in a
+repository setting stay the owner's ("Open questions for the owner"); the owner answered those three on 2026-12-07
+("Note of 2026-12-07: publication (piece 4)"). The toolchain facts below were measured in a
 scratch copy of the repository with Xcode 27.2 (Swift 6.4.2) on 2026-12-06; the commands and their output are in
 "Appendix: measurements".
 
@@ -347,15 +348,17 @@ for its links into DocC.
 The coordinating agent answered questions 3 to 6 on 2026-12-06 as recommended, under the owner's standing permission,
 pending the owner's confirmation: no picture for a component not yet on the web (3); swift-markdown, pinned exactly,
 in `tools/Package.swift` only (4); the READMEs' sections copied by heading (5); the coverage printed, with no floor
-(6). Questions 1, 2 and 7 stay open: they are the owner's, since they make something public and change a repository
-setting. Until they are answered, option 2 of point 4 holds (CI artifacts only), pieces 1 to 3 of point 6 are built,
-piece 4 waits for the owner, and piece 5 is not built.
+(6). Questions 1, 2 and 7 were left to the owner, since they make something public and change a repository setting;
+until they were answered, option 2 of point 4 held (CI artifacts only), pieces 1 to 3 of point 6 were built, and
+piece 4 waited. The owner answered them on 2026-12-07 as recommended: GitHub Pages, the project site's address, by
+hand from `main` ("Note of 2026-12-07: publication (piece 4)"). Piece 5 is not built.
 
 1. **Publish the site, and where?** The options are in point 4. *Recommended:* CI artifacts while the pieces land,
    then GitHub Pages from a workflow run by hand on `main`, once #42 puts the eleven components on the web, since the
-   live components are what the site adds. It needs you to set the Pages source to "GitHub Actions".
+   live components are what the site adds. It needs you to set the Pages source to "GitHub Actions". *Answered on
+   2026-12-07:* GitHub Pages from a workflow (option 1 of point 4).
 2. **The address.** The project site `https://maldrakar.github.io/westron/`, or a domain of your own (a CNAME and its
-   DNS; DocC's base path changes with it). *Recommended:* the project site.
+   DNS; DocC's base path changes with it). *Recommended:* the project site. *Answered on 2026-12-07:* the project site.
 3. **Apple's components that are not on the web yet.** Their site pages without a picture, or with pictures from the
    Apple references, which the publishing job would fetch from Git LFS. *Recommended:* no picture; #42 makes the gap
    short, and a picture of one theme at one size says less than the catalog.
@@ -370,7 +373,8 @@ piece 4 waits for the owner, and piece 5 is not built.
    which their enum explains, generated initializers and the value types' stored properties in `Westron.swift`; a
    floor would ask for text the contracts do not have.
 7. **When a publication happens.** By hand from `main`, on every push to `main` that changes a source, or at releases.
-   *Recommended:* by hand until westron has tags, then as a step of `/release` (gate 3), yours.
+   *Recommended:* by hand until westron has tags, then as a step of `/release` (gate 3), yours. *Answered on
+   2026-12-07:* as recommended, by hand from `main`.
 
 ## Appendix: measurements
 
@@ -542,3 +546,47 @@ What building `Site` (`tools/Sources/WestronTools/Site/`) settled that point 3 d
   it changes `ci.yml` and the hook's rules, and a change to any Swift file of `tools/` starts `apple`, its step
   `format` and `tools_macos` anyway. The artifact `site-web` of the job `tools` is built without `swift/`, so its
   "Swift documentation" links lead nowhere until the site is published with DocC's output (point 4).
+
+## Note of 2026-12-07: publication (piece 4)
+
+The owner answered open questions 1, 2 and 7 on 2026-12-07, in Russian: "публикуй на GitHub Pages, адрес как
+рекомендуешь" ("publish on GitHub Pages, the address as you recommend"). So option 1 of point 4: GitHub Pages from a
+workflow, at the project site `https://maldrakar.github.io/westron/` (no domain of westron's own, so DocC's base path
+stays `westron/swift`), published by hand from `main`, as question 7 recommended, now that #42 has put the components on
+the web. What was built, `.github/workflows/docs.yml`:
+
+- **Run by hand only**, `gh workflow run docs.yml --ref main` (`workflow_dispatch`, no other trigger), one run at a time
+  (the concurrency group `docs-pages`, whichever ref, never cancelling a run in progress).
+- **Three jobs, as point 4 option 1 has them.** `swift`, on a Mac (`xcode-27`, the Xcode of `.xcode-version`), runs
+  `tools/apple/check.sh docs` with `WESTRON_DOCS_BASE_PATH=westron/swift` and uploads `.build/docs/swift/` as one tar in
+  the artifact `docs-swift`, as ci.yml's documentation step does (DocC's file names with a colon). `site`, on Linux in
+  `swift:6.4-noble` as ci.yml's job `tools`, unpacks it and runs `tools/westron site --out .build/site --swift
+  .build/docs/swift --commit "$GITHUB_SHA"`, which checks every page and link after it builds, then uploads
+  `.build/site` with `actions/upload-pages-artifact`. `deploy` runs `actions/deploy-pages` in the environment
+  `github-pages`, only when the ref is `main`; on another ref the build jobs run and the artifact `github-pages` (a tar
+  inside the zip) is the site as it would be published, and nothing deploys.
+- **Why the site is built on Linux, not on the Mac.** One Mac job could build both, but it would also build the tools
+  (swift-syntax and swift-markdown among them) on a Mac runner, of which five run at once for the whole repository; and
+  `upload-pages-artifact` archives with GNU tar on macOS (`gtar`), which this Mac does not have and the `xcode-27` image
+  may not either. The DocC output crosses between the jobs as the 11 MB tar.
+- **Permissions.** The workflow's token reads the contents only; `deploy` alone has `pages: write` and
+  `id-token: write`, the two that `actions/deploy-pages` asks for. The actions are pinned by major version, as in the
+  other workflows: `checkout@v7`, `upload-artifact@v7`, `download-artifact@v8`, `upload-pages-artifact@v5`,
+  `deploy-pages@v5` (their latest releases on 2026-12-07).
+- **Its scope on a pull request.** Nothing on a pull request runs this workflow, so `tools/apple/ci-scope.sh` places it
+  with the other workflows that no Mac job of ci.yml reads, and `ci-scope-test.sh`'s case "the other workflows" holds
+  it; without that it would be "a path no rule places" and run every Mac job. The pull request that adds it changes
+  `ci-scope.sh`, so it runs every Mac job once.
+- **Measured locally** (2026-12-07, on the Mac of this repository, at `5b96e572`): `WESTRON_CHECK_CACHE=0
+  WESTRON_DOCS_BASE_PATH=westron/swift tools/apple/check.sh docs`, 13 s, `docs: 1850 files, 11M in .build/docs/swift,
+  for the base path /westron/swift`; the tar unpacked into a scratch folder and `tools/westron site --out .build/site
+  --swift <it> --commit 5b96e572…`, 38 s with the tools' package resolved, `site: .build/site: 36 pages of its own,
+  3087 files, swift/ from …, every page is there and every link resolves`; the output 15 MB (11 MB `swift/`, 2.4 MB
+  `catalog/`, 0.4 MB `dist/`), 2,012 files, with `index.html`, `components/button.html` and
+  `swift/documentation/westronui/index.html`. Within GitHub's limits of point 4.
+- **What the first publication needs.** The repository's Pages source set to "GitHub Actions" (Settings, Pages, "Build
+  and deployment"), which the owner sets and no agent changes; until then `deploy` fails and the build jobs pass. The
+  environment `github-pages` that setting creates allows deployments from `main`. Piece 4's done check is then a
+  dispatch on a branch (the artifact uploads, `deploy` is skipped, the artifact opens), and a dispatch on `main` once
+  the source is set (the address answers); neither has run yet. The DocC articles' links to the site
+  (`DocCCatalogs.siteURL`) and the site's "Swift documentation" links resolve once it has.

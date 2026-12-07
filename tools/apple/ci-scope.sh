@@ -116,7 +116,7 @@ snapshot_rule="$snapshot_code|$snapshot_scripts|^(\.xcode-version|\.lfsconfig|\.
 # Linux-only checks' data, the scripts no Mac job runs (the audit's scope, a targeted nightly run's legs, the lock's
 # test, the audit's retry test and the record of passes' test, run on Linux, and the agent's screenshots), the
 # generated agent context, the web (platforms/web/: the Linux jobs `tools` and `web` check it), the other workflows.
-other_workflows='^\.github/workflows/(accessibility-audit|snapshot-references)\.yml$'
+other_workflows='^\.github/workflows/(accessibility-audit|snapshot-references|docs)\.yml$'
 scripts_no_mac_job_runs='^tools/apple/(audit-scope|audit-scope-test|targeted-legs|targeted-legs-test|lock-test'
 scripts_no_mac_job_runs+='|a11y-retry-test|check-cache-test|catalog-screenshot|ci-scope-test)\.sh$'
 mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|tokens|plugins|platforms/web)/|^\\.claude(-plugin)?/"

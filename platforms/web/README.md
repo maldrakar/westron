@@ -335,6 +335,13 @@ It copies `catalog/` and `dist/` as they are, draws each component on the web li
 preview tables, and checks every link after it builds (`tools/check.sh site`). The output is not committed; CI keeps
 the build of its job `tools` as the artifact `site-web`.
 
+It is published to GitHub Pages, at `https://maldrakar.github.io/westron/`, by hand from `main`:
+`gh workflow run docs.yml --ref main` (`.github/workflows/docs.yml`, decisions/0021, point 4). A Mac job builds the
+DocC output (`tools/apple/check.sh docs`, for the base path `westron/swift`), a Linux job builds the site with it at
+`swift/` for the commit the run is on, and a job `deploy` publishes it, on `main` only; on another ref the run stops
+before `deploy`, and its artifact `github-pages` (a tar inside the zip) is the site as it would be published. The
+first deployment needs the repository's Pages source set to "GitHub Actions", which the owner sets.
+
 ## `generated/tokens.css`
 
 westron's semantic tokens as CSS custom properties, generated from `tokens/` and `tokens/westron.resolver.json` by
