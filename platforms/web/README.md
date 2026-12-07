@@ -343,7 +343,7 @@ It is published to GitHub Pages by running, by hand from `main`, `gh workflow ru
 DocC output (`tools/apple/check.sh docs`, for the base path `westron/swift`), a Linux job builds the site with it at
 `swift/` for the commit the run is on, and a job `deploy` publishes it, on `main` only; on another ref the run stops
 before `deploy`, and its artifact `github-pages` (a tar inside the zip) is the site as it would be published. The
-first deployment needs the repository's Pages source set to "GitHub Actions", which the owner sets.
+repository's Pages source is "GitHub Actions".
 
 ## `generated/tokens.css`
 

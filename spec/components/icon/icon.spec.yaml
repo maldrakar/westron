@@ -109,8 +109,9 @@ platforms:
       role in Onest or Geist Mono has already taken the heavier instance, so its icon steps twice and draws heavier than
       its text, black beside heading.large's Onest ExtraBold, heavy beside code.regular's Geist Mono SemiBold; beside a
       system-font role, text and icon take one step together (decisions/0001, open points). westron's own glyphs become
-      custom symbols built from a variable template, so they get the same weights, scales and alignment, with phase 6
-      (design-language/07, open question 1). On watchOS the icon is drawn as on the other OSes; every role there is the
+      custom symbols built from a variable template, so they get the same weights, scales and alignment, when
+      design-language/07's open question 1 is answered; the owner deferred them on 2026-12-07, to no phase yet (#307).
+      On watchOS the icon is drawn as on the other OSes; every role there is the
       system font, so the Bold Text difference does not arise.
   web:
     strategy: own-component

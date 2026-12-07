@@ -656,7 +656,7 @@ contract has no slot for a control); a form of several steps or pages; dates, pi
 before a sheet with typed text is swiped away or cancelled (`.interactiveDismissDisabled(_:)`, the system's; rule 2); a
 form whose Cancel and primary action stand in the sheet's navigation bar, where the HIG places them on iOS (rule 7);
 a sheet's size on macOS 14, not measured, where a product sizes the sheet itself (`choice-list-sheet`'s rule 7);
-watchOS (#34), where a field opens the system's text input; the web, with phase 6.
+watchOS (#34), where a field opens the system's text input; the web, deferred (#306).
 
 ## Gaps
 

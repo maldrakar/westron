@@ -4,8 +4,8 @@
 ([`../button.spec.yaml`](../button.spec.yaml)) carries over to a native `<button>` and to a stock `GtkButton` without
 SwiftUI assumptions (decisions/0002, "Risk"). The findings are in
 [`../decisions/0002-portability-to-web-and-gtk.md`](../decisions/0002-portability-to-web-and-gtk.md). The web library
-starts in phase 6 (#40) and the GTK library in phase 7; neither starts from these files. Delete this folder when they
-do.
+started in phase 6 (#40), not from these files, and the GTK library starts in phase 7, not from them either. Delete this
+folder when it does.
 
 **Out of date since 2026-11-17:** the owner changed P13 (decisions/0001), so a loading label without an icon now
 widens the button by the indicator and the gap instead of sharing the resting width. The prototypes still keep the

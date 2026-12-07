@@ -321,7 +321,7 @@ struct ChoiceSheet: View {
 
 Several choices at once, or choices confirmed with Done; search in the sheet (`.searchable`, the system's); a list
 short enough for a `Menu`; making a new destination from the sheet; a popover instead of a sheet; the sheet's size on
-macOS 14, not measured, where a product sizes the sheet itself (rule 7); watchOS (#34); the web, with phase 6.
+macOS 14, not measured, where a product sizes the sheet itself (rule 7); watchOS (#34); the web, deferred (#306).
 
 ## Gaps
 

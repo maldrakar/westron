@@ -386,7 +386,7 @@ the system's `.confirmationDialog`, the HIG's action sheet; asking before a shee
 undo after an act, a toast or a snackbar; warnings, successes and news, the other statuses, in a line of their own;
 the detail of a failure, a code or a log line, on request (design-language/01, its question 2); a failure of the whole
 app, at launch, before any screen (the HIG: "Avoid showing an alert when your app starts"); watchOS (#34); the web,
-with phase 6.
+deferred (#306).
 
 ## Gaps
 

@@ -65,6 +65,9 @@ registry, each a filled shape with its mark cut out:
 | Android | Material Symbols | westron's glyph as a vector drawable |
 | Web | westron's set | westron's glyph as an inline SVG |
 
+The web as built draws each name's Lucide or Tabler glyph as a CSS mask of its SVG over the text's color, generated
+into `icons.css` (Icon's contract, `platforms.web`; decisions/0020, point 2.2).
+
 - **Apple comes first.** Every name in the registry maps to an SF Symbol today, and every name but `list` to its web
   glyph, from Lucide or Tabler (`web` in the registry, decisions/0011, notes of 2026-12-06 and 2026-12-07). A domain
   icon from westron's set becomes a custom symbol. Converting the masters with SwiftDraw needs a spike first, with the
@@ -74,9 +77,10 @@ registry, each a filled shape with its mark cut out:
 - **Every mapped symbol must exist.** A symbol name that does not exist draws nothing and says nothing. A test asks the
   system for every symbol, and another looks each one up in the system's availability list (`name_availability.plist`)
   for iOS 17, macOS 14 and watchOS 10.
-- **The platform phases map the names.** Phase 6 (web) maps them to westron's own set, phase 7 (GNOME) to Adwaita
-  icons, phase 8 (Android) to Material Symbols. The first of them draws the domain icons on westron's grid. The
-  formats in the table are the research's proposal (5.3); each platform settles its own.
+- **The platform phases map the names.** Phase 6 (web) mapped them to Lucide's and Tabler's glyphs, and `list`, which
+  neither draws, to the registry's default; phase 7 (GNOME) maps them to Adwaita icons, phase 8 (Android) to Material
+  Symbols. westron's own glyphs, the domain icons on westron's grid, are deferred to no phase yet (#307, the owner's
+  decision of 2026-12-07). The formats in the table are the research's proposal (5.3); each platform settles its own.
 - **The names do not change with the platform.** Each platform maps the same names to its own glyphs.
 
 ## Drawing

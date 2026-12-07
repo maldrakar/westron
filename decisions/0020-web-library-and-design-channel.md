@@ -1189,3 +1189,11 @@ rendered before and after and compared equal.
    focusRing.width", which now names bindings only TextField has. The note is drawn inside each theme's section, so
    new words would change every such picture of the web's matrix (1,152 of them, in both engines) and need its
    references recorded again; it changes with the next piece that records them.
+
+## Note of 2026-12-07: westron's own glyphs are deferred
+
+"Consequences" above expected the icon registry to gain a web glyph per name and westron's own glyphs to be drawn for
+the web. The registry gained its web glyphs, Lucide's and Tabler's, one per name but `list`, which draws the
+registry's default (#303, decisions/0011, notes of 2026-12-06 and 2026-12-07). westron's own glyphs were not drawn:
+phase 6 closed on 2026-12-07 without them, and the owner decided that day to defer them, to no phase yet; issue #307
+holds them. The body above is unchanged.

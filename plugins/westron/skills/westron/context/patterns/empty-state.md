@@ -215,8 +215,8 @@ struct EmptyState: View {
 
 Loading (the pattern `loading`) and failures (the pattern `errors`); an empty section of a list, which keeps its
 header and its add row ("When to use"); two actions, or help beside the action; an illustration in the tile's place,
-which design-language/01 leaves open (its question 5); an empty sidebar, menu or picker; watchOS (#34); the web, with
-phase 6.
+which design-language/01 leaves open (its question 5); an empty sidebar, menu or picker; watchOS (#34); the web,
+deferred (#306).
 
 ## Gaps
 

@@ -17,8 +17,8 @@ name: Documentation site
 #     tools, and because the upload's archive step needs GNU tar on macOS (`gtar`), which the Mac image may lack;
 #   - `deploy`, only on main: actions/deploy-pages in the environment `github-pages`. On any other ref the two build
 #     jobs run and the artifact is there to open, but nothing is published.
-# Before the first deployment the repository's Pages source must be "GitHub Actions" (Settings, Pages, "Build and
-# deployment"), a setting only the owner changes; until then `deploy` fails, and the build jobs still pass.
+# The repository's Pages source is "GitHub Actions" (Settings, Pages, "Build and deployment"), a setting only the
+# owner changes; with another source `deploy` fails, and the build jobs still pass.
 # Nothing on a pull request runs this workflow, so a change to it takes no Mac job there (tools/apple/ci-scope.sh).
 on:
   workflow_dispatch:

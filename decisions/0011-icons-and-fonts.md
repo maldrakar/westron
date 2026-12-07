@@ -164,3 +164,11 @@ body above and the note of 2026-12-06 are unchanged but for where the map is wri
   `icons.css`, whose notice it now builds from the registry and `sources.json` with the same text as before.
 - The generated icon tables show the web glyph beside the SF Symbol: the agent context's `icons.md`, the
   documentation site's icons page built from it, and the Design System artifact's `icons.md`.
+
+## Note of 2026-12-07: westron's own glyphs are deferred
+
+"Consequences" above expected the first platform phase, phase 6 (web), to draw the domain icons on westron's grid.
+Phase 6 closed on 2026-12-07 without westron's own glyphs, and the owner decided that day to defer them, together with
+the patterns' web sections (#306), to no phase yet; issue #307 holds them. Until then the web draws Lucide's and
+Tabler's glyphs, and `list`, which neither set draws, the registry's default (the notes of 2026-12-06 and 2026-12-07
+above). The body above is unchanged.
