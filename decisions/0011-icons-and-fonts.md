@@ -141,3 +141,26 @@ the web, where no platform set exists and westron's own set covers every name. T
 - `expand` is Lucide's `maximize-2`, whose arrows point up-right and down-left; Apple's
   `arrow.up.left.and.arrow.down.right` points up-left and down-right. Both draw what the registry says, two diagonal
   arrows pointing away from each other; the glyph is taken as the set draws it, not mirrored.
+
+## Note of 2026-12-07: the web's glyphs in the registry
+
+The owner left to the coordinator where the web's name-to-glyph map lives, on 2026-12-06; the coordinator decided it,
+and it is recorded as decided under the owner's standing delegation (CLAUDE.md), pending the owner's confirmation. The
+body above and the note of 2026-12-06 are unchanged but for where the map is written.
+
+- **The registry holds each icon's web glyph**, `web: <set>/<name>` beside `apple`: the set, `lucide` or `tabler`, and
+  the glyph's path in the set's npm package below `icons/`, without `.svg` (`lucide/shopping-bag`,
+  `tabler/filled/circle-check`). So one file answers what a name draws on each platform, as "The registry" above says
+  it should. `list` is `web: none`, written out rather than left absent: neither set draws it, and the web draws the
+  default there. The default itself is never `none`.
+- **`spec/icons/web/sources.json` no longer names glyphs.** It keeps what the registry does not hold: each set's title,
+  version, address, license and license file (`sets`), and a glyph's provenance where its set's license asks for one,
+  the ten of Lucide's that derive from Feather (`notes`, by the registry's name). A second, hand-written copy of the
+  map could drift from the first; a generated one would mix hand-written and generated parts in one file.
+- **`tools/westron icons check` holds them together**: every icon that names a web glyph has its SVG,
+  `spec/icons/web/<name>.svg`, and no other icon has one; every SVG is a registry icon's; each glyph's set is one of
+  `sources.json`'s, with its license text beside it, and every set draws an icon; every note is on an icon with a web
+  glyph; and `sources.json` has no other keys. `tools/westron generate` runs the same checks before it writes
+  `icons.css`, whose notice it now builds from the registry and `sources.json` with the same text as before.
+- The generated icon tables show the web glyph beside the SF Symbol: the agent context's `icons.md`, the
+  documentation site's icons page built from it, and the Design System artifact's `icons.md`.

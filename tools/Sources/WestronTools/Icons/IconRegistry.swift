@@ -1,12 +1,14 @@
 import Foundation
 import Yams
 
-/// westron's icon registry, `spec/icons/icons.yaml` (decisions/0011): every icon's name, what its glyph draws and its
-/// SF Symbol, in order, and the icon drawn for a name the registry does not know.
+/// westron's icon registry, `spec/icons/icons.yaml` (decisions/0011): every icon's name, what its glyph draws, its
+/// SF Symbol and its web glyph, in order, and the icon drawn for a name the registry does not know.
 ///
 /// The reader is strict: an unknown key, a missing or empty value, a name that is not a lowerCamelCase Swift identifier
-/// or that repeats, a symbol that is not an SF Symbol name or that another icon already draws, and a `default` that
-/// names no icon are all errors, and every one is reported. `tools/westron icons check` runs it.
+/// or that repeats, a symbol that is not an SF Symbol name or that another icon already draws, a web glyph that is
+/// neither `<set>/<name>` nor `none` or that another icon already draws, and a `default` that names no icon are all
+/// errors, and every one is reported. `tools/westron icons check` runs it, then holds the web glyphs to the files of
+/// `spec/icons/web/` (`WebIcons.load()`).
 public struct IconRegistry: Equatable, Sendable {
     public struct Icon: Equatable, Sendable {
         /// The westron name, which products store: `newWindow`. It is also the Swift case and its raw value.
@@ -15,13 +17,61 @@ public struct IconRegistry: Equatable, Sendable {
         public let description: String
         /// The SF Symbol: `macwindow.badge.plus`.
         public let apple: String
+        /// The web glyph, `lucide/app-window-plus`; nil for `web: none`, a name the web draws with the default.
+        public let web: WebGlyph?
 
-        public init(name: String, description: String, apple: String) {
+        public init(name: String, description: String, apple: String, web: WebGlyph? = nil) {
             self.name = name
             self.description = description
             self.apple = apple
+            self.web = web
         }
     }
+
+    /// A web glyph (decisions/0011, notes of 2026-12-06 and 2026-12-07): its set, as `spec/icons/web/sources.json`
+    /// names it in `sets`, and its path in the set's npm package below `icons/`, without `.svg`: `shopping-bag` in
+    /// Lucide, `filled/circle-check` in Tabler. Written `lucide/shopping-bag`, `tabler/filled/circle-check`.
+    public struct WebGlyph: Equatable, Hashable, Sendable, CustomStringConvertible {
+        public let set: String
+        public let name: String
+
+        public init(set: String, name: String) {
+            self.set = set
+            self.name = name
+        }
+
+        /// `<set>/<name>`, as the registry writes it.
+        public var description: String { "\(set)/\(name)" }
+
+        /// The glyph as its set names it: `circle-check, filled` for `filled/circle-check`, a style's folder after the
+        /// name; `shopping-bag` for `shopping-bag`.
+        public var title: String {
+            guard let slash = name.firstIndex(of: "/") else { return name }
+            return "\(name[name.index(after: slash)...]), \(name[..<slash])"
+        }
+
+        /// Reads `<set>/<name>`: the set a lowercase ASCII word, the name one or two parts of lowercase ASCII letters
+        /// and digits joined by hyphens, the parts by a slash (a style's folder, then the glyph).
+        public init?(_ text: String) {
+            let parts = text.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 2 || parts.count == 3,
+                parts[0].unicodeScalars.allSatisfy({ ("a"..."z").contains($0) }), !parts[0].isEmpty,
+                parts.dropFirst().allSatisfy(Self.isGlyphPart)
+            else { return nil }
+            self.init(set: parts[0], name: parts.dropFirst().joined(separator: "/"))
+        }
+
+        static func isGlyphPart(_ part: String) -> Bool {
+            let words = part.split(separator: "-", omittingEmptySubsequences: false)
+            return words.allSatisfy { word in
+                !word.isEmpty && word.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) }
+            }
+        }
+    }
+
+    /// `web: none`: an icon neither of the web's sets draws as its description says, drawn with the default on the web
+    /// until westron draws its own glyph.
+    public static let noWebGlyph = "none"
 
     /// The registry, relative to the repository root.
     public static let defaultFile = "spec/icons/icons.yaml"
@@ -97,7 +147,7 @@ public struct IconRegistry: Equatable, Sendable {
 
     /// The key words of the file.
     static let topKeys = ["default", "icons"]
-    static let iconKeys = ["name", "description", "apple"]
+    static let iconKeys = ["name", "description", "apple", "web"]
 
     /// Whether a name is a lowerCamelCase Swift identifier: an ASCII lowercase letter, then ASCII letters and digits.
     static func isIdentifier(_ name: String) -> Bool {
@@ -200,6 +250,14 @@ extension IconRegistry {
             {
                 report(node, "default names \"\(fallback)\", which is no icon of the registry")
             }
+            if let fallback, let node = fields["default"], let icon = icons.first(where: { $0.name == fallback }),
+                icon.web == nil
+            {
+                report(
+                    node,
+                    "default names \"\(fallback)\", whose web glyph is \(IconRegistry.noWebGlyph): the default draws "
+                        + "on every platform")
+            }
             guard let fallback else { return nil }
             return IconRegistry(icons: icons, fallback: fallback)
         }
@@ -208,6 +266,7 @@ extension IconRegistry {
             var icons: [Icon] = []
             var names: [String: Int] = [:]
             var symbols: [String: String] = [:]
+            var webGlyphs: [WebGlyph: String] = [:]
             for (index, node) in sequence.enumerated() {
                 guard case .mapping(let mapping) = node else {
                     report(
@@ -221,6 +280,8 @@ extension IconRegistry {
                 let name = fields["name"].flatMap { string($0, "\(label): name") }
                 let description = fields["description"].flatMap { string($0, "\(label): description") }
                 let apple = fields["apple"].flatMap { string($0, "\(label): apple") }
+                let webText = fields["web"].flatMap { string($0, "\(label): web") }
+                var web: WebGlyph?? = nil
 
                 if let name, let node = fields["name"] {
                     if !IconRegistry.isIdentifier(name) {
@@ -251,8 +312,25 @@ extension IconRegistry {
                         symbols[apple] = name
                     }
                 }
-                if let name, let description, let apple {
-                    icons.append(Icon(name: name, description: description, apple: apple))
+                if let webText, let node = fields["web"] {
+                    if webText == IconRegistry.noWebGlyph {
+                        web = .some(nil)
+                    } else if let glyph = WebGlyph(webText) {
+                        if let other = webGlyphs[glyph] {
+                            report(node, "\(label): the web glyph \(glyph) is already drawn by icon \"\(other)\"")
+                        } else if let name {
+                            webGlyphs[glyph] = name
+                        }
+                        web = .some(glyph)
+                    } else {
+                        report(
+                            node,
+                            "\(label): web \"\(webText)\" is neither a set and a glyph, \"<set>/<name>\" as "
+                                + "lucide/shopping-bag, nor \(IconRegistry.noWebGlyph)")
+                    }
+                }
+                if let name, let description, let apple, let web {
+                    icons.append(Icon(name: name, description: description, apple: apple, web: web))
                 }
             }
             return icons

@@ -23,41 +23,41 @@ screen. A product asks for a glyph by its name, never by an SF Symbol's name:
 When no name draws what a screen needs, westron lacks the glyph: say so, and do not draw an SF Symbol or an image of the
 product's own in its place. The design language: `design-language/07-icons.md`.
 
-| Name | What it draws | SF Symbol |
-|---|---|---|
-| `.tray` | An open tray, as for incoming mail. | `tray` |
-| `.sun` | The sun with its rays. | `sun.max` |
-| `.calendar` | A calendar page. | `calendar` |
-| `.week` | A calendar page with a clock badge. | `calendar.badge.clock` |
-| `.logbook` | A closed book with lines of text on its cover. | `text.book.closed` |
-| `.trash` | A trash can. | `trash` |
-| `.briefcase` | A briefcase. | `briefcase` |
-| `.house` | A house. | `house` |
-| `.hourglass` | An hourglass. | `hourglass` |
-| `.pen` | A pencil. | `pencil` |
-| `.bag` | A shopping bag. | `bag` |
-| `.wrench` | A wrench. | `wrench` |
-| `.book` | An open book. | `book` |
-| `.folder` | A folder. | `folder` |
-| `.list` | Lines of text, each after a round check box, the first one checked. | `checklist` |
-| `.bullets` | Lines of text, each after a dot. | `list.bullet` |
-| `.ellipsis` | Three dots in a row. | `ellipsis` |
-| `.plus` | A plus sign. | `plus` |
-| `.check` | A check mark. | `checkmark` |
-| `.chevron` | A chevron pointing down. | `chevron.down` |
-| `.grip` | Three horizontal lines, one above another. | `line.3.horizontal` |
-| `.magnifier` | A magnifying glass. | `magnifyingglass` |
-| `.microphone` | A microphone. | `mic` |
-| `.newWindow` | A window with a plus badge. | `macwindow.badge.plus` |
-| `.checkCircle` | A check mark in a circle. | `checkmark.circle` |
-| `.divider` | A rectangle split by a horizontal line into a top and a bottom half. | `rectangle.split.1x2` |
-| `.flag` | A flag on a pole. | `flag` |
-| `.hash` | A number sign. | `number` |
-| `.note` | A note card with lines of text. | `note.text` |
-| `.expand` | Two diagonal arrows pointing away from each other. | `arrow.up.left.and.arrow.down.right` |
-| `.columns` | A rectangle split into three columns. | `rectangle.split.3x1` |
-| `.chevronLeft` | A chevron pointing left. | `chevron.left` |
-| `.checkCircleFill` | A check mark cut out of a filled circle. | `checkmark.circle.fill` |
-| `.xmarkCircleFill` | An x cut out of a filled circle. | `xmark.circle.fill` |
-| `.exclamationTriangleFill` | An exclamation mark cut out of a filled triangle. | `exclamationmark.triangle.fill` |
-| `.infoCircleFill` | A lowercase i cut out of a filled circle. | `info.circle.fill` |
+| Name | What it draws | SF Symbol | On the web |
+|---|---|---|---|
+| `.tray` | An open tray, as for incoming mail. | `tray` | `lucide/inbox` |
+| `.sun` | The sun with its rays. | `sun.max` | `lucide/sun` |
+| `.calendar` | A calendar page. | `calendar` | `lucide/calendar` |
+| `.week` | A calendar page with a clock badge. | `calendar.badge.clock` | `lucide/calendar-clock` |
+| `.logbook` | A closed book with lines of text on its cover. | `text.book.closed` | `lucide/book-text` |
+| `.trash` | A trash can. | `trash` | `lucide/trash` |
+| `.briefcase` | A briefcase. | `briefcase` | `lucide/briefcase` |
+| `.house` | A house. | `house` | `lucide/house` |
+| `.hourglass` | An hourglass. | `hourglass` | `lucide/hourglass` |
+| `.pen` | A pencil. | `pencil` | `lucide/pencil` |
+| `.bag` | A shopping bag. | `bag` | `lucide/shopping-bag` |
+| `.wrench` | A wrench. | `wrench` | `lucide/wrench` |
+| `.book` | An open book. | `book` | `lucide/book-open` |
+| `.folder` | A folder. | `folder` | `lucide/folder` |
+| `.list` | Lines of text, each after a round check box, the first one checked. | `checklist` | none yet: the default, `.bullets` |
+| `.bullets` | Lines of text, each after a dot. | `list.bullet` | `lucide/list` |
+| `.ellipsis` | Three dots in a row. | `ellipsis` | `lucide/ellipsis` |
+| `.plus` | A plus sign. | `plus` | `lucide/plus` |
+| `.check` | A check mark. | `checkmark` | `lucide/check` |
+| `.chevron` | A chevron pointing down. | `chevron.down` | `lucide/chevron-down` |
+| `.grip` | Three horizontal lines, one above another. | `line.3.horizontal` | `lucide/menu` |
+| `.magnifier` | A magnifying glass. | `magnifyingglass` | `lucide/search` |
+| `.microphone` | A microphone. | `mic` | `lucide/mic` |
+| `.newWindow` | A window with a plus badge. | `macwindow.badge.plus` | `lucide/app-window-plus` |
+| `.checkCircle` | A check mark in a circle. | `checkmark.circle` | `lucide/circle-check` |
+| `.divider` | A rectangle split by a horizontal line into a top and a bottom half. | `rectangle.split.1x2` | `lucide/rows-2` |
+| `.flag` | A flag on a pole. | `flag` | `lucide/flag` |
+| `.hash` | A number sign. | `number` | `lucide/hash` |
+| `.note` | A note card with lines of text. | `note.text` | `lucide/notepad-text` |
+| `.expand` | Two diagonal arrows pointing away from each other. | `arrow.up.left.and.arrow.down.right` | `lucide/maximize-2` |
+| `.columns` | A rectangle split into three columns. | `rectangle.split.3x1` | `lucide/columns-3` |
+| `.chevronLeft` | A chevron pointing left. | `chevron.left` | `lucide/chevron-left` |
+| `.checkCircleFill` | A check mark cut out of a filled circle. | `checkmark.circle.fill` | `tabler/filled/circle-check` |
+| `.xmarkCircleFill` | An x cut out of a filled circle. | `xmark.circle.fill` | `tabler/filled/circle-x` |
+| `.exclamationTriangleFill` | An exclamation mark cut out of a filled triangle. | `exclamationmark.triangle.fill` | `tabler/filled/alert-triangle` |
+| `.infoCircleFill` | A lowercase i cut out of a filled circle. | `info.circle.fill` | `tabler/filled/info-circle` |

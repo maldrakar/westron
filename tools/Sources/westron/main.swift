@@ -11,7 +11,7 @@ let usage = """
            tools/westron generate [--check]
            tools/westron tokens check [RESOLVER.json]
            tools/westron tokens contrast [--all] [RESOLVER.json]
-           tools/westron icons check [REGISTRY.yaml]
+           tools/westron icons check [REGISTRY.yaml [GLYPHS-DIRECTORY]]
            tools/westron spec check [FILE.spec.yaml …]
            tools/westron patterns check [FILE.md …]
            tools/westron prototype check [FILE.html …]   (none: spec/prototypes/examples/*.html)
@@ -96,16 +96,26 @@ func checkTokens(_ resolver: String?) throws -> Int32 {
     }
 }
 
-/// The icon registry (decisions/0011): its keys, names, symbols and default.
-func checkIcons(_ file: String?) throws -> Int32 {
-    let file = file ?? IconRegistry.defaultFile
+/// The icon registry (decisions/0011): its keys, names, symbols, web glyphs and default; then the web glyphs held to
+/// it: the SVGs of `spec/icons/web/`, or of the directory given, and their `sources.json`.
+func checkIcons(_ arguments: [String]) throws -> Int32 {
+    let file = arguments.first ?? IconRegistry.defaultFile
+    let glyphDirectory = arguments.dropFirst().first ?? WebIcons.defaultGlyphDirectory
     do {
         let registry = try IconRegistry.load(file: file)
-        print("icons check: \(file): icons: \(registry.icons.count), default: \(registry.fallback), all valid")
+        let web = try WebIcons(registryFile: file, glyphDirectory: glyphDirectory).check()
+        print(
+            "icons check: \(file): icons: \(registry.icons.count), default: \(registry.fallback), "
+                + "web glyphs in \(glyphDirectory): \(web.glyphs.count), \(IconRegistry.noWebGlyph): "
+                + (web.without.isEmpty ? "-" : web.without.joined(separator: ", ")) + ", all valid")
         return 0
     } catch let problems as IconRegistry.Problems {
         for problem in problems.problems { printError(problem.description) }
         printError("icons check: problems: \(problems.problems.count)")
+        return 1
+    } catch let failure as WebIcons.Failure {
+        for problem in failure.problems { printError(problem) }
+        printError("icons check: problems: \(failure.problems.count)")
         return 1
     }
 }
@@ -295,8 +305,8 @@ do {
         exit(try checkTokens(arguments.dropFirst(2).first))
     case ("tokens", "contrast"):
         exit(try checkContrast(Array(arguments.dropFirst(2))))
-    case ("icons", "check") where arguments.count <= 3:
-        exit(try checkIcons(arguments.dropFirst(2).first))
+    case ("icons", "check") where arguments.count <= 4:
+        exit(try checkIcons(Array(arguments.dropFirst(2))))
     case ("spec", "check"):
         exit(try checkSpecs(Array(arguments.dropFirst(2))))
     case ("patterns", "check"):

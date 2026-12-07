@@ -70,9 +70,10 @@ registry, each a filled shape with its mark cut out:
 | Android | Material Symbols | westron's glyph as a vector drawable |
 | Web | westron's set | westron's glyph as an inline SVG |
 
-- **Apple comes first.** Every name in the registry maps to an SF Symbol today. A domain icon from westron's set
-  becomes a custom symbol. Converting the masters with SwiftDraw needs a spike first, with the first domain icon a
-  product needs.
+- **Apple comes first.** Every name in the registry maps to an SF Symbol today, and every name but `list` to its web
+  glyph, from Lucide or Tabler (`web` in the registry, decisions/0011, notes of 2026-12-06 and 2026-12-07). A domain
+  icon from westron's set becomes a custom symbol. Converting the masters with SwiftDraw needs a spike first, with the
+  first domain icon a product needs.
 - **SF Symbols stay on Apple.** They are licensed for Apple platforms only and are never exported as images or SVG for
   another platform (decisions/0007).
 - **Every mapped symbol must exist.** A symbol name that does not exist draws nothing and says nothing. A test asks the

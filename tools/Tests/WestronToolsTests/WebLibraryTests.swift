@@ -79,17 +79,25 @@ struct WebLibraryTests {
         for svg in bad { #expect(!WebIcons.problems(in: svg).isEmpty, "\(svg)") }
     }
 
-    @Test("reads the repository's glyphs and their sources; a glyph no registry icon names, or with no source, fails")
+    @Test(
+        "reads the repository's glyphs and their sources; a glyph no registry icon names, or of an unknown set, fails")
     func iconsRun() throws {
         let files = try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: path("spec/icons/web"))
             .run()
         #expect(files.map(\.path) == [WebIcons.cssFile])
         #expect(files[0].contents.contains("--westron-glyph-xmark-circle-fill"))
         #expect(files[0].contents.contains("  check: Lucide "))
-        #expect(files[0].contents.contains("  xmarkCircleFill: Tabler Icons "))
+        #expect(
+            files[0].contents.contains(
+                "  xmarkCircleFill: Tabler Icons 3.55.0 (@tabler/icons), \"circle-x, filled\", https://tabler.io/icons, "
+                    + "MIT\n"))
+        #expect(
+            files[0].contents.contains(
+                "  bag: Lucide 1.88.0 (lucide-static), \"shopping-bag\", https://lucide.dev, ISC; derived from Feather, "
+                    + "MIT\n"))
         #expect(files[0].contents.contains("dist/licenses/LICENSE-lucide.txt, LICENSE-tabler.txt"))
         // Every name of the registry has its glyph but `list`, which neither Lucide nor Tabler draws as the registry
-        // says (decisions/0011, note of 2026-12-06); it draws the default.
+        // says (decisions/0011, note of 2026-12-06), and whose web the registry gives as none; it draws the default.
         let registry = try IconRegistry.load(file: path(IconRegistry.defaultFile))
         let glyphs = try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: path("spec/icons/web"))
             .load()
@@ -105,7 +113,7 @@ struct WebLibraryTests {
         try FileManager.default.createDirectory(at: unsourced, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: unsourced) }
         try "<svg/>".write(to: unsourced.appendingPathComponent("bullets.svg"), atomically: true, encoding: .utf8)
-        try #"{"sets": {}, "glyphs": {}}"#.write(
+        try #"{"sets": {}, "notes": {}}"#.write(
             to: unsourced.appendingPathComponent(WebIcons.sourcesFile), atomically: true, encoding: .utf8)
         #expect(throws: WebIcons.Failure.self) {
             try WebIcons(registryFile: path(IconRegistry.defaultFile), glyphDirectory: unsourced.path).run()

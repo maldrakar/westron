@@ -405,9 +405,10 @@ public struct AgentContext: Generator {
                 "When no name draws what a screen needs, westron lacks the glyph: say so, and do not draw an SF Symbol "
                     + "or an image of the product's own in its place. The design language: "
                     + "`design-language/07-icons.md`.")
-        out += ["", "| Name | What it draws | SF Symbol |", "|---|---|---|"]
+        out += ["", "| Name | What it draws | SF Symbol | On the web |", "|---|---|---|---|"]
         for icon in registry.icons {
-            out.append("| `.\(icon.name)` | \(icon.description) | `\(icon.apple)` |")
+            let web = icon.web.map { "`\($0)`" } ?? "none yet: the default, `.\(registry.fallback)`"
+            out.append("| `.\(icon.name)` | \(icon.description) | `\(icon.apple)` | \(web) |")
         }
         return out.joined(separator: "\n") + "\n"
     }
