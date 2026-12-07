@@ -78,27 +78,28 @@ capture-phase click listener on window cancels a click on a button[aria-busy="tr
 pointer, Space, Return and a form's implicit submission; without the script the button draws loading but takes presses.
 Whether a screen reader announces aria-busy on a button is not verified; the accessible name stays the label. The
 progress indicator is westron's own, an eight-spoke CSS spinner in progress.color, turning once a second in eight steps,
-and still under prefers-reduced-motion. The focus ring is westron's, as no browser draws one westron can match: an
-outline in focusRing.color and focusRing.width, offset by space.25, on :focus-visible, so a click draws none. icon-only
-keeps the label in the accessibility tree and hides it visually. The label's lines and the icon sit in a grid centered
-in the height, the icon on the label's first baseline, so a wrapped label grows the button by its lines alone. The
-capsule is a border-radius of half the height or more, so its ends stay round as the button grows. The high-contrast
-outline is an inset box-shadow of stroke.thin, under prefers-contrast: more or a -hc data-theme, so it takes no room.
-The heights come from size.control.*, which follow the pointer: a fine pointer's are macOS's and a coarse one's iOS's
-(decisions/0020, point 2.8); the hit area is the button, and under a coarse pointer the browser's own touch adjustment
-does the rest. The label draws label.font's size at every pointer (15 px at m), so under a mouse, at macOS's heights,
-the button is wider and its text larger than macOS's, which draws the system's text style (11 pt), and equals iOS's.
-Padding and gap stay as the tokens give them when the root font size changes; the label and the icon scale with it. The
-glyph is an Icon, westron's web set in a 24-unit box at a fixed stroke (Icon's platforms.web): the slot sets the glyph's
-box, not its drawing, on the label's first baseline, so a glyph drawn high in its box floats above it (the check about
-3.5 px at m), and its weight does not follow icon.font; both are recorded differences, not open work (decisions/0020,
-note of 2026-12-06 on Text and Icon). The press scale, 98 %, is dropped under prefers-reduced-motion, as on Apple. On
-release from pressed the fill returns in motion.fade, not motion.press: a CSS transition takes the state it goes to,
-which cannot tell a release from a hover. Under forced colors every button keeps a transparent border of stroke.thin,
-which the system draws, inside the same box at every size: the inline padding gives up its width, and the slots overlap
-it by as much (an icon-only button's slot at its sides too), so a button its content makes larger does not grow by it;
-the glyph and the spinner take ButtonText, and GrayText when disabled. floating draws the bindings, the surface and the
-shadow, opaque on every browser, with no backdrop-filter: the web has no system glass, and a translucent fill would need
+and still under prefers-reduced-motion. The focus ring is westron's, as no browser draws one westron can match: the
+shared ring of westron.base, an outline of stroke.focus in color.border.focus, space.focus-offset off the capsule, on
+:focus-visible, so a click draws none (decisions/0020, point 6.2, taken in #156). icon-only keeps the label in the
+accessibility tree and hides it visually. The label's lines and the icon sit in a grid centered in the height, the icon
+on the label's first baseline, so a wrapped label grows the button by its lines alone. The capsule is a border-radius of
+half the height or more, so its ends stay round as the button grows. The high-contrast outline is an inset box-shadow of
+stroke.thin, under prefers-contrast: more or a -hc data-theme, so it takes no room. The heights come from
+size.control.*, which follow the pointer: a fine pointer's are macOS's and a coarse one's iOS's (decisions/0020, point
+2.8); the hit area is the button, and under a coarse pointer the browser's own touch adjustment does the rest. The label
+draws label.font's size at every pointer (15 px at m), so under a mouse, at macOS's heights, the button is wider and its
+text larger than macOS's, which draws the system's text style (11 pt), and equals iOS's. Padding and gap stay as the
+tokens give them when the root font size changes; the label and the icon scale with it. The glyph is an Icon, westron's
+web set in a 24-unit box at a fixed stroke (Icon's platforms.web): the slot sets the glyph's box, not its drawing, on
+the label's first baseline, so a glyph drawn high in its box floats above it (the check about 3.5 px at m), and its
+weight does not follow icon.font; both are recorded differences, not open work (decisions/0020, note of 2026-12-06 on
+Text and Icon). The press scale, 98 %, is dropped under prefers-reduced-motion, as on Apple. On release from pressed the
+fill returns in motion.fade, not motion.press: a CSS transition takes the state it goes to, which cannot tell a release
+from a hover. Under forced colors every button keeps a transparent border of stroke.thin, which the system draws, inside
+the same box at every size: the inline padding gives up its width, and the slots overlap it by as much (an icon-only
+button's slot at its sides too), so a button its content makes larger does not grow by it; the glyph and the spinner
+take ButtonText, and GrayText when disabled. floating draws the bindings, the surface and the shadow, opaque on every
+browser, with no backdrop-filter: the web has no system glass, and a translucent fill would need
 prefers-reduced-transparency, which is not Baseline (decisions/0020, point 2.7), so a floating secondary is the look
 Apple draws before OS 26.
 

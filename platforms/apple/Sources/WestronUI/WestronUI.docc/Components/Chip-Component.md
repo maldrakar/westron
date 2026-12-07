@@ -66,11 +66,11 @@ loading indicator does. ToggleStyleConfiguration has no isPressed, so the select
 does (Checkbox's decisions/0001, P19): its body is a system Button that toggles the value, and for assistive technology
 it is replaced by the system's own Toggle on the same value and label (accessibilityRepresentation), as Checkbox's is,
 so assistive technology meets the toggle's role, its traits and its value, on or off, and no button (decisions/0001, Q6,
-revised after the audits). The focus ring is the system's, so the focusRing bindings do not apply, as for Button. The
-high-contrast outline follows colorSchemeContrast, as Button's does. The hit area is laid out, not only hit-tested: a
-frame of at least size.target.minimum high and across around the drawn chip, as Checkbox's square is (Checkbox's
-decisions/0001, P17; decisions/0001, Q11), every point of it taking the press; the accessibility shape is the drawn
-capsule (contentShape(.accessibility, …)), as Button's is.
+revised after the audits). The focus ring is the system's, as Button's is. The high-contrast outline follows
+colorSchemeContrast, as Button's does. The hit area is laid out, not only hit-tested: a frame of at least
+size.target.minimum high and across around the drawn chip, as Checkbox's square is (Checkbox's decisions/0001, P17;
+decisions/0001, Q11), every point of it taking the press; the accessibility shape is the drawn capsule
+(contentShape(.accessibility, …)), as Button's is.
 
 ### iOS
 

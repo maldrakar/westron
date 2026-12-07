@@ -74,13 +74,13 @@ gives the label of any DisclosureGroup style the disclosure role and the group's
 disclosure triangle; on iOS it stays a button. The style passes itself to the content's groups, which SwiftUI would
 otherwise draw in the automatic style again. The style hands the cell to its label through ListRow's package-internal
 environment value; a ListRow that draws it says so through a preference, and for any other label the style lays the cell
-out after the label itself. The focus ring is the system's, on macOS on the circle (contentShape .focusEffect), so the
-focusRing bindings do not apply, as for Button, Chip and ListRow; on iOS, where only Full Keyboard Access focuses, the
-system draws its own around the cell. The context alignsLeaves is .disclosureAlignsLeaves(\_: Bool = true), set through
-the environment and cascading; a ListRow reads it and draws the hidden cell. The style applies to every DisclosureGroup
-under the modifier, OutlineGroup's included; inside a List the contract does not promise westron's look (decisions/0001,
-Q5, and \"Measured\": what a List does with it on iOS and macOS). The pilot's tree is recursive DisclosureGroups in a
-lazy stack.
+out after the label itself. The focus ring is the system's, on macOS on the circle (contentShape .focusEffect), as
+Button's, Chip's and ListRow's are the system's; on iOS, where only Full Keyboard Access focuses, the system draws its
+own around the cell. The context alignsLeaves is .disclosureAlignsLeaves(\_: Bool = true), set through the environment
+and cascading; a ListRow reads it and draws the hidden cell. The style applies to every DisclosureGroup under the
+modifier, OutlineGroup's included; inside a List the contract does not promise westron's look (decisions/0001, Q5, and
+\"Measured\": what a List does with it on iOS and macOS). The pilot's tree is recursive DisclosureGroups in a lazy
+stack.
 
 ### iOS
 

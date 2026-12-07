@@ -181,7 +181,7 @@
     }
   }
 
-  /* The focus ring around the circle, stroke.thick in color.border.focus, space.25 off it. */
+  /* The focus ring around the circle, stroke.focus in color.border.focus, space.focus-offset off it. */
   :is(
       input.westron-checkbox[data-variant="check"]:is(:focus-visible, [data-westron-state~="focus"]),
       .westron-checkbox[data-variant="check"]:is(
@@ -190,8 +190,8 @@
         )
         > .westron-checkbox__input
     )::before {
-    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
-    outline-offset: var(--westron-space-25);
+    outline: var(--westron-stroke-focus) solid var(--westron-color-border-focus);
+    outline-offset: var(--westron-space-focus-offset);
   }
 
   /* container.pressMotion: a press scales the whole check, its label included, to 98 %; reduced motion drops it. */

@@ -1149,3 +1149,43 @@ Open, not decided here:
   spacing is the tokens' pixels at every size, does not;
 - the group's height in motion.move, and the fade out in Firefox;
 - the focus ring's tokens (#156).
+
+## Note of 2026-12-07: the focus ring's tokens (#156)
+
+Point 6.2's proposal is taken as written for #156, by the coordinating agent under the owner's standing permission
+(CLAUDE.md), pending the owner's confirmation; its contract changes are gate 1's and recorded as approved under the
+same delegation. No value changes, so no picture does: the web's matrix and Apple's TextField matrix on macOS were
+rendered before and after and compared equal.
+
+1. **Two tokens.** `stroke.focus`, the ring's width, an alias of `stroke.thick` (2 px), and `space.focus-offset`, the
+   gap between a control's edge and its ring, an alias of `space.25` (2 px). `stroke.thick` keeps its other jobs, a
+   drop indicator, a selection ring and a selected row's bar; the focus ring is `stroke.focus`'s. On the web they are
+   `--westron-stroke-focus` and `--westron-space-focus-offset`, on Apple `.stroke.focus` and `.space.focusOffset`.
+2. **One rule in `westron.base`** draws the ring of Button, Chip, Disclosure's chevron and a pressable ListRow: an
+   outline of `stroke.focus` in `color.border.focus`, `space.focus-offset` off the element, on `:focus-visible`.
+   The documentation site's layout (`platforms/web/site/site.css`) draws its links' and selects' ring with the same
+   tokens.
+3. **Bindings.** Button, Checkbox, Chip and Disclosure no longer bind `focusRing.color` and `focusRing.width`; each
+   web block says it draws the shared ring, by its tokens, and their Apple and Linux blocks say only that the ring is
+   the system's. TextField keeps its bindings, the width re-pointed to `stroke.focus`, and its web block keeps the
+   framed field's offset of 0.
+4. **Where the proposal left a choice, the smaller change:**
+   - an inline TextField's ring keeps its offset of `space.50` on the web, which the proposal does not name: the
+     field's own, recorded in its web block, not `space.focus-offset`;
+   - ListRow takes the shared ring with the offset it already drew, the negative of the ring's width, now
+     `stroke.focus`, inside the row's edge: rows abut, and a ring outside would pass under the next row's highlight.
+     Its web block records the ring's tokens, which is what #156 asked; it gains no bindings, as no component that
+     draws the shared ring keeps them;
+   - Checkbox, which the proposal counts among those the shared rule draws exactly, draws its ring around the circle,
+     a pseudo-element of its input that `westron.base`'s rule cannot reach; `checkbox.css` draws it with the same
+     three tokens in a rule of its own, and its web block says so.
+5. **What the proposal got wrong.** "Apple is untouched: the focusRing bindings do not apply there" holds for
+   Button, Checkbox, Chip and Disclosure, not for TextField, whose ring westron draws on iOS and macOS (the owner's
+   decision of 2026-11-18, spec/components/text-field). Its re-pointed width reaches Apple: `TextFieldTokens` reads
+   `.stroke.focus`, the same 2 pt, and its tests hold it to the contract.
+6. **The web's tests** hold the shared ring to the three tokens themselves, its offset included, where they held it
+   to the bindings that went.
+7. **Left as it was: the catalog's note** on a sheet with a focus row, "an outline in focusRing.color and
+   focusRing.width", which now names bindings only TextField has. The note is drawn inside each theme's section, so
+   new words would change every such picture of the web's matrix (1,152 of them, in both engines) and need its
+   references recorded again; it changes with the next piece that records them.

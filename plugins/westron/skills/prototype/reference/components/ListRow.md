@@ -121,20 +121,22 @@ color-mix at the same opacity. data-disclosure-aligns-leaves on the tree keeps a
 is a choice, whose title is a labelled Rule, is a row whose element is the product's heading,
 `<h3 class="westron-list-row">`, holding the action, the Rule a `<span class="westron-rule">` with its label inside the
 title: a heading inside a `<button>` loses its role, as a button's children are presentational, and the title's own
-pseudo-elements are the row's bar and ring. The focus ring is the shared outline of westron.base, focusRing's proposal
-of decisions/0020 pending #156, drawn around the row inside its edge (outline-offset -stroke.thick), as rows abut. The
-guides, the bar, the ring and the mark print (print-color-adjust); under forced colors the bar, the ring and the mark
-are Highlight and the guides GrayText. No JavaScript. Differences from Apple: the level is drawn, not announced, as the
-row carries no aria-level, which only the product's own tree (role tree and treeitem, with its arrow keys) would; a
-chosen pressable row is a checked radio, where Apple's is a button announced as selected, and a chosen static row is not
-announced, where Apple's is selected; a selected row is announced as current, where Apple's is selected; the insertion
-mark moved to another edge or level of the same row moves there at once, where Apple fades the old one out and the new
-one in, in motion.fade (moved to another row, the old row's mark fades out and the new row's fades in, as on Apple); the
-disabled row does not disable a control at its start, which the product disables, where Apple's .disabled(_:) reaches it
-through the environment; the row's spacing is the tokens' pixels at every text size, where Apple's scales with the
-person's text size, and the trailing slot stays on the first line at any root font size, where Apple's moves under the
-title at the accessibility sizes; the guides follow the pointer, not the window's size class; a section whose title is a
-labelled Rule is a heading holding the row's button, where Apple's row is one button announced as a heading too.
+pseudo-elements are the row's bar and ring. The focus ring is the shared outline of westron.base, stroke.focus in
+color.border.focus (decisions/0020, point 6.2, taken in #156), drawn around the row inside its edge, its offset the
+negative of stroke.focus in place of space.focus-offset, as rows abut and one outside would pass under the next row's
+highlight. The guides, the bar, the ring and the mark print (print-color-adjust); under forced colors the bar, the ring
+and the mark are Highlight and the guides GrayText. No JavaScript. Differences from Apple: the level is drawn, not
+announced, as the row carries no aria-level, which only the product's own tree (role tree and treeitem, with its arrow
+keys) would; a chosen pressable row is a checked radio, where Apple's is a button announced as selected, and a chosen
+static row is not announced, where Apple's is selected; a selected row is announced as current, where Apple's is
+selected; the insertion mark moved to another edge or level of the same row moves there at once, where Apple fades the
+old one out and the new one in, in motion.fade (moved to another row, the old row's mark fades out and the new row's
+fades in, as on Apple); the disabled row does not disable a control at its start, which the product disables, where
+Apple's .disabled(_:) reaches it through the environment; the row's spacing is the tokens' pixels at every text size,
+where Apple's scales with the person's text size, and the trailing slot stays on the first line at any root font size,
+where Apple's moves under the title at the accessibility sizes; the guides follow the pointer, not the window's size
+class; a section whose title is a labelled Rule is a heading holding the row's button, where Apple's row is one button
+announced as a heading too.
 
 ## Behaviour
 

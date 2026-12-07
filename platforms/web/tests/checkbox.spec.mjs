@@ -23,7 +23,7 @@ function measureChecks({ cells, sections, supplement, categories }) {
   const problems = [];
   const known = new Set([
     "ring.color", "ring.width", "disc.background", "mark.color", "mark.checkMotion", "disc.uncheckMotion",
-    "container.pressMotion", "container.opacity", "focusRing.color", "focusRing.width",
+    "container.pressMotion", "container.opacity",
   ]);
   for (const name of new Set(cells.flatMap((cell) => Object.keys(cell.tokens)))) {
     if (!known.has(name)) problems.push(`the binding ${name} is not held by measureChecks`);
@@ -128,11 +128,12 @@ function measureChecks({ cells, sections, supplement, categories }) {
         check("container.opacity", getComputedStyle(component).opacity, opacity === null ? "1" : probe({ opacity: v(opacity) }, "opacity"));
         check("the press scale", getComputedStyle(component).transform, cell.state === "pressed" ? "matrix(0.98, 0, 0, 0.98, 0, 0)" : "none");
 
-        // focusRing, an outline around the circle.
+        // The shared ring's tokens, an outline around the circle, space.focus-offset off it.
         if (cell.state === "focus") {
-          check("focusRing.color", circle.outlineColor, probe({ color: v(tokens["focusRing.color"]) }, "color"));
-          check("focusRing.width", circle.outlineWidth, probe({ "border-top-width": v(tokens["focusRing.width"]), "border-top-style": "solid" }, "border-top-width"));
+          check("the ring's color", circle.outlineColor, probe({ color: v("color.border.focus") }, "color"));
+          check("the ring's width", circle.outlineWidth, probe({ "border-top-width": v("stroke.focus"), "border-top-style": "solid" }, "border-top-width"));
           check("the ring's style", circle.outlineStyle, "solid");
+          check("the ring's offset", circle.outlineOffset, probe({ "outline-offset": v("space.focus-offset") }, "outline-offset"));
         } else {
           check("the ring's style", circle.outlineStyle, "none");
         }

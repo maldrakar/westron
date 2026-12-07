@@ -64,7 +64,7 @@ struct TextFieldTokens: Equatable, Sendable {
         opacity = states.contains(.disabled) ? .opacity.disabled : nil
         let focused = states.contains(.focus)
         focusRingColor = focused ? .border.focus : nil
-        focusRingWidth = focused ? .stroke.thick : nil
+        focusRingWidth = focused ? .stroke.focus : nil
     }
 }
 
@@ -125,7 +125,7 @@ struct TextFieldMetrics: Equatable, Sendable {
     /// ring's width. Focus adds a line where there was none, so it changes the field's shape, not only a color
     /// (design-language/08, "Color is never the only signal"); in the high-contrast themes, where the field has an
     /// outline, the ring lies against the outline and the line grows from `stroke.thin` to `stroke.thin` plus
-    /// `stroke.thick`, in a second color. On `inline`, which has no shape of its own, the ring stands around the field
+    /// `stroke.focus`, in a second color. On `inline`, which has no shape of its own, the ring stands around the field
     /// with the corners of a control.
     static let ringRadius: Westron.Dimension = .radius.control
 

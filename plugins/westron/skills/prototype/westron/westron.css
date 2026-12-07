@@ -251,12 +251,14 @@
     --westron-space-card: 16px;
     --westron-space-within-group: 12px;
     --westron-space-between-groups: 24px;
+    --westron-space-focus-offset: 2px;
     --westron-space-page-narrow: 20px;
     --westron-space-page-wide: 32px;
     --westron-stroke-hairline: 0.5px;
     --westron-stroke-thin: 1px;
     --westron-stroke-regular: 1.5px;
     --westron-stroke-thick: 2px;
+    --westron-stroke-focus: 2px;
     --westron-typography-heading-large-font-family: "Onest", system-ui, sans-serif;
     --westron-typography-heading-large-font-size: 2.125rem;
     --westron-typography-heading-large-font-weight: 700;
@@ -1898,11 +1900,11 @@
   }
 
   /*
-   * The focus ring: an outline, never a shadow, so forced colors keep it (design-language/04). Its width and offset are
-   * decisions/0020's proposal (point 6.2), pending #156: stroke.thick, offset by space.25. A selectable chip draws it
-   * around the label that holds its checkbox; ListRow around the row that holds its action, inside the row's edge
-   * (list-row.css); Disclosure around the chevron's round cell. Checkbox draws it around its circle (checkbox.css) and
-   * TextField at the field's edge (text-field.css).
+   * The focus ring: an outline, never a shadow, so forced colors keep it (design-language/04). Its tokens are
+   * decisions/0020's (point 6.2, taken in #156): stroke.focus in color.border.focus, offset by space.focus-offset. A
+   * selectable chip draws it around the label that holds its checkbox; ListRow around the row that holds its action,
+   * inside the row's edge (list-row.css); Disclosure around the chevron's round cell. Checkbox draws it with the same
+   * tokens around its circle (checkbox.css), and TextField in its bindings at the field's edge (text-field.css).
    */
   :where(.westron-button, .westron-chip, .westron-list-row:has(> .westron-list-row__action), .westron-disclosure__chevron):is(
       :focus-visible,
@@ -1910,8 +1912,8 @@
       :has(> .westron-list-row__action:focus-visible),
       [data-westron-state~="focus"]
     ) {
-    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
-    outline-offset: var(--westron-space-25);
+    outline: var(--westron-stroke-focus) solid var(--westron-color-border-focus);
+    outline-offset: var(--westron-space-focus-offset);
   }
 }
 
@@ -2471,7 +2473,7 @@
     }
   }
 
-  /* The focus ring around the circle, stroke.thick in color.border.focus, space.25 off it. */
+  /* The focus ring around the circle, stroke.focus in color.border.focus, space.focus-offset off it. */
   :is(
       input.westron-checkbox[data-variant="check"]:is(:focus-visible, [data-westron-state~="focus"]),
       .westron-checkbox[data-variant="check"]:is(
@@ -2480,8 +2482,8 @@
         )
         > .westron-checkbox__input
     )::before {
-    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
-    outline-offset: var(--westron-space-25);
+    outline: var(--westron-stroke-focus) solid var(--westron-color-border-focus);
+    outline-offset: var(--westron-space-focus-offset);
   }
 
   /* container.pressMotion: a press scales the whole check, its label included, to 98 %; reduced motion drops it. */
@@ -3276,7 +3278,7 @@
       var(--westron-motion-fade-delay);
     /* The shared focus ring (westron.base), inside the row's edge: rows abut, and one outside would pass under the
        next row's highlight. */
-    outline-offset: calc(-1 * var(--westron-stroke-thick));
+    outline-offset: calc(-1 * var(--westron-stroke-focus));
   }
 
   /* A row with a second line is taller than the target by its text; one with a control at the start or a chevron
@@ -4069,13 +4071,13 @@
     appearance: none;
   }
 
-  /* focusRing: stroke.thick in color.border.focus, touching a framed field's edge; an inline field's lies space.50 out. */
+  /* focusRing: stroke.focus in color.border.focus, touching a framed field's edge; an inline field's lies space.50 out. */
   .westron-text-field:is([data-variant="framed"], [data-variant="inline"]):is(
       :focus-visible,
       :has(> .westron-text-field__input:focus-visible),
       [data-westron-state~="focus"]
     ) {
-    outline: var(--westron-stroke-thick) solid var(--westron-color-border-focus);
+    outline: var(--westron-stroke-focus) solid var(--westron-color-border-focus);
   }
 
   .westron-text-field[data-variant="inline"] {

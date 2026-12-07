@@ -25,8 +25,8 @@ artifact's tree (#272), prototypes with their handoff to a platform agent (#273)
 catalog's row axis (#42's first piece), and Surface, Rule and IconTile on the web, with the list's color
 `data-category` (#42's second piece), and Checkbox, Chip and TextField on the web, each native control in a `<label>`
 where it cannot hold the slots (#42's third piece), and ListRow and Disclosure on the web, the chevron folded by
-`westron.js` (#42's last piece): all eleven components. Left in the phase: the focus ring's tokens (#156), and
-documentation (#36).
+`westron.js` (#42's last piece): all eleven components, and the focus ring's tokens, `stroke.focus` and
+`space.focus-offset` (#156). Left in the phase: documentation (#36).
 Order matters more than speed:
 tokens (phase 1), then the contract schema, API generation, the parity lint, the snapshot matrix and the end-to-end
 Button slice on Apple (phase 2), before a second component (`reports/`, section "Work plan").
