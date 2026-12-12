@@ -300,6 +300,50 @@ struct WebTokensTests {
             ])
     }
 
+    @Test(
+        "data-pointer sets a fine pointer's sizes or a finger's on any element, whatever the device's; the nearest wins"
+    )
+    func pointerAttribute() throws {
+        let alias = AppleFixture.semantic.replacingOccurrences(
+            of: #""stroke": {"#,
+            with: #""inset": { "$type": "dimension", "control": { "$value": "{size.control}" } }, "stroke": {"#)
+        let sheet = Stylesheet(
+            try WebTokens.file(
+                for: resolution(Self.platformFiles(ios: Self.size(36), macos: Self.size(32), semantic: alias))
+            ).contents)
+        // Two rules after the media block, each declaring every size that differs by input, nothing else.
+        let selectors = sheet.rules.map(\.selectors)
+        let media = try #require(sheet.rules.firstIndex { $0.context.contains(WebTokensCSS.coarsePointer) })
+        let fineIndex = try #require(selectors.firstIndex(of: ["[data-pointer=\"fine\"]"]))
+        let coarseIndex = try #require(selectors.firstIndex(of: ["[data-pointer=\"coarse\"]"]))
+        #expect(media < fineIndex && fineIndex < coarseIndex)
+        for index in [fineIndex, coarseIndex] {
+            #expect(sheet.rules[index].context == ["@layer westron.tokens"])
+            #expect(
+                sheet.rules[index].declarations.map(\.name) == ["--westron-inset-control", "--westron-size-control"])
+        }
+        let size = ["fine": "32px", "coarse": "36px"]
+        for coarse in [false, true] {
+            for outer in [nil] + WebTokensCSS.pointers {
+                for inner in [nil] + WebTokensCSS.pointers {
+                    for pointers in [[outer, inner], [outer, nil, inner], [outer, inner, nil]] {
+                        let values = sheet.values(
+                            nested: pointers.map { _ in nil }, pointers: pointers, dark: false, moreContrast: false,
+                            coarse: coarse)
+                        let expected = size[inner ?? outer ?? (coarse ? "coarse" : "fine")]
+                        let way = "\(pointers) coarse \(coarse)"
+                        #expect(values["--westron-size-control"] == expected, "\(way)")
+                        #expect(values["--westron-inset-control"] == expected, "\(way)")
+                    }
+                }
+            }
+        }
+        // With a web context nothing differs by input, and no data-pointer rule is written.
+        let web = try WebTokens.file(
+            for: resolution(Self.platformFiles(ios: Self.size(36), macos: Self.size(32), web: Self.size(40))))
+        #expect(!web.contents.contains("data-pointer=\""))
+    }
+
     @Test("tokens/: every semantic token once in :root, its value in each of the eight ways a page can be themed")
     func repository() throws {
         let real = try Resolution(resolverFile: repositoryRoot.appendingPathComponent(TokenCheck.defaultResolver).path)
@@ -400,6 +444,17 @@ struct WebTokensTests {
             #expect(
                 finger["--westron-" + token.path.names.joined(separator: "-")] == Self.number(dimension.value) + "px")
         }
+        // data-pointer gives either input's sizes whatever the device's: a finger's on a Mac, a mouse's on a phone.
+        let fineRule = try #require(sheet.rules.first { $0.selectors == ["[data-pointer=\"fine\"]"] })
+        #expect(fineRule.declarations.map(\.name) == coarse.declarations.map(\.name))
+        let mouse = sheet.values(theme: nil, dark: false, moreContrast: false)
+        let pointedCoarse = sheet.values(nested: [nil], pointers: ["coarse"], dark: false, moreContrast: false)
+        let pointedFine = sheet.values(
+            nested: [nil], pointers: ["fine"], dark: false, moreContrast: false, coarse: true)
+        for declaration in coarse.declarations {
+            #expect(pointedCoarse[declaration.name] == finger[declaration.name], "\(declaration.name)")
+            #expect(pointedFine[declaration.name] == mouse[declaration.name], "\(declaration.name)")
+        }
 
         let shadow = sheet.values(theme: "dark", dark: false, moreContrast: false)["--westron-shadow-overlay"]
         #expect(shadow == "0px 4px 12px 0px rgb(0 0 0 / 0.24), 0px 12px 32px 0px rgb(0 0 0 / 0.36)")
@@ -424,7 +479,8 @@ struct WebTokensTests {
          * westron's semantic tokens as custom properties, --westron-<token path joined with dashes>, in the cascade layer
          * westron.tokens. Light and dark switch with color-scheme through light-dark(), high contrast with prefers-contrast,
          * and data-theme on any element sets one of the four themes for it and what it holds. Sizes that differ by input are a
-         * fine pointer's, and a finger's under pointer: coarse. A browser without light-dark() draws light, or the theme
+         * fine pointer's, and a finger's under pointer: coarse; data-pointer (fine or coarse) on any element sets one for it
+         * and what it holds, whatever the device's pointer. A browser without light-dark() draws light, or the theme
          * data-theme sets (platforms/web/README.md).
          */
 

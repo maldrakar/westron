@@ -9,6 +9,9 @@ struct PrototypeModel {
         /// The themes the screen is drawn in, in the order of the page; "the person's setting" when none is set.
         var themes: [String]
         let line: Int
+        /// The pointer the screen is drawn for, `data-pointer` on its root or the closest element around it: `fine` or
+        /// `coarse`; nil when none is set, the device's.
+        let pointer: String?
         /// The ground and other values the screen's root takes.
         let ground: [String]
         let outline: [String]
@@ -177,6 +180,14 @@ struct PrototypeReader {
                         screen.line,
                         "the screen \(describe(screen)) is drawn twice in \(theme == Self.noTheme ? theme : "the theme \(theme)")"
                     )
+                }
+                if first.pointer != screen.pointer {
+                    func written(_ pointer: String?) -> String { pointer.map { "data-pointer=\"\($0)\"" } ?? "none" }
+                    report(
+                        screen.line,
+                        "the screen \(describe(screen)) in another theme is drawn for another pointer than on line "
+                            + "\(first.line): \(written(first.pointer)) there, \(written(screen.pointer)) here; theme "
+                            + "copies of a screen are drawn for one pointer")
                 }
                 if first.outline != screen.outline || first.ground != screen.ground {
                     let difference = zip(first.outline, screen.outline).first { $0 != $1 }
@@ -418,6 +429,21 @@ struct PrototypeReader {
                 "data-theme=\"\(theme)\" is not a theme; the themes are "
                     + PrototypeCheck.themes.joined(separator: ", "))
         }
+        if let pointer = element.attribute("data-pointer") {
+            if !PrototypeCheck.pointers.contains(pointer) {
+                report(
+                    element.line,
+                    "data-pointer=\"\(pointer)\" is not a pointer; it is "
+                        + PrototypeCheck.pointers.map { "\"\($0)\"" }.joined(separator: " or ")
+                        + ": coarse for a phone's or a tablet's screen, a finger's sizes, fine for a desktop's")
+            }
+            if let screen, screen !== element {
+                report(
+                    element.line,
+                    "data-pointer inside the screen on line \(screen.line): set it on the screen's root or an element "
+                        + "around it, so that the whole screen is drawn for one pointer")
+            }
+        }
         if let glyph = element.attribute("data-glyph"), !references.icons.contains(glyph) {
             report(element.line, "data-glyph=\"\(glyph)\" is not a name of the icon registry (spec/icons/icons.yaml)")
         }
@@ -658,7 +684,7 @@ struct PrototypeReader {
         var values: [String: String] = [:]
         var allowed = Set(contract.options.map { DesignSystemComponent.attribute($0.name) })
         allowed.formUnion(contract.states.map { "data-" + WebIcons.kebab($0) })
-        allowed.formUnion(["data-theme", "data-category"])
+        allowed.formUnion(["data-theme", "data-pointer", "data-category"])
         allowed.formUnion(references.webAttributes[contract.id] ?? [])
         for option in contract.options {
             let attribute = DesignSystemComponent.attribute(option.name)
@@ -800,10 +826,19 @@ struct PrototypeReader {
 
     mutating func readScreen(_ root: PrototypeHTML.Element, name: String, ancestors: [PrototypeHTML.Element]) {
         let theme = (ancestors + [root]).last { $0.has("data-theme") }?.attribute("data-theme") ?? Self.noTheme
+        let pointer = (ancestors + [root]).last { $0.has("data-pointer") }?.attribute("data-pointer")
         var ground = summary(root)
         var heads: [String] = []
         if let part = root.attribute("data-westron-system") {
-            heads.append("presented as the system's `\(part)`")
+            // The system draws the container's ground on the platforms: a sheet's, a sidebar's, a popover's material.
+            var head =
+                "presented as the system's `\(part)`, whose ground and material are the system's own on the platforms"
+            if ground.contains(where: { $0.hasPrefix("`background") }) {
+                head +=
+                    ": the root's `background` here is the prototype's stand-in for it on the web, never set on the "
+                    + "native container"
+            }
+            heads.append(head)
         }
         if let pattern = root.attribute("data-westron-pattern") {
             heads.append(
@@ -816,7 +851,7 @@ struct PrototypeReader {
         prototype.screens.append(
             PrototypeModel.Screen(
                 name: name, state: root.attribute("data-westron-screen-state"), themes: [theme], line: root.line,
-                ground: ground, outline: lines))
+                pointer: pointer, ground: ground, outline: lines))
     }
 
     /// The outline of an element, as Markdown list items at a depth.
@@ -870,7 +905,14 @@ struct PrototypeReader {
         }
         var heads: [String] = []
         if let part = element.attribute("data-westron-system") {
-            heads.append("system `\(part)`, the platform's own container: the prototype draws a stand-in")
+            var head = "system `\(part)`, the platform's own container: the prototype draws a stand-in"
+            if !styles.isEmpty, !Self.isNative(element) {
+                // The stand-in's values draw it on the web; the native container keeps the system's ground.
+                head +=
+                    ", whose values are the stand-in's, not the native container's, which keeps the system's own "
+                    + "ground and material"
+            }
+            heads.append(head)
         }
         if let pattern = element.attribute("data-westron-pattern") {
             heads.append(

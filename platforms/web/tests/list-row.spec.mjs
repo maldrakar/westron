@@ -1,8 +1,8 @@
 // ListRow on the web: every row of every catalog page held to its bindings in the four themes, its level's indent and
 // guides, its slots on the title's first line and its height; on the contract's sheets each state's highlight, bar,
 // ring, dimming, motion and focus ring; the keyboard, the pointer over the whole row, a control at the start and a
-// chevron taking their own presses, disabled, the insertion mark, levels past ten, right to left, a larger root font
-// and a finger; printed, and drawn in the system's colors under forced colors
+// chevron taking their own presses, disabled, the insertion mark, levels past ten, right to left, a larger root font,
+// a tile's clearance, a finger and data-pointer; printed, and drawn in the system's colors under forced colors
 // (spec/components/list-row/list-row.spec.yaml, platforms.web).
 import { test, expect } from "@playwright/test";
 import { pages, themedSections } from "./support.mjs";
@@ -481,7 +481,7 @@ test("a link as the action: named by its words, a press follows it anywhere on t
   expect(await page.evaluate(() => location.hash)).toBe("#opened");
 });
 
-test("rows of one line with a tile, a chip, a check or a chevron are as high as a title alone; data-disclosure-aligns-leaves lines the leaves' ends up with the branches'", async ({ page }) => {
+test("rows of one line with a tile keep space.50 above and below it, a chip or a chevron beside it or not; with a check or a chevron alone as high as a title; data-disclosure-aligns-leaves lines the leaves' ends up with the branches'", async ({ page }) => {
   const tile = (glyph) => `<span class="westron-icon-tile" data-glyph="${glyph}" aria-hidden="true"></span>`;
   await mount(page, `
     <main class="westron-text" data-role="body.regular">
@@ -491,14 +491,84 @@ test("rows of one line with a tile, a chip, a check or a chevron are as high as 
         <li id="check" class="westron-list-row"><span class="westron-list-row__leading"><input type="checkbox" class="westron-checkbox" data-variant="check" aria-labelledby="check-title"></span><span id="check-title" class="westron-list-row__title">Task</span></li>
         <li class="westron-disclosure" data-variant="chevron"><div id="branch" class="westron-list-row"><span class="westron-list-row__leading">${tile("briefcase")}</span><button type="button" class="westron-list-row__action"><span id="branch-title" class="westron-list-row__title">Work</span><span id="branch-end" class="westron-list-row__trailing">9</span></button><button type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="branch-items" aria-labelledby="branch-title"></button></div><ul id="branch-items" role="list" class="westron-disclosure__content" hidden></ul></li>
         <li id="title" class="westron-list-row"><span class="westron-list-row__title">Title alone</span></li>
+        <li class="westron-disclosure" data-variant="chevron"><div id="bare-branch" class="westron-list-row"><button type="button" class="westron-list-row__action"><span id="bare-title" class="westron-list-row__title">Errands</span></button><button type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="bare-items" aria-labelledby="bare-title"></button></div><ul id="bare-items" role="list" class="westron-disclosure__content" hidden></ul></li>
+        <li id="tile-two" class="westron-list-row"><span class="westron-list-row__leading">${tile("tray")}</span><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span class="westron-list-row__subtitle">Due today</span></button></li>
+        <li id="two" class="westron-list-row"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span class="westron-list-row__subtitle">Due today</span></button></li>
       </ul>
     </main>`);
   const seen = await page.evaluate(() => {
     const box = (id) => document.getElementById(id).getBoundingClientRect();
-    return { heights: ["tile", "chip", "check", "branch", "title"].map((id) => box(id).height), ends: ["tile-end", "chip-end", "branch-end"].map((id) => box(id).right) };
+    const probe = document.createElement("div");
+    probe.style.blockSize = "var(--westron-space-50)";
+    document.body.append(probe);
+    const clearance = probe.getBoundingClientRect().height;
+    probe.remove();
+    const tiles = ["tile", "chip", "branch"].map((id) => {
+      const row = box(id);
+      const tile = document.querySelector(`#${id} .westron-icon-tile`).getBoundingClientRect();
+      return { height: row.height, above: tile.top - row.top, below: row.bottom - tile.bottom, side: tile.height };
+    });
+    return {
+      clearance,
+      tiles,
+      heights: ["check", "bare-branch", "title"].map((id) => box(id).height),
+      two: ["tile-two", "two"].map((id) => box(id).height),
+      target: parseFloat(getComputedStyle(document.getElementById("title")).minHeight),
+      ends: ["tile-end", "chip-end", "branch-end"].map((id) => box(id).right),
+    };
   });
-  for (const height of seen.heights) expect(height).toBeCloseTo(seen.heights[4], 1);
+  // The tile, 1.5 lines, with space.50 clear above and below it: a leaf with a tile as high as a branch with one.
+  for (const tile of seen.tiles) {
+    expect(Math.abs(tile.above - seen.clearance)).toBeLessThan(0.25);
+    expect(Math.abs(tile.below - seen.clearance)).toBeLessThan(0.25);
+    expect(tile.height).toBeCloseTo(Math.max(seen.target, tile.side + 2 * seen.clearance), 1);
+    expect(tile.height).toBeCloseTo(seen.tiles[0].height, 1);
+  }
+  // Without a tile, a check or a chevron keeps the row as high as a title alone.
+  for (const height of seen.heights) expect(height).toBeCloseTo(seen.heights[2], 1);
+  // A second line keeps its padding, a tile beside it or not.
+  expect(seen.two[0]).toBeCloseTo(seen.two[1], 1);
   for (const end of seen.ends) expect(end).toBeCloseTo(seen.ends[2], 1);
+});
+
+test("data-pointer sets a finger's sizes or a mouse's for what it holds, whatever the device's, the nearest winning: the target, the control sizes, the guides and a tile's row", async ({ page }) => {
+  const tile = `<span class="westron-icon-tile" data-glyph="tray" aria-hidden="true"></span>`;
+  const list = (id) =>
+    `<ul role="list" style="margin: 0; padding: 0; inline-size: 20em"><li id="${id}" class="westron-list-row" data-level="1"><span class="westron-list-row__leading">${tile}</span><span class="westron-list-row__title">Inbox</span></li></ul>`;
+  await mount(page, `
+    <main class="westron-text" data-role="body.regular">
+      ${list("device")}
+      <div data-pointer="coarse">
+        ${list("coarse")}
+        <div data-pointer="fine">${list("fine")}</div>
+      </div>
+      <div data-pointer="fine">${list("fine-alone")}</div>
+    </main>`);
+  const seen = await page.evaluate(() => {
+    const read = (id) => {
+      const row = document.getElementById(id);
+      const style = getComputedStyle(row);
+      return {
+        target: style.getPropertyValue("--westron-size-target-minimum").trim(),
+        control: style.getPropertyValue("--westron-size-control-m").trim(),
+        guide: getComputedStyle(row.querySelector(".westron-list-row__leading"), "::before").width,
+        height: Math.round(row.getBoundingClientRect().height * 100) / 100,
+      };
+    };
+    return {
+      coarseDevice: matchMedia("(pointer: coarse)").matches,
+      rows: Object.fromEntries(["device", "coarse", "fine", "fine-alone"].map((id) => [id, read(id)])),
+    };
+  });
+  const finger = { target: "44px", control: "36px", guide: "1.5px" };
+  const mouse = { target: "28px", control: "32px", guide: "1px" };
+  expect(seen.rows.device).toMatchObject(seen.coarseDevice ? finger : mouse);
+  expect(seen.rows.coarse).toMatchObject(finger);
+  expect(seen.rows.fine).toMatchObject(mouse);
+  expect(seen.rows.fine).toEqual(seen.rows["fine-alone"]);
+  // A tile's row of one line: the target's 44 px under a finger, more than the tile's clearance asks.
+  expect(seen.rows.coarse.height).toBeCloseTo(44, 1);
+  expect(seen.rows.fine.height).toBeLessThan(44);
 });
 
 test("selected tints the row, sets the title in body.strong and draws the bar at the leading edge; aria-current=\"false\" is none", async ({ page }) => {
@@ -739,5 +809,17 @@ test.describe("under a finger", () => {
     expect(await computed(page, "#inbox", "background-color")).toBe("rgba(0, 0, 0, 0)");
     // The target under a finger is 44 px: the row is never lower.
     expect((await page.locator("#static").boundingBox()).height).toBeGreaterThanOrEqual(44);
+  });
+
+  test("data-pointer=\"fine\" draws a mouse's sizes and guides under a finger", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Playwright emulates a mobile pointer in Chromium only");
+    await mount(
+      page,
+      `<div data-pointer="fine" style="inline-size: 20em"><div id="row" class="westron-list-row" data-level="1"><span class="westron-list-row__leading">${icon("tray")}</span><span class="westron-list-row__title">Inbox</span></div></div>`,
+    );
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+    expect((await computed(page, "#row", "--westron-size-target-minimum")).trim()).toBe("28px");
+    expect(await computed(page, "#row .westron-list-row__leading", "width", "::before")).toBe("1px");
+    expect((await page.locator("#row").boundingBox()).height).toBeLessThan(44);
   });
 });

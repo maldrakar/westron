@@ -7,9 +7,10 @@ The brief of the prototype `spec/prototypes/examples/lists-empty.html`, for an a
 ## Screen “Lists”, empty
 
 Drawn in: light, dark.
+Pointer: coarse, `data-pointer="coarse"`: a finger's control sizes and smallest target, iOS's and iPadOS's.
 Its root: `background`: `color.background.canvas` → `.background.canvas`; `color`: `color.text.primary` → `.text.primary`; text role `body.regular` → `.textRole(.body.regular)`.
 
-- system `navigation-bar`, the platform's own container: the prototype draws a stand-in: `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
+- system `navigation-bar`, the platform's own container: the prototype draws a stand-in, whose values are the stand-in's, not the native container's, which keeps the system's own ground and material: `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
   - text “Lists”: text role `heading.large` → `.textRole(.heading.large)`
 - pattern `empty-state`, `patterns/empty-state.md`: `gap`: `space.within-group` → `.space.withinGroup`; `padding`: `space.page.narrow` → `.space.page.narrow`
   - layout `<div.mark>`: text role `heading.large` → `.textRole(.heading.large)`
@@ -23,9 +24,9 @@ Its root: `background`: `color.background.canvas` → `.background.canvas`; `col
     - `size`: `m` → `.buttonStyle(…, size: .m)`
     - opens the screen “New list”
     - placed: `margin-top`: `space.within-group` → `.space.withinGroup`
-- system `toolbar`, the platform's own container: the prototype draws a stand-in: `gap`: `space.200` → `.space200`; `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
+- system `toolbar`, the platform's own container: the prototype draws a stand-in, whose values are the stand-in's, not the native container's, which keeps the system's own ground and material: `gap`: `space.200` → `.space200`; `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
   - native `<button.tool type="button">`, not a westron component, named “More”: “…”
-  - system `search`, the platform's own container: the prototype draws a stand-in: `min-height`: `size.target.minimum` → `.size.target.minimum`; `border-radius`: `radius.400` → `.radius400`; `background`: `color.background.muted` → `.background.muted`; `color`: `color.text.secondary` → `.text.secondary`; text role `body.regular` → `.textRole(.body.regular)`; `padding`: `space.200` → `.space200`
+  - system `search`, the platform's own container: the prototype draws a stand-in, whose values are the stand-in's, not the native container's, which keeps the system's own ground and material: `min-height`: `size.target.minimum` → `.size.target.minimum`; `border-radius`: `radius.400` → `.radius400`; `background`: `color.background.muted` → `.background.muted`; `color`: `color.text.secondary` → `.text.secondary`; text role `body.regular` → `.textRole(.body.regular)`; `padding`: `space.200` → `.space200`
     - text “Search”
   - system `menu`, the platform's own container: the prototype draws a stand-in; drawn as a native `<button.tool type="button">`, not a westron component, named “Add”: “+”
 
@@ -39,5 +40,5 @@ None: every component the prototype draws is westron's.
 
 ## Questions
 
-- “Lists” opens “New list”, line 147, which the prototype does not draw: what is it, and how is it presented?
-- Line 29, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window
+- “Lists” opens “New list”, line 150, which the prototype does not draw: what is it, and how is it presented?
+- Line 32, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window

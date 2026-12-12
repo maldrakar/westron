@@ -46,7 +46,9 @@ the names a product's code has, so an agent can implement it on a platform.
 ## Control heights follow the pointer
 
 These tokens are declared by `components/bundle.css` alone, not in the token tables: a page value would pin one
-pointer's height. Write them as tokens, `min-height: var(--westron-size-target-minimum)`.
+pointer's height. Write them as tokens, `min-height: var(--westron-size-target-minimum)`. A phone's or a tablet's
+screen drawn in a desktop's browser takes a finger's values with `data-pointer="coarse"` on its frame or root, and a
+desktop's screen a mouse's with `data-pointer="fine"`; the nearest one wins, whatever the device's pointer.
 
 | Token | A mouse or a trackpad | Touch, `pointer: coarse` | Use |
 |---|---|---|---|

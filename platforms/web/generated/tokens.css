@@ -5,7 +5,8 @@
  * westron's semantic tokens as custom properties, --westron-<token path joined with dashes>, in the cascade layer
  * westron.tokens. Light and dark switch with color-scheme through light-dark(), high contrast with prefers-contrast,
  * and data-theme on any element sets one of the four themes for it and what it holds. Sizes that differ by input are a
- * fine pointer's, and a finger's under pointer: coarse. A browser without light-dark() draws light, or the theme
+ * fine pointer's, and a finger's under pointer: coarse; data-pointer (fine or coarse) on any element sets one for it
+ * and what it holds, whatever the device's pointer. A browser without light-dark() draws light, or the theme
  * data-theme sets (platforms/web/README.md).
  */
 
@@ -340,6 +341,20 @@
       --westron-size-control-l: 50px;
       --westron-size-target-minimum: 44px;
     }
+  }
+
+  [data-pointer="fine"] {
+    --westron-size-control-s: 24px;
+    --westron-size-control-m: 32px;
+    --westron-size-control-l: 40px;
+    --westron-size-target-minimum: 28px;
+  }
+
+  [data-pointer="coarse"] {
+    --westron-size-control-s: 28px;
+    --westron-size-control-m: 36px;
+    --westron-size-control-l: 50px;
+    --westron-size-target-minimum: 44px;
   }
 
   @media (prefers-contrast: more) {

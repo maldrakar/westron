@@ -39,6 +39,16 @@ points 2.3 and 5.3). A JSON manifest would repeat the markup in a second file th
   wins over the page's inside it. The copies of one screen must draw the same; the brief names the screen once,
   "Drawn in: light, dark". A device the page draws a screen in, its outline, height and rounded corners, is a wrapper
   outside the screen's root, as the example's `.device`: on the root, the brief would give them to the screen.
+- **The pointer each screen is drawn for**, `data-pointer="coarse"` around a phone's or a tablet's screen, so that a
+  desktop's browser draws it at a finger's sizes, the smallest target and the control heights of iOS (44 px where a
+  mouse's is 28 px) and ListRow's guides, and `data-pointer="fine"` around a desktop's screen, so that a touch screen
+  draws it at a mouse's (`platforms/web/README.md`, "Sizes by input"). It goes on `<html>`, on a wrapper such as the
+  example's `.device`, or on the screen's root, never inside a screen; the closest one wins, the theme copies of a
+  screen are drawn for one pointer, and the brief names it under the themes. With none, a screen takes the pointer of
+  whatever shows it.
+- **The page around the screens is `var(--westron-color-background-muted)`** on its `<html>`, a step off the screens'
+  canvas on every side. `sunken` is a sidebar's own ground, so a sidebar would not stand off it, and around a device
+  frame it makes the canvas inside look washed out.
 
 ## The components
 
@@ -69,6 +79,11 @@ Every westron component is written as `platforms/web/README.md` and its card sho
 - a label wherever the contract requires one: words inside, or `aria-label`; where a `<label>` wraps the control,
   the label's words around it or the control's own `aria-label` or `aria-labelledby`, never an `aria-label` on the
   `<label>`, which names no control.
+
+In a list or a tree, the rows of a group abut, with no gap, so that their highlights and a tree's guides join; a
+section's divider after a group, a Rule or a ListRow holding a labelled Rule, takes `space.between-groups` above it,
+`margin-top: var(--westron-space-between-groups)`, so that the grouping shows through space, not only through the line
+(`design-language/06-layout.md`).
 
 Only components the web library draws can be written so: the plugin's `skills/prototype/reference/README.md` lists
 them, generated from what `westron.css` draws, and `check` names them in its message. For any other, and for anything
@@ -110,6 +125,13 @@ lookalike, and a problem.
 
 Every component, gap, pattern, product part and system part stands inside a screen. No other `data-westron-*`
 attribute is allowed.
+
+A system part's stand-in, and a screen's root presented as one (`data-westron-system="sheet"` on the root of a sheet's
+screen, `"sidebar"`, `"popover"`, `"alert"`), draws a ground from the tokens so that the picture reads on the web:
+`canvas`, `sunken` or `surface`. On the platforms the container keeps the system's own ground and material, a
+sheet's, a sidebar's, a toolbar's, an alert's or a menu's, and the brief says so: a stand-in's values are the
+stand-in's, and a presented root's `background` is the prototype's stand-in for the system's ground, never set on the
+native container.
 
 ## Its own CSS
 
@@ -180,7 +202,8 @@ none of this is at hand, the skills check the page by this format themselves and
 
 ## The brief
 
-`describe` prints, deterministically, a Markdown brief: per screen, the themes it is drawn in, its root's ground, and
+`describe` prints, deterministically, a Markdown brief: per screen, the themes it is drawn in, the pointer it is drawn
+for where `data-pointer` says, its root's ground, and
 its outline: each system part, pattern, product part and gap, each text with its text role and color, each layout
 container with the tokens it takes, and each westron component under its contract's name with its card, the style's
 call with the options written (`.buttonStyle(.primary, size: .m)`), each option with its SwiftUI spelling (the same

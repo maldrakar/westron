@@ -15,7 +15,8 @@ import Foundation
 ///   name of the icon registry, and a component whose contract requires a label has words or an `aria-label`;
 /// - the annotations: each `data-westron-*` attribute is one of the format's, with a value it allows; every
 ///   component, gap, pattern and system part is inside a screen; a screen drawn again in another theme draws the
-///   same; a stand-in that says "Not a westron component yet" carries `data-westron-gap`, and a gap says it;
+///   same, for the same pointer; `data-theme` is a theme and `data-pointer` a pointer, set on a screen's root or
+///   around it; a stand-in that says "Not a westron component yet" carries `data-westron-gap`, and a gap says it;
 /// - its own CSS (`PrototypeCSS`): every `var(--westron-…)` is a token westron declares, no raw color, length, time,
 ///   curve or text value outside a marked exception, no token redefined, no font of its own, a text role's five
 ///   parts together, and nothing but placement set on a westron component.
@@ -40,6 +41,8 @@ public enum PrototypeCheck {
         "search", "swipe-actions",
     ]
     static let themes = WebTokenModel.themes
+    /// The values of `data-pointer`: the sizes of a fine pointer or of a finger, whatever the device's pointer.
+    static let pointers = WebTokensCSS.pointers
     /// The states `data-westron-state` forces, as the stylesheet matches them.
     static let forcedStates = ["hover", "pressed", "focus"]
 

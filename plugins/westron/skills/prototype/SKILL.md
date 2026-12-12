@@ -55,11 +55,23 @@ In westron's own repository, link `platforms/web/dist/` instead of a copy.
 4. **The system's containers are stand-ins.** Bars, sheets, menus, alerts, search and swipe actions are the
    platform's own: draw a plain stand-in marked `data-westron-system="<part>"`. A native control or picture that is
    no westron component (`<input>`, `<button>`, `<a href>`, `<img>`, `<select>`, `<details>` and the like) stands only
-   inside a stand-in, a gap, a system part or a part of the product's own.
+   inside a stand-in, a gap, a system part or a part of the product's own. A stand-in, or a screen's root presented as
+   one (`data-westron-system="sheet"` on a sheet's screen), draws a ground from the tokens, `canvas`, `sunken` or
+   `surface`, so the picture reads; on the platforms the container keeps the system's own ground and material, and
+   the brief says so.
 5. **The themes as copies.** Set the page's theme on its `<html>`, `data-theme="light"`. Show each screen in the
    themes asked for, at least light and dark, as copies side by side, each root with its own `data-theme` (`light`,
    `dark`, `light-hc`, `dark-hc`). The copies draw the same.
-6. **Follow the patterns.** Where a pattern covers the job, mark its root `data-westron-pattern="<id>"` and keep its
+6. **The pointer each screen is for.** Put `data-pointer="coarse"` around a phone's or a tablet's screen (on its
+   device wrapper or its root), so that a desktop's browser draws it at a finger's sizes, 44 px targets and touch
+   row heights, and `data-pointer="fine"` around a desktop's screen; never inside a screen, and the same for each of
+   its theme copies.
+7. **The page around the screens** is `var(--westron-color-background-muted)` on `<html>`, a step off every screen's
+   canvas; not `sunken`, a sidebar's own ground, which also makes the canvas inside a device frame look washed out.
+8. **Lists and trees.** The rows of a group abut, with no gap, so their highlights and a tree's guides join; a
+   section's divider after a group, a Rule or a ListRow holding a labelled Rule, takes
+   `margin-top: var(--westron-space-between-groups)`, so the grouping shows through space.
+9. **Follow the patterns.** Where a pattern covers the job, mark its root `data-westron-pattern="<id>"` and keep its
    rules: its words, its one action, its text roles.
 
 ## The handoff annotations

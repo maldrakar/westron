@@ -31,6 +31,13 @@ prints the brief the platform agent works from. In Claude Code, the plugin's ski
   `<aside data-westron-notes>` inside the screen it is about.
 - **Each theme it is shown in is a copy of the screen**, side by side, each root with its own `data-theme`; the copies
   draw the same.
+- **Its pointer is set** for a phone's or a tablet's screen, `data-pointer="coarse"` on the device frame around it or
+  on its root, so that a desktop's browser draws it at a finger's sizes (44 px targets, touch row heights), and
+  `data-pointer="fine"` for a desktop's screen; never inside a screen, the same for each theme copy.
+- **The page around the screens** is `var(--westron-color-background-muted)`, a step off every screen's canvas; not
+  `sunken`, a sidebar's own ground, which also makes the canvas inside a device frame look washed out.
+- **In a list or a tree** the rows of a group abut, with no gap, so their highlights and guides join; a section's
+  divider after a group, a Rule or a row holding a labelled Rule, takes `var(--westron-space-between-groups)` above it.
 
 ## The annotations
 
@@ -45,7 +52,9 @@ prints the brief the platform agent works from. In Claude Code, the plugin's ski
 | `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet"; for a component not on the web yet, `"<id>: not on the web yet"` | a gap: one that names a contract is built on the platform with that component from its card (its options, which the stand-in cannot show, in the notes); any other is a component westron lacks, a question and an issue draft |
 
 Bars, sheets, menus and alerts are the system's on every platform: draw them as plain stand-ins marked with
-`data-westron-system`, never as westron components.
+`data-westron-system`, never as westron components. A stand-in, or a screen's root presented as one
+(`data-westron-system="sheet"` on a sheet's screen), draws a ground from the tokens, `canvas`, `sunken` or `surface`,
+so the picture reads; on the platforms the container keeps the system's own ground and material.
 
 ## An example
 
@@ -55,6 +64,7 @@ The pilot's Lists screen with no list yet, one theme's copy; its page's `<style>
 ```html
 <html lang="en" data-theme="light">
 …
+<div class="device" data-pointer="coarse">
 <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="light">
   <header class="bar" data-westron-system="navigation-bar">
     <h1 class="bar-title">Lists</h1>
@@ -76,6 +86,7 @@ The pilot's Lists screen with no list yet, one theme's copy; its page's `<style>
   </footer>
   <aside data-westron-notes hidden>The bar's + opens a menu, so the empty state gives the one action.</aside>
 </section>
+</div>
 ```
 
 <!-- Generated from platforms/web/design-system/source/prototype-handoff.md by `tools/westron generate`. Do not edit: change the source and generate again (platforms/web/design-system/README.md). -->

@@ -9,8 +9,10 @@
   <link rel="stylesheet" href="../../westron/westron.css">
   <script src="../../westron/westron.js" defer></script>
   <style>
+    /* The page around the devices: muted, a step off the screens' canvas on every side; sunken is a sidebar's own
+       ground and, around a device, makes its canvas look washed out. */
     html {
-      background: var(--westron-color-background-sunken);
+      background: var(--westron-color-background-muted);
     }
 
     body {
@@ -22,7 +24,8 @@
     }
 
     /* The page's drawing of a phone around each screen: its height and rounded corners are the device's, not the
-       screen's, so they stand outside the screen's root and the brief does not give them to the screen. */
+       screen's, so they stand outside the screen's root and the brief does not give them to the screen. Its
+       data-pointer="coarse" draws the screen at a finger's sizes on a desktop's browser too. */
     .device {
       display: grid;
       /* westron-lint: allow the frame stands for a phone's screen on this page; the product's screen takes the window */
@@ -133,7 +136,7 @@
   </style>
 </head>
 <body>
-  <div class="device">
+  <div class="device" data-pointer="coarse">
     <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="light">
       <header class="bar" data-westron-system="navigation-bar">
         <h1 class="bar-title">Lists</h1>
@@ -161,7 +164,7 @@
     </section>
   </div>
 
-  <div class="device">
+  <div class="device" data-pointer="coarse">
     <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="dark">
       <header class="bar" data-westron-system="navigation-bar">
         <h1 class="bar-title">Lists</h1>
