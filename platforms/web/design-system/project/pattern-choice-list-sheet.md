@@ -126,8 +126,10 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    `.presentationSizing(_:)` and sized every sheet by its content's ideal size, 320 pt wide, so a product measures its
    own sheets in its app. On the CI runner (macOS 27.0.1, 2026-11-30, `ChoiceListSheetTests`), in the catalog's window
    of 720 × 540 pt, the sheet is 549 × 468 pt, 36 pt inside the window's top and bottom, its scroll view 355 pt tall
-   above the bar with Cancel; the sample's content with its margins is 397 pt, so its last row, "Reading", ends 10 pt
-   below the scroll view's edge and comes into view by a scroll. The same runner showed the sample before the unnamed
+   above the bar with Cancel; before rule 10 added 3 × 24 = 72 pt of `space.between-groups` above the sample's three
+   section and heading rows, the sample's content with its margins measured 397 pt, so its last row, "Reading", ended
+   10 pt below the scroll view's edge and came into view by a scroll (with rule 10, the sample is 469 pt, so "Home" and
+   "Reading" scroll into view on macOS). The same runner showed the sample before the unnamed
    section was added, 369 pt, in the same sheet, with only its bottom margin below the scroll view's edge. On macOS
    27.2.1 (2026-11-29, before the unnamed section), in a larger window, the sheet was 549 × 482 pt, its scroll view
    369.5 pt tall, and showed every row of the sample whole, with no scroll. The rest was measured before rule 9 gave the
