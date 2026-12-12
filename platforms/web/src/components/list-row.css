@@ -107,12 +107,8 @@
      padding is more already. Of no specificity, so that a second line, below, takes it back. */
   .westron-list-row:where(
       :has(
-          > :is(
-              .westron-list-row__leading,
-              .westron-list-row__trailing,
-              .westron-list-row__action > .westron-list-row__trailing
-            )
-            .westron-icon-tile
+          > :is(.westron-list-row__leading, .westron-list-row__trailing) .westron-icon-tile,
+          > .westron-list-row__action > .westron-list-row__trailing .westron-icon-tile
         )
     ) {
     --_row-pad-tile: calc((1.5lh + 2 * var(--westron-space-50) - 1lh) / 2); /* westron-lint: allow 1.5 line heights, IconTile's side, with space.50 above and below it, half beyond the line */

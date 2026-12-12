@@ -487,6 +487,7 @@ test("rows of one line with a tile keep space.50 above and below it, a chip or a
     <main class="westron-text" data-role="body.regular">
       <ul role="list" style="margin: 0; padding: 0; inline-size: 20em" data-disclosure-aligns-leaves>
         <li id="tile" class="westron-list-row"><span class="westron-list-row__leading">${tile("tray")}</span><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span id="tile-end" class="westron-list-row__trailing">12</span></button></li>
+        <li id="trailing-tile" class="westron-list-row"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Inbox</span><span class="westron-list-row__trailing">${tile("tray")}</span></button></li>
         <li id="chip" class="westron-list-row"><span class="westron-list-row__leading">${tile("bag")}</span><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Groceries</span><span id="chip-end" class="westron-list-row__trailing"><span class="westron-chip" data-variant="chip"><span class="westron-chip__label">Shared</span></span></span></button></li>
         <li id="check" class="westron-list-row"><span class="westron-list-row__leading"><input type="checkbox" class="westron-checkbox" data-variant="check" aria-labelledby="check-title"></span><span id="check-title" class="westron-list-row__title">Task</span></li>
         <li class="westron-disclosure" data-variant="chevron"><div id="branch" class="westron-list-row"><span class="westron-list-row__leading">${tile("briefcase")}</span><button type="button" class="westron-list-row__action"><span id="branch-title" class="westron-list-row__title">Work</span><span id="branch-end" class="westron-list-row__trailing">9</span></button><button type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="branch-items" aria-labelledby="branch-title"></button></div><ul id="branch-items" role="list" class="westron-disclosure__content" hidden></ul></li>
@@ -503,7 +504,7 @@ test("rows of one line with a tile keep space.50 above and below it, a chip or a
     document.body.append(probe);
     const clearance = probe.getBoundingClientRect().height;
     probe.remove();
-    const tiles = ["tile", "chip", "branch"].map((id) => {
+    const tiles = ["tile", "trailing-tile", "chip", "branch"].map((id) => {
       const row = box(id);
       const tile = document.querySelector(`#${id} .westron-icon-tile`).getBoundingClientRect();
       return { height: row.height, above: tile.top - row.top, below: row.bottom - tile.bottom, side: tile.height };
