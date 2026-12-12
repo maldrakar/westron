@@ -68,8 +68,10 @@ struct ChoiceSheet: View {
             }
             .chosen(choice.isCurrent)
             .disabled(!choice.isAvailable)
+            .padding(.top, choice.id == choices.first?.id ? 0 : .space.betweenGroups)
         case .heading:
             ListRow(level: choice.level, guides: false) { Rule(choice.title) }
+                .padding(.top, choice.id == choices.first?.id ? 0 : .space.betweenGroups)
         }
     }
 
