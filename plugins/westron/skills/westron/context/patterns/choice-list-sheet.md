@@ -59,13 +59,13 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
 | Part | Built from | Why |
 |---|---|---|
 | The container | `.sheet`, a `NavigationStack`, `.navigationTitle`, the title inline on iOS, Cancel a system `Button` with `role: .cancel` at `.cancellationAction` | The system's (decisions/0014, 0015; chapter 09): no westron surface, ground, shadow, glass or button style on the sheet or its bar. The title names the task (the HIG's Modality: "When you provide a title that names the modal view’s task … you can help people keep their place in your app"). Cancel where the HIG puts it on iOS: "for sheets with a single view, the Cancel button belongs on the leading edge of the top toolbar" (its Sheets), which `.cancellationAction` gives ("In iOS, iPadOS, tvOS, and watchOS, the system places cancellationAction items on the leading edge of the navigation bar"; on macOS "on the trailing edge of the sheet"). The title inline rather than large is an open choice of this pattern: no guidance found decides it for a sheet of one view |
-| The rows' container | `ScrollView` and `LazyVStack(alignment: .leading, spacing: 0)`, padded on every side `space.page.narrow` in the compact horizontal size class and `space.page.wide` otherwise and on the Mac (rule 9) | The rows as ListRow draws them and the page margin the product's (design-language/06); a row pads its own content and is at least `size.target.minimum` high. Not a `List`: iOS sets its rows 8 pt apart (ListRow's decisions/0001) and the margin would go into its insets; the cost is that the Mac moves between rows with Tab when keyboard navigation is on, not with the arrow keys |
+| The rows' container | `ScrollView` and `LazyVStack(alignment: .leading, spacing: 0)`, padded on every side `space.page.narrow` in the compact horizontal size class and `space.page.wide` otherwise and on the Mac (rule 9); choice rows abut, while a section or heading row after an earlier row takes `space.between-groups` above it outside the row's frame (rule 10) | The rows as ListRow draws them and the page margin the product's (design-language/06); a row pads its own content and is at least `size.target.minimum` high. Not a `List`: iOS sets its rows 8 pt apart (ListRow's decisions/0001) and the margin would go into its insets; the cost is that the Mac moves between rows with Tab when keyboard navigation is on, not with the arrow keys |
 | The hint | `Text` in `footnote.regular` and `text.secondary`, the first item of the scrolling content, centred, `space.within-group` above the rows | The HIG's Modality counts "additional text that describes the task or provides guidance" among what keeps a person's place. `footnote.regular` is the role for a hint (design-language/03). It scrolls away, so it needs no ground over the system's sheet; pinned above the rows it would need one, which westron does not draw on a system sheet (design-language/00, principle 1). Centred is an open choice of this pattern |
 | A choice | A pressable `ListRow` at the item's `level`, `guides: false`; `IconTile(icon).category(category)` at the start; the name the title, in the row's own role | ListRow's `guides` names this case: the indent shows where a choice stands, and nothing folds here |
 | The option that stands apart | The same row, first, at level 0: a neutral `IconTile` (`.category(nil)`) with the product's glyph (the pilot: `divider`) and words ("Top level") | A list without a color gets the neutral tile (IconTile's decisions/0001). Its tile and its place set it apart: no Rule under it, and the tree keeps its own levels rather than becoming its children, every row a level further in |
 | The current choice | `Icon(.check)`, decorative, in its row's trailing slot, in `text.primary`, and `.chosen(true)` on the row, not `.selected`; no other row has anything at its end | The check alone marks it, the owner's decision (rule 2), and the platform's mark for a current value (the HIG's Lists and tables: "a table that lists options often highlights a row only briefly before adding an image — such as a checkmark — indicating that the item is selected"); `.chosen` announces the row as selected and draws nothing (ListRow's decisions/0002, #176). An icon takes its text's color (design-language/07) |
-| A section that can be chosen | A pressable `ListRow` whose title is the section's labelled `Rule(name)`; an unnamed one draws the product's words for it, `Rule("UNTITLED")` (rule 6) | The tree's look, the row's press, height and states |
-| A section that is only a heading | A static `ListRow`, no action, whose title is `Rule(name)` | Lines up with the rows' content at every text size; a bare `Rule(name)` between the rows would start at the page margin unless the product repeated the row's padding, which ListRow scales |
+| A section that can be chosen | A pressable `ListRow` whose title is the section's labelled `Rule(name)`; an unnamed one draws the product's words for it, `Rule("UNTITLED")` (rule 6); padded `space.between-groups` above it outside the row when another row stands before it (rule 10) | The tree's look, the row's press, height and states; the top gap sits outside the row's frame so groups show through space before the `Rule` (design-language/06) without widening the button's hit area into it |
+| A section that is only a heading | A static `ListRow`, no action, whose title is `Rule(name)`; padded `space.between-groups` above it outside the row when another row stands before it (rule 10) | Lines up with the rows' content at every text size and keeps the same `space.between-groups` separation above the `Rule` (design-language/06); a bare `Rule(name)` between the rows would start at the page margin unless the product repeated the row's padding, which ListRow scales |
 | A choice that cannot be taken | `.disabled(true)` on its row | The row dims whole at `opacity.disabled`, its tile with it, and takes no press |
 
 ## Rules
@@ -133,8 +133,10 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    `.presentationSizing(_:)` and sized every sheet by its content's ideal size, 320 pt wide, so a product measures its
    own sheets in its app. On the CI runner (macOS 27.0.1, 2026-11-30, `ChoiceListSheetTests`), in the catalog's window
    of 720 × 540 pt, the sheet is 549 × 468 pt, 36 pt inside the window's top and bottom, its scroll view 355 pt tall
-   above the bar with Cancel; the sample's content with its margins is 397 pt, so its last row, "Reading", ends 10 pt
-   below the scroll view's edge and comes into view by a scroll. The same runner showed the sample before the unnamed
+   above the bar with Cancel; before rule 10 added 3 × 24 = 72 pt of `space.between-groups` above the sample's three
+   section and heading rows, the sample's content with its margins measured 397 pt, so its last row, "Reading", ended
+   10 pt below the scroll view's edge and came into view by a scroll (with rule 10, the sample is 469 pt, so "Home" and
+   "Reading" scroll into view on macOS). The same runner showed the sample before the unnamed
    section was added, 369 pt, in the same sheet, with only its bottom margin below the scroll view's edge. On macOS
    27.2.1 (2026-11-29, before the unnamed section), in a larger window, the sheet was 549 × 482 pt, its scroll view
    369.5 pt tall, and showed every row of the sample whole, with no scroll. The rest was measured before rule 9 gave the
@@ -170,6 +172,13 @@ SwiftUI `Picker`, which stays where the system draws its own control, a menu or 
    window (rule 7), the last row stood on the bottom bar's separator. Every side rather than the end alone, since the
    pattern `form` pads its sheet's form on every side, and the catalog's screenshot on macOS 27.2.1 shows the same room
    above the hint and below the last row (2026-11-29).
+10. Choice rows abut (`spacing: 0` in the `LazyVStack`), and any section or heading row after an earlier row takes
+    `space.between-groups` (24 pt) above it, outside the row's frame. Because a ListRow's vertical padding is only
+    `space.75`, without that gap a section's `Rule` sits tightly against the preceding group's last tile, against
+    design-language/06 ("Groups show through space. The gap between groups is twice the gap inside one, so a person
+    sees the grouping before any line"). The first item in `choices` takes no top padding, since the hint already sets
+    `space.within-group` above the rows. Placing the padding outside ListRow keeps the gap out of a selectable
+    section's highlight and hit area.
 
 ## Accessibility
 
@@ -298,8 +307,10 @@ struct ChoiceSheet: View {
             }
             .chosen(choice.isCurrent)
             .disabled(!choice.isAvailable)
+            .padding(.top, choice.id == choices.first?.id ? 0 : .space.betweenGroups)
         case .heading:
             ListRow(level: choice.level, guides: false) { Rule(choice.title) }
+                .padding(.top, choice.id == choices.first?.id ? 0 : .space.betweenGroups)
         }
     }
 
