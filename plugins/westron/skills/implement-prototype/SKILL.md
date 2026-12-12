@@ -33,8 +33,12 @@ together with the skill `westron`, whose rules hold throughout; paths here are r
    rules and example, which win over the prototype's layout where they differ: a pattern says which system container
    holds the parts, which the prototype only stands in for.
 4. **The system's parts are the system's.** Each `system` part becomes the platform's own container (a navigation
-   bar, a sheet, a menu), not a drawing of the stand-in; each product part a view of the product's own composed from
-   westron's components.
+   bar, a toolbar, a tab bar, a sheet, a menu), not a drawing of the stand-in; each product part a view of the
+   product's own composed from westron's components. System bars (`toolbar`, `navigation-bar`, `tab-bar`) become the
+   platform's native bars (SwiftUI `.toolbar`, `ToolbarItem(placement: .bottomBar)`, `Menu`, and `.searchable` /
+   `DefaultToolbarItem(kind: .search)` for `system` `search` inside a bar, taking the system's own Liquid Glass from
+   OS 26), never a custom `safeAreaInset` bar or `floating: true` buttons (`decisions/0015`). Use `floating: true` only
+   for controls floating over content *outside* any system bar.
 5. **A gap is one of two kinds.** One that names a contract, `<id>: not on the web yet`, is westron's component,
    missing only on the web: build it with that component from its card (`../westron/context/components/<id>.md`),
    with the content the stand-in shows (a glyph, words), never from the stand-in's parts; its options, which the

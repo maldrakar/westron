@@ -3525,6 +3525,104 @@
   }
 
   /*
+   * pinsTrailing (the contract's `context`, decisions/0004): in a horizontal scroll container, deep rows take their
+   * natural width so the tree widens to fit them, every row spans the widest row, and the trailing slot and Disclosure
+   * chevron stay pinned at the visible inline-end edge with position: sticky.
+   */
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):is(ul, ol),
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) :is(ul, ol) {
+    inline-size: max-content;
+    min-inline-size: 100%;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-disclosure {
+    grid-template-columns: minmax(max-content, 1fr) auto;
+    min-inline-size: 100%;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) {
+    display: flex;
+    align-items: flex-start;
+    min-inline-size: 100%;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:has(> .westron-disclosure__chevron),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):has(
+      > .westron-disclosure__chevron
+    ) {
+    --_row-chevron-column: calc(var(--westron-space-100) + max(var(--westron-size-target-minimum), 1lh)); /* westron-lint: allow the chevron's cell, a line of the text where that is more */
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:not(:has(> .westron-disclosure__chevron)),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
+      :has(> .westron-disclosure__chevron)
+    ) {
+    padding-inline-end: calc(var(--_row-pad-x) + var(--_row-chevron-column, 0px));
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row
+    > .westron-list-row__leading,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    > .westron-list-row__leading {
+    flex: none;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row
+    > .westron-list-row__action,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    > .westron-list-row__action {
+    flex: 1 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__title,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__title {
+    flex: 1 0 max-content;
+    white-space: nowrap;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__subtitle,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row__subtitle {
+    order: 2;
+    flex: 0 0 100%;
+    white-space: nowrap;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__trailing,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row__trailing {
+    position: sticky;
+    inset-inline-end: calc(var(--_row-pad-x) + var(--_row-chevron-column, 0px));
+    flex: none;
+    margin-inline-start: 0;
+    padding-inline-start: var(--westron-space-100);
+    background:
+      linear-gradient(var(--_row-background), var(--_row-background)),
+      var(--westron-color-background-canvas);
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row
+    > .westron-disclosure__chevron,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    > .westron-disclosure__chevron {
+    position: sticky;
+    inset-inline-end: var(--_row-pad-x);
+    flex: none;
+    background:
+      linear-gradient(var(--_row-background), var(--_row-background)),
+      var(--westron-color-background-canvas);
+  }
+
+  /*
    * The highlight, container.background: hover, selected, pressed, then dropTarget, each over the one before, all of
    * one specificity; a disabled row enters none but selected, dimmed. The selector of each state, pressable or static:
    *   disabled:  the action's :disabled, or aria-disabled="true" on the row;

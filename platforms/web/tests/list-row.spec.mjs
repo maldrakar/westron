@@ -824,3 +824,65 @@ test.describe("under a finger", () => {
     expect((await page.locator("#row").boundingBox()).height).toBeLessThan(44);
   });
 });
+
+test("data-list-row-pins-trailing widens a horizontal tree for deep branches and pins the trailing slot and chevron at the visible inline end", async ({ page }) => {
+  await mount(
+    page,
+    `<div id="scroller" style="overflow-x: auto; inline-size: 260px">
+       <ul role="list" style="margin: 0; padding: 0" data-disclosure-aligns-leaves data-list-row-pins-trailing>
+         <li class="westron-disclosure" data-variant="chevron">
+           <div id="shallow" class="westron-list-row" data-level="0">
+             <span class="westron-list-row__leading">${icon("briefcase")}</span>
+             <button type="button" class="westron-list-row__action">
+               <span id="shallow-title" class="westron-list-row__title">Work</span>
+               <span id="shallow-count" class="westron-list-row__trailing">9</span>
+             </button>
+             <button id="shallow-chevron" type="button" class="westron-disclosure__chevron" aria-expanded="true" aria-controls="branch-items" aria-labelledby="shallow-title" data-westron-toggle></button>
+           </div>
+           <ul id="branch-items" class="westron-disclosure__content" role="list">
+             <li id="deep" class="westron-list-row" data-level="6">
+               <span class="westron-list-row__leading">${icon("folder")}</span>
+               <button type="button" class="westron-list-row__action">
+                 <span class="westron-list-row__title">A deeply nested project list with a long title</span>
+                 <span id="deep-count" class="westron-list-row__trailing">14</span>
+               </button>
+             </li>
+           </ul>
+         </li>
+       </ul>
+     </div>`,
+  );
+  const measure = () =>
+    page.evaluate(() => {
+      const scroller = document.getElementById("scroller");
+      const box = (id) => document.getElementById(id).getBoundingClientRect();
+      return {
+        clientWidth: scroller.clientWidth,
+        scrollWidth: scroller.scrollWidth,
+        scrollerRight: scroller.getBoundingClientRect().right,
+        shallowWidth: box("shallow").width,
+        deepWidth: box("deep").width,
+        shallowCountRight: box("shallow-count").right,
+        deepCountRight: box("deep-count").right,
+        chevronRight: box("shallow-chevron").right,
+      };
+    });
+  const atStart = await measure();
+  expect(atStart.scrollWidth).toBeGreaterThan(atStart.clientWidth + 100);
+  // Every row spans the full scrollable tree width.
+  expect(atStart.shallowWidth).toBeCloseTo(atStart.deepWidth, 1);
+  expect(atStart.shallowWidth).toBeGreaterThanOrEqual(atStart.scrollWidth - 1);
+  // Trailing counts and chevron stay pinned at the visible inline end, aligned across branches and leaves.
+  expect(atStart.chevronRight).toBeCloseTo(atStart.scrollerRight - 12, 1);
+  expect(atStart.shallowCountRight).toBeCloseTo(atStart.deepCountRight, 1);
+  expect(atStart.shallowCountRight).toBeLessThan(atStart.chevronRight);
+  // Scroll partway horizontally: the pinned chevron and counts remain at the visible inline end.
+  await page.evaluate(() => (document.getElementById("scroller").scrollLeft = 80));
+  const scrolled = await measure();
+  expect(scrolled.chevronRight).toBeCloseTo(scrolled.scrollerRight - 12, 1);
+  expect(scrolled.shallowCountRight).toBeCloseTo(scrolled.deepCountRight, 1);
+  expect(scrolled.shallowCountRight).toBeCloseTo(atStart.shallowCountRight, 1);
+  // The pinned chevron remains interactive after horizontal scrolling.
+  await page.locator("#shallow-chevron").click();
+  await expect(page.locator("#shallow-chevron")).toHaveAttribute("aria-expanded", "false");
+});

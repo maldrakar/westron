@@ -176,7 +176,15 @@ struct AppleComponentsTests {
 
                 """), "a signature longer than a line puts its parameters on a line of their own")
         #expect(
-            contents.contains("buttonStyle(ButtonVariantStyle(tone: tone, variant: variant, density: density))"))
+            contents.contains(
+                """
+                        let style = ButtonVariantStyle(tone: tone, variant: variant, density: density)
+                        #if os(watchOS)
+                            return buttonStyle(style)
+                        #else
+                            return buttonStyle(style).menuStyle(ButtonMenuVariantStyle(style))
+                        #endif
+                """))
         #expect(try swift(contractYAML()).contains("buttonStyle(_ variant: ButtonVariant, size: ButtonSize? = nil"))
     }
 
@@ -523,7 +531,12 @@ struct AppleComponentsTests {
             ///   - size: The size; without it, the size comes from `controlSize` (`ButtonSize.init(_:)`).
             ///   - iconOnly: Only the icon. By default `false`.
             public func buttonStyle(_ variant: ButtonVariant, size: ButtonSize? = nil, iconOnly: Bool = false) -> some View {
-                buttonStyle(ButtonVariantStyle(variant: variant, size: size, iconOnly: iconOnly))
+                let style = ButtonVariantStyle(variant: variant, size: size, iconOnly: iconOnly)
+                #if os(watchOS)
+                    return buttonStyle(style)
+                #else
+                    return buttonStyle(style).menuStyle(ButtonMenuVariantStyle(style))
+                #endif
             }
         }
 

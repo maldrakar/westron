@@ -46,6 +46,12 @@ enum ListRowCatalogID {
     static let choiceSummary = "list-row.choice.summary"
     /// The check at the start of the live choice's third row, Workshop.
     static let choiceCheck = "list-row.choice.check"
+    /// The horizontal scroll view holding the deep tree with `.listRowPinsTrailing()`.
+    static let pinnedScroll = "list-row.pinned.scroll"
+    /// The branch row inside the pinned horizontal tree.
+    static let pinnedBranch = "list-row.pinned.branch"
+    /// The readout for the pinned horizontal tree: "expanded: yes; taps: 0".
+    static let pinnedSummary = "list-row.pinned.summary"
 }
 
 /// The sample words of the rows: a list's title and count, and a task's.
@@ -329,6 +335,9 @@ private struct ListRowPage: View {
             section("A choice, live: the current row chosen, marked by a decorative check") {
                 ListRowChoice()
             }
+            section("Horizontal tree with pinned trailing (.listRowPinsTrailing())") {
+                ListRowPinnedTree()
+            }
             section("Live") {
                 VStack(spacing: 0) {
                     ListRow(action: { choose("inbox") }) {
@@ -502,6 +511,62 @@ private struct ListRowChoice: View {
 
     @ViewBuilder private func check(_ id: String) -> some View {
         if chosen == id { Icon(.check).foregroundStyle(.text.primary) }
+    }
+}
+
+/// A deep tree inside a horizontal scroll view with `.listRowPinsTrailing()` and `.disclosureAlignsLeaves()`: deep
+/// branches widen the scroll view while the count and Disclosure chevron stay pinned and interactive at the visible
+/// inline-end edge (decisions/0004).
+private struct ListRowPinnedTree: View {
+    @State private var isExpanded = true
+    @State private var taps = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: .space100) {
+            ScrollView(.horizontal) {
+                VStack(alignment: .leading, spacing: 0) {
+                    #if os(watchOS)
+                        branchRow
+                        if isExpanded { deepLeafRow }
+                    #else
+                        DisclosureGroup(isExpanded: $isExpanded) {
+                            deepLeafRow
+                        } label: {
+                            branchRow
+                        }
+                        .disclosureGroupStyle(.chevron)
+                    #endif
+                }
+                .listRowLeavesAligned()
+                .listRowPinsTrailing()
+            }
+            .accessibilityIdentifier(ListRowCatalogID.pinnedScroll)
+            Text(verbatim: "expanded: \(isExpanded ? "yes" : "no"); taps: \(taps)")
+                .textRole(.footnote.regular)
+                .foregroundStyle(.text.secondary)
+                .accessibilityIdentifier(ListRowCatalogID.pinnedSummary)
+        }
+    }
+
+    private var branchRow: some View {
+        ListRow(level: 0, action: { taps += 1 }) {
+            Text(verbatim: "Pinned root")
+        } leading: {
+            Icon(.briefcase)
+        } trailing: {
+            Text(verbatim: "9").textRole(.subheadline.regular).foregroundStyle(.text.secondary)
+        }
+        .accessibilityIdentifier(ListRowCatalogID.pinnedBranch)
+    }
+
+    private var deepLeafRow: some View {
+        ListRow(level: 6, action: { taps += 1 }) {
+            Text(verbatim: "Deeply nested project list with a very long title that scrolls sideways")
+        } leading: {
+            Icon(.folder)
+        } trailing: {
+            Text(verbatim: "14").textRole(.subheadline.regular).foregroundStyle(.text.secondary)
+        }
     }
 }
 

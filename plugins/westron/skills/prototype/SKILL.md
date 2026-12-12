@@ -53,15 +53,20 @@ In westron's own repository, link `platforms/web/dist/` instead of a copy.
    options, which it cannot show, you write in the notes: the platform agent builds that component from its card.
    Never draw a lookalike.
 4. **The system's containers are stand-ins.** Bars, sheets, menus, alerts, search and swipe actions are the
-   platform's own: draw a plain stand-in marked `data-westron-system="<part>"`. Even there, use westron's own
-   components wherever one serves: a menu's trigger or a floating bar button over content is a real `westron-button`
-   (with `data-floating` when it floats over content outside a system bar, wrapped in `<div data-westron-system="menu">`
-   when it opens a system menu), and a search capsule is a framed `westron-text-field`
-   (`data-leading-icon="magnifier"`), never a raw `<button>` or `<div>` lookalike inside a `toolbar` stand-in. A native
-   control or picture that is no westron component (`<input>`, `<button>`, `<a href>`, `<img>`, `<select>`, `<details>`
-   and the like) stands only inside a stand-in, a gap, a system part or a part of the product's own; reserve a raw
-   native `<button>` inside `data-westron-system` only for chrome the platform itself draws with no westron style (an
-   alert's choices, a menu's items, or a sheet navigation bar's Cancel). A stand-in, or a screen's root presented as one
+   platform's own: draw a plain stand-in marked `data-westron-system="<part>"`. System bars
+   (`data-westron-system="toolbar"`, `"navigation-bar"`, `"tab-bar"`) become the platform's native bars (SwiftUI
+   `.toolbar`, `ToolbarItem(placement: .bottomBar)`, `Menu`, and `.searchable` / `DefaultToolbarItem(kind: .search)`
+   for `data-westron-system="search"` inside a bar, taking the system's own Liquid Glass from OS 26), never a custom
+   `safeAreaInset` bar or `floating: true` buttons (`decisions/0015`); `prototype check` refuses `data-floating` on a
+   `westron-button` inside a `toolbar`, `navigation-bar` or `tab-bar`. Inside a `data-westron-system="toolbar"`
+   stand-in on the web, draw token-styled native `<button>`s and `<div data-westron-system="search">` stand-ins with
+   real `<span class="westron-icon" data-glyph="…">` glyphs (`ellipsis`, `magnifier`, `plus`). `westron-button` with
+   `data-floating` is strictly for controls floating over content *outside* any system bar (wrapped in
+   `<div data-westron-system="menu">` when it opens a system menu). A native control or picture that is no westron
+   component (`<input>`, `<button>`, `<a href>`, `<img>`, `<select>`, `<details>` and the like) stands only inside a
+   stand-in, a gap, a system part or a part of the product's own; reserve a raw native `<button>` inside
+   `data-westron-system` for chrome the platform itself draws with no westron style (a system bar's items, an alert's
+   choices, a menu's items, or a sheet navigation bar's Cancel). A stand-in, or a screen's root presented as one
    (`data-westron-system="sheet"` on a sheet's screen), draws a ground from the tokens, `canvas`, `sunken` or `surface`,
    so the picture reads; on the platforms the container keeps the system's own ground and material, and the brief says
    so.

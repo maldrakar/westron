@@ -777,14 +777,32 @@ public struct AppleComponents: Generator {
             let arguments = contract.options.filter { contract.apple?.systemOptions[$0.name] == nil }.map {
                 "\($0.name): \(SwiftName.declared($0.name))"
             }
-            let call = "        \(modifier)(\(style)(" + arguments.joined(separator: ", ") + "))"
-            if call.count <= AppleTokensSwift.lineLength {
-                out.append(call)
-            } else {
-                out += AppleTokensSwift.callLines("let style = \(style)(", arguments.map { [$0] }).map {
-                    "        " + $0
+            if contract.id == "button", style == "ButtonVariantStyle" {
+                let styleLine = "let style = \(style)(" + arguments.joined(separator: ", ") + ")"
+                if styleLine.count + 8 <= AppleTokensSwift.lineLength {
+                    out.append("        " + styleLine)
+                } else {
+                    out += AppleTokensSwift.callLines("let style = \(style)(", arguments.map { [$0] }).map {
+                        "        " + $0
+                    }
                 }
-                out.append("        return \(modifier)(style)")
+                out += [
+                    "        #if os(watchOS)",
+                    "            return buttonStyle(style)",
+                    "        #else",
+                    "            return buttonStyle(style).menuStyle(ButtonMenuVariantStyle(style))",
+                    "        #endif",
+                ]
+            } else {
+                let call = "        \(modifier)(\(style)(" + arguments.joined(separator: ", ") + "))"
+                if call.count <= AppleTokensSwift.lineLength {
+                    out.append(call)
+                } else {
+                    out += AppleTokensSwift.callLines("let style = \(style)(", arguments.map { [$0] }).map {
+                        "        " + $0
+                    }
+                    out.append("        return \(modifier)(style)")
+                }
             }
             out += ["    }", "}"]
             return out

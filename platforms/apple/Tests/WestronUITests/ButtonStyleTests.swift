@@ -458,4 +458,43 @@ struct ButtonStyleTests {
         #expect(ButtonCatalogState(named: "glowing") == nil)
         #expect(EnvironmentValues().forcedButtonStates.isEmpty)
     }
+
+    #if !os(watchOS)
+        @Test("a Menu styled with .buttonStyle takes Button's contract size for icon-only, floating and loading")
+        @MainActor
+        func styledMenuTakesButtonSize() {
+            let floatingMenu = Menu {
+                Button("Edit") {}
+            } label: {
+                Label("More", icon: .ellipsis)
+            }
+            .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+            let floatingSize = fittingSize(floatingMenu)
+            let expectedL = CGFloat(ButtonMetrics(.l).height)
+            #expect(abs(floatingSize.width - expectedL) < 0.5, "\(floatingSize) expected \(expectedL)")
+            #expect(abs(floatingSize.height - expectedL) < 0.5, "\(floatingSize) expected \(expectedL)")
+
+            let loadingMenu = Menu {
+                Button("Edit") {}
+            } label: {
+                Label("More", icon: .ellipsis)
+            }
+            .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+            .loading(true)
+            let loadingSize = fittingSize(loadingMenu)
+            #expect(abs(loadingSize.width - expectedL) < 0.5, "\(loadingSize) expected \(expectedL)")
+            #expect(abs(loadingSize.height - expectedL) < 0.5, "\(loadingSize) expected \(expectedL)")
+
+            let labelledMenu = Menu {
+                Button("Edit") {}
+            } label: {
+                Text("Actions")
+            }
+            .buttonStyle(.secondary, size: .m)
+            let labelledSize = fittingSize(labelledMenu)
+            let expectedM = CGFloat(ButtonMetrics(.m).height)
+            #expect(labelledSize.height >= expectedM - 0.5, "\(labelledSize) expected >= \(expectedM)")
+            #expect(labelledSize.width > expectedM, "\(labelledSize)")
+        }
+    #endif
 }

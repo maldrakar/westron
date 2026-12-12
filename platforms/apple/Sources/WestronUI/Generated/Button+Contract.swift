@@ -25,7 +25,12 @@ extension View {
     public func buttonStyle(
         _ variant: ButtonVariant, size: ButtonSize? = nil, iconOnly: Bool = false, floating: Bool = false
     ) -> some View {
-        buttonStyle(ButtonVariantStyle(variant: variant, size: size, iconOnly: iconOnly, floating: floating))
+        let style = ButtonVariantStyle(variant: variant, size: size, iconOnly: iconOnly, floating: floating)
+        #if os(watchOS)
+            return buttonStyle(style)
+        #else
+            return buttonStyle(style).menuStyle(ButtonMenuVariantStyle(style))
+        #endif
     }
 }
 

@@ -98,7 +98,10 @@ silently: no assertionFailure, while spec/conventions.md's open question 3 is op
 one contract: the platforms block has no field for an OS version, so this description is the record of the difference
 (decisions/0015). westron adds no GlassEffectContainer, glassEffectID or glassEffectUnion: a product that sets floating
 buttons side by side, or morphs one into another, writes the system's own around them from OS 26. The shadow is
-View.shadow(_:), as Surface's.
+View.shadow(_:), as Surface's. On iOS and macOS, where SwiftUI.Menu exists, .buttonStyle(_:size:iconOnly:floating:) also
+styles a SwiftUI.Menu's trigger outside system bars with Button's look, loading gate and hidden menu indicator while
+leaving its menu items in the system's automatic styles; a Menu in a system toolbar is left unstyled so it takes the
+bar's own look.
 
 ### iOS
 

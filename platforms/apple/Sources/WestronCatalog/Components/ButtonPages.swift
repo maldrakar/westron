@@ -118,6 +118,14 @@ enum ButtonCatalogID {
     /// The text that says which buttons the style draws under the pointer, by `ButtonHoverName`: "hover: none",
     /// "hover: small".
     static let hover = "button.live.hover"
+    /// A floating icon-only Menu styled with `.buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)`.
+    static let menuTrigger = "button.live.menu"
+    /// The same floating Menu while loading, refusing to open.
+    static let menuLoading = "button.live.menu-loading"
+    /// The same floating Menu while disabled, refusing to open.
+    static let menuDisabled = "button.live.menu-disabled"
+    /// The readout of menu item activations: "Menu actions: 0".
+    static let menuSummary = "button.live.menu-summary"
 }
 
 /// The names the hover readouts give the buttons they watch (`ButtonCatalogID.hover`, `ButtonFloatingID.hover`).
@@ -570,6 +578,7 @@ private struct ButtonBehaviorPage: View {
     /// What the last accessibility press did, for the UI test: "" before any, then `AccessibilityPress`'s report.
     @State private var accessibilityPress = ""
     @State private var hovered: Set<String> = []
+    @State private var menuActions = 0
     @FocusState private var isFocused: Bool
     @FocusState private var isLargeFocused: Bool
 
@@ -701,6 +710,44 @@ private struct ButtonBehaviorPage: View {
                             .accessibilityIdentifier(ButtonCatalogID.large)
                     }
                     .onAppear { isFocused = true }
+                }
+            #endif
+            #if !os(watchOS)
+                section("Menu trigger outside a system bar") {
+                    Text("Menu actions: \(menuActions)")
+                        .textRole(.footnote.regular)
+                        .foregroundStyle(.text.secondary)
+                        .accessibilityIdentifier(ButtonCatalogID.menuSummary)
+                    HStack(spacing: .space200) {
+                        Menu {
+                            Button("Rename") { menuActions += 1 }
+                            Menu("Sort by") {
+                                Button("Title") { menuActions += 1 }
+                            }
+                        } label: {
+                            Label("More", icon: .ellipsis)
+                        }
+                        .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+                        .accessibilityIdentifier(ButtonCatalogID.menuTrigger)
+
+                        Menu {
+                            Button("Should not open") { menuActions += 1 }
+                        } label: {
+                            Label("Busy menu", icon: .ellipsis)
+                        }
+                        .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+                        .loading(true)
+                        .accessibilityIdentifier(ButtonCatalogID.menuLoading)
+
+                        Menu {
+                            Button("Should not open") { menuActions += 1 }
+                        } label: {
+                            Label("Disabled menu", icon: .ellipsis)
+                        }
+                        .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+                        .disabled(true)
+                        .accessibilityIdentifier(ButtonCatalogID.menuDisabled)
+                    }
                 }
             #endif
         }

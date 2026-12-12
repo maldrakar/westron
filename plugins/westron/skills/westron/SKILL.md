@@ -55,7 +55,10 @@ generated with; where the product's pinned WestronUI differs, the package's decl
    control floating over content is `Button`'s `floating`). What stands inside is composed from westron's components:
    a list of choices in a sheet, such as a "Move to…" picker, is `ListRow`s with `IconTile`s, the current one
    `.chosen(true)` with a decorative check `Icon` at its end (the pattern `choice-list-sheet`), not a SwiftUI `Picker`;
-   a menu's trigger is a westron `Button`; an empty state's image is an `IconTile`. A system `Picker` or `DatePicker`
+   a menu's trigger outside a system bar is a `Menu` styled with `.buttonStyle(_:size:iconOnly:floating:)` (on iOS and
+   macOS the style draws Button's look, applies the loading gate and hides the menu indicator while keeping native menu
+   items; inside a system toolbar, leave the `Menu` unstyled so it takes the bar's own look); an empty state's image is
+   an `IconTile`. A system `Picker` or `DatePicker`
    stays only where the system draws its own control, such as a wheel or a pop-up menu.
 5. **Accessibility is part of the call.** Give each control the label its card requires, an icon-only button too; a
    check beside its own title takes `Toggle(isOn:accessibilityLabel:)`; an icon that means something takes `label:`;

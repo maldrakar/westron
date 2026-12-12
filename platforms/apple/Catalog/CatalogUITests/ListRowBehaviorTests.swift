@@ -19,6 +19,9 @@ final class ListRowBehaviorTests: XCTestCase {
         static let listSummary = "list-row.list.summary"
         static let choiceSummary = "list-row.choice.summary"
         static let choiceCheck = "list-row.choice.check"
+        static let pinnedScroll = "list-row.pinned.scroll"
+        static let pinnedBranch = "list-row.pinned.branch"
+        static let pinnedSummary = "list-row.pinned.summary"
     }
 
     private var app: XCUIApplication!
@@ -483,6 +486,54 @@ final class ListRowBehaviorTests: XCTestCase {
         // The row beside it still runs its action.
         press(branch().row)
         XCTAssertEqual(state(), "selected: projects; actions: 1; done: no; cell: 1")
+    }
+
+    /// Under `.listRowPinsTrailing()`, a deep tree scrolls sideways while the branch's Disclosure chevron stays pinned
+    /// inside the visible horizontal viewport and remains tappable after scrolling (decisions/0004).
+    @MainActor
+    func testPinnedTrailingStaysVisibleAndInteractiveAfterHorizontalScroll() {
+        launch()
+        let summary = app.staticTexts[ID.pinnedSummary]
+        reveal(summary)
+        XCTAssertEqual(text(ID.pinnedSummary), "expanded: yes; taps: 0")
+        let query = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "identifier == %@ AND (elementType == %d OR elementType == %d)", ID.pinnedBranch,
+                XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.disclosureTriangle.rawValue))
+        XCTAssertTrue(query.firstMatch.waitForExistence(timeout: 5), "no pinned branch")
+        func pinnedChevron() -> XCUIElement {
+            let elements = query.allElementsBoundByIndex.filter { !$0.frame.isEmpty }.sorted {
+                $0.frame.width < $1.frame.width
+            }
+            XCTAssertEqual(elements.count, 2, "the pinned branch is not one row and one chevron")
+            let cell = elements[0]
+            let inner = cell.descendants(matching: .disclosureTriangle).firstMatch
+            return cell.label.isEmpty && inner.exists ? inner : cell
+        }
+        let window = app.windows.firstMatch.frame
+        let chevronBefore = pinnedChevron()
+        reveal(chevronBefore)
+        // Pinned inside the visible window width before scrolling horizontally.
+        XCTAssertLessThanOrEqual(chevronBefore.frame.maxX, window.maxX + 1)
+        XCTAssertGreaterThan(chevronBefore.frame.minX, window.midX)
+
+        // Scroll horizontally inside the pinned tree.
+        let scroll = app.scrollViews[ID.pinnedScroll].firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5), "no pinned horizontal scroll view")
+        #if os(macOS)
+            scroll.scroll(byDeltaX: -120, deltaY: 0)
+        #else
+            scroll.swipeLeft()
+        #endif
+
+        let chevronAfter = pinnedChevron()
+        // Chevron stays pinned at the visible inline-end edge and folds the branch without activating the row.
+        XCTAssertLessThanOrEqual(chevronAfter.frame.maxX, window.maxX + 1)
+        XCTAssertEqual(chevronAfter.frame.maxX, chevronBefore.frame.maxX, accuracy: 4)
+        press(chevronAfter)
+        XCTAssertEqual(
+            text(ID.pinnedSummary), "expanded: no; taps: 0",
+            "tapping the pinned chevron after horizontal scroll did not fold the branch")
     }
 
     /// A press held on the check at the start never presses the row: the row's system Button begins no press, so the

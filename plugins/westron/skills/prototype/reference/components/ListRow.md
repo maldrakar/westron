@@ -123,28 +123,31 @@ it sets the guides and the sizes (tokens.css) of either pointer whatever the dev
 phone's screen drawn on a Mac takes a finger's. The selected bar and the drop target's ring are the title's ::before and
 ::after, the row their containing block. A disabled row dims each child but the chevron at opacity.disabled, a Checkbox
 at the start, disabled by the product, and a row inside a slot not again, and its selected tint and guides by color-mix
-at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column. A section that is a
-choice, whose title is a labelled Rule, is a row whose element is the product's heading,
-`<h3 class="westron-list-row">`, holding the action, the Rule a `<span class="westron-rule">` with its label inside the
-title: a heading inside a `<button>` loses its role, as a button's children are presentational, and the title's own
-pseudo-elements are the row's bar and ring. The focus ring is the shared outline of westron.base, stroke.focus in
-color.border.focus (decisions/0020, point 6.2, taken in #156), drawn around the row inside its edge, its offset the
-negative of stroke.focus in place of space.focus-offset, as rows abut and one outside would pass under the next row's
-highlight. The guides, the bar, the ring and the mark print (print-color-adjust); under forced colors the bar, the drop
-target's ring and the mark are Highlight and the guides GrayText. No JavaScript. Differences from Apple: the focus ring
-is westron's, where Apple's is the system's; the level is drawn, not announced, as the row carries no aria-level, which
-only the product's own tree (role tree and treeitem, with its arrow keys) would; a chosen pressable row is a checked
-radio, where Apple's is a button announced as selected, and a chosen static row is not announced, where Apple's is
-selected; a selected row is announced as current, where Apple's is selected; the insertion mark moved to another edge or
-level of the same row moves there at once, where Apple fades the old one out and the new one in, in motion.fade (moved
-to another row, the old row's mark fades out and the new row's fades in, as on Apple); the disabled row does not disable
-a control at its start, which the product disables, where Apple's .disabled(_:) reaches it through the environment; the
-row's spacing is the tokens' pixels at every text size, where Apple's scales with the person's text size, and the
-trailing slot stays on the first line at any root font size, where Apple's moves under the title at the accessibility
-sizes; the guides follow the pointer, not the window's size class; a row of one line with an IconTile is 41px under a
-fine pointer, taller than the 28px target, to keep space.50 above and below the tile, as the web's body text is 17px,
-where macOS's system body text is 13pt and its 24pt tile fits inside a 28pt row; a section whose title is a labelled
-Rule is a heading holding the row's button, where Apple's row is one button announced as a heading too.
+at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column.
+data-list-row-pins-trailing on a tree inside a horizontal scroll container lets each row's text track take its natural
+width so deep branches widen the tree, expands every row to the widest row's width, and pins the trailing slot and
+Disclosure chevron at the visible inline-end edge with position: sticky. A section that is a choice, whose title is a
+labelled Rule, is a row whose element is the product's heading, `<h3 class="westron-list-row">`, holding the action, the
+Rule a `<span class="westron-rule">` with its label inside the title: a heading inside a `<button>` loses its role, as a
+button's children are presentational, and the title's own pseudo-elements are the row's bar and ring. The focus ring is
+the shared outline of westron.base, stroke.focus in color.border.focus (decisions/0020, point 6.2, taken in #156), drawn
+around the row inside its edge, its offset the negative of stroke.focus in place of space.focus-offset, as rows abut and
+one outside would pass under the next row's highlight. The guides, the bar, the ring and the mark print
+(print-color-adjust); under forced colors the bar, the drop target's ring and the mark are Highlight and the guides
+GrayText. No JavaScript. Differences from Apple: the focus ring is westron's, where Apple's is the system's; the level
+is drawn, not announced, as the row carries no aria-level, which only the product's own tree (role tree and treeitem,
+with its arrow keys) would; a chosen pressable row is a checked radio, where Apple's is a button announced as selected,
+and a chosen static row is not announced, where Apple's is selected; a selected row is announced as current, where
+Apple's is selected; the insertion mark moved to another edge or level of the same row moves there at once, where Apple
+fades the old one out and the new one in, in motion.fade (moved to another row, the old row's mark fades out and the new
+row's fades in, as on Apple); the disabled row does not disable a control at its start, which the product disables,
+where Apple's .disabled(_:) reaches it through the environment; the row's spacing is the tokens' pixels at every text
+size, where Apple's scales with the person's text size, and the trailing slot stays on the first line at any root font
+size, where Apple's moves under the title at the accessibility sizes; the guides follow the pointer, not the window's
+size class; a row of one line with an IconTile is 41px under a fine pointer, taller than the 28px target, to keep
+space.50 above and below the tile, as the web's body text is 17px, where macOS's system body text is 13pt and its 24pt
+tile fits inside a 28pt row; a section whose title is a labelled Rule is a heading holding the row's button, where
+Apple's row is one button announced as a heading too.
 
 ## Behaviour
 
@@ -221,21 +224,25 @@ xxxLarge, so at the accessibility sizes a guide stands half container.gap before
 the slot's centre. A row without a leading slot draws its guides at the start of each ancestor level's slot. The guides
 are stroke.thin in a sidebar and on the Mac, and stroke.regular in the compact horizontal size class, a phone's
 (design-language/04, "Lines"); the bindings cannot say a size class, so this text is the contract for it. Guides are
-decorative: the indent also shows the nesting, and they are hidden from assistive technology. A tree wider than its
-container never scrolls sideways in the row: the title takes the room the indent and the slots leave, and is truncated
-at its end where the product sets one line (decisions/0001, Q3). The highlight and the states. At rest the row draws no
-background: it stands on what the product puts it on. Its highlight is a rounded rectangle at container.radius filling
-the row's frame, its corners continuous on Apple and circular elsewhere: under the pointer color.background.hover,
-pressed color.background.pressed, selected color.background.selected, and while a dragged item would be dropped onto it,
-as a child of it, color.background.accent-subtle with a ring of color.border.insertion at stroke.thick inside its edge,
-drawn over the row's content so that the guides do not cross it. The ring means a drop target only, in every theme. A
-pressed row is drawn pressed also when it is selected; a selected row keeps its highlight under the pointer. A disabled
-row never enters hover, pressed or dropTarget: it is drawn whole at opacity.disabled, its slots and its highlight with
-it, with no colors of its own, and takes no press. A disabled row dims what it holds once: the Checkbox at its start,
-the one control this contract allows in a slot, is not dimmed again by its own disabled state while it is inside a
-disabled row, so that it stands at opacity.disabled as the same control disabled alone does, and keeps its other
-disabled behaviour, no hover, no press and announced as unavailable; a row inside a disabled row's slot is not dimmed
-again either. What else the slots hold, an IconTile, an Icon, words or a static Chip, has no disabled look of its own.
+decorative: the indent also shows the nesting, and they are hidden from assistive technology. By default a tree wider
+than its container never scrolls sideways in the row: the title takes the room the indent and the slots leave, and is
+truncated at its end where the product sets one line (decisions/0001, Q3). When a product places a deep tree inside a
+horizontal scroll container and sets the context pinsTrailing on the tree (`context`), titles below the accessibility
+text sizes take their natural width so deep branches widen the scrollable tree horizontally, while each row's trailing
+slot and Disclosure chevron (or empty leaf cell from Disclosure's alignsLeaves) stay pinned at the visible inline-end
+edge of the scroll viewport (decisions/0004). The highlight and the states. At rest the row draws no background: it
+stands on what the product puts it on. Its highlight is a rounded rectangle at container.radius filling the row's frame,
+its corners continuous on Apple and circular elsewhere: under the pointer color.background.hover, pressed
+color.background.pressed, selected color.background.selected, and while a dragged item would be dropped onto it, as a
+child of it, color.background.accent-subtle with a ring of color.border.insertion at stroke.thick inside its edge, drawn
+over the row's content so that the guides do not cross it. The ring means a drop target only, in every theme. A pressed
+row is drawn pressed also when it is selected; a selected row keeps its highlight under the pointer. A disabled row
+never enters hover, pressed or dropTarget: it is drawn whole at opacity.disabled, its slots and its highlight with it,
+with no colors of its own, and takes no press. A disabled row dims what it holds once: the Checkbox at its start, the
+one control this contract allows in a slot, is not dimmed again by its own disabled state while it is inside a disabled
+row, so that it stands at opacity.disabled as the same control disabled alone does, and keeps its other disabled
+behaviour, no hover, no press and announced as unavailable; a row inside a disabled row's slot is not dimmed again
+either. What else the slots hold, an IconTile, an Icon, words or a static Chip, has no disabled look of its own.
 Disabling a row does not lock its branch's fold: a disabled row is not pressable, but folding a branch is navigation.
 The Disclosure chevron's cell, which is not a slot, takes its enabled state and its look from its DisclosureGroup, not
 from the row, as it does after any other label: a row disabled while its group is not keeps a chevron that folds and
