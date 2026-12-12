@@ -27,6 +27,7 @@ enum PrototypeBrief {
                 "", "## Screen “\(screen.name)”" + (screen.state.map { ", \($0)" } ?? ""), "",
                 "Drawn in: " + screen.themes.joined(separator: ", ") + ".",
             ]
+            if let pointer = screen.pointer { lines.append(pointerLine(pointer)) }
             if !screen.ground.isEmpty { lines.append("Its root: " + screen.ground.joined(separator: "; ") + ".") }
             lines.append("")
             lines += screen.outline.isEmpty ? ["Nothing drawn."] : screen.outline
@@ -69,5 +70,15 @@ enum PrototypeBrief {
         }
         lines += questions.isEmpty ? ["None."] : questions
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The line that says which pointer a screen is drawn for, when its `data-pointer` says: the sizes it shows are
+    /// that input's, the control sizes and the smallest target (`platforms/web/README.md`, "Sizes by input").
+    static func pointerLine(_ pointer: String) -> String {
+        let sizes =
+            pointer == "coarse"
+            ? "a finger's control sizes and smallest target, iOS's and iPadOS's"
+            : "a mouse's or a trackpad's control sizes and smallest target, macOS's"
+        return "Pointer: \(pointer), `data-pointer=\"\(pointer)\"`: \(sizes)."
     }
 }

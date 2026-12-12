@@ -9,8 +9,10 @@
   <link rel="stylesheet" href="../../../platforms/web/dist/westron.css">
   <script src="../../../platforms/web/dist/westron.js" defer></script>
   <style>
+    /* The page around the devices: muted, a step off the screens' canvas on every side; sunken is a sidebar's own
+       ground and, around a device, makes its canvas look washed out. */
     html {
-      background: var(--westron-color-background-sunken);
+      background: var(--westron-color-background-muted);
     }
 
     body {
@@ -22,7 +24,8 @@
     }
 
     /* The page's drawing of a phone around each screen: its height and rounded corners are the device's, not the
-       screen's, so they stand outside the screen's root and the brief does not give them to the screen. */
+       screen's, so they stand outside the screen's root and the brief does not give them to the screen. Its
+       data-pointer="coarse" draws the screen at a finger's sizes on a desktop's browser too. */
     .device {
       display: grid;
       /* westron-lint: allow the frame stands for a phone's screen on this page; the product's screen takes the window */
@@ -94,11 +97,11 @@
       letter-spacing: var(--westron-typography-subheadline-regular-letter-spacing);
     }
 
-    .empty .westron-button {
+    .empty-action {
       margin-top: var(--westron-space-within-group);
     }
 
-    .toolbar {
+    .bottom-bar {
       display: grid;
       grid-template-columns: auto 1fr auto;
       align-items: center;
@@ -106,34 +109,13 @@
       padding: var(--westron-space-200) var(--westron-space-page-narrow);
     }
 
-    .tool,
-    .search {
-      min-height: var(--westron-size-target-minimum);
-      border: 0;
-      border-radius: var(--westron-radius-400);
-      background: var(--westron-color-background-muted);
-      color: var(--westron-color-text-secondary);
-      font-family: var(--westron-typography-body-regular-font-family);
-      font-size: var(--westron-typography-body-regular-font-size);
-      font-weight: var(--westron-typography-body-regular-font-weight);
-      line-height: var(--westron-typography-body-regular-line-height);
-      letter-spacing: var(--westron-typography-body-regular-letter-spacing);
-    }
-
-    .tool {
-      min-width: var(--westron-size-target-minimum);
-      padding: 0;
-    }
-
-    .search {
-      display: grid;
-      align-items: center;
-      padding: 0 var(--westron-space-200);
+    .bottom-bar > [data-westron-system="menu"] {
+      display: flex;
     }
   </style>
 </head>
 <body>
-  <div class="device">
+  <div class="device" data-pointer="coarse">
     <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="light">
       <header class="bar" data-westron-system="navigation-bar">
         <h1 class="bar-title">Lists</h1>
@@ -144,24 +126,36 @@
         </div>
         <h2 class="empty-title">No lists yet</h2>
         <p class="empty-message">Lists you make with New list will show up here.</p>
-        <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
+        <button type="button" class="westron-button empty-action" data-variant="primary" data-size="m" data-westron-to="New list">
           <span class="westron-button__label">New list</span>
         </button>
       </div>
-      <footer class="toolbar" data-westron-system="toolbar">
-        <button type="button" class="tool" aria-label="More">…</button>
-        <div class="search" data-westron-system="search">Search</div>
-        <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+      <footer class="bottom-bar" data-westron-product="bottom-bar">
+        <div data-westron-system="menu">
+          <button type="button" class="westron-button" data-variant="secondary" data-size="m" data-icon-only data-floating aria-label="More">
+            <span class="westron-button__icon"><span class="westron-icon" data-glyph="ellipsis" aria-hidden="true"></span></span>
+          </button>
+        </div>
+        <label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier">
+          <input class="westron-text-field__input" type="search" placeholder="Search" aria-label="Search" readonly>
+        </label>
+        <div data-westron-system="menu">
+          <button type="button" class="westron-button" data-variant="primary" data-size="m" data-icon-only data-floating aria-label="Add">
+            <span class="westron-button__icon"><span class="westron-icon" data-glyph="plus" aria-hidden="true"></span></span>
+          </button>
+        </div>
       </footer>
       <aside data-westron-notes hidden>
-        The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
-        Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
-        state gives the one action, New list (empty-state, rule 4).
+        The floating bottom bar sits in safeAreaInset(edge: .bottom) (decisions/0006, 0015): More is a floating
+        secondary Button (system Liquid Glass from OS 26, a raised surface on the web and before OS 26) opening a menu,
+        Search is an inert framed TextField with a magnifier leading icon, and Add is a floating primary Button opening
+        a menu. Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so
+        the empty state gives the one action, New list (empty-state, rule 4).
       </aside>
     </section>
   </div>
 
-  <div class="device">
+  <div class="device" data-pointer="coarse">
     <section class="screen" data-westron-screen="Lists" data-westron-screen-state="empty" data-theme="dark">
       <header class="bar" data-westron-system="navigation-bar">
         <h1 class="bar-title">Lists</h1>
@@ -172,19 +166,31 @@
         </div>
         <h2 class="empty-title">No lists yet</h2>
         <p class="empty-message">Lists you make with New list will show up here.</p>
-        <button type="button" class="westron-button" data-variant="primary" data-size="m" data-westron-to="New list">
+        <button type="button" class="westron-button empty-action" data-variant="primary" data-size="m" data-westron-to="New list">
           <span class="westron-button__label">New list</span>
         </button>
       </div>
-      <footer class="toolbar" data-westron-system="toolbar">
-        <button type="button" class="tool" aria-label="More">…</button>
-        <div class="search" data-westron-system="search">Search</div>
-        <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+      <footer class="bottom-bar" data-westron-product="bottom-bar">
+        <div data-westron-system="menu">
+          <button type="button" class="westron-button" data-variant="secondary" data-size="m" data-icon-only data-floating aria-label="More">
+            <span class="westron-button__icon"><span class="westron-icon" data-glyph="ellipsis" aria-hidden="true"></span></span>
+          </button>
+        </div>
+        <label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier">
+          <input class="westron-text-field__input" type="search" placeholder="Search" aria-label="Search" readonly>
+        </label>
+        <div data-westron-system="menu">
+          <button type="button" class="westron-button" data-variant="primary" data-size="m" data-icon-only data-floating aria-label="Add">
+            <span class="westron-button__icon"><span class="westron-icon" data-glyph="plus" aria-hidden="true"></span></span>
+          </button>
+        </div>
       </footer>
       <aside data-westron-notes hidden>
-        The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu.
-        Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty
-        state gives the one action, New list (empty-state, rule 4).
+        The floating bottom bar sits in safeAreaInset(edge: .bottom) (decisions/0006, 0015): More is a floating
+        secondary Button (system Liquid Glass from OS 26, a raised surface on the web and before OS 26) opening a menu,
+        Search is an inert framed TextField with a magnifier leading icon, and Add is a floating primary Button opening
+        a menu. Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so
+        the empty state gives the one action, New list (empty-state, rule 4).
       </aside>
     </section>
   </div>

@@ -110,15 +110,21 @@ data-list-row-insertion-level (a deeper one also --westron-list-row-insertion-le
 trailing slot and the chevron's cell across, the action a subgrid of the middle columns; the slots stand on the title's
 first line, centred on a band one line of the row's text high, with no baseline alignment. A row with a control at the
 start or a chevron is padded, above and below alike, to hold the largest frame such a control takes, the target,
-size.control.m or Checkbox's 1.2 lines, centred on the first line, so a row of one line with a check, a chip or a tile
-is as high as one with a chevron. The action's ::after takes presses over the whole row; the leading slot and the
-chevron stand above it, the slot letting presses through but for a control in it. The guides are a gradient on a
-pseudo-element, under each ancestor level's leading slot, stroke.regular under a coarse pointer, the web's stand-in for
-the compact size class, and stroke.thin otherwise. The selected bar and the drop target's ring are the title's ::before
-and ::after, the row their containing block. A disabled row dims each child but the chevron at opacity.disabled, a
-Checkbox at the start, disabled by the product, and a row inside a slot not again, and its selected tint and guides by
-color-mix at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column. A section that
-is a choice, whose title is a labelled Rule, is a row whose element is the product's heading,
+size.control.m or Checkbox's 1.2 lines, centred on the first line, so a row of one line with a check or a chip is as
+high as one with a chevron. A row of one line with an IconTile in a slot, the tile 1.5 lines (icon-tile.css), is padded
+to hold it with space.50 clear above and below, so that the tiles of rows one under another stand apart: at the default
+root font size, body.regular's line 22px and the tile 33px, it is 41px under a fine pointer, where the target alone
+would give 34px, and 44px, the target's, under a coarse one; a leaf with a tile is as high as a branch with a tile and a
+chevron, and a row of two lines keeps its padding. The action's ::after takes presses over the whole row; the leading
+slot and the chevron stand above it, the slot letting presses through but for a control in it. The guides are a gradient
+on a pseudo-element, under each ancestor level's leading slot, stroke.regular under a coarse pointer, the web's stand-in
+for the compact size class, and stroke.thin otherwise; data-pointer="coarse" or "fine" on the row or any element around
+it sets the guides and the sizes (tokens.css) of either pointer whatever the device's, the nearest winning, so that a
+phone's screen drawn on a Mac takes a finger's. The selected bar and the drop target's ring are the title's ::before and
+::after, the row their containing block. A disabled row dims each child but the chevron at opacity.disabled, a Checkbox
+at the start, disabled by the product, and a row inside a slot not again, and its selected tint and guides by color-mix
+at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column. A section that is a
+choice, whose title is a labelled Rule, is a row whose element is the product's heading,
 `<h3 class="westron-list-row">`, holding the action, the Rule a `<span class="westron-rule">` with its label inside the
 title: a heading inside a `<button>` loses its role, as a button's children are presentational, and the title's own
 pseudo-elements are the row's bar and ring. The focus ring is the shared outline of westron.base, stroke.focus in
@@ -135,8 +141,10 @@ to another row, the old row's mark fades out and the new row's fades in, as on A
 a control at its start, which the product disables, where Apple's .disabled(_:) reaches it through the environment; the
 row's spacing is the tokens' pixels at every text size, where Apple's scales with the person's text size, and the
 trailing slot stays on the first line at any root font size, where Apple's moves under the title at the accessibility
-sizes; the guides follow the pointer, not the window's size class; a section whose title is a labelled Rule is a heading
-holding the row's button, where Apple's row is one button announced as a heading too.
+sizes; the guides follow the pointer, not the window's size class; a row of one line with an IconTile is 41px under a
+fine pointer, taller than the 28px target, to keep space.50 above and below the tile, as the web's body text is 17px,
+where macOS's system body text is 13pt and its 24pt tile fits inside a 28pt row; a section whose title is a labelled
+Rule is a heading holding the row's button, where Apple's row is one button announced as a heading too.
 
 ## Behaviour
 

@@ -12,6 +12,10 @@ enum WebTokensCSS {
     /// The condition of the block for a browser without `light-dark()` (Safari before 17.5, which iOS 17 includes).
     static let withoutLightDark = "@supports not (color: light-dark(#000, #fff))"
     static let coarsePointer = "@media (pointer: coarse)"
+    /// The values of `data-pointer`, which, on any element, sets a fine pointer's sizes or a finger's for it and what it
+    /// holds, whatever pointer the device has, as `data-theme` sets a theme: a phone's screen drawn on a Mac takes a
+    /// finger's sizes. The nearest `data-pointer` wins, since each declares every size that differs by input.
+    static let pointers = ["fine", "coarse"]
     static let moreContrast = "@media (prefers-contrast: more)"
     /// The parts of a transition token, as the `transition-*` properties name them.
     static let transitionParts = ["duration", "delay", "timing-function"]
@@ -188,8 +192,9 @@ enum WebTokensCSS {
             "westron's semantic tokens as custom properties, --westron-<token path joined with dashes>, in the cascade "
             + "layer westron.tokens. Light and dark switch with color-scheme through light-dark(), high contrast with "
             + "prefers-contrast, and data-theme on any element sets one of the four themes for it and what it holds. "
-            + "Sizes that differ by input are a fine pointer's, and a finger's under pointer: coarse. A browser "
-            + "without light-dark() draws light, or the theme data-theme sets (platforms/web/README.md)."
+            + "Sizes that differ by input are a fine pointer's, and a finger's under pointer: coarse; data-pointer "
+            + "(fine or coarse) on any element sets one for it and what it holds, whatever the device's pointer. A "
+            + "browser without light-dark() draws light, or the theme data-theme sets (platforms/web/README.md)."
         var out = ["/*"]
         out += AppleTokensSwift.wrap(origin, width: 116).map { " * " + $0 }
         out += [" *"] + AppleTokensSwift.wrap(purpose, width: 116).map { " * " + $0 } + [" */", ""]
@@ -200,6 +205,10 @@ enum WebTokensCSS {
             out += ["", "  \(coarsePointer) {"]
             out += block([":root"], pairs(model.coarse), indent: 2)
             out.append("  }")
+            // After the media block, which they win over on <html> by order at one specificity; on an element inside,
+            // each declares its values on itself, so the nearest data-pointer wins whatever is around it.
+            out += [""] + block([pointer(pointers[0])], pairs(model.fine), indent: 1)
+            out += [""] + block([pointer(pointers[1])], pairs(model.coarse), indent: 1)
         }
         if !model.highContrast.isEmpty {
             out += ["", "  \(moreContrast) {"]
@@ -239,6 +248,8 @@ enum WebTokensCSS {
     }
 
     static func theme(_ name: String) -> String { "[data-theme=\"\(name)\"]" }
+
+    static func pointer(_ name: String) -> String { "[data-pointer=\"\(name)\"]" }
 
     static func pairs(_ declarations: [WebTokenModel.Declaration]) -> [(String, String)] {
         declarations.map { ($0.name, $0.value) }

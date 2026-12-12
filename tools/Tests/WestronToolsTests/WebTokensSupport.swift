@@ -69,13 +69,15 @@ struct Stylesheet {
     /// from its parent, as written; then each `light-dark()` resolved by the element's own `color-scheme`.
     /// - Parameters:
     ///   - nested: the `data-theme` of each element from the root in, nil for none; `:root` is the first;
+    ///   - pointers: the `data-pointer` of each element from the root in, nil for none; none past its end;
     ///   - dark: what the system prefers, `prefers-color-scheme: dark`;
     ///   - moreContrast: `prefers-contrast: more`;
     ///   - coarse: `pointer: coarse`;
     ///   - lightDark: whether the browser has `light-dark()`; without it a value that holds it is `invalid`.
-    func values(nested: [String?], dark: Bool, moreContrast: Bool, coarse: Bool = false, lightDark: Bool = true)
-        -> [String: String]
-    {
+    func values(
+        nested: [String?], pointers: [String?] = [], dark: Bool, moreContrast: Bool, coarse: Bool = false,
+        lightDark: Bool = true
+    ) -> [String: String] {
         func holds(_ condition: String) -> Bool {
             switch condition {
             case _ where condition.hasPrefix("@layer "): return true
@@ -88,8 +90,10 @@ struct Stylesheet {
         var values: [String: String] = [:]
         for (depth, theme) in nested.enumerated() {
             for rule in rules where rule.context.allSatisfy(holds) {
+                let pointer = depth < pointers.count ? pointers[depth] : nil
                 let matches = rule.selectors.contains { selector in
                     (selector == ":root" && depth == 0) || theme.map { selector == "[data-theme=\"\($0)\"]" } == true
+                        || pointer.map { selector == "[data-pointer=\"\($0)\"]" } == true
                 }
                 guard matches else { continue }
                 for declaration in rule.declarations { values[declaration.name] = declaration.value }

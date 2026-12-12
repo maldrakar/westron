@@ -96,10 +96,12 @@ struct PrototypeTests {
         #expect(!brief.contains("gap “"))
         // The device the page draws each screen in is not the screen's: no radius on its root.
         #expect(!brief.contains("radius.sheet"))
-        #expect(brief.contains("system `toolbar`, the platform's own container"))
-        #expect(
-            brief.contains(
-                "system `menu`, the platform's own container: the prototype draws a stand-in; drawn as a native"))
+        #expect(brief.contains("the product's own “bottom-bar”, composed from westron's components"))
+        #expect(brief.contains("system `menu`, the platform's own container: the prototype draws a stand-in"))
+        #expect(brief.contains("in SwiftUI: `.buttonStyle(.secondary, size: .m, iconOnly: true, floating: true)`"))
+        #expect(brief.contains("TextField (`westron-text-field`, card `components/text-field.md`)"))
+        #expect(brief.contains("in SwiftUI: `.buttonStyle(.primary, size: .m, iconOnly: true, floating: true)`"))
+        #expect(!brief.contains("not a westron component"))
         #expect(brief.contains("text role `heading.medium` → `.textRole(.heading.medium)`"))
         #expect(brief.contains("pattern `empty-state`, `patterns/empty-state.md`"))
         #expect(brief.contains("opens “New list”"))
@@ -657,6 +659,85 @@ struct PrototypeTests {
     func themeCopies() {
         let copies = example.replacingOccurrences(of: "No lists yet</h2>", with: "No lists</h2>", count: 1)
         #expect(problems(copies).contains { $0.contains("in another theme draws something else") })
+    }
+
+    @Test("data-pointer is fine or coarse, around a screen or on its root, one for its theme copies, and in the brief")
+    func pointer() throws {
+        // The example draws its phone screens for a finger, data-pointer on the device around each copy.
+        let brief = try #require(check(example).brief)
+        #expect(
+            brief.contains(
+                "Drawn in: light, dark.\nPointer: coarse, `data-pointer=\"coarse\"`: a finger's control sizes and "
+                    + "smallest target, iOS's and iPadOS's.\n"))
+        // On <html>, on the screen's root, the closest one winning; none, no line.
+        let onPage = page(button).replacingOccurrences(
+            of: #"<html lang="en""#, with: #"<html lang="en" data-pointer="coarse""#)
+        #expect(problems(onPage).isEmpty)
+        #expect(try #require(check(onPage).brief).contains("Pointer: coarse,"))
+        let onRoot = onPage.replacingOccurrences(
+            of: #"<main data-westron-screen="Home">"#, with: #"<main data-westron-screen="Home" data-pointer="fine">"#)
+        #expect(problems(onRoot).isEmpty)
+        let fine = try #require(check(onRoot).brief)
+        #expect(fine.contains("Pointer: fine, `data-pointer=\"fine\"`: a mouse's or a trackpad's control sizes"))
+        #expect(!fine.contains("Pointer: coarse"))
+        #expect(try #require(check(page(button)).brief).contains("Pointer:") == false)
+        // Any other value, and one inside a screen, are problems.
+        #expect(
+            problems(onPage.replacingOccurrences(of: #"data-pointer="coarse""#, with: #"data-pointer="touch""#))
+                .contains { $0.contains(#"data-pointer="touch" is not a pointer; it is "fine" or "coarse""#) })
+        #expect(
+            problems(page(#"<div data-pointer="coarse">"# + button + "</div>")).contains {
+                $0.contains("data-pointer inside the screen on line")
+            })
+        #expect(
+            problems(page(button.replacingOccurrences(of: "<button ", with: #"<button data-pointer="fine" "#)))
+                .contains { $0.contains("data-pointer inside the screen on line") })
+        // Theme copies of a screen are drawn for one pointer.
+        let mixed = example.replacingOccurrences(
+            of: #"<div class="device" data-pointer="coarse">"#, with: #"<div class="device">"#, count: 1)
+        #expect(mixed != example)
+        #expect(
+            problems(mixed).contains {
+                $0.contains("is drawn for another pointer than on line")
+                    && $0.contains(#"none there, data-pointer="coarse" here"#)
+            })
+    }
+
+    @Test("a system container's ground is the system's: the brief says so on a screen's root and on a stand-in")
+    func systemGrounds() throws {
+        let sheet = page(
+            button, style: ".sheet { background: var(--westron-color-background-surface); }"
+        ).replacingOccurrences(
+            of: #"<main data-westron-screen="Home">"#,
+            with: #"<main class="sheet" data-westron-screen="Home" data-westron-system="sheet">"#)
+        #expect(problems(sheet).isEmpty, "\(problems(sheet))")
+        let brief = try #require(check(sheet).brief)
+        #expect(
+            brief.contains(
+                "Its root: presented as the system's `sheet`, whose ground and material are the system's own on the "
+                    + "platforms: the root's `background` here is the prototype's stand-in for it on the web, never set "
+                    + "on the native container; `background`: `color.background.surface`"))
+        // With no ground of its own the root says only whose the ground is.
+        let bare = sheet.replacingOccurrences(of: #"class="sheet" "#, with: "")
+        let bareBrief = try #require(check(bare).brief)
+        #expect(
+            bareBrief.contains(
+                "Its root: presented as the system's `sheet`, whose ground and material are the system's own on the "
+                    + "platforms."))
+        #expect(!bareBrief.contains("the root's `background`"))
+        // A stand-in inside the screen: its values are the stand-in's, not the native container's.
+        let sidebar = page(
+            #"<nav class="side" data-westron-system="sidebar">"# + button + "</nav>",
+            style: ".side { background: var(--westron-color-background-sunken); }")
+        #expect(problems(sidebar).isEmpty, "\(problems(sidebar))")
+        #expect(
+            try #require(check(sidebar).brief).contains(
+                "system `sidebar`, the platform's own container: the prototype draws a stand-in, whose values are the "
+                    + "stand-in's, not the native container's, which keeps the system's own ground and material: "
+                    + "`background`: `color.background.sunken`"))
+        let plain = page(#"<nav data-westron-system="sidebar">"# + button + "</nav>")
+        let plainBrief = try #require(check(plain).brief)
+        #expect(plainBrief.contains("system `sidebar`, the platform's own container: the prototype draws a stand-in\n"))
     }
 
     @Test("the subset of HTML closes nothing implicitly")

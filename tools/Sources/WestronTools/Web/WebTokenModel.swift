@@ -36,8 +36,15 @@ struct WebTokenModel: Equatable {
     /// The same properties with their high-contrast values: in `prefers-contrast: more` and `data-theme="light-hc"`
     /// and `"dark-hc"`.
     var highContrast: [Declaration] = []
-    /// What differs for a coarse pointer, with the coarse pointer's values: in `@media (pointer: coarse)`.
+    /// What differs for a coarse pointer, with the coarse pointer's values: in `@media (pointer: coarse)` and
+    /// `data-pointer="coarse"`.
     var coarse: [Declaration] = []
+    /// The same properties with a fine pointer's values, from `:root`: declared again by `data-pointer="fine"`, over a
+    /// coarse pointer or a `data-pointer="coarse"` around it.
+    var fine: [Declaration] {
+        let names = Set(coarse.map(\.name))
+        return root.filter { names.contains($0.name) }
+    }
     /// By theme, in the order of `themes`: every color and shadow that differs between themes, with that theme's value
     /// alone, for a browser without `light-dark()`.
     var fallback: [[Declaration]] = themes.map { _ in [] }

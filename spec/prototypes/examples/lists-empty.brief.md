@@ -7,9 +7,10 @@ The brief of the prototype `spec/prototypes/examples/lists-empty.html`, for an a
 ## Screen “Lists”, empty
 
 Drawn in: light, dark.
+Pointer: coarse, `data-pointer="coarse"`: a finger's control sizes and smallest target, iOS's and iPadOS's.
 Its root: `background`: `color.background.canvas` → `.background.canvas`; `color`: `color.text.primary` → `.text.primary`; text role `body.regular` → `.textRole(.body.regular)`.
 
-- system `navigation-bar`, the platform's own container: the prototype draws a stand-in: `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
+- system `navigation-bar`, the platform's own container: the prototype draws a stand-in, whose values are the stand-in's, not the native container's, which keeps the system's own ground and material: `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
   - text “Lists”: text role `heading.large` → `.textRole(.heading.large)`
 - pattern `empty-state`, `patterns/empty-state.md`: `gap`: `space.within-group` → `.space.withinGroup`; `padding`: `space.page.narrow` → `.space.page.narrow`
   - layout `<div.mark>`: text role `heading.large` → `.textRole(.heading.large)`
@@ -23,11 +24,28 @@ Its root: `background`: `color.background.canvas` → `.background.canvas`; `col
     - `size`: `m` → `.buttonStyle(…, size: .m)`
     - opens the screen “New list”
     - placed: `margin-top`: `space.within-group` → `.space.withinGroup`
-- system `toolbar`, the platform's own container: the prototype draws a stand-in: `gap`: `space.200` → `.space200`; `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
-  - native `<button.tool type="button">`, not a westron component, named “More”: “…”
-  - system `search`, the platform's own container: the prototype draws a stand-in: `min-height`: `size.target.minimum` → `.size.target.minimum`; `border-radius`: `radius.400` → `.radius400`; `background`: `color.background.muted` → `.background.muted`; `color`: `color.text.secondary` → `.text.secondary`; text role `body.regular` → `.textRole(.body.regular)`; `padding`: `space.200` → `.space200`
-    - text “Search”
-  - system `menu`, the platform's own container: the prototype draws a stand-in; drawn as a native `<button.tool type="button">`, not a westron component, named “Add”: “+”
+- the product's own “bottom-bar”, composed from westron's components: `gap`: `space.200` → `.space200`; `padding`: `space.200` → `.space200`, `space.page.narrow` → `.space.page.narrow`
+  - system `menu`, the platform's own container: the prototype draws a stand-in
+    - Button (`westron-button`, card `components/button.md`), named “More”
+      - in SwiftUI: `.buttonStyle(.secondary, size: .m, iconOnly: true, floating: true)`
+      - `variant`: `secondary` → `.buttonStyle(.secondary)`
+      - `size`: `m` → `.buttonStyle(…, size: .m)`
+      - `iconOnly`: `true` → `.buttonStyle(…, iconOnly: true)`
+      - `floating`: `true` → `.buttonStyle(…, floating: true)`
+      - in the slot `icon`: Icon (`westron-icon`, card `components/icon.md`), `Icon(.ellipsis)`
+        - `glyph`: `ellipsis` → `.ellipsis` (`Westron.Icon`)
+  - TextField (`westron-text-field`, card `components/text-field.md`)
+    - `variant`: `framed` → `.textFieldStyle(.framed)`
+    - `leadingIcon`: `magnifier` → `.magnifier` (`.textFieldStyle(…, leadingIcon: …)`)
+  - system `menu`, the platform's own container: the prototype draws a stand-in
+    - Button (`westron-button`, card `components/button.md`), named “Add”
+      - in SwiftUI: `.buttonStyle(.primary, size: .m, iconOnly: true, floating: true)`
+      - `variant`: `primary` → `.buttonStyle(.primary)`
+      - `size`: `m` → `.buttonStyle(…, size: .m)`
+      - `iconOnly`: `true` → `.buttonStyle(…, iconOnly: true)`
+      - `floating`: `true` → `.buttonStyle(…, floating: true)`
+      - in the slot `icon`: Icon (`westron-icon`, card `components/icon.md`), `Icon(.plus)`
+        - `glyph`: `plus` → `.plus` (`Westron.Icon`)
 
 ## Gaps
 
@@ -35,9 +53,9 @@ None: every component the prototype draws is westron's.
 
 ## Notes
 
-- “Lists”: The bottom bar is the pilot's (decisions/0006): a "…" button, a search capsule and a "+" button with a menu. Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty state gives the one action, New list (empty-state, rule 4).
+- “Lists”: The floating bottom bar sits in safeAreaInset(edge: .bottom) (decisions/0006, 0015): More is a floating secondary Button (system Liquid Glass from OS 26, a raised surface on the web and before OS 26) opening a menu, Search is an inert framed TextField with a magnifier leading icon, and Add is a floating primary Button opening a menu. Assumed: that menu is the screen's only other way to make a list, and a menu is no button in sight, so the empty state gives the one action, New list (empty-state, rule 4).
 
 ## Questions
 
-- “Lists” opens “New list”, line 147, which the prototype does not draw: what is it, and how is it presented?
-- Line 29, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window
+- “Lists” opens “New list”, line 129, which the prototype does not draw: what is it, and how is it presented?
+- Line 32, `min-height: 36rem`, a raw value: the frame stands for a phone's screen on this page; the product's screen takes the window

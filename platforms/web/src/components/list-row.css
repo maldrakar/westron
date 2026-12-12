@@ -46,8 +46,9 @@
  * second line down, the action a subgrid of the middle columns. The slots stand on the title's first line, centred on
  * a band one line of the row's text high, and overflow it both ways: a frame taller than a line, an IconTile, a
  * Checkbox's hit area or a static Chip, stands in the row's padding, which a row with a control at the start or a
- * chevron widens, above and below alike, to the half of what such a frame takes beyond the line. Nothing here aligns
- * on a baseline.
+ * chevron widens, above and below alike, to the half of what such a frame takes beyond the line, and a row of one line
+ * with an IconTile to hold the tile with space.50 clear above and below it. Nothing here aligns on a baseline. The
+ * guides' width and the sizes follow the pointer, or data-pointer="fine" or "coarse" on the row or around it.
  */
 
 @layer westron.components {
@@ -56,12 +57,18 @@
     --_row-pad-x: var(--westron-space-150);
     --_row-pad-y: var(--westron-space-75);
     --_row-indent: var(--westron-space-300);
-    --_row-guide: var(--westron-stroke-thin);
+    --_row-guide: var(--_row-pointer-guide, var(--westron-stroke-thin));
     --_row-guide-color: var(--westron-color-border-guide);
     --_row-level: var(--westron-list-row-level, 0);
     --_row-mark-level: var(--westron-list-row-insertion-level, 0);
+    /* Half of what an IconTile in a slot takes beyond the line with the clearance it keeps, below; none here. */
+    --_row-pad-tile: var(--_row-pad-y);
     /* A single line centred in container.minHeight, with no slack and no baseline. */
-    --_row-pad-block: max(var(--_row-pad-y), (var(--westron-size-target-minimum) - 1lh) / 2); /* westron-lint: allow half of what a line of the row's text leaves of the target */
+    --_row-pad-block: max(
+      var(--_row-pad-y),
+      (var(--westron-size-target-minimum) - 1lh) / 2, /* westron-lint: allow half of what a line of the row's text leaves of the target */
+      var(--_row-pad-tile)
+    );
     --_row-background: transparent;
     position: relative;
     z-index: 0;
@@ -94,10 +101,25 @@
     outline-offset: calc(-1 * var(--westron-stroke-focus));
   }
 
-  /* A row with a second line is taller than the target by its text; one with a control at the start or a chevron
-     keeps the largest frame such a control takes, centred on the first line, inside its padding. */
+  /* A row of one line with an IconTile in a slot keeps space.50 clear above and below the tile, so that the tiles of
+     rows one under another stand apart: on the web body text is 17px, its line 22px, and the tile, 1.5 lines, 33px,
+     which the 28px target of a fine pointer would hold with half a pixel to spare. Under a finger the target's
+     padding is more already. Of no specificity, so that a second line, below, takes it back. */
+  .westron-list-row:where(
+      :has(
+          > :is(.westron-list-row__leading, .westron-list-row__trailing) .westron-icon-tile,
+          > .westron-list-row__action > .westron-list-row__trailing .westron-icon-tile
+        )
+    ) {
+    --_row-pad-tile: calc((1.5lh + 2 * var(--westron-space-50) - 1lh) / 2); /* westron-lint: allow 1.5 line heights, IconTile's side, with space.50 above and below it, half beyond the line */
+  }
+
+  /* A row with a second line is taller than the target by its text, and than a tile on its first line; one with a
+     control at the start or a chevron keeps the largest frame such a control takes, centred on the first line, inside
+     its padding. */
   .westron-list-row:has(> .westron-list-row__subtitle, > .westron-list-row__action > .westron-list-row__subtitle) {
     --_row-pad-block: var(--_row-pad-y);
+    --_row-pad-tile: var(--_row-pad-y);
   }
 
   .westron-list-row:has(
@@ -107,7 +129,8 @@
     --_row-pad-block: max(
       var(--_row-pad-y),
       (var(--westron-size-target-minimum) - 1lh) / 2, /* westron-lint: allow half of what a line leaves of the target */
-      (max(var(--westron-size-target-minimum), var(--westron-size-control-m), 1.2lh) - 1lh) / 2 /* westron-lint: allow 1.2 line heights, Checkbox's hit area beside its text, half beyond the line */
+      (max(var(--westron-size-target-minimum), var(--westron-size-control-m), 1.2lh) - 1lh) / 2, /* westron-lint: allow 1.2 line heights, Checkbox's hit area beside its text, half beyond the line */
+      var(--_row-pad-tile)
     );
   }
 
@@ -134,11 +157,21 @@
   .westron-list-row[data-list-row-insertion-level="9"] { --_row-mark-level: var(--westron-list-row-insertion-level, 9); } /* westron-lint: allow the level, a count */
   .westron-list-row[data-list-row-insertion-level="10"] { --_row-mark-level: var(--westron-list-row-insertion-level, 10); } /* westron-lint: allow the level, a count */
 
-  /* guide.width: stroke.regular on a touch screen, the compact size class's, stroke.thin elsewhere. */
+  /* guide.width: stroke.regular on a touch screen, the compact size class's, stroke.thin elsewhere. data-pointer on
+     the row or any element around it sets one whatever the device's pointer, as it sets the sizes (tokens.css): each
+     declares the width on itself, so the nearest wins. */
   @media (pointer: coarse) {
     .westron-list-row {
-      --_row-guide: var(--westron-stroke-regular);
+      --_row-guide: var(--_row-pointer-guide, var(--westron-stroke-regular));
     }
+  }
+
+  [data-pointer="fine"] {
+    --_row-pointer-guide: var(--westron-stroke-thin);
+  }
+
+  [data-pointer="coarse"] {
+    --_row-pointer-guide: var(--westron-stroke-regular);
   }
 
   /* The leading slot: the whole row's height, its content centred on the first line, container.gap before the
