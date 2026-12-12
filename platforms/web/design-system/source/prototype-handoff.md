@@ -52,9 +52,15 @@ prints the brief the platform agent works from. In Claude Code, the plugin's ski
 | `data-westron-gap="<what is missing>"` | a stand-in that says "Not a westron component yet"; for a component not on the web yet, `"<id>: not on the web yet"` | a gap: one that names a contract is built on the platform with that component from its card (its options, which the stand-in cannot show, in the notes); any other is a component westron lacks, a question and an issue draft |
 
 Bars, sheets, menus and alerts are the system's on every platform: draw them as plain stand-ins marked with
-`data-westron-system`, never as westron components. A stand-in, or a screen's root presented as one
-(`data-westron-system="sheet"` on a sheet's screen), draws a ground from the tokens, `canvas`, `sunken` or `surface`,
-so the picture reads; on the platforms the container keeps the system's own ground and material.
+`data-westron-system`, never as westron components. Even so, write westron's own component wherever one serves: a
+menu's trigger or a floating bar button over content is a real `westron-button` (with `data-floating` when it floats
+over content outside a system bar, wrapped in `<div data-westron-system="menu">` when it opens a system menu), and a
+search capsule is a framed `westron-text-field` (`data-leading-icon="magnifier"`), never a raw `<button>` or `<div>`
+lookalike inside a `toolbar` stand-in. Reserve a raw native `<button>` inside `data-westron-system` only for chrome
+the platform itself draws with no westron style (an alert's choices, a menu's items, or a sheet navigation bar's
+Cancel). A stand-in, or a screen's root presented as one (`data-westron-system="sheet"` on a sheet's screen), draws a
+ground from the tokens, `canvas`, `sunken` or `surface`, so the picture reads; on the platforms the container keeps
+the system's own ground and material.
 
 ## An example
 
@@ -79,12 +85,22 @@ The pilot's Lists screen with no list yet, one theme's copy; its page's `<style>
       <span class="westron-button__label">New list</span>
     </button>
   </div>
-  <footer class="toolbar" data-westron-system="toolbar">
-    <button type="button" class="tool" aria-label="More">…</button>
-    <div class="search" data-westron-system="search">Search</div>
-    <button type="button" class="tool" aria-label="Add" data-westron-system="menu">+</button>
+  <footer class="bottom-bar" data-westron-product="bottom-bar">
+    <div data-westron-system="menu">
+      <button type="button" class="westron-button" data-variant="secondary" data-size="m" data-icon-only data-floating aria-label="More">
+        <span class="westron-button__icon"><span class="westron-icon" data-glyph="ellipsis" aria-hidden="true"></span></span>
+      </button>
+    </div>
+    <label class="westron-text-field" data-variant="framed" data-leading-icon="magnifier">
+      <input class="westron-text-field__input" type="search" placeholder="Search" aria-label="Search" readonly>
+    </label>
+    <div data-westron-system="menu">
+      <button type="button" class="westron-button" data-variant="primary" data-size="m" data-icon-only data-floating aria-label="Add">
+        <span class="westron-button__icon"><span class="westron-icon" data-glyph="plus" aria-hidden="true"></span></span>
+      </button>
+    </div>
   </footer>
-  <aside data-westron-notes hidden>The bar's + opens a menu, so the empty state gives the one action.</aside>
+  <aside data-westron-notes hidden>The floating bottom bar sits in safeAreaInset(edge: .bottom): More and Add are floating Buttons opening menus, Search is an inert framed TextField, so the empty state gives the one action.</aside>
 </section>
 </div>
 ```

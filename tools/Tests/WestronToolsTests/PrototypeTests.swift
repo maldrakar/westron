@@ -96,10 +96,12 @@ struct PrototypeTests {
         #expect(!brief.contains("gap “"))
         // The device the page draws each screen in is not the screen's: no radius on its root.
         #expect(!brief.contains("radius.sheet"))
-        #expect(brief.contains("system `toolbar`, the platform's own container"))
-        #expect(
-            brief.contains(
-                "system `menu`, the platform's own container: the prototype draws a stand-in; drawn as a native"))
+        #expect(brief.contains("the product's own “bottom-bar”, composed from westron's components"))
+        #expect(brief.contains("system `menu`, the platform's own container: the prototype draws a stand-in"))
+        #expect(brief.contains("in SwiftUI: `.buttonStyle(.secondary, size: .m, iconOnly: true, floating: true)`"))
+        #expect(brief.contains("TextField (`westron-text-field`, card `components/text-field.md`)"))
+        #expect(brief.contains("in SwiftUI: `.buttonStyle(.primary, size: .m, iconOnly: true, floating: true)`"))
+        #expect(!brief.contains("not a westron component"))
         #expect(brief.contains("text role `heading.medium` → `.textRole(.heading.medium)`"))
         #expect(brief.contains("pattern `empty-state`, `patterns/empty-state.md`"))
         #expect(brief.contains("opens “New list”"))

@@ -106,7 +106,13 @@ A **native control or picture** that is no westron component, `input`, `select`,
 `href`, `img`, `canvas`, `iframe`, `object`, `embed`, `video`, `audio`, `details`, `summary`, `dialog`, `progress` or
 `meter`, stands only inside a stand-in: an element marked `data-westron-gap`, `data-westron-system` (but a screen's
 root) or `data-westron-product`, or the stand-in itself. A `<button class="chip">` among the screen's parts is a
-lookalike, and a problem.
+lookalike, and a problem. Even inside a stand-in or a product composition, write westron's own component wherever one
+serves: a menu's trigger or a floating bar button over content is a real `westron-button` (with `data-floating` when it
+floats over content outside a system bar, wrapped in `<div data-westron-system="menu">` when it opens a system menu),
+and a search capsule is a framed `westron-text-field` (`data-leading-icon="magnifier"`), never a raw `<button>` or
+`<div>` lookalike inside a `toolbar` stand-in. Reserve a raw native `<button>` inside `data-westron-system` only for
+chrome the platform itself draws with no westron style, such as an alert's choices, a menu's items, or a sheet
+navigation bar's Cancel.
 
 ## The annotations
 
