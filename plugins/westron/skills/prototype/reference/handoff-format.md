@@ -108,13 +108,18 @@ A **native control or picture** that is no westron component, `input`, `select`,
 `href`, `img`, `canvas`, `iframe`, `object`, `embed`, `video`, `audio`, `details`, `summary`, `dialog`, `progress` or
 `meter`, stands only inside a stand-in: an element marked `data-westron-gap`, `data-westron-system` (but a screen's
 root) or `data-westron-product`, or the stand-in itself. A `<button class="chip">` among the screen's parts is a
-lookalike, and a problem. Even inside a stand-in or a product composition, write westron's own component wherever one
-serves: a menu's trigger or a floating bar button over content is a real `westron-button` (with `data-floating` when it
-floats over content outside a system bar, wrapped in `<div data-westron-system="menu">` when it opens a system menu),
-and a search capsule is a framed `westron-text-field` (`data-leading-icon="magnifier"`), never a raw `<button>` or
-`<div>` lookalike inside a `toolbar` stand-in. Reserve a raw native `<button>` inside `data-westron-system` only for
-chrome the platform itself draws with no westron style, such as an alert's choices, a menu's items, or a sheet
-navigation bar's Cancel.
+lookalike, and a problem. System bars (`data-westron-system="toolbar"`, `"navigation-bar"`, `"tab-bar"`) become the
+platform's native bars (SwiftUI `.toolbar`, `ToolbarItem(placement: .bottomBar)`, `Menu`, and `.searchable` /
+`DefaultToolbarItem(kind: .search)` for `data-westron-system="search"` inside a bar, taking the system's own Liquid
+Glass from OS 26), never a custom `safeAreaInset` bar or `floating: true` buttons (`decisions/0015`); `check` refuses
+`data-floating` on a `westron-button` inside a `toolbar`, `navigation-bar` or `tab-bar`. Inside a
+`data-westron-system="toolbar"` stand-in on the web, draw token-styled native `<button>`s and
+`<div data-westron-system="search">` stand-ins with real `<span class="westron-icon" data-glyph="…">` glyphs
+(`ellipsis`, `magnifier`, `plus`), and reserve a raw native `<button>` inside `data-westron-system` for chrome the
+platform itself draws with no westron style (a system bar's items, an alert's choices, a menu's items, or a sheet
+navigation bar's Cancel). `westron-button` with `data-floating` is strictly for controls floating over content *outside*
+any system bar (wrapped in `<div data-westron-system="menu">` when it opens a system menu, such as a floating "…" over
+a hidden navigation bar).
 
 ## The annotations
 

@@ -4,8 +4,9 @@ import WestronUI
 // ListRow's catalog entries, from spec/components/list-row/list-row.spec.yaml: `list-row`, both forms in every state
 // each enters (the contract's `forms`), a tree of levels with guides, the insertion mark and a drop target, the
 // Disclosure chevron on a branch and a leaf's empty cell, a live choice whose current row is chosen, and a live sample;
-// `list-row-in-list`, rows in a system List with swipe actions, and the insertion mark in a List. The states come from
-// the generated `ListRowState` through `ListRowCatalogState`, so the pages follow the contract.
+// `list-row-in-list`, rows in a system List with swipe actions, and the insertion mark in a List; `list-row-pinned`, a
+// deep tree inside a horizontal scroll view with `.listRowPinsTrailing()`. The states come from the generated
+// `ListRowState` through `ListRowCatalogState`, so the pages follow the contract.
 
 extension View {
     /// Hides the List's separator under the row, where the system draws one: watchOS has no separators to hide.
@@ -25,6 +26,12 @@ extension CatalogEntry {
 
     static let listRowInList = CatalogEntry(id: "list-row-in-list", title: "ListRow: in a List", section: .components) {
         ListRowListPage()
+    }
+
+    static let listRowPinned = CatalogEntry(
+        id: "list-row-pinned", title: "ListRow: pinned trailing", section: .components
+    ) {
+        ListRowPinnedPage()
     }
 }
 
@@ -46,6 +53,12 @@ enum ListRowCatalogID {
     static let choiceSummary = "list-row.choice.summary"
     /// The check at the start of the live choice's third row, Workshop.
     static let choiceCheck = "list-row.choice.check"
+    /// The horizontal scroll view holding the deep tree with `.listRowPinsTrailing()`.
+    static let pinnedScroll = "list-row.pinned.scroll"
+    /// The branch row inside the pinned horizontal tree.
+    static let pinnedBranch = "list-row.pinned.branch"
+    /// The readout for the pinned horizontal tree: "expanded: yes; taps: 0".
+    static let pinnedSummary = "list-row.pinned.summary"
 }
 
 /// The sample words of the rows: a list's title and count, and a task's.
@@ -502,6 +515,80 @@ private struct ListRowChoice: View {
 
     @ViewBuilder private func check(_ id: String) -> some View {
         if chosen == id { Icon(.check).foregroundStyle(.text.primary) }
+    }
+}
+
+/// A dedicated page for the horizontal pinned-trailing tree sample (`.listRowPinsTrailing()`, #313), kept separate
+/// from `list-row` so `list-row` stays within the accessibility audit's 30-screenful bound at accessibility5.
+private struct ListRowPinnedPage: View {
+    var body: some View {
+        TokenPage(
+            title: "ListRow · pinned trailing",
+            summary: "A deep tree inside a horizontal ScrollView with .listRowPinsTrailing() and "
+                + ".disclosureAlignsLeaves(): deep branches widen the scroll view while the trailing slot and "
+                + "Disclosure chevron stay pinned and interactive at the visible inline-end edge."
+        ) {
+            ListRowPinnedTree()
+        }
+    }
+}
+
+/// A deep tree inside a horizontal scroll view with `.listRowPinsTrailing()` and `.disclosureAlignsLeaves()`: deep
+/// branches widen the scroll view while the count and Disclosure chevron stay pinned and interactive at the visible
+/// inline-end edge (decisions/0004).
+private struct ListRowPinnedTree: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isExpanded = true
+    @State private var taps = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: .space100) {
+            ScrollView(.horizontal) {
+                VStack(alignment: .leading, spacing: 0) {
+                    #if os(watchOS)
+                        branchRow
+                        if isExpanded { deepLeafRow }
+                    #else
+                        DisclosureGroup(isExpanded: $isExpanded) {
+                            deepLeafRow
+                        } label: {
+                            branchRow
+                        }
+                        .disclosureGroupStyle(.chevron)
+                    #endif
+                }
+                .listRowLeavesAligned()
+                .listRowPinsTrailing()
+            }
+            .accessibilityIdentifier(ListRowCatalogID.pinnedScroll)
+            Text(verbatim: "expanded: \(isExpanded ? "yes" : "no"); taps: \(taps)")
+                .textRole(.footnote.regular)
+                .foregroundStyle(.text.secondary)
+                .accessibilityIdentifier(ListRowCatalogID.pinnedSummary)
+        }
+    }
+
+    private var branchRow: some View {
+        ListRow(level: 0, action: { taps += 1 }) {
+            Text(verbatim: "Pinned root")
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        } leading: {
+            Icon(.briefcase)
+        } trailing: {
+            Text(verbatim: "9").textRole(.subheadline.regular).foregroundStyle(.text.secondary)
+        }
+        .accessibilityIdentifier(ListRowCatalogID.pinnedBranch)
+    }
+
+    private var deepLeafRow: some View {
+        ListRow(level: 6, action: { taps += 1 }) {
+            Text(verbatim: "Deeply nested project list with a very long title that scrolls sideways")
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        } leading: {
+            Icon(.folder)
+        } trailing: {
+            Text(verbatim: "14").textRole(.subheadline.regular).foregroundStyle(.text.secondary)
+        }
     }
 }
 

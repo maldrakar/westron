@@ -1049,6 +1049,132 @@ struct ListRowTests {
                 == ["selected", "chosen", "disabled", "dropTarget"])
         #expect(ListRowCatalogState.all.filter(\.isChosen).map(\.name) == ["chosen"])
     }
+
+    // MARK: - Sideways-scrolling trees and pinned trailing (decisions/0004)
+
+    @Test("ListRowPinning clamps the pinned trailing cluster to the row's bounds and clear of the leading slot")
+    func pinningMath() {
+        // Outside a scroll view: no shift.
+        let outside = ListRowPinning.resolve(
+            rowWidth: 500, visibleInlineEnd: nil, leadingEnd: 60, trailingClusterWidth: 80)
+        #expect(outside.shift == 0 && !outside.isPinned && outside.clusterStart == 420)
+
+        // Narrower than viewport: no shift.
+        let fits = ListRowPinning.resolve(
+            rowWidth: 250, visibleInlineEnd: 350, leadingEnd: 60, trailingClusterWidth: 80)
+        #expect(fits.shift == 0 && !fits.isPinned && fits.clusterStart == 170)
+
+        // Wider than viewport at scroll offset 0: pinned to visibleInlineEnd.
+        let start = ListRowPinning.resolve(
+            rowWidth: 500, visibleInlineEnd: 320, leadingEnd: 60, trailingClusterWidth: 80)
+        #expect(start.shift == 180 && start.isPinned && start.clusterStart == 240)
+
+        // Scrolled right by 100 pt: tracks visibleInlineEnd.
+        let scrolled = ListRowPinning.resolve(
+            rowWidth: 500, visibleInlineEnd: 420, leadingEnd: 60, trailingClusterWidth: 80)
+        #expect(scrolled.shift == 80 && scrolled.isPinned && scrolled.clusterStart == 340)
+
+        // Scrolled all the way to the inline end: zero shift.
+        let end = ListRowPinning.resolve(
+            rowWidth: 500, visibleInlineEnd: 500, leadingEnd: 60, trailingClusterWidth: 80)
+        #expect(end.shift == 0 && !end.isPinned && end.clusterStart == 420)
+
+        // Very deep row: clamped so the cluster never overlaps the leading slot.
+        let deep = ListRowPinning.resolve(
+            rowWidth: 500, visibleInlineEnd: 320, leadingEnd: 300, trailingClusterWidth: 80)
+        #expect(deep.shift == 120 && deep.isPinned && deep.clusterStart == 300)
+    }
+
+    @Test("listRowPinsTrailing widens a horizontal scroll view for deep branches and pins trailing at the viewport end")
+    func pinsTrailingInHorizontalScrollView() throws {
+        let frames = Frames()
+        TextFieldStyleTests.show(
+            ScrollView([.horizontal, .vertical]) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ListRow(level: 0, action: {}) {
+                        Text("Work")
+                    } leading: {
+                        Icon(.briefcase)
+                    } trailing: {
+                        Text("9").recordingFrame("shallowTrailing", in: frames)
+                    }
+                    .recordingFrame("shallowRow", in: frames)
+                    ListRow(level: 6, action: {}) {
+                        Text("A deeply nested project list with a very long title that overflows the viewport")
+                    } leading: {
+                        Icon(.folder)
+                    } trailing: {
+                        Text("14").recordingFrame("deepTrailing", in: frames)
+                    }
+                    .recordingFrame("deepRow", in: frames)
+                }
+                .listRowPinsTrailing()
+            }
+            .recordingFrame("viewport", in: frames)
+            .frame(width: 280, height: 220))
+
+        let viewport = try #require(frames["viewport"])
+        let shallowRow = try #require(frames["shallowRow"])
+        let deepRow = try #require(frames["deepRow"])
+        let shallowTrailing = try #require(frames["shallowTrailing"])
+        let deepTrailing = try #require(frames["deepTrailing"])
+        // The deep row widens the scrollable content past the viewport, and the shallow sibling expands to match.
+        #expect(deepRow.width > viewport.width + 80, "deep \(deepRow) viewport \(viewport)")
+        #expect(abs(shallowRow.width - deepRow.width) < 1, "shallow \(shallowRow) deep \(deepRow)")
+        // The shallow row's trailing slot stays pinned inside the visible viewport edge.
+        let pad = CGFloat(ListRowMetrics.paddingHorizontal)
+        #expect(
+            abs(shallowTrailing.maxX - (viewport.maxX - pad)) < 1.5,
+            "shallowTrailing \(shallowTrailing) viewport \(viewport)")
+        // The deep row's trailing slot is pinned too (or clamped clear of its deep leading slot).
+        #expect(deepTrailing.maxX < deepRow.maxX - 40, "deepTrailing \(deepTrailing) deepRow \(deepRow)")
+    }
+
+    @Test("listRowPinsTrailing mirrors cleanly right to left and falls back to the row's edge outside a scroll view")
+    func pinsTrailingRTLAndOutsideScrollView() throws {
+        // Right to left inside a horizontal scroll view: trailing pins at the visible left edge.
+        let rtl = Frames()
+        TextFieldStyleTests.show(
+            ScrollView([.horizontal, .vertical]) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ListRow(level: 0, action: {}) {
+                        Text("Work")
+                    } leading: {
+                        Icon(.briefcase)
+                    } trailing: {
+                        Text("9").recordingFrame("trailing", in: rtl)
+                    }
+                    ListRow(level: 5, action: {}) {
+                        Text("A deeply nested project list with a very long title that overflows the viewport")
+                    } leading: {
+                        Icon(.folder)
+                    }
+                }
+                .listRowPinsTrailing()
+            }
+            .recordingFrame("viewport", in: rtl)
+            .frame(width: 280, height: 200)
+            .environment(\.layoutDirection, .rightToLeft))
+        let viewport = try #require(rtl["viewport"])
+        let trailing = try #require(rtl["trailing"])
+        let pad = CGFloat(ListRowMetrics.paddingHorizontal)
+        #expect(
+            abs(trailing.minX - (viewport.minX + pad)) < 1.5,
+            "RTL trailing \(trailing) viewport \(viewport)")
+
+        // Outside a ScrollView: falls back to the row's trailing edge.
+        let outside = Frames()
+        TextFieldStyleTests.show(
+            ListRow(action: {}) {
+                Text("Work")
+            } trailing: {
+                Text("9").recordingFrame("trailing", in: outside)
+            }
+            .listRowPinsTrailing()
+            .frame(width: 320))
+        let outsideTrailing = try #require(outside["trailing"])
+        #expect(abs(outsideTrailing.maxX - (320 - pad)) < 1.5, "\(outsideTrailing)")
+    }
 }
 
 /// A count kept across a view's callbacks.

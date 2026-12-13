@@ -20,6 +20,7 @@ issue; `spec/conventions.md` maps the contracts to each platform's API; a chapte
 - ``ListRow``
 - ``ListRow/init(level:guides:action:title:subtitle:leading:trailing:)``, of `ListRow`
 - ``ListRow/init(level:guides:title:subtitle:leading:trailing:)``, of `ListRow`
+- ``SwiftUICore/View/listRowPinsTrailing(_:)``, on `View`
 - ``SwiftUICore/View/insertionMark(_:level:)``, on `View`
 - ``SwiftUICore/View/selected(_:)``, on `View`
 - ``SwiftUICore/View/chosen(_:)``, on `View`
@@ -143,7 +144,15 @@ the review of #171, not kept); it reaches every element of the row, not only the
 start took the label in place of its own (the probes of #171), and so did the Disclosure chevron's cell of a branch's
 row (the review's probe), other elements at the end not measured; and it sets the element's frame to the row's, its
 padding included, where with no label it is the words' column (on iOS 17.5 the row's frame either way). No kept test
-holds these; the kept tests hold the rows whose title is a labelled Rule.
+holds these; the kept tests hold the rows whose title is a labelled Rule. The context pinsTrailing is
+.listRowPinsTrailing(\_: Bool = true), set through the environment and cascading: below the accessibility text sizes
+each row's words take their natural horizontal width so deep branches widen an enclosing horizontal ScrollView, every
+row expands to the widest row's width so highlights, selection bars, drop rings, insertion marks and hit areas span the
+tree, and each row reads proxy.bounds(of: .scrollView) through onGeometryChange to pin its trailing slot and Disclosure
+chevron (or empty leaf cell) at the visible inline-end edge, clamped to the row's bounds and clear of the leading slot
+in both left-to-right and right-to-left layouts (falling back to the row's trailing edge outside a scroll view).
+Scrolling words and guides fade clear of the pinned cluster over container.paddingHorizontal via an alpha mask so rows
+work on any ground; at the accessibility text sizes the trailing slot stacks under the title as usual.
 
 ### iOS
 

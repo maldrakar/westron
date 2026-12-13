@@ -27,6 +27,12 @@ final class ButtonBehaviorTests: XCTestCase {
         static let count = "button.live.count"
         static let large = "button.live.large"
         static let hover = "button.live.hover"
+        static let menuTrigger = "button.live.menu"
+        static let menuLoading = "button.live.menu-loading"
+        static let menuDisabled = "button.live.menu-disabled"
+        static let menuSummary = "button.live.menu-summary"
+        static let menuOverRow = "button.live.menu-over-row"
+        static let menuOverRowSummary = "button.live.menu-over-row-summary"
     }
 
     private var app: XCUIApplication!
@@ -126,6 +132,97 @@ final class ButtonBehaviorTests: XCTestCase {
         XCTAssertEqual(accepted, 0)
         press(button(ID.rest))
         XCTAssertEqual(accepted(reaching: 1), 1)
+    }
+
+    /// A `SwiftUI.Menu` outside a system bar styled with `.buttonStyle(.secondary, size: .l, iconOnly: true, floating:
+    /// true)` draws Button's size l circle, opens the native system menu on a single tap/click, runs its menu item,
+    /// and refuses opening while loading or disabled (#313).
+    @MainActor
+    func testStyledMenuTriggerOpensMenuAndRespectsLoadingAndDisabled() {
+        XCTAssertEqual(text(ID.menuSummary), "Menu actions: 0")
+        let trigger = app.descendants(matching: .any)[ID.menuTrigger].firstMatch
+        XCTAssertTrue(trigger.waitForExistence(timeout: 5), "no styled menu trigger")
+        reveal(trigger)
+        #if os(macOS)
+            let expectedSide: CGFloat = 40
+        #else
+            let expectedSide: CGFloat = 50
+        #endif
+        XCTAssertEqual(trigger.frame.width, expectedSide, accuracy: 1.0)
+        XCTAssertEqual(trigger.frame.height, expectedSide, accuracy: 1.0)
+        XCTAssertEqual(trigger.label, "More")
+
+        // Single press opens the system menu and activating an item runs its action.
+        press(trigger)
+        let rename: XCUIElement
+        #if os(macOS)
+            rename = app.menuItems["Rename"].firstMatch
+        #else
+            rename = app.buttons["Rename"].firstMatch
+        #endif
+        XCTAssertTrue(rename.waitForExistence(timeout: 5), "the styled Menu did not open its native menu on press")
+        press(rename)
+        XCTAssertEqual(
+            eventually({ self.text(ID.menuSummary) }, until: { $0 == "Menu actions: 1" }), "Menu actions: 1",
+            "activating a menu item inside the styled Menu did not run its action")
+
+        // Loading menu: stays enabled, announces "Loading", and refuses to open.
+        let loadingMenu = button(ID.menuLoading)
+        reveal(loadingMenu)
+        XCTAssertTrue(loadingMenu.isEnabled, "loading menu should stay enabled")
+        XCTAssertEqual(loadingMenu.value as? String, "Loading", "loading menu should announce Loading")
+        press(loadingMenu)
+        XCTAssertFalse(
+            app.descendants(matching: .any)["Should not open"].waitForExistence(timeout: 1),
+            "loading menu opened on press")
+
+        // Disabled menu: unavailable and refuses to open.
+        let disabledMenu = app.descendants(matching: .any)[ID.menuDisabled].firstMatch
+        XCTAssertTrue(disabledMenu.waitForExistence(timeout: 5), "no disabled menu trigger")
+        reveal(disabledMenu)
+        XCTAssertFalse(disabledMenu.isEnabled, "disabled menu should be disabled")
+        press(disabledMenu)
+        XCTAssertFalse(
+            app.descendants(matching: .any)["Should not open"].waitForExistence(timeout: 1),
+            "disabled menu opened on press")
+
+        // Floating icon-only Menu over a pressable ListRow: pressing 2 pt inside every drawn edge opens the menu and
+        // never passes the tap through to the row beneath it (#313).
+        let overRow = app.descendants(matching: .any)[ID.menuOverRow].firstMatch
+        XCTAssertTrue(overRow.waitForExistence(timeout: 5), "no menu over row")
+        reveal(overRow)
+        let frame = overRow.frame
+        XCTAssertEqual(frame.width, expectedSide, accuracy: 1.0)
+        XCTAssertEqual(frame.height, expectedSide, accuracy: 1.0)
+        let edgePoints: [(String, CGFloat, CGFloat)] = [
+            ("top", frame.width / 2, 2),
+            ("bottom", frame.width / 2, frame.height - 2),
+            ("left", 2, frame.height / 2),
+            ("right", frame.width - 2, frame.height / 2),
+        ]
+        var expectedActions = 1
+        for (edge, x, y) in edgePoints {
+            press(overRow.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)))
+            let editItem: XCUIElement
+            #if os(macOS)
+                editItem = app.menuItems["Edit item"].firstMatch
+            #else
+                editItem = app.buttons["Edit item"].firstMatch
+            #endif
+            XCTAssertTrue(
+                editItem.waitForExistence(timeout: 5),
+                "pressing 2 pt inside the \(edge) edge of the floating Menu over a ListRow did not open the menu (frame \(frame))"
+            )
+            press(editItem)
+            expectedActions += 1
+            XCTAssertEqual(
+                eventually({ self.text(ID.menuSummary) }, until: { $0 == "Menu actions: \(expectedActions)" }),
+                "Menu actions: \(expectedActions)",
+                "menu item did not run after pressing \(edge) edge")
+        }
+        XCTAssertEqual(
+            text(ID.menuOverRowSummary), "Row behind menu: 0",
+            "taps inside the floating Menu trigger passed through to the ListRow beneath it")
     }
 
     /// Size m is drawn 36 pt tall on iOS (#85), below size.target.minimum, 44: a tap 4 pt below what is drawn, at the

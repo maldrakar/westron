@@ -20,6 +20,7 @@ ListRow(action: { … }) { … } subtitle: { … } leading: { … } trailing: { 
 ListRow { … }
 ListRow { … } subtitle: { … } leading: { … } trailing: { … }
 ….insertionMark(.top)
+….listRowPinsTrailing()
 ….selected(isSelected)
 ….chosen(isChosen)
 ….dropTarget(isDropTarget)
@@ -49,6 +50,7 @@ public struct ListRow: View {
     public var body: some View
 }
 extension View {
+    public func listRowPinsTrailing(_: Bool = true) -> some View
     public func insertionMark(_: ListRowInsertionEdge?, level: Int = 0) -> some View
     public func selected(_: Bool) -> some View
     public func chosen(_: Bool) -> some View
@@ -109,6 +111,14 @@ The same look in several forms; the product picks one by what it writes.
   one: Rule(purpose: insertion) over the row's top or bottom edge, at the level the drop would take. None by default.
   `edge`: The edge of the row the mark is drawn over. `level`: The level the dropped row would take, which may differ
   from this row's: the mark starts at the leading edge of that level's leading slot.
+
+## Context it sets
+
+- `pinsTrailing`, `.listRowPinsTrailing(_: Bool = true)`, on an ancestor: In a tree placed inside a horizontal scroll
+  container, every ListRow below lets its words take their natural width below the accessibility text sizes so deep
+  branches widen the scrollable tree horizontally, while its trailing slot and Disclosure chevron (or empty leaf cell
+  from Disclosure's alignsLeaves) stay pinned at the visible inline-end edge of the scroll viewport (decisions/0004).
+  Off by default, so rows keep end-truncation outside horizontal trees.
 
 ## Accessibility
 

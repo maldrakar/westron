@@ -73,7 +73,7 @@ private struct ButtonGate: View {
 }
 
 /// Draws the button from its tokens, in the states the system and the environment report.
-private struct ButtonLook: ButtonStyle {
+struct ButtonLook: ButtonStyle {
     let variant: ButtonVariant
     let explicitSize: ButtonSize?
     let iconOnly: Bool
@@ -186,7 +186,7 @@ private struct ButtonBody: View {
 /// icon–label gap scale with Dynamic Type from their tokens, relative to the label's text style. The shape is the
 /// platform's capsule (`container.shape`), SwiftUI's `Capsule` with its default continuous ends, as the prototype the
 /// owner chose drew it; icon-only, laid out in a square, is a circle.
-private struct ButtonSurface<Label: View>: View {
+struct ButtonSurface<Label: View>: View {
     let label: Label
     let tokens: ButtonTokens
     let metrics: ButtonMetrics

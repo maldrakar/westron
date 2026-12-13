@@ -113,21 +113,25 @@ xxxLarge, so at the accessibility sizes a guide stands half container.gap before
 the slot's centre. A row without a leading slot draws its guides at the start of each ancestor level's slot. The guides
 are stroke.thin in a sidebar and on the Mac, and stroke.regular in the compact horizontal size class, a phone's
 (design-language/04, "Lines"); the bindings cannot say a size class, so this text is the contract for it. Guides are
-decorative: the indent also shows the nesting, and they are hidden from assistive technology. A tree wider than its
-container never scrolls sideways in the row: the title takes the room the indent and the slots leave, and is truncated
-at its end where the product sets one line (decisions/0001, Q3). The highlight and the states. At rest the row draws no
-background: it stands on what the product puts it on. Its highlight is a rounded rectangle at container.radius filling
-the row's frame, its corners continuous on Apple and circular elsewhere: under the pointer color.background.hover,
-pressed color.background.pressed, selected color.background.selected, and while a dragged item would be dropped onto it,
-as a child of it, color.background.accent-subtle with a ring of color.border.insertion at stroke.thick inside its edge,
-drawn over the row's content so that the guides do not cross it. The ring means a drop target only, in every theme. A
-pressed row is drawn pressed also when it is selected; a selected row keeps its highlight under the pointer. A disabled
-row never enters hover, pressed or dropTarget: it is drawn whole at opacity.disabled, its slots and its highlight with
-it, with no colors of its own, and takes no press. A disabled row dims what it holds once: the Checkbox at its start,
-the one control this contract allows in a slot, is not dimmed again by its own disabled state while it is inside a
-disabled row, so that it stands at opacity.disabled as the same control disabled alone does, and keeps its other
-disabled behaviour, no hover, no press and announced as unavailable; a row inside a disabled row's slot is not dimmed
-again either. What else the slots hold, an IconTile, an Icon, words or a static Chip, has no disabled look of its own.
+decorative: the indent also shows the nesting, and they are hidden from assistive technology. By default a tree wider
+than its container never scrolls sideways in the row: the title takes the room the indent and the slots leave, and is
+truncated at its end where the product sets one line (decisions/0001, Q3). When a product places a deep tree inside a
+horizontal scroll container and sets the context pinsTrailing on the tree (`context`), titles below the accessibility
+text sizes take their natural width so deep branches widen the scrollable tree horizontally, while each row's trailing
+slot and Disclosure chevron (or empty leaf cell from Disclosure's alignsLeaves) stay pinned at the visible inline-end
+edge of the scroll viewport (decisions/0004). The highlight and the states. At rest the row draws no background: it
+stands on what the product puts it on. Its highlight is a rounded rectangle at container.radius filling the row's frame,
+its corners continuous on Apple and circular elsewhere: under the pointer color.background.hover, pressed
+color.background.pressed, selected color.background.selected, and while a dragged item would be dropped onto it, as a
+child of it, color.background.accent-subtle with a ring of color.border.insertion at stroke.thick inside its edge, drawn
+over the row's content so that the guides do not cross it. The ring means a drop target only, in every theme. A pressed
+row is drawn pressed also when it is selected; a selected row keeps its highlight under the pointer. A disabled row
+never enters hover, pressed or dropTarget: it is drawn whole at opacity.disabled, its slots and its highlight with it,
+with no colors of its own, and takes no press. A disabled row dims what it holds once: the Checkbox at its start, the
+one control this contract allows in a slot, is not dimmed again by its own disabled state while it is inside a disabled
+row, so that it stands at opacity.disabled as the same control disabled alone does, and keeps its other disabled
+behaviour, no hover, no press and announced as unavailable; a row inside a disabled row's slot is not dimmed again
+either. What else the slots hold, an IconTile, an Icon, words or a static Chip, has no disabled look of its own.
 Disabling a row does not lock its branch's fold: a disabled row is not pressable, but folding a branch is navigation.
 The Disclosure chevron's cell, which is not a slot, takes its enabled state and its look from its DisclosureGroup, not
 from the row, as it does after any other label: a row disabled while its group is not keeps a chevron that folds and
@@ -221,7 +225,15 @@ reaches every element of the row, not only the words' element: a named Icon at t
 own (the probes of #171), and so did the Disclosure chevron's cell of a branch's row (the review's probe), other
 elements at the end not measured; and it sets the element's frame to the row's, its padding included, where with no
 label it is the words' column (on iOS 17.5 the row's frame either way). No kept test holds these; the kept tests hold
-the rows whose title is a labelled Rule.
+the rows whose title is a labelled Rule. The context pinsTrailing is .listRowPinsTrailing(_: Bool = true), set through
+the environment and cascading: below the accessibility text sizes each row's words take their natural horizontal width
+so deep branches widen an enclosing horizontal ScrollView, every row expands to the widest row's width so highlights,
+selection bars, drop rings, insertion marks and hit areas span the tree, and each row reads proxy.bounds(of:
+.scrollView) through onGeometryChange to pin its trailing slot and Disclosure chevron (or empty leaf cell) at the
+visible inline-end edge, clamped to the row's bounds and clear of the leading slot in both left-to-right and
+right-to-left layouts (falling back to the row's trailing edge outside a scroll view). Scrolling words and guides fade
+clear of the pinned cluster over container.paddingHorizontal via an alpha mask so rows work on any ground; at the
+accessibility text sizes the trailing slot stacks under the title as usual.
 
 ### iOS
 

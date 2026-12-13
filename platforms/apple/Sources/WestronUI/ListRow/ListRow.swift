@@ -158,14 +158,18 @@ private struct ListRowBody: View {
 
     @Environment(\.listRowDisclosureCell) private var disclosureCell
     @Environment(\.listRowLeafCell) private var leafCell
+    @Environment(\.listRowPinsTrailing) private var pinsTrailing
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.isSelected) private var isSelected
     @Environment(\.isChosen) private var isChosen
     @Environment(\.isEnabled) private var isEnabled
+    @State private var pinGeometry = ListRowPinGeometry()
 
     var body: some View {
         // A branch's chevron; otherwise, in a tree whose leaves line up, a leaf's empty cell.
         let cell = disclosureCell ?? leafCell
-        let content = ListRowContent(level: level, guides: guides, parts: parts, cell: cell)
+        let content = ListRowContent(
+            level: level, guides: guides, parts: parts, cell: cell, pinGeometry: pinGeometry)
         // Announced as selected while selected or chosen, once when both; only selected is drawn (the highlight reads
         // `isSelected` alone), so chosen draws the row as at rest (decisions/0002).
         let announcedSelected = isSelected || isChosen
@@ -182,7 +186,8 @@ private struct ListRowBody: View {
                 .accessibilityRepresentation {
                     ListRowContent(
                         level: level, guides: false, parts: parts, cell: cell,
-                        words: .button(action: isEnabled ? action : nil, selected: announcedSelected)
+                        words: .button(action: isEnabled ? action : nil, selected: announcedSelected),
+                        pinGeometry: pinGeometry
                     )
                     .environment(\.listRowTitleFont, titleFont)
                 }
@@ -192,12 +197,15 @@ private struct ListRowBody: View {
                     .accessibilityRepresentation {
                         ListRowContent(
                             level: level, guides: false, parts: parts, cell: cell,
-                            words: .text(selected: announcedSelected)
+                            words: .text(selected: announcedSelected), pinGeometry: pinGeometry
                         )
                         .environment(\.listRowTitleFont, titleFont)
                     }
             }
         }
+        .modifier(
+            ListRowPinGeometryReader(enabled: pinsTrailing, layoutDirection: layoutDirection, geometry: $pinGeometry)
+        )
         // The row takes every line its words need at the width it is given: neither line has a limit of the row's
         // own, so a stack that offers less height neither truncates nor squeezes it.
         .fixedSize(horizontal: false, vertical: true)
@@ -386,10 +394,38 @@ struct ListRowContent: View {
     let parts: ListRowParts
     let cell: AnyView?
     var words: ListRowWords = .drawn
+    var pinGeometry = ListRowPinGeometry()
 
     var body: some View {
         ListRowSpacingReader { spacing in
-            ListRowLayout(level: level, guides: guides, parts: parts, cell: cell, words: words, spacing: spacing)
+            ListRowLayout(
+                level: level, guides: guides, parts: parts, cell: cell, words: words, spacing: spacing,
+                pinGeometry: pinGeometry)
+        }
+    }
+}
+
+/// Reads the row's width and the enclosing scroll view's visible inline-end edge only while `enabled` (`pinsTrailing`),
+/// adding no geometry observer when pinning is off.
+private struct ListRowPinGeometryReader: ViewModifier {
+    let enabled: Bool
+    let layoutDirection: LayoutDirection
+    @Binding var geometry: ListRowPinGeometry
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.onGeometryChange(for: ListRowPinGeometry.self) { proxy in
+                let width = proxy.size.width
+                guard let visible = proxy.bounds(of: .scrollView) else {
+                    return ListRowPinGeometry(rowWidth: width, visibleInlineEnd: nil)
+                }
+                let inlineEnd = layoutDirection == .rightToLeft ? width - visible.minX : visible.maxX
+                return ListRowPinGeometry(rowWidth: width, visibleInlineEnd: inlineEnd)
+            } action: {
+                geometry = $0
+            }
+        } else {
+            content
         }
     }
 }
@@ -401,16 +437,20 @@ private struct ListRowLayout: View {
     let cell: AnyView?
     let words: ListRowWords
     let spacing: ListRowSpacing
+    let pinGeometry: ListRowPinGeometry
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listRowTitleFont) private var titleFont
     @Environment(\.listRowOpacity) private var opacity
+    @Environment(\.listRowPinsTrailing) private var pinsTrailing
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
     @ScaledMetric(relativeTo: ListRowMetrics.textStyle) private var paddingVertical = CGFloat(
         ListRowMetrics.paddingVertical)
     @ScaledMetric(relativeTo: ListRowMetrics.textStyle) private var subtitleGap = CGFloat(ListRowMetrics.subtitleGap)
+    @State private var leadingWidth: CGFloat = 0
+    @State private var trailingClusterWidth: CGFloat = 0
 
     private var compact: Bool {
         #if os(iOS)
@@ -424,6 +464,14 @@ private struct ListRowLayout: View {
 
     var body: some View {
         let stacks = ListRowMetrics.stacksTrailing(dynamicTypeSize)
+        if pinsTrailing && !stacks {
+            pinnedBody
+        } else {
+            standardBody(stacks: stacks)
+        }
+    }
+
+    private func standardBody(stacks: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             if let leading = parts.leading {
                 leading
@@ -462,6 +510,140 @@ private struct ListRowLayout: View {
                 .opacity(opacity)
                 .accessibilityHidden(true)
             }
+        }
+    }
+
+    /// Layout for horizontal-scrolling deep trees (`listRowPinsTrailing()`): words take their natural width so deep
+    /// branches widen the scroll container, while the trailing slot and Disclosure chevron (or empty leaf cell) stay
+    /// pinned at the visible inline-end edge over a ground-independent alpha fade.
+    private var pinnedBody: some View {
+        let slotStart = ListRowMetrics.slotStart(level: level, indent: spacing.indent, padding: spacing.padding)
+        let leadingEnd = slotStart + (parts.leading == nil ? 0 : leadingWidth + spacing.gap)
+        let isDrawn: Bool =
+            if case .drawn = words { true } else { false }
+        let hasPinnedCluster = isDrawn ? (parts.trailing != nil || cell != nil) : cell != nil
+        let pinning = ListRowPinning.resolve(
+            rowWidth: pinGeometry.rowWidth,
+            visibleInlineEnd: pinGeometry.visibleInlineEnd,
+            leadingEnd: leadingEnd,
+            trailingClusterWidth: hasPinnedCluster ? trailingClusterWidth : 0)
+
+        return ListRowPinnedRowLayout(
+            shift: pinning.shift, minHeight: ListRowMetrics.minHeight, clipsWordsToTrailing: !isDrawn
+        ) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if let leading = parts.leading {
+                    leading
+                        .textRole(ListRowMetrics.slotRole)
+                        .anchorPreference(key: ListRowLeadingBounds.self, value: .bounds) { $0 }
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.width
+                        } action: {
+                            leadingWidth = $0
+                        }
+                        .listRowProbed("leading")
+                        .opacity(opacity)
+                        .padding(.trailing, spacing.gap)
+                }
+                pinnedWordsElement(isDrawn: isDrawn)
+                    .opacity(opacity)
+            }
+            .padding(.leading, slotStart)
+            .padding(.trailing, hasPinnedCluster ? 0 : spacing.padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mask {
+                if isDrawn {
+                    ListRowPinnedMask(pinning: pinning, rowWidth: pinGeometry.rowWidth, fadeWidth: spacing.padding)
+                } else {
+                    Color.black
+                }
+            }
+
+            if hasPinnedCluster {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    if isDrawn, let trailing = parts.trailing {
+                        trailing
+                            .textRole(ListRowMetrics.slotRole)
+                            .opacity(opacity)
+                            .listRowProbed("trailing")
+                            .padding(.leading, spacing.trailingGap)
+                    }
+                    if let cell {
+                        cell
+                            .environment(\.listRowDisclosureCellName, parts.title)
+                            .textRole(ListRowMetrics.slotRole)
+                            .listRowProbed("cell")
+                            .padding(.leading, spacing.trailingGap)
+                    }
+                }
+                .padding(.trailing, spacing.padding)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    trailingClusterWidth = $0
+                }
+            }
+        }
+        .backgroundPreferenceValue(ListRowLeadingBounds.self) { leading in
+            if guides && level > 0 {
+                GeometryReader { proxy in
+                    ListRowGuides(
+                        centres: ListRowMetrics.guides(
+                            level: level, enabled: guides, spacing: spacing,
+                            slotWidth: leading.map { proxy[$0].width } ?? 0),
+                        width: ListRowMetrics.guideWidth(compact: compact))
+                }
+                .opacity(opacity)
+                .accessibilityHidden(true)
+                .mask {
+                    ListRowPinnedMask(pinning: pinning, rowWidth: pinGeometry.rowWidth, fadeWidth: spacing.padding)
+                }
+            }
+        }
+    }
+
+    /// The scrolling words block for `pinnedBody`: natural width in the drawn row (trailing is in the pinned cluster),
+    /// and combining title, subtitle and trailing into one accessible element in `accessibilityRepresentation`.
+    @ViewBuilder private func pinnedWordsElement(isDrawn: Bool) -> some View {
+        let column = HStack(alignment: .firstTextBaseline, spacing: 0) {
+            VStack(alignment: .leading, spacing: subtitleGap) {
+                parts.title
+                    .textRole(titleFont)
+                    .foregroundStyle(ListRowMetrics.titleColor)
+                if let subtitle = parts.subtitle {
+                    subtitle
+                        .textRole(ListRowMetrics.subtitleFont)
+                        .foregroundStyle(ListRowMetrics.subtitleColor)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, paddingVertical)
+            if !isDrawn, let trailing = parts.trailing {
+                trailing
+                    .textRole(ListRowMetrics.slotRole)
+                    .padding(.leading, spacing.trailingGap)
+            }
+        }
+        .listRowProbed("words")
+        switch words {
+        case .drawn:
+            column
+        case .button(let action, let selected):
+            column
+                .frame(minHeight: ListRowMetrics.minHeight)
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
+                .modifier(ListRowActivation(action: action))
+                .modifier(ListRowLevelContent(level: level))
+        case .text(let selected):
+            column
+                .frame(minHeight: ListRowMetrics.minHeight)
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .modifier(ListRowLevelContent(level: level))
         }
     }
 

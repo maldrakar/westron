@@ -96,12 +96,12 @@ struct PrototypeTests {
         #expect(!brief.contains("gap “"))
         // The device the page draws each screen in is not the screen's: no radius on its root.
         #expect(!brief.contains("radius.sheet"))
-        #expect(brief.contains("the product's own “bottom-bar”, composed from westron's components"))
+        #expect(brief.contains("system `toolbar`, the platform's own container: the prototype draws a stand-in"))
+        #expect(brief.contains("system `search`, the platform's own container: the prototype draws a stand-in"))
         #expect(brief.contains("system `menu`, the platform's own container: the prototype draws a stand-in"))
-        #expect(brief.contains("in SwiftUI: `.buttonStyle(.secondary, size: .m, iconOnly: true, floating: true)`"))
-        #expect(brief.contains("TextField (`westron-text-field`, card `components/text-field.md`)"))
-        #expect(brief.contains("in SwiftUI: `.buttonStyle(.primary, size: .m, iconOnly: true, floating: true)`"))
-        #expect(!brief.contains("not a westron component"))
+        #expect(brief.contains("Icon (`westron-icon`, card `components/icon.md`), `Icon(.ellipsis)`"))
+        #expect(brief.contains("Icon (`westron-icon`, card `components/icon.md`), `Icon(.magnifier)`"))
+        #expect(brief.contains("Icon (`westron-icon`, card `components/icon.md`), `Icon(.plus)`"))
         #expect(brief.contains("text role `heading.medium` → `.textRole(.heading.medium)`"))
         #expect(brief.contains("pattern `empty-state`, `patterns/empty-state.md`"))
         #expect(brief.contains("opens “New list”"))
@@ -259,6 +259,45 @@ struct PrototypeTests {
                 problems(page(refused)).contains { $0.contains("requires axis horizontal and purpose separator") },
                 "\(attribute)")
         }
+    }
+
+    @Test("data-floating on westron-button inside a system toolbar, navigation-bar or tab-bar is a problem")
+    func floatingButtonInsideSystemBar() {
+        let floating = button.replacingOccurrences(
+            of: #"data-variant="primary""#, with: #"data-variant="secondary" data-floating"#)
+        let floatingTrue = button.replacingOccurrences(
+            of: #"data-variant="primary""#, with: #"data-variant="secondary" data-floating="true""#)
+        let floatingFalse = button.replacingOccurrences(
+            of: #"data-variant="primary""#, with: #"data-variant="secondary" data-floating="false""#)
+        for bar in ["toolbar", "navigation-bar", "tab-bar"] {
+            for candidate in [floating, floatingTrue] {
+                #expect(
+                    problems(page(#"<footer data-westron-system="\#(bar)">\#(candidate)</footer>"#)).contains {
+                        $0.contains(#"data-floating on westron-button inside data-westron-system="\#(bar)""#)
+                            && $0.contains("decisions/0015")
+                    },
+                    "\(bar) \(candidate)")
+                // Even nested inside another system container (such as a menu) inside the bar.
+                #expect(
+                    problems(
+                        page(
+                            #"<footer data-westron-system="\#(bar)"><div data-westron-system="menu">\#(candidate)</div></footer>"#
+                        )
+                    ).contains {
+                        $0.contains(#"data-floating on westron-button inside data-westron-system="\#(bar)""#)
+                    },
+                    "\(bar) nested \(candidate)")
+            }
+            // Explicit data-floating="false" inside a bar is allowed.
+            #expect(problems(page(#"<footer data-westron-system="\#(bar)">\#(floatingFalse)</footer>"#)).isEmpty)
+        }
+        // Outside a system bar (including inside a menu over content or a sheet screen), data-floating is allowed.
+        #expect(problems(page(floating)).isEmpty)
+        #expect(problems(page(#"<div data-westron-system="menu">\#(floating)</div>"#)).isEmpty)
+        let inSheet = page(floating).replacingOccurrences(
+            of: #"<main data-westron-screen="Home">"#,
+            with: #"<main data-westron-screen="Home" data-westron-system="sheet">"#)
+        #expect(problems(inSheet).isEmpty)
     }
 
     @Test("the annotations take the format's values")

@@ -171,6 +171,183 @@
             }
         }
 
+        /// A Menu styled with `.buttonStyle(_:size:iconOnly:floating:)` keeps Button's full capsule/circle hit area
+        /// rather than shrinking the interactive control to the inner glyph or text (#313).
+        struct MenuSample: View {
+            static let space = "host"
+            let presses: Presses
+            let variant: ButtonVariant
+            let size: ButtonSize
+            let iconOnly: Bool
+            var floating = false
+            var isLoading = false
+
+            var body: some View {
+                Menu {
+                    Button("Rename") {}
+                } label: {
+                    if iconOnly {
+                        Label("More", icon: .ellipsis)
+                    } else {
+                        Text("Actions")
+                    }
+                } primaryAction: {
+                    presses.count += 1
+                }
+                .buttonStyle(variant, size: size, iconOnly: iconOnly, floating: floating)
+                .loading(isLoading)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.onAppear { presses.frame = proxy.frame(in: .named(Self.space)) }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .topLeading) {
+                    Button {
+                        presses.sentinelCount += 1
+                    } label: {
+                        Text("Sentinel")
+                    }
+                    .buttonStyle(.secondary, size: .s)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear.onAppear { presses.sentinelFrame = proxy.frame(in: .named(Self.space)) }
+                        }
+                    }
+                }
+                .coordinateSpace(name: Self.space)
+            }
+        }
+
+        @Test("a styled Menu's hit area covers the full drawn capsule and circle, and refuses clicks while loading")
+        func styledMenuHitArea() {
+            for (variant, iconOnly, floating) in [
+                (ButtonVariant.secondary, true, true),
+                (ButtonVariant.primary, false, false),
+                (ButtonVariant.secondary, false, false),
+            ] {
+                let presses = Presses()
+                let sample = MenuSample(
+                    presses: presses, variant: variant, size: .l, iconOnly: iconOnly, floating: floating)
+                let host = NSHostingView(rootView: sample)
+                let window = NSWindow(
+                    contentRect: NSRect(x: 0, y: 0, width: 320, height: 200), styleMask: [.titled],
+                    backing: .buffered, defer: false)
+                window.contentView = host
+                window.makeKeyAndOrderFront(nil)
+                host.layoutSubtreeIfNeeded()
+                defer { window.orderOut(nil) }
+
+                let name = "Menu \(variant), iconOnly \(iconOnly), floating \(floating)"
+                let waits = Waits()
+                #expect(
+                    waits.turnRunLoop {
+                        presses.frame.width > 0 && presses.frame.height > 0 && presses.sentinelFrame.width > 0
+                    },
+                    "\(name): frames were not reported")
+
+                let trigger = host.convert(presses.frame, to: nil)
+                let sentinelFrame = host.convert(presses.sentinelFrame, to: nil)
+                let sentinel = NSPoint(x: sentinelFrame.midX, y: sentinelFrame.midY)
+                // Click 2 pt inside every drawn edge (outside the inner glyph/text).
+                let inside = [
+                    ("bottom", NSPoint(x: trigger.midX, y: trigger.minY + 2)),
+                    ("top", NSPoint(x: trigger.midX, y: trigger.maxY - 2)),
+                    ("left", NSPoint(x: trigger.minX + 2, y: trigger.midY)),
+                    ("right", NSPoint(x: trigger.maxX - 2, y: trigger.midY)),
+                ]
+                for (edge, point) in inside {
+                    #expect(
+                        clickReaches(window, at: point, presses: presses, waits: waits),
+                        "\(name): 2 pt inside the \(edge) edge missed (frame \(trigger))")
+                }
+                // Outside misses.
+                #expect(
+                    !clickMisses(
+                        window, at: NSPoint(x: trigger.midX, y: trigger.minY - 2), sentinel: sentinel,
+                        presses: presses, waits: waits, name: name),
+                    "\(name): 2 pt past the bottom edge reached it")
+            }
+
+            // Loading menu refuses clicks.
+            let loadingPresses = Presses()
+            let loadingSample = MenuSample(
+                presses: loadingPresses, variant: .secondary, size: .l, iconOnly: true, floating: true, isLoading: true)
+            let host = NSHostingView(rootView: loadingSample)
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 320, height: 200), styleMask: [.titled],
+                backing: .buffered, defer: false)
+            window.contentView = host
+            window.makeKeyAndOrderFront(nil)
+            host.layoutSubtreeIfNeeded()
+            defer { window.orderOut(nil) }
+            let waits = Waits()
+            #expect(waits.turnRunLoop { loadingPresses.frame.width > 0 && loadingPresses.sentinelFrame.width > 0 })
+            let trigger = host.convert(loadingPresses.frame, to: nil)
+            let sentinelFrame = host.convert(loadingPresses.sentinelFrame, to: nil)
+            let sentinel = NSPoint(x: sentinelFrame.midX, y: sentinelFrame.midY)
+            #expect(
+                !clickMisses(
+                    window, at: NSPoint(x: trigger.midX, y: trigger.midY), sentinel: sentinel,
+                    presses: loadingPresses, waits: waits, name: "loading Menu"),
+                "loading Menu ran its primaryAction on click")
+        }
+
+        /// Toggling `.loading(_:)` on a styled Menu keeps one unconditional view tree so label state and identity
+        /// survive the transition (#313).
+        @Test("toggling loading on a styled Menu preserves view identity")
+        func styledMenuPreservesIdentityWhenLoadingToggles() {
+            @MainActor
+            final class Tracker {
+                var appearCount = 0
+                var frame = CGRect.zero
+            }
+            struct LoadingMenuSample: View {
+                let tracker: Tracker
+                let isLoading: Bool
+                var body: some View {
+                    Menu {
+                        Button("Rename") {}
+                    } label: {
+                        Label("More", icon: .ellipsis)
+                            .onAppear { tracker.appearCount += 1 }
+                    }
+                    .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+                    .loading(isLoading)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear.onAppear { tracker.frame = proxy.frame(in: .global) }
+                        }
+                    }
+                    .frame(width: 200, height: 120)
+                }
+            }
+
+            let tracker = Tracker()
+            let host = NSHostingView(rootView: LoadingMenuSample(tracker: tracker, isLoading: false))
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 200, height: 120), styleMask: [.titled],
+                backing: .buffered, defer: false)
+            window.contentView = host
+            window.makeKeyAndOrderFront(nil)
+            host.layoutSubtreeIfNeeded()
+            defer { window.orderOut(nil) }
+
+            let waits = Waits()
+            #expect(waits.turnRunLoop { tracker.appearCount == 1 && tracker.frame.width > 0 })
+            #expect(abs(tracker.frame.width - 40) <= 1)
+            #expect(abs(tracker.frame.height - 40) <= 1)
+
+            // Toggle loading on and off: the Menu's label stays mounted without recreation.
+            host.rootView = LoadingMenuSample(tracker: tracker, isLoading: true)
+            host.layoutSubtreeIfNeeded()
+            _ = Self.turnRunLoop(within: 0.05) { false }
+            host.rootView = LoadingMenuSample(tracker: tracker, isLoading: false)
+            host.layoutSubtreeIfNeeded()
+            _ = Self.turnRunLoop(within: 0.05) { false }
+            #expect(tracker.appearCount == 1, "toggling .loading(_:) recreated the styled Menu subtree")
+        }
+
         private func checkHitArea(_ sample: Sample) {
             let presses = sample.presses
             let (variant, size, iconOnly) = (sample.variant, sample.size, sample.iconOnly)

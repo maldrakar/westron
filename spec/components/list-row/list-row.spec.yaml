@@ -7,6 +7,8 @@
 # (#176, decisions/0002-a-current-value-without-the-selected-look.md).
 # What a row whose content draws no words is to assistive technology, and what SwiftUI's own .accessibilityLabel(_:) on
 # it does, was measured and recorded on 2026-11-30 (#171, decisions/0003-a-row-whose-title-draws-no-words.md).
+# Sideways-scrolling deep trees with pinned trailing content (`context.pinsTrailing`) was added on 2026-12-13 (#313,
+# decisions/0004-sideways-tree-and-pinned-trailing.md), revising decisions/0001 Q3.
 id: list-row
 status: approved
 description: >-
@@ -86,9 +88,13 @@ description: >-
   under the slot's centre. A row without a leading slot draws its guides at the start of each ancestor level's slot.
   The guides are stroke.thin in a sidebar and on the Mac, and stroke.regular in the compact horizontal size class, a
   phone's (design-language/04, "Lines"); the bindings cannot say a size class, so this text is the contract for it.
-  Guides are decorative: the indent also shows the nesting, and they are hidden from assistive technology. A tree
-  wider than its container never scrolls sideways in the row: the title takes the room the indent and the slots leave,
-  and is truncated at its end where the product sets one line (decisions/0001, Q3). The highlight and the states. At
+  Guides are decorative: the indent also shows the nesting, and they are hidden from assistive technology. By default a
+  tree wider than its container never scrolls sideways in the row: the title takes the room the indent and the slots
+  leave, and is truncated at its end where the product sets one line (decisions/0001, Q3). When a product places a deep
+  tree inside a horizontal scroll container and sets the context pinsTrailing on the tree (`context`), titles below the
+  accessibility text sizes take their natural width so deep branches widen the scrollable tree horizontally, while each
+  row's trailing slot and Disclosure chevron (or empty leaf cell from Disclosure's alignsLeaves) stay pinned at the
+  visible inline-end edge of the scroll viewport (decisions/0004). The highlight and the states. At
   rest the row draws no background: it stands on what the product puts it on. Its highlight is a rounded rectangle at
   container.radius filling the row's frame, its corners continuous on Apple and circular elsewhere: under the pointer
   color.background.hover, pressed color.background.pressed, selected color.background.selected, and while a dragged
@@ -192,6 +198,16 @@ marks:
         description: >-
           The level the dropped row would take, which may differ from this row's: the mark starts at the leading edge
           of that level's leading slot.
+
+context:
+  pinsTrailing:
+    type: bool
+    description: >-
+      In a tree placed inside a horizontal scroll container, every ListRow below lets its words take their natural width
+      below the accessibility text sizes so deep branches widen the scrollable tree horizontally, while its trailing
+      slot and Disclosure chevron (or empty leaf cell from Disclosure's alignsLeaves) stay pinned at the visible
+      inline-end edge of the scroll viewport (decisions/0004). Off by default, so rows keep end-truncation outside
+      horizontal trees.
 
 tokens:
   container.minHeight: size.target.minimum
@@ -343,7 +359,15 @@ platforms:
       Disclosure chevron's cell of a branch's row (the review's probe), other elements at the end not measured; and it
       sets the element's frame to the row's, its padding included, where with no label it is the words' column (on iOS
       17.5 the row's frame either way). No kept test holds these; the kept tests hold the rows whose title is a labelled
-      Rule (ChoiceListSheetTests).
+      Rule (ChoiceListSheetTests). The context pinsTrailing is .listRowPinsTrailing(_: Bool = true), set through the
+      environment and cascading: below the accessibility text sizes each row's words take their natural horizontal width
+      so deep branches widen an enclosing horizontal ScrollView, every row expands to the widest row's width so
+      highlights, selection bars, drop rings, insertion marks and hit areas span the tree, and each row reads
+      proxy.bounds(of: .scrollView) through onGeometryChange to pin its trailing slot and Disclosure chevron (or empty
+      leaf cell) at the visible inline-end edge, clamped to the row's bounds and clear of the leading slot in both
+      left-to-right and right-to-left layouts (falling back to the row's trailing edge outside a scroll view). Scrolling
+      words and guides fade clear of the pinned cluster over container.paddingHorizontal via an alpha mask so rows work
+      on any ground; at the accessibility text sizes the trailing slot stacks under the title as usual.
     ios:
       description: >-
         Hover only with a pointer, on an iPad; an iPhone never enters it. Focus only with a hardware keyboard and
@@ -432,7 +456,13 @@ platforms:
       title's ::before and ::after, the row their containing block. A disabled row dims each child but the chevron at
       opacity.disabled, a Checkbox at the start, disabled by the product, and a row inside a slot not again, and its
       selected tint and guides by
-      color-mix at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column. A section
+      color-mix at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column.
+      data-list-row-pins-trailing on a tree inside a horizontal scroll container lets each row's text track take its
+      natural width so deep branches widen the tree, expands every row and container in the tree (ul, ol, div, section
+      and Disclosure groups) to the widest row's width, and pins the trailing slot and Disclosure chevron at the visible
+      inline-end edge with position: sticky. Its opaque trailing backdrop matches the container's ground automatically
+      (canvas by default, sunken inside a sunken Surface or system sidebar, surface inside a raised or dragged Surface
+      or a system sheet or popover) and can be set for any custom ground via --westron-list-row-ground. A section
       that is a choice, whose title is a labelled Rule, is a row whose element is the product's heading, <h3
       class="westron-list-row">, holding the action, the Rule a <span class="westron-rule"> with its label inside the
       title: a heading inside a <button> loses its role, as a button's children are presentational, and the title's own

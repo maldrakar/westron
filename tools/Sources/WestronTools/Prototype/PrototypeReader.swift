@@ -57,6 +57,9 @@ struct PrototypeReader {
         "input", "select", "textarea", "button", "img", "canvas", "iframe", "object", "embed", "video", "audio",
         "details", "summary", "dialog", "progress", "meter",
     ]
+    /// System bars that draw their own Liquid Glass on OS 26+, where a westron button must never carry `data-floating`
+    /// (`decisions/0015`).
+    static let systemBars: Set<String> = ["toolbar", "navigation-bar", "tab-bar"]
 
     static func isNative(_ element: PrototypeHTML.Element) -> Bool {
         nativeElements.contains(element.name) || (element.name == "a" && element.has("href"))
@@ -668,7 +671,7 @@ struct PrototypeReader {
         if screen == nil {
             report(element.line, "\(componentClass) outside every screen: it goes inside a data-westron-screen")
         }
-        checkComponent(element, card: card)
+        checkComponent(element, card: card, ancestors: ancestors)
     }
 
     /// `list-row` for "list-row: not on the web yet".
@@ -678,7 +681,9 @@ struct PrototypeReader {
         return id.isEmpty ? nil : id
     }
 
-    mutating func checkComponent(_ element: PrototypeHTML.Element, card: ComponentCard) {
+    mutating func checkComponent(
+        _ element: PrototypeHTML.Element, card: ComponentCard, ancestors: [PrototypeHTML.Element]
+    ) {
         let contract = card.contract
         let className = "westron-" + contract.id
         var values: [String: String] = [:]
@@ -792,6 +797,19 @@ struct PrototypeReader {
                 .map { "\($0.key) " + $0.value.joined(separator: " or ") }.joined(separator: " and ")
                 + (description.isEmpty ? "" : ": " + ContextMarkdown.firstSentence(description).first)
             if constraint.forbids { report(element.line, message) } else { warn(element.line, message) }
+        }
+        if contract.id == "button", values["floating"] == "true",
+            let bar = ancestors.last(where: {
+                !$0.has("data-westron-screen")
+                    && ($0.attribute("data-westron-system").map(Self.systemBars.contains) ?? false)
+            }),
+            let part = bar.attribute("data-westron-system")
+        {
+            report(
+                element.line,
+                "data-floating on westron-button inside data-westron-system=\"\(part)\" (line \(bar.line)): a button "
+                    + "in a system toolbar, navigation-bar or tab-bar must not carry data-floating, because the system "
+                    + "bar draws its own glass (decisions/0015)")
         }
         // The name is the element's words or its aria-label. Where the element is a <label> around its native control
         // (a TextField with a glyph, a check or a selectable chip), the name is the control's: its own aria-label or
