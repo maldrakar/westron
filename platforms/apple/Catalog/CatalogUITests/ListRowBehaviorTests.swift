@@ -1,6 +1,7 @@
 import XCTest
 
-/// ListRow's behaviour that a unit test cannot reach, on the catalog's `list-row` and `list-row-in-list` entries: what
+/// ListRow's behaviour that a unit test cannot reach, on the catalog's `list-row`, `list-row-in-list` and
+/// `list-row-pinned` entries: what
 /// assistive technology meets (the pressable row a button named by its words, selected or not, unavailable when
 /// disabled; the static row one text element, selected; a chosen row announced as selected; the check at the start and
 /// the chevron's cell their own elements), a press anywhere on the row that runs its action, a press on the check or on
@@ -492,7 +493,7 @@ final class ListRowBehaviorTests: XCTestCase {
     /// inside the visible horizontal viewport and remains tappable after scrolling (decisions/0004).
     @MainActor
     func testPinnedTrailingStaysVisibleAndInteractiveAfterHorizontalScroll() {
-        launch()
+        launch("list-row-pinned", summary: ID.pinnedSummary)
         let summary = app.staticTexts[ID.pinnedSummary]
         reveal(summary)
         XCTAssertEqual(text(ID.pinnedSummary), "expanded: yes; taps: 0")

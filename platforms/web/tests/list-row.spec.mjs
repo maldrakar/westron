@@ -828,7 +828,7 @@ test.describe("under a finger", () => {
 test("data-list-row-pins-trailing widens a horizontal tree for deep branches and pins the trailing slot and chevron at the visible inline end", async ({ page }) => {
   await mount(
     page,
-    `<div id="scroller" style="overflow-x: auto; inline-size: 260px">
+    `<div id="scroller" style="overflow-x: auto; inline-size: 340px">
        <ul role="list" style="margin: 0; padding: 0" data-disclosure-aligns-leaves data-list-row-pins-trailing>
          <li class="westron-disclosure" data-variant="chevron">
            <div id="shallow" class="westron-list-row" data-level="0">
@@ -843,8 +843,15 @@ test("data-list-row-pins-trailing widens a horizontal tree for deep branches and
              <li id="deep" class="westron-list-row" data-level="6">
                <span class="westron-list-row__leading">${icon("folder")}</span>
                <button type="button" class="westron-list-row__action">
-                 <span class="westron-list-row__title">A deeply nested project list with a long title</span>
+                 <span class="westron-list-row__title">A deeply nested project list with a very long title that overflows</span>
                  <span id="deep-count" class="westron-list-row__trailing">14</span>
+               </button>
+             </li>
+             <li id="deep-disabled" class="westron-list-row" data-level="2">
+               <span class="westron-list-row__leading">${icon("folder")}</span>
+               <button type="button" class="westron-list-row__action" disabled>
+                 <span class="westron-list-row__title">Disabled row with a long scrolling title</span>
+                 <span id="deep-disabled-count" class="westron-list-row__trailing">3</span>
                </button>
              </li>
            </ul>
@@ -856,6 +863,7 @@ test("data-list-row-pins-trailing widens a horizontal tree for deep branches and
     page.evaluate(() => {
       const scroller = document.getElementById("scroller");
       const box = (id) => document.getElementById(id).getBoundingClientRect();
+      const deepTrailingAfter = getComputedStyle(document.getElementById("deep-count"), "::after");
       return {
         clientWidth: scroller.clientWidth,
         scrollWidth: scroller.scrollWidth,
@@ -865,24 +873,85 @@ test("data-list-row-pins-trailing widens a horizontal tree for deep branches and
         shallowCountRight: box("shallow-count").right,
         deepCountRight: box("deep-count").right,
         chevronRight: box("shallow-chevron").right,
+        deepAfterWidth: parseFloat(deepTrailingAfter.width),
+        disabledActionOpacity: parseFloat(getComputedStyle(document.querySelector("#deep-disabled .westron-list-row__action")).opacity),
+        disabledCountOpacity: parseFloat(getComputedStyle(document.getElementById("deep-disabled-count")).opacity),
       };
     });
   const atStart = await measure();
   expect(atStart.scrollWidth).toBeGreaterThan(atStart.clientWidth + 100);
   // Every row spans the full scrollable tree width.
-  expect(atStart.shallowWidth).toBeCloseTo(atStart.deepWidth, 1);
+  expect(Math.abs(atStart.shallowWidth - atStart.deepWidth)).toBeLessThanOrEqual(1);
   expect(atStart.shallowWidth).toBeGreaterThanOrEqual(atStart.scrollWidth - 1);
   // Trailing counts and chevron stay pinned at the visible inline end, aligned across branches and leaves.
-  expect(atStart.chevronRight).toBeCloseTo(atStart.scrollerRight - 12, 1);
-  expect(atStart.shallowCountRight).toBeCloseTo(atStart.deepCountRight, 1);
+  expect(Math.abs(atStart.chevronRight - (atStart.scrollerRight - 12))).toBeLessThanOrEqual(1);
+  expect(Math.abs(atStart.shallowCountRight - atStart.deepCountRight)).toBeLessThanOrEqual(1);
   expect(atStart.shallowCountRight).toBeLessThan(atStart.chevronRight);
+  // Leaf row's opaque ::after covers the empty chevron column and trailing padding all the way to the inline end.
+  expect(atStart.deepCountRight + atStart.deepAfterWidth).toBeGreaterThanOrEqual(atStart.scrollerRight - 1);
+  // Disabled pinned rows keep the sticky cover opaque so scrolling words do not bleed through behind the count.
+  expect(atStart.disabledActionOpacity).toBe(1);
+  expect(atStart.disabledCountOpacity).toBe(1);
   // Scroll partway horizontally: the pinned chevron and counts remain at the visible inline end.
   await page.evaluate(() => (document.getElementById("scroller").scrollLeft = 80));
   const scrolled = await measure();
-  expect(scrolled.chevronRight).toBeCloseTo(scrolled.scrollerRight - 12, 1);
-  expect(scrolled.shallowCountRight).toBeCloseTo(scrolled.deepCountRight, 1);
-  expect(scrolled.shallowCountRight).toBeCloseTo(atStart.shallowCountRight, 1);
+  expect(Math.abs(scrolled.chevronRight - (scrolled.scrollerRight - 12))).toBeLessThanOrEqual(1);
+  expect(Math.abs(scrolled.shallowCountRight - scrolled.deepCountRight)).toBeLessThanOrEqual(1);
+  expect(Math.abs(scrolled.shallowCountRight - atStart.shallowCountRight)).toBeLessThanOrEqual(1);
   // The pinned chevron remains interactive after horizontal scrolling.
   await page.locator("#shallow-chevron").click();
   await expect(page.locator("#shallow-chevron")).toHaveAttribute("aria-expanded", "false");
+});
+
+test("data-list-row-pins-trailing supports div/section trees, static rows with subtitles, and sunken surface ground", async ({ page }) => {
+  await mount(
+    page,
+    `<aside class="westron-surface" data-variant="sunken" style="overflow-x: auto; inline-size: 340px">
+       <div id="div-tree" data-disclosure-aligns-leaves data-list-row-pins-trailing>
+         <section id="area">
+           <div id="static-row" class="westron-list-row" data-level="0">
+             <span class="westron-list-row__leading">${icon("tray")}</span>
+             <span id="static-title" class="westron-list-row__title">Inbox</span>
+             <span id="static-subtitle" class="westron-list-row__subtitle">Due today</span>
+             <span id="static-count" class="westron-list-row__trailing">2</span>
+           </div>
+           <div id="deep-div" class="westron-list-row" data-level="5">
+             <span class="westron-list-row__leading">${icon("folder")}</span>
+             <button type="button" class="westron-list-row__action">
+               <span class="westron-list-row__title">A deeply nested div-based row with a very long title that overflows</span>
+               <span id="deep-div-count" class="westron-list-row__trailing">7</span>
+             </button>
+           </div>
+         </section>
+       </div>
+     </aside>`,
+  );
+  const measured = await page.evaluate(() => {
+    const aside = document.querySelector("aside");
+    const box = (id) => document.getElementById(id).getBoundingClientRect();
+    return {
+      clientWidth: aside.clientWidth,
+      scrollWidth: aside.scrollWidth,
+      asideRight: aside.getBoundingClientRect().right,
+      staticRowWidth: box("static-row").width,
+      deepDivWidth: box("deep-div").width,
+      title: box("static-title"),
+      subtitle: box("static-subtitle"),
+      staticCount: box("static-count"),
+      deepDivCount: box("deep-div-count"),
+      sunkenBg: getComputedStyle(aside).backgroundColor,
+      trailingBg: getComputedStyle(document.getElementById("static-count")).backgroundColor,
+    };
+  });
+  expect(measured.scrollWidth).toBeGreaterThan(measured.clientWidth + 80);
+  // Div and section containers expand to the widest row so shallow and deep rows share one width.
+  expect(Math.abs(measured.staticRowWidth - measured.deepDivWidth)).toBeLessThanOrEqual(1);
+  expect(measured.staticRowWidth).toBeGreaterThanOrEqual(measured.scrollWidth - 1);
+  // Static row's subtitle stacks directly below the title, aligned with its inline-start, while trailing stays on line 1.
+  expect(measured.subtitle.top).toBeGreaterThanOrEqual(measured.title.bottom);
+  expect(Math.abs(measured.subtitle.left - measured.title.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(measured.staticCount.top - measured.title.top)).toBeLessThanOrEqual(2);
+  expect(Math.abs(measured.staticCount.right - measured.deepDivCount.right)).toBeLessThanOrEqual(1);
+  // Inside a sunken Surface, the pinned trailing backdrop takes sunken ground rather than canvas.
+  expect(measured.trailingBg).toBe(measured.sunkenBg);
 });

@@ -29,6 +29,7 @@ public enum Catalog {
             .chip,
             .listRow,
             .listRowInList,
+            .listRowPinned,
         ]
         #if !os(watchOS)
             entries.append(.disclosure)

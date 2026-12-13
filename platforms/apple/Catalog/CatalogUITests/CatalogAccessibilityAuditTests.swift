@@ -1225,6 +1225,17 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                 reason: "a row whose frame holds a filled button beside its words", description: "Contrast failed",
                 enabled: true, elementType: .button
             ) { $0 == "Inbox" },
+            // "Contrast failed" on the row "Inbox" beneath `menuOverRow` (`button.live.menu-over-row`, #313) on
+            // `button-behavior`: a floating Liquid Glass size l icon-only Menu button overlays the row's trailing end
+            // inside its row-wide button frame (370 × 44 pt at x 16, y 697 on iPhone 17), and the audit samples the
+            // floating button's fill/glass beside the row's words at its leading end (same mechanism as
+            // `button-floating` above). Reported in testDefaultSettings, testIncreasedContrast, testDarkAppearance and
+            // testDarkIncreasedContrast; only an enabled button labelled exactly "Inbox", only "Contrast failed".
+            Suppression(
+                .entry("button-behavior"), type: .contrast,
+                reason: "a row whose frame holds a floating Menu button beside its words (#313)",
+                description: "Contrast failed", enabled: true, elementType: .button
+            ) { $0 == "Inbox" },
             // Contrast on the disabled Checkbox sample, drawn whole at opacity.disabled by the contract: WCAG exempts
             // an inactive control (design-language chapter 08). Only an element that is not enabled matches.
             Suppression(.entry("checkbox"), type: .contrast, reason: "an inactive control", enabled: false) {
@@ -1547,7 +1558,19 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                 // accessibility3 shows every label whole.
                 Suppression(.entry("color-backgrounds"), type: .textClipped, reason: "an issue with no element") {
                     $0 == nil
-                }
+                },
+                // "Text clipped" with no element on `list-row-pinned` in `testDefaultSettings` (screens 1 and 2,
+                // iPhone 17, 2026-12-13): `deepLeafRow` places a wide single-line title inside a horizontal
+                // `ScrollView` so it scrolls sideways under `.listRowPinsTrailing()` (#313), and the forecast
+                // "Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes." names no
+                // element. At `accessibility5` (`testAccessibilityDynamicType`), where `.lineLimit(nil)` lets titles
+                // wrap per ListRow's contract, the page passes with 0 findings. Only an issue with no element on this
+                // entry matches; any element-scoped clipping finding still fails.
+                Suppression(
+                    .entry("list-row-pinned"), type: .textClipped,
+                    reason: "a sideways-scrolling row inside ScrollView(.horizontal), with no element (#313)",
+                    description: "Text clipped"
+                ) { $0 == nil },
             ]
             // The Disclosure chevron's cell (#120) on iOS: its accessibility representation is the system's Button on
             // the group's label, named by the label's words or a ListRow's title, laid out in the cell's frame, which
@@ -1561,6 +1584,7 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
             for (entryID, names) in [
                 ("disclosure", ["rest", "hover", "focus", "pressed", "disabled", "Work", "Projects", "Archive"]),
                 ("list-row", ["Work", "Projects"]),
+                ("list-row-pinned", ["Pinned root"]),
             ] {
                 suppressions += [
                     Suppression(

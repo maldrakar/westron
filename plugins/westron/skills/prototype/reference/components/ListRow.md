@@ -125,10 +125,13 @@ phone's screen drawn on a Mac takes a finger's. The selected bar and the drop ta
 at the start, disabled by the product, and a row inside a slot not again, and its selected tint and guides by color-mix
 at the same opacity. data-disclosure-aligns-leaves on the tree keeps a leaf's chevron column.
 data-list-row-pins-trailing on a tree inside a horizontal scroll container lets each row's text track take its natural
-width so deep branches widen the tree, expands every row to the widest row's width, and pins the trailing slot and
-Disclosure chevron at the visible inline-end edge with position: sticky. A section that is a choice, whose title is a
-labelled Rule, is a row whose element is the product's heading, `<h3 class="westron-list-row">`, holding the action, the
-Rule a `<span class="westron-rule">` with its label inside the title: a heading inside a `<button>` loses its role, as a
+width so deep branches widen the tree, expands every row and container in the tree (ul, ol, div, section and Disclosure
+groups) to the widest row's width, and pins the trailing slot and Disclosure chevron at the visible inline-end edge with
+position: sticky. Its opaque trailing backdrop matches the container's ground automatically (canvas by default, sunken
+inside a sunken Surface or system sidebar, surface inside a raised or dragged Surface or a system sheet or popover) and
+can be set for any custom ground via --westron-list-row-ground. A section that is a choice, whose title is a labelled
+Rule, is a row whose element is the product's heading, `<h3 class="westron-list-row">`, holding the action, the Rule a
+`<span class="westron-rule">` with its label inside the title: a heading inside a `<button>` loses its role, as a
 button's children are presentational, and the title's own pseudo-elements are the row's bar and ring. The focus ring is
 the shared outline of westron.base, stroke.focus in color.border.focus (decisions/0020, point 6.2, taken in #156), drawn
 around the row inside its edge, its offset the negative of stroke.focus in place of space.focus-offset, as rows abut and

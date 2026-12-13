@@ -70,6 +70,11 @@
       var(--_row-pad-tile)
     );
     --_row-background: transparent;
+    --_row-pin-ground: var(
+      --westron-list-row-ground,
+      var(--_row-surface-ground, var(--westron-color-background-canvas))
+    );
+    --_row-pin-dir: 1;
     position: relative;
     z-index: 0;
     box-sizing: border-box;
@@ -318,17 +323,42 @@
     margin-inline-start: var(--westron-space-100);
   }
 
-  [data-disclosure-aligns-leaves] .westron-list-row:not(:has(> .westron-disclosure__chevron)) {
+  [data-disclosure-aligns-leaves] .westron-list-row:not(:has(> .westron-disclosure__chevron)),
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:has(> .westron-disclosure__chevron),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):has(
+      > .westron-disclosure__chevron
+    ) {
     --_row-chevron-column: calc(var(--westron-space-100) + max(var(--westron-size-target-minimum), 1lh)); /* westron-lint: allow the chevron's cell, a line of the text where that is more */
   }
 
   /*
    * pinsTrailing (the contract's `context`, decisions/0004): in a horizontal scroll container, deep rows take their
    * natural width so the tree widens to fit them, every row spans the widest row, and the trailing slot and Disclosure
-   * chevron stay pinned at the visible inline-end edge with position: sticky.
+   * chevron stay pinned at the visible inline-end edge with position: sticky. The sticky backdrop matches the
+   * container's ground (canvas by default, sunken in a sunken Surface or system sidebar, surface in a raised/dragged
+   * Surface or system sheet/popover, or --westron-list-row-ground on any custom ground) composited under the row's
+   * highlight.
    */
-  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):is(ul, ol),
-  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) :is(ul, ol) {
+  .westron-surface[data-variant="sunken"],
+  [data-westron-system="sidebar"] {
+    --_row-surface-ground: var(--westron-color-background-sunken);
+  }
+
+  .westron-surface:is([data-variant="raised"], [data-variant="dragged"]),
+  :is([data-westron-system="sheet"], [data-westron-system="popover"]) {
+    --_row-surface-ground: var(--westron-color-background-surface);
+  }
+
+  .westron-list-row:dir(rtl) {
+    --_row-pin-dir: -1;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(.westron-list-row),
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    :where(ul, ol, li, div, section, nav, article, main, .westron-disclosure, .westron-disclosure__content):not(
+      .westron-list-row
+    ):has(.westron-list-row) {
     inline-size: max-content;
     min-inline-size: 100%;
   }
@@ -346,19 +376,72 @@
   }
 
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
-    .westron-list-row:has(> .westron-disclosure__chevron),
-  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):has(
-      > .westron-disclosure__chevron
-    ) {
-    --_row-chevron-column: calc(var(--westron-space-100) + max(var(--westron-size-target-minimum), 1lh)); /* westron-lint: allow the chevron's cell, a line of the text where that is more */
-  }
-
-  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
     .westron-list-row:not(:has(> .westron-disclosure__chevron)),
   .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
       :has(> .westron-disclosure__chevron)
     ) {
     padding-inline-end: calc(var(--_row-pad-x) + var(--_row-chevron-column, 0px));
+  }
+
+  /* A static row with a second line keeps the row's grid so the subtitle aligns with the title after any leading slot
+     and the leading guides span both lines, while the trailing slot and chevron span the text track to stay sticky. */
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:not(:has(> .westron-list-row__action)):has(> .westron-list-row__subtitle),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
+      :has(> .westron-list-row__action)
+    ):has(> .westron-list-row__subtitle) {
+    display: grid;
+    grid-template-columns:
+      [leading] auto [text] minmax(max-content, 1fr) [trailing] var(--_row-trailing-column, 0px)
+      [chevron] var(--_row-chevron-column, 0px) [end];
+    grid-template-rows: [title] auto [subtitle] auto [end];
+    padding-inline-end: var(--_row-pad-x);
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:not(:has(> .westron-list-row__action)):has(> .westron-list-row__subtitle):has(
+      > .westron-list-row__trailing
+    ),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
+      :has(> .westron-list-row__action)
+    ):has(> .westron-list-row__subtitle):has(> .westron-list-row__trailing) {
+    --_row-trailing-column: var(--westron-size-control-m);
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:not(:has(> .westron-list-row__action)):has(> .westron-list-row__subtitle)
+    > .westron-list-row__trailing,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
+      :has(> .westron-list-row__action)
+    ):has(> .westron-list-row__subtitle)
+    > .westron-list-row__trailing {
+    grid-column: text / chevron;
+    grid-row: title / subtitle;
+    justify-self: end;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:not(:has(> .westron-list-row__action)):has(> .westron-list-row__subtitle)
+    > .westron-disclosure__chevron,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
+      :has(> .westron-list-row__action)
+    ):has(> .westron-list-row__subtitle)
+    > .westron-disclosure__chevron {
+    grid-column: text / end;
+    grid-row: title / subtitle;
+    justify-self: end;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:has(> .westron-list-row__subtitle, > .westron-list-row__action > .westron-list-row__subtitle),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):has(
+      > .westron-list-row__subtitle,
+      > .westron-list-row__action > .westron-list-row__subtitle
+    ) {
+    --_row-pin-extra-bottom: calc(
+      var(--westron-space-25) + var(--westron-typography-footnote-regular-font-size) *
+        var(--westron-typography-footnote-regular-line-height)
+    );
   }
 
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
@@ -401,10 +484,55 @@
     inset-inline-end: calc(var(--_row-pad-x) + var(--_row-chevron-column, 0px));
     flex: none;
     margin-inline-start: 0;
+    margin-block-end: calc(-1 * var(--_row-pin-extra-bottom, 0px));
     padding-inline-start: var(--westron-space-100);
+    padding-block-end: var(--_row-pin-extra-bottom, 0px);
     background:
       linear-gradient(var(--_row-background), var(--_row-background)),
-      var(--westron-color-background-canvas);
+      var(--_row-pin-ground);
+  }
+
+  /* Smooth leading fade and continuous opaque trailing cover all the way to the scrollport's inline-end edge,
+     covering the gap to the chevron, the corners outside the chevron's round shape, any empty leaf chevron column,
+     and container.paddingHorizontal. */
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__trailing::before,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row__trailing::before {
+    content: "";
+    position: absolute;
+    inset-block: calc(-1 * var(--_row-pad-block));
+    inset-inline-end: 100%;
+    inline-size: var(--westron-space-150);
+    pointer-events: none;
+    background:
+      linear-gradient(to right, transparent, var(--_row-background)),
+      linear-gradient(to right, transparent, var(--_row-pin-ground));
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:dir(rtl)
+    .westron-list-row__trailing::before,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):dir(rtl)
+    .westron-list-row__trailing::before {
+    background:
+      linear-gradient(to left, transparent, var(--_row-background)),
+      linear-gradient(to left, transparent, var(--_row-pin-ground));
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__trailing::after,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row__trailing::after {
+    content: "";
+    position: absolute;
+    inset-block: calc(-1 * var(--_row-pad-block));
+    inset-inline-start: 100%;
+    inline-size: calc(var(--_row-pad-x) + var(--_row-chevron-column, 0px));
+    border-start-end-radius: var(--westron-radius-row);
+    border-end-end-radius: var(--westron-radius-row);
+    pointer-events: none;
+    background:
+      linear-gradient(var(--_row-background), var(--_row-background)),
+      var(--_row-pin-ground);
   }
 
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
@@ -415,9 +543,35 @@
     position: sticky;
     inset-inline-end: var(--_row-pad-x);
     flex: none;
+  }
+
+  /* A branch row with no trailing slot still covers its chevron's corners, its leading gap and the row's trailing
+     padding cleanly while keeping the round focus ring when keyboard-focused. */
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:not(:has(.westron-list-row__trailing))
+    > .westron-disclosure__chevron,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
+      :has(.westron-list-row__trailing)
+    )
+    > .westron-disclosure__chevron {
     background:
       linear-gradient(var(--_row-background), var(--_row-background)),
-      var(--westron-color-background-canvas);
+      var(--_row-pin-ground);
+    box-shadow:
+      calc(var(--_row-pin-dir) * var(--_row-pad-x)) 0 0 0 var(--_row-background),
+      calc(var(--_row-pin-dir) * var(--_row-pad-x)) 0 0 0 var(--_row-pin-ground),
+      calc(var(--_row-pin-dir) * -1 * var(--westron-space-100)) 0 0 0 var(--_row-background),
+      calc(var(--_row-pin-dir) * -1 * var(--westron-space-100)) 0 0 0 var(--_row-pin-ground);
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:not(:has(.westron-list-row__trailing))
+    > .westron-disclosure__chevron:not(:focus-visible),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
+      :has(.westron-list-row__trailing)
+    )
+    > .westron-disclosure__chevron:not(:focus-visible) {
+    border-radius: 0;
   }
 
   /*
@@ -566,6 +720,53 @@
     .westron-list-row
     > * {
     opacity: 1;
+  }
+
+  /* In a pinned tree, keep the sticky trailing cover opaque on disabled rows (pressable and static alike) so scrolling
+     words do not bleed through behind it, and dim the words and trailing content at opacity.disabled instead. */
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
+    > :is(.westron-list-row__action, .westron-list-row__trailing),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):where(
+      :has(> .westron-list-row__action:disabled),
+      [aria-disabled="true"]
+    )
+    > :is(.westron-list-row__action, .westron-list-row__trailing) {
+    opacity: 1;
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
+    > .westron-list-row__action
+    > :is(.westron-list-row__title, .westron-list-row__subtitle),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):where(
+      :has(> .westron-list-row__action:disabled),
+      [aria-disabled="true"]
+    )
+    > .westron-list-row__action
+    > :is(.westron-list-row__title, .westron-list-row__subtitle),
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
+    .westron-list-row__trailing
+    > *,
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):where(
+      :has(> .westron-list-row__action:disabled),
+      [aria-disabled="true"]
+    )
+    .westron-list-row__trailing
+    > * {
+    opacity: var(--westron-opacity-disabled);
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
+    .westron-list-row__trailing:not(:has(> *)),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):where(
+      :has(> .westron-list-row__action:disabled),
+      [aria-disabled="true"]
+    )
+    .westron-list-row__trailing:not(:has(> *)) {
+    color: color-mix(in srgb, var(--westron-color-text-primary) calc(var(--westron-opacity-disabled) * 100%), transparent);
   }
 
   /*

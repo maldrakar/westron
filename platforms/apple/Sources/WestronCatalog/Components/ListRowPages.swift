@@ -4,8 +4,9 @@ import WestronUI
 // ListRow's catalog entries, from spec/components/list-row/list-row.spec.yaml: `list-row`, both forms in every state
 // each enters (the contract's `forms`), a tree of levels with guides, the insertion mark and a drop target, the
 // Disclosure chevron on a branch and a leaf's empty cell, a live choice whose current row is chosen, and a live sample;
-// `list-row-in-list`, rows in a system List with swipe actions, and the insertion mark in a List. The states come from
-// the generated `ListRowState` through `ListRowCatalogState`, so the pages follow the contract.
+// `list-row-in-list`, rows in a system List with swipe actions, and the insertion mark in a List; `list-row-pinned`, a
+// deep tree inside a horizontal scroll view with `.listRowPinsTrailing()`. The states come from the generated
+// `ListRowState` through `ListRowCatalogState`, so the pages follow the contract.
 
 extension View {
     /// Hides the List's separator under the row, where the system draws one: watchOS has no separators to hide.
@@ -25,6 +26,12 @@ extension CatalogEntry {
 
     static let listRowInList = CatalogEntry(id: "list-row-in-list", title: "ListRow: in a List", section: .components) {
         ListRowListPage()
+    }
+
+    static let listRowPinned = CatalogEntry(
+        id: "list-row-pinned", title: "ListRow: pinned trailing", section: .components
+    ) {
+        ListRowPinnedPage()
     }
 }
 
@@ -335,9 +342,6 @@ private struct ListRowPage: View {
             section("A choice, live: the current row chosen, marked by a decorative check") {
                 ListRowChoice()
             }
-            section("Horizontal tree with pinned trailing (.listRowPinsTrailing())") {
-                ListRowPinnedTree()
-            }
             section("Live") {
                 VStack(spacing: 0) {
                     ListRow(action: { choose("inbox") }) {
@@ -514,10 +518,26 @@ private struct ListRowChoice: View {
     }
 }
 
+/// A dedicated page for the horizontal pinned-trailing tree sample (`.listRowPinsTrailing()`, #313), kept separate
+/// from `list-row` so `list-row` stays within the accessibility audit's 30-screenful bound at accessibility5.
+private struct ListRowPinnedPage: View {
+    var body: some View {
+        TokenPage(
+            title: "ListRow · pinned trailing",
+            summary: "A deep tree inside a horizontal ScrollView with .listRowPinsTrailing() and "
+                + ".disclosureAlignsLeaves(): deep branches widen the scroll view while the trailing slot and "
+                + "Disclosure chevron stay pinned and interactive at the visible inline-end edge."
+        ) {
+            ListRowPinnedTree()
+        }
+    }
+}
+
 /// A deep tree inside a horizontal scroll view with `.listRowPinsTrailing()` and `.disclosureAlignsLeaves()`: deep
 /// branches widen the scroll view while the count and Disclosure chevron stay pinned and interactive at the visible
 /// inline-end edge (decisions/0004).
 private struct ListRowPinnedTree: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isExpanded = true
     @State private var taps = 0
 
@@ -551,6 +571,7 @@ private struct ListRowPinnedTree: View {
     private var branchRow: some View {
         ListRow(level: 0, action: { taps += 1 }) {
             Text(verbatim: "Pinned root")
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         } leading: {
             Icon(.briefcase)
         } trailing: {
@@ -562,6 +583,7 @@ private struct ListRowPinnedTree: View {
     private var deepLeafRow: some View {
         ListRow(level: 6, action: { taps += 1 }) {
             Text(verbatim: "Deeply nested project list with a very long title that scrolls sideways")
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         } leading: {
             Icon(.folder)
         } trailing: {

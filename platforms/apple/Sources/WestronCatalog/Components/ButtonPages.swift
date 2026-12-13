@@ -126,6 +126,10 @@ enum ButtonCatalogID {
     static let menuDisabled = "button.live.menu-disabled"
     /// The readout of menu item activations: "Menu actions: 0".
     static let menuSummary = "button.live.menu-summary"
+    /// A floating icon-only Menu overlaid on a pressable ListRow to verify edge-tap hit areas on iOS (#313).
+    static let menuOverRow = "button.live.menu-over-row"
+    /// The readout of presses that reached the ListRow beneath `menuOverRow`: "Row behind menu: 0".
+    static let menuOverRowSummary = "button.live.menu-over-row-summary"
 }
 
 /// The names the hover readouts give the buttons they watch (`ButtonCatalogID.hover`, `ButtonFloatingID.hover`).
@@ -579,6 +583,7 @@ private struct ButtonBehaviorPage: View {
     @State private var accessibilityPress = ""
     @State private var hovered: Set<String> = []
     @State private var menuActions = 0
+    @State private var menuUnderlyingRowPresses = 0
     @FocusState private var isFocused: Bool
     @FocusState private var isLargeFocused: Bool
 
@@ -747,6 +752,31 @@ private struct ButtonBehaviorPage: View {
                         .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
                         .disabled(true)
                         .accessibilityIdentifier(ButtonCatalogID.menuDisabled)
+                    }
+                    Text("Row behind menu: \(menuUnderlyingRowPresses)")
+                        .textRole(.footnote.regular)
+                        .foregroundStyle(.text.secondary)
+                        .accessibilityIdentifier(ButtonCatalogID.menuOverRowSummary)
+                    Button {
+                        menuUnderlyingRowPresses += 1
+                    } label: {
+                        Text("Inbox")
+                            .textRole(.body.regular)
+                            .foregroundStyle(.text.primary)
+                            .frame(maxWidth: .infinity, minHeight: .size.target.minimum, alignment: .leading)
+                            .padding(.horizontal, .space150)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .overlay(alignment: .trailing) {
+                        Menu {
+                            Button("Edit item") { menuActions += 1 }
+                        } label: {
+                            Label("Row actions", icon: .ellipsis)
+                        }
+                        .buttonStyle(.secondary, size: .l, iconOnly: true, floating: true)
+                        .padding(.trailing, .space100)
+                        .accessibilityIdentifier(ButtonCatalogID.menuOverRow)
                     }
                 }
             #endif

@@ -13,7 +13,7 @@
 #     and its catalog source) or none (a pattern with no example in the catalog yet, the registry, the generated
 #     registry of matrices, a shared file of WestronUI, a token file, the package manifest, a module's documentation
 #     catalog, alone or beside a component's file, and saying why);
-#   - use: a component's change also gives exactly the entries that draw it (Disclosure's: list-row; Checkbox's:
+#   - use: a component's change also gives exactly the entries that draw it (Disclosure's: list-row, list-row-pinned; Checkbox's:
 #     list-row, list-row-in-list, disclosure; IconTile's: the pattern entries choice-list-sheet, empty-state and
 #     loading), and a pattern's change the other pattern entries that use its catalog code (EmptyState's and Errors':
 #     loading, which draws `EmptyState` and `StatusLine`), not
@@ -108,16 +108,16 @@ expect() {
 }
 
 # A component's paths.
-run_case expect "$ui/Generated/Disclosure+Contract.swift" list-row,disclosure
+run_case expect "$ui/Generated/Disclosure+Contract.swift" list-row,list-row-pinned,disclosure
 # Its enums in WestronContract (decisions/0017): the same entries as the component's other generated file.
-run_case expect "$contract/Generated/Disclosure+Contract.swift" list-row,disclosure
+run_case expect "$contract/Generated/Disclosure+Contract.swift" list-row,list-row-pinned,disclosure
 run_case expect "$contract/Generated/Rule+Contract.swift" rule,choice-list-sheet,empty-state,form,color-in-use
 run_case expect "$catalog/Generated/Chip+Matrix.swift" chip
 run_case expect "$catalog/Components/DisclosurePages.swift" disclosure
 run_case expect spec/components/text-field/text-field.spec.yaml \
   text-field,text-field-glyphs,text-field-behavior,text-field-focus-framed,text-field-focus-inline,form
 # Use, exactly.
-run_case expect "$ui/Disclosure/DisclosureVariantStyle.swift" list-row,disclosure
+run_case expect "$ui/Disclosure/DisclosureVariantStyle.swift" list-row,list-row-pinned,disclosure
 # Not through a base component: list-row draws Rule only inside ListRow (its insertion mark).
 run_case expect "$ui/Rule/Rule.swift" rule,choice-list-sheet,empty-state,form,color-in-use
 # Not a use: Chip's `.toggleStyle(.chip)` (the system's `.buttonStyle(.plain)`: in a copy, below).
@@ -129,7 +129,7 @@ button-behavior,button-floating,button-floating-sizes,button-floating-states,but
 run_case expect "$ui/Button/ButtonVariantStyle.swift" "$button_entries"
 run_case expect "$catalog/Components/ButtonPages.swift" "$button_entries"
 run_case expect "$ui/Icon/Icon.swift" icon
-run_case expect "$ui/ListRow/ListRow.swift" list-row,list-row-in-list
+run_case expect "$ui/ListRow/ListRow.swift" list-row,list-row-in-list,list-row-pinned
 says_base() {
   local base="$1"
   if printf '%s\n' "$ui/$base/$base.swift" | "$script" 2>&1 > /dev/null |
@@ -192,7 +192,7 @@ Checkbox impl: 3
 Checkbox page: 0
 Chip impl: 0
 Chip page: 0
-Disclosure impl: 1
+Disclosure impl: 2
 Disclosure page: 0
 Icon impl: 0 (base component
 Icon page: 0 (base component
@@ -247,7 +247,8 @@ run_case every_entry
 # code is used by another entry but Button's, a base component's: the color pages and `controls` are not given).
 run_case expect "$(find "$catalog/Components" -name '*Pages.swift' | sort)" \
   "$button_entries,text,icon,icon-tile,surface,rule,checkbox,checkbox-in-list,chip,list-row,list-row-in-list,\
-disclosure,text-field,text-field-glyphs,text-field-behavior,text-field-focus-framed,text-field-focus-inline" "" \
+list-row-pinned,disclosure,text-field,text-field-glyphs,text-field-behavior,text-field-focus-framed,\
+text-field-focus-inline" "" \
   "every component page at once"
 
 # A registry in a shape the script cannot read fails it, rather than auditing nothing.
@@ -520,7 +521,7 @@ run_case copy_past_the_limit_no_case
 copy_list_row_entry() {
   fresh_copy
   add_to_entry "$chip_page" chip 'ListRow { Text("Probe") }'
-  expect "$ui/ListRow/ListRow.swift" list-row,list-row-in-list "$copy_script" \
+  expect "$ui/ListRow/ListRow.swift" list-row,list-row-in-list,list-row-pinned "$copy_script" \
     "a ninth entry drawing ListRow, a base component (the chip entry, a ListRow): ListRow.swift"
 }
 run_case copy_list_row_entry
