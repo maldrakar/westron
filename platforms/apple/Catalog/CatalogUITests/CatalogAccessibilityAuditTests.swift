@@ -1282,6 +1282,23 @@ final class CatalogAccessibilityAuditTests: XCTestCase {
                     "Archived", "12",
                 ].contains($0 ?? "")
             },
+            // "Contrast nearly passed" on the single thin trailing digit "7" (`48 "7" []`, 8.33 × 18.0 pt at
+            // (313.67, 728.08) on screen 3 and (313.67, 200.42) on screen 4) of `ListRowCellColumn`'s "Errands" row
+            // (`ListRowPages.swift:216`) in `testDefaultSettings` when launched directly with `WESTRON_ENTRY=list-row`
+            // on iOS 27.2 (`xcode-27-arm64`, Xcode 27.2, CI run 49049431356 job 150874696637, #315). Its colors are
+            // text.secondary on background.canvas, 5.27:1 in light standard contrast (`tools/westron tokens contrast`),
+            // and every other trailing count on the page ("2", "3", "4", "5", "6", "9", "12") passes unsuppressed; as
+            // with `motion`'s thin dash "–", XCTest's pixel contrast audit samples a glyph that is a single thin
+            // stroke at a fractional subpixel vertical offset (not reported in Nightly's `WESTRON_ENTRY_SHARD=1/3`,
+            // run 49002648662 job 150722814209, where navigating from the catalog root shifts y by 47.33 / 75.67 pt).
+            // Only an enabled `staticText` labelled "7" with "Contrast nearly passed" in the light standard-contrast
+            // theme matches.
+            Suppression(
+                .entry("list-row"), type: .contrast,
+                reason: "a single thin digit 7 in text.secondary on canvas (5.27:1, iOS 27.2, #315)",
+                description: "Contrast nearly passed", appearance: .light, increasedContrast: false, enabled: true,
+                elementType: .staticText
+            ) { $0 == "7" },
             // The pattern `choice-list-sheet` (spec/patterns/choice-list-sheet.md), its rows ListRow's:
             // - Contrast on the unavailable choice, "Core", drawn whole at opacity.disabled by ListRow's contract: WCAG
             //   exempts an inactive control (design-language chapter 08), as on `list-row`. Only an element that is not

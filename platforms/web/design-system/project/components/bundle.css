@@ -3685,6 +3685,8 @@
     position: sticky;
     inset-inline-end: calc(var(--_row-pad-x) + var(--_row-chevron-column, 0px));
     flex: none;
+    box-sizing: border-box;
+    block-size: calc(1lh + var(--_row-pin-extra-bottom, 0px)); /* westron-lint: allow a band one line of the row's text high plus any second-line cover */
     margin-inline-start: 0;
     margin-block-end: calc(-1 * var(--_row-pin-extra-bottom, 0px));
     padding-inline-start: var(--westron-space-100);

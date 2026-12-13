@@ -906,7 +906,8 @@ test("data-list-row-pins-trailing widens a horizontal tree for deep branches and
 test("data-list-row-pins-trailing supports div/section trees, static rows with subtitles, and sunken surface ground", async ({ page }) => {
   await mount(
     page,
-    `<aside class="westron-surface" data-variant="sunken" style="overflow-x: auto; inline-size: 340px">
+    `<style>*, *::before, *::after { box-sizing: border-box; }</style>
+     <aside class="westron-surface" data-variant="sunken" style="overflow-x: auto; inline-size: 340px">
        <div id="div-tree" data-disclosure-aligns-leaves data-list-row-pins-trailing>
          <section id="area">
            <div id="static-row" class="westron-list-row" data-level="0">
@@ -929,6 +930,9 @@ test("data-list-row-pins-trailing supports div/section trees, static rows with s
   const measured = await page.evaluate(() => {
     const aside = document.querySelector("aside");
     const box = (id) => document.getElementById(id).getBoundingClientRect();
+    const countRange = document.createRange();
+    countRange.selectNodeContents(document.getElementById("static-count"));
+    const countText = countRange.getBoundingClientRect();
     return {
       clientWidth: aside.clientWidth,
       scrollWidth: aside.scrollWidth,
@@ -938,6 +942,7 @@ test("data-list-row-pins-trailing supports div/section trees, static rows with s
       title: box("static-title"),
       subtitle: box("static-subtitle"),
       staticCount: box("static-count"),
+      staticCountTextMid: countText.top + countText.height / 2,
       deepDivCount: box("deep-div-count"),
       sunkenBg: getComputedStyle(aside).backgroundColor,
       trailingBg: getComputedStyle(document.getElementById("static-count")).backgroundColor,
@@ -947,10 +952,13 @@ test("data-list-row-pins-trailing supports div/section trees, static rows with s
   // Div and section containers expand to the widest row so shallow and deep rows share one width.
   expect(Math.abs(measured.staticRowWidth - measured.deepDivWidth)).toBeLessThanOrEqual(1);
   expect(measured.staticRowWidth).toBeGreaterThanOrEqual(measured.scrollWidth - 1);
-  // Static row's subtitle stacks directly below the title, aligned with its inline-start, while trailing stays on line 1.
+  // Static row's subtitle stacks directly below the title, aligned with its inline-start, while trailing stays on line 1
+  // and its sticky cover spans both lines even under an unlayered border-box reset.
   expect(measured.subtitle.top).toBeGreaterThanOrEqual(measured.title.bottom);
   expect(Math.abs(measured.subtitle.left - measured.title.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(measured.staticCount.top - measured.title.top)).toBeLessThanOrEqual(2);
+  expect(measured.staticCount.bottom).toBeGreaterThanOrEqual(measured.subtitle.bottom - 1);
+  expect(Math.abs(measured.staticCountTextMid - (measured.title.top + measured.title.height / 2))).toBeLessThanOrEqual(2);
   expect(Math.abs(measured.staticCount.right - measured.deepDivCount.right)).toBeLessThanOrEqual(1);
   // Inside a sunken Surface, the pinned trailing backdrop takes sunken ground rather than canvas.
   expect(measured.trailingBg).toBe(measured.sunkenBg);
