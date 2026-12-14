@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# westron's PostToolUse hook (Edit|Write|MultiEdit) in a product (decisions/0019, point 2.6): after an edit of a Swift
-# or CSS file (the languages the lint has rules for) that the nearest westron-lint.json above it, within the project,
-# lists, it runs the raw-values lint of the westron revision the product pins, `swift package westron-lint <file>`, in
-# that file's directory. Raw values it finds go back to the agent through stderr with exit 2. Anything else, it does
-# nothing: a product without a westron-lint.json, a file outside the project, a file the list does not cover, a file
-# that is neither Swift nor CSS.
+# westron's PostToolUse hook in a product (decisions/0019, point 2.6), for Claude Code (Edit|Write|MultiEdit, in
+# hooks/hooks.json) and for Antigravity CLI, agy (its edit tools, in hooks.json at the plugin's root): after an edit of
+# a Swift or CSS file (the languages the lint has rules for) that the nearest westron-lint.json above it, within the
+# project, lists, it runs the raw-values lint of the westron revision the product pins, `swift package westron-lint
+# <file>`, in that file's directory. Raw values it finds go back to the agent through stderr with exit 2 (in agy,
+# below, through the tool's result). Anything else, it does nothing: a product without a westron-lint.json, a file
+# outside the project, a file the list does not cover, a file that is neither Swift nor CSS.
 #
 # When the lint cannot give an answer it says so in a note (hookSpecificOutput.additionalContext) and exits 0, since
 # blocking the edit would help nobody: with no `swift` on PATH; when no file can be made for the run's output
@@ -15,9 +16,17 @@
 # once per session and directory, and nothing more while the error stays the same.
 #
 # The input is the hook's JSON on stdin; tool_input.file_path, cwd and session_id are read. JSON is read with jq,
-# plutil (macOS) or python3, whichever is there; with none of them the file's path is taken by a pattern, and whether
+# plutil (macOS) or python3, whichever is there; with none of them a string value is taken by a pattern, and whether
 # the list covers the file is left to the lint, which skips what its list does not cover. POSIX tools only beyond
 # bash: no flock, no timeout(1).
+#
+# In agy (its input has a toolCall), the hook runs in the plugin's directory, and a PostToolUse hook's exit status and
+# stderr reach only agy's log, never the model. So there it always exits 0 and prints JSON on stdout: `{}` when it has
+# nothing to say, and otherwise {"overwriteResult": …}, the tool's result (or "Edited <file>.") followed by what the
+# raw-values lint found or the note. It reads toolCall.args.Path (else TargetFile, file_path, tool_input.file_path),
+# cwd, the agent's directory, against which a relative path is taken, workspacePaths, whose root that holds the file
+# bounds the search for westron-lint.json (else cwd does), conversationId for the session, and result and error: a
+# failed edit, a non-empty error, is not checked.
 set -uo pipefail
 
 verb=westron-lint
@@ -28,15 +37,52 @@ run_limit=1000
 
 input="$(cat)"
 
+if command -v jq > /dev/null 2>&1; then
+  readers=jq
+elif command -v plutil > /dev/null 2>&1; then
+  readers=plutil
+elif command -v python3 > /dev/null 2>&1; then
+  readers=python3
+else
+  readers=none
+fi
+
+# A JSON string's escapes undone, one line of input at a time: \n and \t as such, \r dropped, \X as X (\uXXXX stays
+# uXXXX).
+unescape() {
+  awk '{
+    out = ""; s = $0
+    while ((i = index(s, "\\")) > 0) {
+      c = substr(s, i + 1, 1)
+      out = out substr(s, 1, i - 1) (c == "n" ? "\n" : (c == "t" ? "\t" : (c == "r" ? "" : c)))
+      s = substr(s, i + 2)
+    }
+    print out s
+  }'
+}
+
+# With no JSON reader: the value of the last key of the dotted path, wherever it stands, by a pattern: a list of
+# strings, one per line, or else a string. Good enough for the hooks' flat input, whose strings hold no raw quotes.
+json_pattern() {
+  local name="${1##*.}" document list
+  document="$(tr '\n' ' ')"
+  list="$(sed -nE 's/.*"'"$name"'"[[:space:]]*:[[:space:]]*\[([^]]*)\].*/\1/p' <<< "$document")"
+  if [ -n "$list" ]; then
+    grep -oE '"([^"\\]|\\.)*"' <<< "$list" | sed -E 's/^"//; s/"$//' | unescape
+  else
+    sed -nE 's/.*"'"$name"'"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p' <<< "$document" | head -n 1 | unescape
+  fi
+}
+
 # The value at a dotted key path of a JSON document on stdin, as text; for a list, one element per line. Empty when the
-# key is missing; exit 3 when no reader is installed.
+# key is missing.
 json_get() {
   local key="$1" document
   document="$(cat)"
-  if command -v jq > /dev/null 2>&1; then
+  if [ "$readers" = jq ]; then
     jq -r --arg key "$key" 'getpath($key | split(".")) // empty | if type == "array" then .[] else . end' \
       <<< "$document" 2> /dev/null
-  elif command -v plutil > /dev/null 2>&1; then
+  elif [ "$readers" = plutil ]; then
     local kind
     kind="$(plutil -type "$key" -o - - <<< "$document" 2> /dev/null)" || return 0
     if [ "$kind" = array ]; then
@@ -48,7 +94,7 @@ json_get() {
     else
       plutil -extract "$key" raw -o - - <<< "$document" 2> /dev/null
     fi
-  elif command -v python3 > /dev/null 2>&1; then
+  elif [ "$readers" = python3 ]; then
     python3 -I -c '
 import json, sys
 value = json.load(sys.stdin)
@@ -58,46 +104,103 @@ for item in (value if isinstance(value, list) else [] if value is None else [val
     print(item)
 ' "$key" <<< "$document" 2> /dev/null
   else
-    return 3
+    json_pattern "$key" <<< "$document"
   fi
 }
 
-# Prints the hook's JSON with $1 as the note for the agent: backslashes and quotes escaped, a line break written \n,
-# every other control character a space, so a file name or SwiftPM's output cannot break the JSON.
-note() {
-  local text
-  text="$(printf '%s' "$1" | LC_ALL=C sed 's/\\/\\\\/g; s/"/\\"/g' | LC_ALL=C tr '\000-\011\013-\037\177' ' ' \
-    | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }')"
-  printf '{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "%s"}}\n' "$text"
+# Which agent runs the hook: agy's input has a toolCall, Claude Code's a tool_input.
+mode=claude
+if grep -q '"toolCall"[[:space:]]*:' <<< "$input" \
+  || { [ "$readers" != none ] && [ -n "$(json_get toolCall.name <<< "$input")" ]; }; then
+  mode=agy
+fi
+
+# $1 made a JSON string's contents: backslashes and quotes escaped, a line break written \n, every other control
+# character a space, so a file name or SwiftPM's output cannot break the JSON.
+escape() {
+  printf '%s' "$1" | LC_ALL=C sed 's/\\/\\\\/g; s/"/\\"/g' | LC_ALL=C tr '\000-\011\013-\037\177' ' ' \
+    | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }'
 }
 
-file="$(json_get tool_input.file_path <<< "$input")"
-if [ $? -eq 3 ]; then
-  file="$(sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' <<< "$input" | head -n 1)"
-  readers=none
-fi
-[ -n "$file" ] || exit 0
-case "$file" in *.swift | *.css) ;; *) exit 0 ;; esac
+# Nothing to say: in agy the hook still answers, with an empty object.
+quiet() {
+  [ "$mode" = agy ] && printf '{}\n'
+  exit 0
+}
 
-project="${CLAUDE_PROJECT_DIR:-$(json_get cwd <<< "$input")}"
-[ -n "$project" ] && [ -d "$project" ] || exit 0
-project="$(cd -P "$project" && pwd -P)" || exit 0
-case "$file" in /*) ;; *) file="$project/$file" ;; esac
+# agy: the tool's result replaced by itself (or "Edited <file>." when it is empty) and $1 after it, so that the model
+# sees both that the edit happened and what the hook says.
+report() {
+  local result text
+  result="$(json_get result <<< "$input")"
+  text="${result:-Edited $given.}"$'\n\n'"$1"
+  printf '{"overwriteResult": "%s"}\n' "$(escape "$text")"
+}
+
+# Prints the hook's JSON with $1 as the note for the agent; in agy, as the tool's result after it.
+note() {
+  if [ "$mode" = agy ]; then
+    report "$1"
+  else
+    printf '{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "%s"}}\n' "$(escape "$1")"
+  fi
+}
+
+within() { [ "$1" = "$2" ] || case "$1" in "$2"/*) true ;; *) false ;; esac; }
+
+if [ "$mode" = agy ]; then
+  # A failed edit changed nothing to check.
+  [ -z "$(json_get error <<< "$input")" ] || quiet
+  file=""
+  for key in toolCall.args.Path toolCall.args.TargetFile toolCall.args.file_path tool_input.file_path; do
+    file="$(json_get "$key" <<< "$input")"
+    [ -n "$file" ] && break
+  done
+else
+  file="$(json_get tool_input.file_path <<< "$input")"
+fi
+given="$file"
+[ -n "$file" ] || quiet
+case "$file" in *.swift | *.css) ;; *) quiet ;; esac
+
+if [ "$mode" = agy ]; then
+  # agy runs the hook in the plugin's directory: a relative path is the agent's, taken against cwd, and the project is
+  # the workspace root that holds the file, else cwd, so that an edit from a subdirectory still finds a
+  # westron-lint.json higher up in the workspace.
+  roots=""
+  while IFS= read -r root; do
+    [ -n "$root" ] && [ -d "$root" ] || continue
+    roots="$roots$(cd -P "$root" && pwd -P)"$'\n'
+  done <<< "$(json_get workspacePaths <<< "$input")"
+  base="$(json_get cwd <<< "$input")"
+  [ -n "$base" ] && [ -d "$base" ] || base="$(head -n 1 <<< "$roots")"
+else
+  base="${CLAUDE_PROJECT_DIR:-$(json_get cwd <<< "$input")}"
+fi
+[ -n "$base" ] && [ -d "$base" ] || quiet
+base="$(cd -P "$base" && pwd -P)" || quiet
+case "$file" in /*) ;; *) file="$base/$file" ;; esac
 # A linked file is taken by where it really is, as the lint takes it (decisions/0019, point 2.2).
 hops=0
 while [ -L "$file" ] && [ "$hops" -lt 40 ]; do
-  target="$(readlink "$file")" || exit 0
+  target="$(readlink "$file")" || quiet
   case "$target" in /*) file="$target" ;; *) file="$(dirname "$file")/$target" ;; esac
   hops=$((hops + 1))
 done
-[ -f "$file" ] && [ ! -L "$file" ] || exit 0
-file="$(cd -P "$(dirname "$file")" && pwd -P)/$(basename "$file")" || exit 0
-case "$file" in "$project"/*) ;; *) exit 0 ;; esac
+[ -f "$file" ] && [ ! -L "$file" ] || quiet
+file="$(cd -P "$(dirname "$file")" && pwd -P)/$(basename "$file")" || quiet
+project="$base"
+if [ "$mode" = agy ]; then
+  while IFS= read -r root; do
+    [ -n "$root" ] && within "$file" "$root" && { project="$root"; break; }
+  done <<< "$roots"
+fi
+case "$file" in "$project"/*) ;; *) quiet ;; esac
 
 # The nearest westron-lint.json above the file, within the project.
 directory="$(dirname "$file")"
 while [ ! -f "$directory/$config" ]; do
-  [ "$directory" = "$project" ] && exit 0
+  [ "$directory" = "$project" ] && quiet
   directory="$(dirname "$directory")"
 done
 
@@ -112,9 +215,7 @@ resolve() {
     printf '%s/%s\n' "$(cd -P "$(dirname "$path")" && pwd -P)" "$(basename "$path")"
   fi
 }
-within() { [ "$1" = "$2" ] || case "$1" in "$2"/*) true ;; *) false ;; esac; }
-
-if [ "${readers:-}" != none ]; then
+if [ "$readers" != none ]; then
   listed="$(json_get rawValues.paths < "$directory/$config")"
   excluded="$(json_get rawValues.exclude < "$directory/$config")"
   # An unreadable or empty list is the lint's to report, so the lint runs; otherwise only for a file the list covers.
@@ -129,7 +230,7 @@ if [ "${readers:-}" != none ]; then
       root="$(resolve "$path")"
       [ -n "$root" ] && within "$file" "$root" && covered=no
     done <<< "$excluded"
-    [ "$covered" = yes ] || exit 0
+    [ "$covered" = yes ] || quiet
   fi
 fi
 
@@ -139,7 +240,7 @@ if ! command -v swift > /dev/null 2>&1; then
   exit 0
 fi
 
-cd "$directory" || exit 0
+cd "$directory" || quiet
 # The run's output goes to a file of its own. When none can be made the lint does not run, and the hook says why: on
 # stderr, and in a note for the agent, with exit 0 as for every other run that gives no answer.
 if ! log="$(mktemp "${TMPDIR:-/tmp}/westron-lint.XXXXXX" 2>&1)" || [ ! -f "$log" ]; then
@@ -214,7 +315,7 @@ output="$(sed 's/^Another instance of SwiftPM .*finished execution\.\.\.//' "$lo
   | grep -vE '^[[:space:]]*\[[[:space:]]*[0-9]+[[:space:]]*/[[:space:]]*[0-9]+[[:space:]]*\]' \
   | grep -vE '^(Building for |Build complete!|Build of product .* complete!|Planning build|Compiling plugin|Fetching |Fetched |Creating working copy|Working copy of |Computing version|Computed |Updating |Updated )' \
   | grep -v '^[[:space:]]*$')"
-[ "$status" -eq 0 ] && exit 0
+[ "$status" -eq 0 ] && quiet
 
 # Raw values were found when either of two signals says so: the plugin's line for the lint's exit 1, "error:
 # westron-lint: exit 1, …" (WestronLintPlugin.swift), or the lint's own report, a finding "path:line:column: raw value
@@ -229,10 +330,12 @@ no_reason=': exception without a reason '
 violations=', violations: [1-9]'
 if grep -qF -e "$plugin_found" -e "$raw_value" -e "$no_reason" <<< "$output" \
   || grep -qE "^$verb: .*$violations" <<< "$output"; then
-  {
-    echo "westron: the raw-values lint found problems in $relative ($config in $directory):"
-    echo "$output"
-  } >&2
+  found="westron: the raw-values lint found problems in $relative ($config in $directory):"$'\n'"$output"
+  if [ "$mode" = agy ]; then
+    report "$found"
+    exit 0
+  fi
+  echo "$found" >&2
   exit 2
 fi
 
@@ -242,6 +345,7 @@ fi
 # shared /tmp another user could make that path first); otherwise there is no state, and the note is given every time.
 # Files older than a few days go whenever one is written.
 session="$(json_get session_id <<< "$input")"
+[ -n "$session" ] || session="$(json_get conversationId <<< "$input")"
 once=""
 if [ -n "$session" ]; then
   state="${TMPDIR:-/tmp}"
@@ -249,7 +353,7 @@ if [ -n "$session" ]; then
   [ -e "$state" ] || [ -L "$state" ] || mkdir -m 700 "$state" 2> /dev/null
   if [ -d "$state" ] && [ ! -L "$state" ] && [ -O "$state" ]; then
     key="$(printf '%s\n%s\n%s\n' "$session" "$directory" "$output" | cksum | tr ' ' -)"
-    [ -e "$state/$key" ] && exit 0
+    [ -e "$state/$key" ] && quiet
     find "$state" -type f -mtime +3 -exec rm -f {} + 2> /dev/null
     : > "$state/$key" 2> /dev/null && once=" This note is given once per session."
   fi

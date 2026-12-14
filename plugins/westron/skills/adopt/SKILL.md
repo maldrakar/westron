@@ -1,6 +1,6 @@
 ---
 name: adopt
-description: Adds westron's block to this product's AGENTS.md, or refreshes it, and proposes a westron-lint.json for the raw-values lint. Only a person starts it, with /westron:adopt.
+description: Adds westron's block to this product's AGENTS.md, or refreshes it, and proposes a westron-lint.json for the raw-values lint. Only a person starts it, with /westron:adopt in Claude Code or /adopt in Antigravity CLI (agy).
 disable-model-invocation: true
 argument-hint: "[paths for westron-lint.json]"
 ---
@@ -12,8 +12,9 @@ Bring this product's own instructions in step with westron (decisions/0019): the
 project's root, and `westron-lint.json` at the root of the package that depends on westron, which may be a
 subdirectory. Show the whole diff at the end, and commit nothing: the person reviews and commits.
 
-The block's source is `${CLAUDE_PLUGIN_ROOT}/skills/westron/product-agents.md`. The block is that file's text from its
-line that starts with `<!-- westron:begin` to its line `<!-- westron:end -->`, both lines included, copied byte for
+The block's source is `../westron/product-agents.md`, relative to this file, in westron's plugin (where Claude Code
+sets `CLAUDE_PLUGIN_ROOT`, it is also `${CLAUDE_PLUGIN_ROOT}/skills/westron/product-agents.md`; agy does not set it).
+The block is that file's text from its line that starts with `<!-- westron:begin` to its line `<!-- westron:end -->`, both lines included, copied byte for
 byte. Never change its words here, and never copy the text above the first marker: if the block is wrong for the
 product, say so and draft an issue for westron (https://github.com/maldrakar/westron/issues) instead.
 
@@ -83,5 +84,5 @@ other key is allowed.
 Show the diff of every file you changed or created, with `git diff` and, for a new file, its content; say which steps
 changed nothing and why. If the product still has no dependency on westron (step 0), say so again here, first: the
 block and the lint wait for it. Do not stage or commit anything. Mention that the person's CI can run
-`swift package westron-lint` after its build, and that in Claude Code westron's plugin runs it after each edit of a
-listed file.
+`swift package westron-lint` after its build, and that westron's plugin hook runs it after each edit of a listed file,
+both in Claude Code and in Antigravity CLI (agy).

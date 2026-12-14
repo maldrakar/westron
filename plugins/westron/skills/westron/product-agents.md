@@ -3,7 +3,8 @@
 A product that builds its UI from westron keeps the block below in its own `AGENTS.md`, which every agent reads, and
 imports that file from its `CLAUDE.md` with a line `@AGENTS.md` (decisions/0019). Copy it from this file at the
 westron revision the product pins, both marker lines included; to refresh it, replace what stands between the markers.
-In Claude Code, a person runs `/westron:adopt`, which does either. The product's own text stays outside the markers.
+A person runs westron's command for it, which does either: `/westron:adopt` in Claude Code, `/adopt` in Antigravity
+CLI (agy). The product's own text stays outside the markers.
 
 <!-- westron:begin (from westron's plugins/westron/skills/westron/product-agents.md; refresh it there, do not edit it here) -->
 ## UI from westron
@@ -11,10 +12,11 @@ In Claude Code, a person runs `/westron:adopt`, which does either. The product's
 This product's UI is built from westron (https://github.com/maldrakar/westron), a design system: components,
 tokens and patterns; on Apple, the Swift modules `WestronUI`, `WestronTokens` and `WestronContract`.
 
-- **Read westron's context before writing UI.** In Claude Code it is the skill `westron` of the plugin
-  `westron@westron`. Other agents read `llms.txt` of the westron checkout the package resolved
-  (`.build/checkouts/westron/llms.txt`), else https://github.com/maldrakar/westron/blob/main/llms.txt. Where the
-  context and the pinned package differ, the package's declarations win.
+- **Read westron's context before writing UI.** It is the skill `westron` of westron's plugin: in Claude Code
+  `westron@westron`, in Antigravity CLI (`agy`) the plugin the project lists in .agents/plugins.json. Other agents
+  read `llms.txt` of the westron checkout the package resolved (`.build/checkouts/westron/llms.txt`), else
+  https://github.com/maldrakar/westron/blob/main/llms.txt. Where the context and the pinned package differ, the
+  package's declarations win.
 - **Only westron's components, tokens and patterns.** A westron component where its card fits the job; else the
   system's control as it is; else a view of the product's own, composed of westron's components and laid out in
   its tokens. Never a control of the product's own that redraws or imitates one of westron's.

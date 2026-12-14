@@ -196,6 +196,9 @@ struct AgentContextTests {
         #expect(FileManager.default.fileExists(atPath: skill))
         #expect(
             FileManager.default.fileExists(atPath: path(AgentContext.pluginDirectory + "/.claude-plugin/plugin.json")))
+        // Antigravity CLI reads the same plugin from its root: plugin.json and hooks.json there.
+        #expect(FileManager.default.fileExists(atPath: path(AgentContext.pluginDirectory + "/plugin.json")))
+        #expect(FileManager.default.fileExists(atPath: path(AgentContext.pluginDirectory + "/hooks.json")))
     }
 
     @Test("the index and llms.txt list every contract's card, and not its details")

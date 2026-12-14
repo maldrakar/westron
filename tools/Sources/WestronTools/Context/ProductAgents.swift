@@ -8,9 +8,9 @@ import WestronLint
 ///
 /// - the markers are there, once each, in order, with at most `maxLines` lines between them;
 /// - every backticked name in the block is one the check knows: a Swift module or type `ContextNames` declares
-///   (`WestronUI`, `Westron.Icon`), the skill's name, the plugin's `<name>@<marketplace>`, the lint's command, its
-///   configuration file and its marker with a reason, or `llms.txt`; any other backticked name fails until the check
-///   learns it;
+///   (`WestronUI`, `Westron.Icon`), the skill's name, the plugin's `<name>@<marketplace>`, Antigravity CLI's command
+///   `agy`, the lint's command, its configuration file and its marker with a reason, or `llms.txt`; any other
+///   backticked name fails until the check learns it;
 /// - the command, the configuration file's name, the marker and the issues URL are the lint's and those `SKILL.md`
 ///   writes;
 /// - every path into the plugin, and every file of westron's repository a URL points to, exists.
@@ -27,6 +27,12 @@ enum ProductAgents {
     static let issuesURL = repositoryURL + "/issues"
     static let pluginManifest = AgentContext.pluginDirectory + "/.claude-plugin/plugin.json"
     static let marketplaceManifest = ".claude-plugin/marketplace.json"
+    /// Antigravity CLI's manifest and hooks of the same plugin, at its root; Claude Code reads `.claude-plugin/` and
+    /// `hooks/hooks.json`.
+    static let agyPluginManifest = AgentContext.pluginDirectory + "/plugin.json"
+    static let agyHooks = AgentContext.pluginDirectory + "/hooks.json"
+    /// Antigravity CLI's command, which the block names beside Claude Code's plugin.
+    static let agyCommand = "agy"
 
     /// What the check reads besides the block.
     struct Inputs {
@@ -127,7 +133,7 @@ enum ProductAgents {
                 }
             } else if span.hasPrefix(AgentContext.pluginDirectory + "/") {
                 continue  // checked below with every path into the plugin
-            } else if span != inputs.skillName {
+            } else if span != inputs.skillName && span != agyCommand {
                 problems.append(
                     "`\(span)` is a backticked name the check does not know: write it without backticks, or teach "
                         + "the check where it is declared (tools/Sources/WestronTools/Context/ProductAgents.swift)")

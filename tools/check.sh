@@ -2,7 +2,9 @@
 # Checks of the tools/ package and the checks it runs over the repository. CI runs the same script on Linux,
 # and the agent's Stop hook runs it on macOS with the Xcode from .xcode-version.
 #
-#   tools/check.sh            every step below, in this order: build and test tools/ (tools), the raw-values lint
+#   tools/check.sh            every step below, in this order: build and test tools/, then the test of westron's plugin
+#                             hook and its installer for agy (tools: tools/westron-lint-hook-test.sh, plain bash with
+#                             swift stubbed), the raw-values lint
 #                             (raw-values), generate --check (generate), tokens check (tokens) and contrast
 #                             (contrast), icons check (icons), spec check (spec), patterns check (patterns, after
 #                             spec check, since it reads the contracts, the tokens and the icon registry), the API
@@ -62,6 +64,8 @@ if selected tools; then
   swift build --package-path tools
   use_built_westron
   swift test --package-path tools
+  echo "== tools: westron's plugin hook and its agy installer (tools/westron-lint-hook-test.sh)"
+  tools/westron-lint-hook-test.sh
 fi
 for step in raw-values generate tokens contrast icons spec patterns api-parity site; do
   if [ -z "${WESTRON_TOOLS_BINARY:-}" ] && selected "$step"; then

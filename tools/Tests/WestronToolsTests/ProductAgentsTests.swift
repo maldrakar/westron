@@ -86,8 +86,10 @@ struct ProductAgentsTests {
         #expect(found == ["`Westron.Glyph` is not a module or type westron declares"])
         #expect(try problems(replacing("`WestronContract`", "`WestronModels`")).count == 2, "twice in the block")
         #expect(try problems(replacing("`westron@westron`", "`westron@maldrakar`")).count == 1)
-        let unknown = try problems(replacing("`westron` of the plugin", "`westron-ui` of the plugin"))
+        let unknown = try problems(replacing("`westron` of westron's plugin", "`westron-ui` of westron's plugin"))
         #expect(unknown.count == 1 && unknown[0].hasPrefix("`westron-ui` is a backticked name the check does not know"))
+        let cli = try problems(replacing("(`agy`)", "(`antigravity`)"))
+        #expect(cli.count == 1 && cli[0].hasPrefix("`antigravity` is a backticked name the check does not know"))
     }
 
     @Test("a changed marker, or a marker without a reason, fails generation")
@@ -162,6 +164,41 @@ struct ProductAgentsTests {
             #expect(adopt.contains(text), "the command writes \(text)")
         }
         #expect(try read(ProductAgents.file).contains("`/westron:adopt`"))
+        #expect(try read(ProductAgents.file).contains("`/adopt` in Antigravity"))
+        #expect(adopt.contains("../westron/product-agents.md"), "agy sets no CLAUDE_PLUGIN_ROOT")
+        #expect(adopt.contains("/adopt in Antigravity CLI (agy)"))
+    }
+
+    @Test("the plugin loads in Antigravity CLI too: its manifest and hooks.json at the root run the same hook")
+    func antigravity() throws {
+        let block = ProductAgents.block(try read(ProductAgents.file)).lines.joined(separator: "\n")
+        #expect(block.contains("`\(ProductAgents.agyCommand)`") && block.contains("`westron@westron`"))
+
+        let claude = try JSON.parse(try read(ProductAgents.pluginManifest))
+        let manifest = try JSON.parse(try read(ProductAgents.agyPluginManifest))
+        #expect(manifest["name"]?.string == claude["name"]?.string)
+        #expect(manifest["description"]?.string == claude["description"]?.string)
+        #expect(manifest["version"]?.string?.isEmpty == false)
+
+        // agy runs a plugin's hooks in its directory and warns of ${PLUGIN_ROOT}: the command is relative.
+        let text = try read(ProductAgents.agyHooks)
+        #expect(!text.contains("${"))
+        let hooks = try JSON.parse(text)
+        let entry = try #require(hooks["westron"]?["PostToolUse"]?.elements?.first)
+        let matcher = try #require(entry["matcher"]?.string).split(separator: "|").map(String.init)
+        for tool in ["edit_file", "write_file", "replace_file_content", "multi_replace_file_content", "write_to_file"] {
+            #expect(matcher.contains(tool), "the hook runs after \(tool)")
+        }
+        let command = try #require(entry["hooks"]?.elements?.first)
+        #expect(command["type"]?.string == "command")
+        #expect(command["command"]?.string == "./hooks/westron-lint.sh")
+        #expect(
+            FileManager.default.isExecutableFile(atPath: path(AgentContext.pluginDirectory + "/hooks/westron-lint.sh")))
+        #expect(FileManager.default.isExecutableFile(atPath: path(AgentContext.pluginDirectory + "/install-agy.sh")))
+
+        // The hook answers agy with JSON on stdout, always exit 0 (tools/westron-lint-hook-test.sh runs it).
+        let hook = try read(AgentContext.pluginDirectory + "/hooks/westron-lint.sh")
+        #expect(hook.contains("toolCall") && hook.contains("overwriteResult") && hook.contains("conversationId"))
     }
 
     @Test("the hook tells a finding by what the plugin and the lint write, so a rewording on either side fails here")
@@ -222,4 +259,11 @@ private func assignment(_ name: String, in script: String) -> String? {
 
 extension Error {
     fileprivate var problems: [String] { (self as? ProductAgents.Problems)?.problems ?? ["\(self)"] }
+}
+
+extension JSON {
+    fileprivate var elements: [JSON]? {
+        if case .array(let elements) = self { return elements }
+        return nil
+    }
 }

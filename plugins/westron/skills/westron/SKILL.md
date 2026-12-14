@@ -92,11 +92,12 @@ lists (`{"rawValues": {"paths": ["Sources/App/Screens"], "exclude": […]}}`, re
 arguments, those of them the list covers. It is the lint of the westron revision the package pins, and the product's
 CI runs it. A deliberate exception, where no token fits, carries `// westron-lint: allow <reason>` (in CSS
 `/* westron-lint: allow <reason> */`) on its line or alone on the line above; the reason is required, and a marker
-without one is itself a violation. Each exception is a candidate gap: say it in your answer. In Claude Code the plugin
-runs the lint after each edit of a listed Swift or CSS file and returns what it finds. When it cannot check the file,
-it says so in a note instead and lets the edit stand: no `swift`, another SwiftPM process (the product's own build or
-test) holding the package's `.build` for more than 3 s, a run over 100 s, or a `westron-lint.json` it cannot use (in a
-package that does not depend on westron, or one the lint rejects). Then run `swift package westron-lint` yourself before you finish.
+without one is itself a violation. Each exception is a candidate gap: say it in your answer. In Claude Code and in
+Antigravity CLI (agy) the plugin runs the lint after each edit of a listed Swift or CSS file and returns what it
+finds. When it cannot check the file, it says so in a note instead and lets the edit stand: no `swift`, another
+SwiftPM process (the product's own build or test) holding the package's `.build` for more than 3 s, a run over 100 s,
+or a `westron-lint.json` it cannot use (in a package that does not depend on westron, or one the lint rejects). Then
+run `swift package westron-lint` yourself before you finish.
 
 The product's own `AGENTS.md` holds these rules in short for every agent, between the markers of
-`product-agents.md` beside this file; a person adds or refreshes them with `/westron:adopt`.
+`product-agents.md` beside this file; a person adds or refreshes them with `/westron:adopt` (in agy, `/adopt`).
