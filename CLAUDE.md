@@ -33,6 +33,10 @@ coordinator works in a worktree of its own). There a failure fails every time; t
 
 Per-platform rules live in `.claude/rules/` and load when the work is in the matching paths.
 
+## Antigravity CLI (`agy`) in this repository
+
+Antigravity CLI (`agy`) uses the same commands (`/new-component`, `/implement-platform`, `/visual-check`, `/release`), subagents (`spec-reviewer`, `a11y-auditor`), path rules (`apple.md`, `tools.md`, carrying both `paths:` and `trigger: glob` / `globs:`) and hooks (`post-edit.sh` on `PostToolUse`, `stop-checks.sh` on `Stop`) through `.agents/` at the root, which mirrors `.claude/` without duplicating prose (`.agents/skills.json`, `.agents/rules.json`, `.agents/agents.json`, `.agents/agents/`, `.agents/hooks.json`). Both hook scripts handle Claude Code and `agy` JSON contracts.
+
 Commits and pushes only when the human asks, or by the coordinator under the standing permissions below. Work happens
 in a branch, with one pull request per issue, unless the owner ships a phase as one pull request (decisions/0005,
 revision of 2026-11-18).

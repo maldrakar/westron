@@ -3,7 +3,9 @@
 Date: 2026-11-28. Status: accepted on 2026-11-29 (#38) by the coordinating agent, to whom the owner delegated phase
 5's decisions on 2026-11-28, with the recommended answer to each of the eight questions (below, "Questions answered").
 Note of 2026-11-29: gap G4, which section 2 names twice, is answered with no token (below, "Note of
-2026-11-29"). Note of 2026-12-06: the rules for CSS of point 2.7 are built (below, "Note of 2026-12-06").
+2026-11-29"). Note of 2026-12-06: the rules for CSS of point 2.7 are built (below, "Note of 2026-12-06"). Note of
+2026-12-14: the plugin's lint hook and project-level setup also support Antigravity CLI (`agy`) (below, "Note of
+2026-12-14").
 
 ## Context
 
@@ -511,3 +513,11 @@ exit 64
 ```
 
 All with `DEVELOPER_DIR=/Applications/Xcode_27_1.app/Contents/Developer`, Swift 6.4. Linux was not measured.
+
+## Note of 2026-12-14: Antigravity CLI (agy) hook and installer
+
+`plugins/westron/hooks/westron-lint.sh` (point 2.6) now handles both Claude Code and Antigravity CLI (`agy`) hook
+payloads, returning findings and notes via `overwriteResult` JSON in `agy`, and is tested end-to-end (both payloads
+plus `plugins/westron/install-agy.sh`) by `tools/westron-lint-hook-test.sh` in `tools/check.sh`. Project-level setup in
+a product for `agy` uses `plugins/westron/install-agy.sh` (copy mode into `.agents/plugins/westron` or `--checkout`
+pointing at `.build/checkouts/westron/plugins`) to configure `.agents/plugins.json` without modifying `~/.gemini/config/`.

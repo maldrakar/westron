@@ -33,7 +33,7 @@ Phases are tracked as [milestones](../../milestones), tasks as [issues](../../is
 | `spec/patterns/` | Patterns: compositions of components, system containers and tokens for one job on a screen, with rules and an example; Markdown with front matter (decisions/0018), held by `tools/westron patterns check` |
 | `platforms/apple/` | SwiftUI library and catalog app |
 | `tools/` | Generators, checks and scripts |
-| `plugins/westron/` | The Claude Code plugin for products: the skill and its generated reference (decisions/0016) |
+| `plugins/westron/` | The plugin for products (Claude Code and Antigravity CLI `agy`): the skill, its generated reference, and the raw-values lint hook (decisions/0016, 0019) |
 | `westron-lint.json` | What the raw-values lint checks: `platforms/apple/Sources/WestronUI`; a product keeps one of its own at the root of the package that depends on westron (decisions/0019) |
 | `reports/` | Final research report |
 | `research_notes/` | Research notes with sources |
@@ -42,16 +42,38 @@ Build and check commands are in [AGENTS.md](AGENTS.md).
 
 ## For agents in a product
 
-westron's Claude Code plugin gives an agent that builds a product's UI the rules and a reference generated from the contracts, tokens, icons and design language (decisions/0016). This repository is its marketplace. From a shell in the product's repository, for everyone who works in it (commit the `.claude/settings.json` it writes):
+westron's plugin gives an agent that builds a product's UI the rules and a reference generated from the contracts, tokens, icons and design language (decisions/0016). It ships manifests for both Claude Code and Antigravity CLI (`agy`).
+
+In **Claude Code**, this repository is its marketplace. From a shell in the product's repository, for everyone who works in it (commit the `.claude/settings.json` it writes):
 
 ```sh
 claude plugin marketplace add maldrakar/westron --scope project
 claude plugin install westron@westron --scope project
 ```
 
-The repository is public, so neither command needs credentials. Agents outside Claude Code read [`llms.txt`](llms.txt).
+The repository is public, so neither command needs credentials.
 
-The product's own `AGENTS.md`, which every agent reads, takes [the block](plugins/westron/skills/westron/product-agents.md) between its `westron:begin` and `westron:end` markers: the rules in short, where the context is, and how to run the lint (decisions/0019). Copy it from the revision the product pins, or run `/westron:adopt` in Claude Code, which writes or refreshes it and proposes a `westron-lint.json`; where the product has only a `CLAUDE.md`, that file imports `AGENTS.md` with a line `@AGENTS.md`.
+In **Antigravity CLI (`agy`)**, workspace `.agents/plugins.json` loads plugins only from inside the product's repository root (skipping `../`, absolute paths, and external symlinks) and scans each listed directory one level deep. `plugins/westron/install-agy.sh` sets it up at the project level from the product's repository root without touching global `~/.gemini/config/`:
+
+1. **Self-contained copy mode** (works immediately in any repository — SwiftPM, Xcode project, web, or local path dependency):
+
+   ```sh
+   <path-to-westron>/plugins/westron/install-agy.sh
+   ```
+
+   (or `.build/checkouts/westron/plugins/westron/install-agy.sh` once SwiftPM has resolved westron). Copies the plugin into `.agents/plugins/westron` and lists `{"path": ".agents/plugins", "include_only": ["westron"]}` in `.agents/plugins.json` (merging into an existing `.agents/plugins.json`). Re-run it after bumping the westron revision to refresh the copy.
+
+2. **SwiftPM checkout mode** (no copy in the repository; reads SwiftPM's resolved checkout directly):
+
+   ```sh
+   .build/checkouts/westron/plugins/westron/install-agy.sh --checkout
+   ```
+
+   Lists `{"path": ".build/checkouts/westron/plugins", "include_only": ["westron"]}` in `.agents/plugins.json`.
+
+Agents outside Claude Code and `agy` read [`llms.txt`](llms.txt).
+
+The product's own `AGENTS.md`, which every agent reads, takes [the block](plugins/westron/skills/westron/product-agents.md) between its `westron:begin` and `westron:end` markers: the rules in short, where the context is, and how to run the lint (decisions/0019). Copy it from the revision the product pins, or run `/westron:adopt` in Claude Code (`/adopt` in `agy`), which writes or refreshes it and proposes a `westron-lint.json`; where the product has only a `CLAUDE.md`, that file imports `AGENTS.md` with a line `@AGENTS.md`.
 
 The raw-values lint runs in the package that depends on westron directly, over the paths its `westron-lint.json` lists:
 
@@ -59,7 +81,7 @@ The raw-values lint runs in the package that depends on westron directly, over t
 swift package westron-lint
 ```
 
-It is the lint of the westron revision the package pins and needs nothing but Swift, so the product's CI runs it after its build. It has rules for Swift and for CSS. A deliberate exception carries `// westron-lint: allow <reason>` (in CSS `/* westron-lint: allow <reason> */`) on its line or alone on the line above; the reason is required. In Claude Code the plugin's hook runs the lint after each edit of a listed Swift or CSS file and returns what it finds; when it cannot check, for instance while the product's own build holds the package, it says so in a note and does not block the edit. A product without a `westron-lint.json` sees nothing of it.
+It is the lint of the westron revision the package pins and needs nothing but Swift, so the product's CI runs it after its build. It has rules for Swift and for CSS. A deliberate exception carries `// westron-lint: allow <reason>` (in CSS `/* westron-lint: allow <reason> */`) on its line or alone on the line above; the reason is required. In both Claude Code and `agy`, the plugin's hook (`plugins/westron/hooks/westron-lint.sh`) runs the lint after each edit of a listed Swift or CSS file and returns what it finds (in `agy`, via `overwriteResult` JSON); when it cannot check, for instance while the product's own build holds the package, it says so in a note and does not block the edit. A product without a `westron-lint.json` sees nothing of it.
 
 ## License
 
