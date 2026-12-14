@@ -3276,7 +3276,11 @@
       --westron-list-row-ground,
       var(--_row-surface-ground, var(--westron-color-background-canvas))
     );
+    --_row-pin-fill: var(--_row-pin-ground);
     --_row-pin-dir: 1;
+    --_row-motion-duration: var(--westron-motion-fade-duration);
+    --_row-motion-timing-function: var(--westron-motion-fade-timing-function);
+    --_row-motion-delay: var(--westron-motion-fade-delay);
     position: relative;
     z-index: 0;
     box-sizing: border-box;
@@ -3301,8 +3305,8 @@
     line-height: var(--westron-typography-body-regular-line-height);
     letter-spacing: var(--westron-typography-body-regular-letter-spacing);
     /* container.highlightMotion; container.pressMotion while pressed, below. */
-    transition: background-color var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function)
-      var(--westron-motion-fade-delay);
+    transition: background-color var(--_row-motion-duration) var(--_row-motion-timing-function)
+      var(--_row-motion-delay);
     /* The shared focus ring (westron.base), inside the row's edge: rows abut, and one outside would pass under the
        next row's highlight. */
     outline-offset: calc(-1 * var(--westron-stroke-focus));
@@ -3561,6 +3565,7 @@
     :where(ul, ol, li, div, section, nav, article, main, .westron-disclosure, .westron-disclosure__content):not(
       .westron-list-row
     ):has(.westron-list-row) {
+    box-sizing: border-box;
     inline-size: max-content;
     min-inline-size: 100%;
   }
@@ -3691,14 +3696,15 @@
     margin-block-end: calc(-1 * var(--_row-pin-extra-bottom, 0px));
     padding-inline-start: var(--westron-space-100);
     padding-block-end: var(--_row-pin-extra-bottom, 0px);
-    background:
-      linear-gradient(var(--_row-background), var(--_row-background)),
-      var(--_row-pin-ground);
+    background-color: var(--_row-pin-fill);
+    transition: background-color var(--_row-motion-duration) var(--_row-motion-timing-function)
+      var(--_row-motion-delay);
   }
 
   /* Smooth leading fade and continuous opaque trailing cover all the way to the scrollport's inline-end edge,
      covering the gap to the chevron, the corners outside the chevron's round shape, any empty leaf chevron column,
-     and container.paddingHorizontal. */
+     and container.paddingHorizontal. The fade masks a single composited fill instead of stacking gradients so
+     highlighted rows have no ground bleed seam and animate in lockstep with the row. */
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__trailing::before,
   .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
     .westron-list-row__trailing::before {
@@ -3708,9 +3714,10 @@
     inset-inline-end: 100%;
     inline-size: var(--westron-space-150);
     pointer-events: none;
-    background:
-      linear-gradient(to right, transparent, var(--_row-background)),
-      linear-gradient(to right, transparent, var(--_row-pin-ground));
+    background-color: var(--_row-pin-fill);
+    mask: linear-gradient(to right, transparent, var(--westron-color-text-primary));
+    transition: background-color var(--_row-motion-duration) var(--_row-motion-timing-function)
+      var(--_row-motion-delay);
   }
 
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
@@ -3718,9 +3725,7 @@
     .westron-list-row__trailing::before,
   .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):dir(rtl)
     .westron-list-row__trailing::before {
-    background:
-      linear-gradient(to left, transparent, var(--_row-background)),
-      linear-gradient(to left, transparent, var(--_row-pin-ground));
+    mask: linear-gradient(to left, transparent, var(--westron-color-text-primary));
   }
 
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row__trailing::after,
@@ -3734,9 +3739,9 @@
     border-start-end-radius: var(--westron-radius-row);
     border-end-end-radius: var(--westron-radius-row);
     pointer-events: none;
-    background:
-      linear-gradient(var(--_row-background), var(--_row-background)),
-      var(--_row-pin-ground);
+    background-color: var(--_row-pin-fill);
+    transition: background-color var(--_row-motion-duration) var(--_row-motion-timing-function)
+      var(--_row-motion-delay);
   }
 
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
@@ -3750,7 +3755,7 @@
   }
 
   /* A branch row with no trailing slot still covers its chevron's corners, its leading gap and the row's trailing
-     padding cleanly while keeping the round focus ring when keyboard-focused. */
+     padding cleanly with rounded trailing corners while keeping the round focus ring when keyboard-focused. */
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
     .westron-list-row:not(:has(.westron-list-row__trailing))
     > .westron-disclosure__chevron,
@@ -3758,24 +3763,26 @@
       :has(.westron-list-row__trailing)
     )
     > .westron-disclosure__chevron {
-    background:
-      linear-gradient(var(--_row-background), var(--_row-background)),
-      var(--_row-pin-ground);
+    background-color: var(--_row-pin-fill);
     box-shadow:
-      calc(var(--_row-pin-dir) * var(--_row-pad-x)) 0 0 0 var(--_row-background),
-      calc(var(--_row-pin-dir) * var(--_row-pad-x)) 0 0 0 var(--_row-pin-ground),
-      calc(var(--_row-pin-dir) * -1 * var(--westron-space-100)) 0 0 0 var(--_row-background),
-      calc(var(--_row-pin-dir) * -1 * var(--westron-space-100)) 0 0 0 var(--_row-pin-ground);
+      calc(var(--_row-pin-dir) * var(--_row-pad-x)) 0 0 0 var(--_row-pin-fill),
+      calc(var(--_row-pin-dir) * -1 * var(--westron-space-100)) 0 0 0 var(--_row-pin-fill);
+    transition:
+      background-color var(--_row-motion-duration) var(--_row-motion-timing-function) var(--_row-motion-delay),
+      box-shadow var(--_row-motion-duration) var(--_row-motion-timing-function) var(--_row-motion-delay);
   }
 
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
     .westron-list-row:not(:has(.westron-list-row__trailing))
-    > .westron-disclosure__chevron:not(:focus-visible),
+    > .westron-disclosure__chevron:not(:focus-visible, [data-westron-state~="focus"]),
   .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):not(
       :has(.westron-list-row__trailing)
     )
-    > .westron-disclosure__chevron:not(:focus-visible) {
-    border-radius: 0;
+    > .westron-disclosure__chevron:not(:focus-visible, [data-westron-state~="focus"]) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-start-end-radius: var(--westron-radius-row);
+    border-end-end-radius: var(--westron-radius-row);
   }
 
   /*
@@ -3788,6 +3795,7 @@
       :where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
     ) {
     --_row-background: var(--westron-color-background-hover);
+    --_row-pin-fill: var(--westron-color-background-hover);
   }
 
   /* hover only under a pointer that hovers: a finger's tap leaves no tint behind. */
@@ -3796,6 +3804,7 @@
         :where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
       ) {
       --_row-background: var(--westron-color-background-hover);
+      --_row-pin-fill: var(--westron-color-background-hover);
     }
   }
 
@@ -3804,6 +3813,7 @@
       [aria-current]:not([aria-current="false"])
     ) {
     --_row-background: var(--westron-color-background-selected);
+    --_row-pin-fill: var(--westron-color-background-selected);
   }
 
   .westron-list-row:where(
@@ -3811,15 +3821,17 @@
       [data-westron-state~="pressed"]:has(> .westron-list-row__action)
     ):not(:where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])) {
     --_row-background: var(--westron-color-background-pressed);
-    transition-duration: var(--westron-motion-press-duration);
-    transition-timing-function: var(--westron-motion-press-timing-function);
-    transition-delay: var(--westron-motion-press-delay);
+    --_row-pin-fill: var(--westron-color-background-pressed);
+    --_row-motion-duration: var(--westron-motion-press-duration);
+    --_row-motion-timing-function: var(--westron-motion-press-timing-function);
+    --_row-motion-delay: var(--westron-motion-press-delay);
   }
 
   .westron-list-row:where([data-drop-target]):not(
       :where(:has(> .westron-list-row__action:disabled), [aria-disabled="true"])
     ) {
     --_row-background: var(--westron-color-background-accent-subtle);
+    --_row-pin-fill: var(--westron-color-background-accent-subtle);
   }
 
   /* selected's second cue: the title in body.strong, where the product set no role on it. */
@@ -3914,6 +3926,11 @@
       in srgb,
       var(--westron-color-background-selected) calc(var(--westron-opacity-disabled) * 100%),
       transparent
+    );
+    --_row-pin-fill: color-mix(
+      in srgb,
+      var(--westron-color-background-selected) calc(var(--westron-opacity-disabled) * 100%),
+      var(--_row-pin-ground)
     );
   }
 

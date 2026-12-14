@@ -963,3 +963,340 @@ test("data-list-row-pins-trailing supports div/section trees, static rows with s
   // Inside a sunken Surface, the pinned trailing backdrop takes sunken ground rather than canvas.
   expect(measured.trailingBg).toBe(measured.sunkenBg);
 });
+
+test("data-list-row-pins-trailing padded containers fit without horizontal overflow and keep symmetrical inline margins", async ({ page }) => {
+  await mount(
+    page,
+    `<div id="scroller" style="overflow-x: auto; inline-size: 340px">
+       <div id="tree" style="padding: 24px 8px 16px" data-disclosure-aligns-leaves data-list-row-pins-trailing>
+         <div class="westron-disclosure" data-variant="chevron">
+           <div id="branch" class="westron-list-row" data-level="0">
+             <span class="westron-list-row__leading">${icon("briefcase")}</span>
+             <button type="button" class="westron-list-row__action">
+               <span id="branch-title" class="westron-list-row__title">Work</span>
+               <span id="branch-count" class="westron-list-row__trailing">9</span>
+             </button>
+             <button id="branch-chevron" type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="branch-items" aria-labelledby="branch-title" data-westron-toggle></button>
+           </div>
+           <div id="branch-items" class="westron-disclosure__content" hidden>
+             <div id="deep" class="westron-list-row" data-level="6">
+               <span class="westron-list-row__leading">${icon("folder")}</span>
+               <button type="button" class="westron-list-row__action">
+                 <span class="westron-list-row__title">A deeply nested project list with a very long title that overflows</span>
+                 <span id="deep-count" class="westron-list-row__trailing">14</span>
+               </button>
+             </div>
+           </div>
+         </div>
+         <div id="leaf" class="westron-list-row" data-level="0">
+           <span class="westron-list-row__leading">${icon("house")}</span>
+           <button type="button" class="westron-list-row__action">
+             <span class="westron-list-row__title">Home</span>
+             <span id="leaf-count" class="westron-list-row__trailing">2</span>
+           </button>
+         </div>
+       </div>
+     </div>`,
+  );
+  const measure = () =>
+    page.evaluate(() => {
+      const scroller = document.getElementById("scroller");
+      const scrollerBox = scroller.getBoundingClientRect();
+      const box = (id) => document.getElementById(id).getBoundingClientRect();
+      const leafAfterWidth = parseFloat(getComputedStyle(document.getElementById("leaf-count"), "::after").width);
+      return {
+        clientWidth: scroller.clientWidth,
+        scrollWidth: scroller.scrollWidth,
+        scrollerLeft: scrollerBox.left,
+        scrollerRight: scrollerBox.right,
+        branch: box("branch"),
+        leaf: box("leaf"),
+        branchCount: box("branch-count"),
+        leafCount: box("leaf-count"),
+        chevron: box("branch-chevron"),
+        leafAfterWidth,
+      };
+    });
+
+  // Collapsed: no title overflows, so horizontal padding adds no spurious scroll and both sides keep 8 px margins.
+  const collapsed = await measure();
+  expect(collapsed.scrollWidth).toBe(collapsed.clientWidth);
+  expect(Math.abs(collapsed.branch.left - (collapsed.scrollerLeft + 8))).toBeLessThanOrEqual(1);
+  expect(Math.abs(collapsed.branch.right - (collapsed.scrollerRight - 8))).toBeLessThanOrEqual(1);
+  expect(Math.abs(collapsed.leaf.right - (collapsed.scrollerRight - 8))).toBeLessThanOrEqual(1);
+  expect(Math.abs(collapsed.branchCount.right - collapsed.leafCount.right)).toBeLessThanOrEqual(1);
+  expect(Math.abs(collapsed.leafCount.right + collapsed.leafAfterWidth - collapsed.leaf.right)).toBeLessThanOrEqual(1);
+  expect(Math.abs(collapsed.chevron.right - (collapsed.branch.right - 12))).toBeLessThanOrEqual(1);
+
+  // Expanded: deep branch widens the tree and keeps the 8 px trailing padding at the end of scroll.
+  await page.locator("#branch-chevron").click();
+  await expect(page.locator("#branch-chevron")).toHaveAttribute("aria-expanded", "true");
+  await settle(page);
+  const expanded = await measure();
+  expect(expanded.scrollWidth).toBeGreaterThan(expanded.clientWidth + 80);
+  expect(Math.abs(expanded.branch.width - (expanded.scrollWidth - 16))).toBeLessThanOrEqual(1);
+  expect(Math.abs(expanded.leaf.width - expanded.branch.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(expanded.chevron.right - (expanded.scrollerRight - 12))).toBeLessThanOrEqual(1);
+  expect(Math.abs(expanded.branchCount.right - expanded.leafCount.right)).toBeLessThanOrEqual(1);
+
+  await page.evaluate(() => {
+    const scroller = document.getElementById("scroller");
+    scroller.scrollLeft = scroller.scrollWidth;
+  });
+  const atEnd = await measure();
+  expect(Math.abs(atEnd.branch.right - (atEnd.scrollerRight - 8))).toBeLessThanOrEqual(1);
+  expect(Math.abs(atEnd.leaf.right - (atEnd.scrollerRight - 8))).toBeLessThanOrEqual(1);
+});
+
+test("data-list-row-pins-trailing covers match every highlight state without a double-gradient seam and transition in lockstep", async ({ page }) => {
+  await mount(
+    page,
+    `<div id="dark-host" data-theme="dark" style="margin: 32px; overflow-x: auto; inline-size: 340px">
+       <ul role="list" style="margin: 0; padding: 0" data-disclosure-aligns-leaves data-list-row-pins-trailing>
+         <li class="westron-disclosure" data-variant="chevron">
+           <div id="pin-trailing" class="westron-list-row" data-level="0">
+             <span class="westron-list-row__leading">${icon("briefcase")}</span>
+             <button id="pin-trailing-action" type="button" class="westron-list-row__action">
+               <span id="pin-trailing-title" class="westron-list-row__title">Projects with a long overflowing title</span>
+               <span id="pin-trailing-count" class="westron-list-row__trailing">14</span>
+             </button>
+             <button id="pin-trailing-chevron" type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="pin-branch-items" aria-labelledby="pin-trailing-title" data-westron-toggle></button>
+           </div>
+           <ul id="pin-branch-items" class="westron-disclosure__content" role="list" hidden></ul>
+         </li>
+         <li class="westron-disclosure" data-variant="chevron">
+           <div id="pin-chevron-only" class="westron-list-row" data-level="0">
+             <span class="westron-list-row__leading">${icon("folder")}</span>
+             <button id="pin-chevron-action" type="button" class="westron-list-row__action">
+               <span id="pin-chevron-title" class="westron-list-row__title">Notes without a trailing count</span>
+             </button>
+             <button id="pin-chevron" type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-controls="pin-notes-items" aria-labelledby="pin-chevron-title" data-westron-toggle></button>
+           </div>
+           <ul id="pin-notes-items" class="westron-disclosure__content" role="list" hidden></ul>
+         </li>
+         <li id="pin-drop" class="westron-list-row" data-level="0" data-drop-target>
+           <span class="westron-list-row__leading">${icon("tray")}</span>
+           <span class="westron-list-row__title">Inbox</span>
+           <span id="pin-drop-count" class="westron-list-row__trailing">4</span>
+         </li>
+         <li id="pin-disabled-selected" class="westron-list-row" data-level="0">
+           <span class="westron-list-row__leading">${icon("house")}</span>
+           <button type="button" class="westron-list-row__action" disabled aria-current="page">
+             <span class="westron-list-row__title">Disabled selected</span>
+             <span id="pin-disabled-count" class="westron-list-row__trailing">3</span>
+           </button>
+         </li>
+       </ul>
+       <div dir="rtl" data-list-row-pins-trailing style="margin-top: 8px">
+         <div id="pin-rtl" class="westron-list-row" data-level="0">
+           <button type="button" class="westron-list-row__action">
+             <span class="westron-list-row__title">RTL</span>
+             <span id="pin-rtl-count" class="westron-list-row__trailing">5</span>
+           </button>
+         </div>
+       </div>
+     </div>`,
+  );
+  await page.mouse.move(0, 0);
+  await settle(page);
+  const probe = (styles, read) =>
+    page.evaluate(
+      ([styles, read]) => {
+        const host = document.getElementById("dark-host");
+        const el = document.createElement("div");
+        for (const [name, value] of Object.entries(styles)) el.style.setProperty(name, value);
+        host.append(el);
+        const computed = getComputedStyle(el);
+        const result = Array.isArray(read) ? read.map((prop) => computed.getPropertyValue(prop)) : computed.getPropertyValue(read);
+        el.remove();
+        return result;
+      },
+      [styles, read],
+    );
+
+  const canvasBg = await probe({ "background-color": "var(--westron-color-background-canvas)" }, "background-color");
+  const hoverBg = await probe({ "background-color": "var(--westron-color-background-hover)" }, "background-color");
+  const selectedBg = await probe({ "background-color": "var(--westron-color-background-selected)" }, "background-color");
+  const pressedBg = await probe({ "background-color": "var(--westron-color-background-pressed)" }, "background-color");
+  const dropBg = await probe({ "background-color": "var(--westron-color-background-accent-subtle)" }, "background-color");
+  const disabledSelectedBg = await probe(
+    {
+      "background-color":
+        "color-mix(in srgb, var(--westron-color-background-selected) calc(var(--westron-opacity-disabled) * 100%), var(--westron-color-background-canvas))",
+    },
+    "background-color",
+  );
+  const radiusRow = await probe({ "border-top-right-radius": "var(--westron-radius-row)" }, "border-top-right-radius");
+  const fadeMotion = await probe(
+    {
+      "transition-duration": "var(--westron-motion-fade-duration)",
+      "transition-timing-function": "var(--westron-motion-fade-timing-function)",
+    },
+    ["transition-duration", "transition-timing-function"],
+  );
+  const pressMotion = await probe(
+    {
+      "transition-duration": "var(--westron-motion-press-duration)",
+      "transition-timing-function": "var(--westron-motion-press-timing-function)",
+    },
+    ["transition-duration", "transition-timing-function"],
+  );
+  const ltrMask = await probe({ "mask-image": "linear-gradient(to right, transparent, var(--westron-color-text-primary))" }, "mask-image");
+  const rtlMask = await probe({ "mask-image": "linear-gradient(to left, transparent, var(--westron-color-text-primary))" }, "mask-image");
+
+  const readCovers = () =>
+    page.evaluate(() => {
+      const count = document.getElementById("pin-trailing-count");
+      const chevron = document.getElementById("pin-chevron");
+      const read = (el, pseudo = null) => {
+        const s = getComputedStyle(el, pseudo);
+        return {
+          bg: s.backgroundColor,
+          bgImage: s.backgroundImage,
+          maskImage: s.maskImage,
+          duration: s.transitionDuration,
+          timing: s.transitionTimingFunction,
+        };
+      };
+      const chevronStyle = getComputedStyle(chevron);
+      return {
+        row: read(document.getElementById("pin-trailing")),
+        trailing: read(count),
+        before: read(count, "::before"),
+        after: read(count, "::after"),
+        chevronRow: read(document.getElementById("pin-chevron-only")),
+        chevron: {
+          ...read(chevron),
+          boxShadow: chevronStyle.boxShadow,
+          radii: [
+            chevronStyle.borderTopLeftRadius,
+            chevronStyle.borderBottomLeftRadius,
+            chevronStyle.borderTopRightRadius,
+            chevronStyle.borderBottomRightRadius,
+          ],
+          height: chevron.getBoundingClientRect().height,
+        },
+        dropCount: read(document.getElementById("pin-drop-count")),
+        dropBefore: read(document.getElementById("pin-drop-count"), "::before"),
+        dropAfter: read(document.getElementById("pin-drop-count"), "::after"),
+        disabledCount: read(document.getElementById("pin-disabled-count")),
+        disabledBefore: read(document.getElementById("pin-disabled-count"), "::before"),
+        disabledAfter: read(document.getElementById("pin-disabled-count"), "::after"),
+        rtlBeforeMask: getComputedStyle(document.getElementById("pin-rtl-count"), "::before").maskImage,
+      };
+    });
+
+  const motionLayers = (value) => value.split(/,(?![^()]*\))/).map((layer) => layer.trim());
+  const expectMotion = (part, expected) => {
+    expect(new Set(motionLayers(part.duration))).toEqual(new Set([expected[0]]));
+    expect(new Set(motionLayers(part.timing))).toEqual(new Set([expected[1]]));
+  };
+
+  // Rest: solid fill matching ground, no stacked background-image, alpha mask on ::before, rounded trailing corners on chevron-only.
+  const atRest = await readCovers();
+  for (const part of [atRest.trailing, atRest.before, atRest.after, atRest.chevron]) {
+    expect(part.bg).toBe(canvasBg);
+    expect(part.bgImage).toBe("none");
+    expectMotion(part, fadeMotion);
+  }
+  expect(atRest.before.maskImage).toBe(ltrMask);
+  expect(atRest.rtlBeforeMask).toBe(rtlMask);
+  expect(atRest.chevron.radii).toEqual(["0px", "0px", radiusRow, radiusRow]);
+  expect(atRest.dropCount.bg).toBe(dropBg);
+  expect(atRest.dropBefore.bg).toBe(dropBg);
+  expect(atRest.dropAfter.bg).toBe(dropBg);
+  expect(atRest.disabledCount.bg).toBe(disabledSelectedBg);
+  expect(atRest.disabledBefore.bg).toBe(disabledSelectedBg);
+  expect(atRest.disabledAfter.bg).toBe(disabledSelectedBg);
+
+  // Selected: flipping aria-current starts lockstep fade transitions on the row and all sticky covers.
+  await page.evaluate(() => {
+    const count = document.getElementById("pin-trailing-count");
+    const chevron = document.getElementById("pin-chevron");
+    getComputedStyle(document.getElementById("pin-trailing")).backgroundColor;
+    getComputedStyle(document.getElementById("pin-trailing-title"), "::before").backgroundColor;
+    getComputedStyle(count).backgroundColor;
+    getComputedStyle(count, "::before").backgroundColor;
+    getComputedStyle(count, "::after").backgroundColor;
+    getComputedStyle(document.getElementById("pin-chevron-only")).backgroundColor;
+    getComputedStyle(document.getElementById("pin-chevron-title"), "::before").backgroundColor;
+    getComputedStyle(chevron).backgroundColor;
+    getComputedStyle(chevron).boxShadow;
+    document.getElementById("pin-trailing-action").setAttribute("aria-current", "page");
+    document.getElementById("pin-chevron-action").setAttribute("aria-current", "page");
+  });
+  const animations = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .map((a) => `${a.effect.target.id || a.effect.target.className}${a.effect.pseudoElement ?? ""} ${a.transitionProperty}`)
+      .sort(),
+  );
+  expect(animations).toEqual([
+    "pin-chevron background-color",
+    "pin-chevron box-shadow",
+    "pin-chevron-only background-color",
+    "pin-chevron-title::before background-color",
+    "pin-trailing background-color",
+    "pin-trailing-count background-color",
+    "pin-trailing-count::after background-color",
+    "pin-trailing-count::before background-color",
+    "pin-trailing-title::before background-color",
+  ]);
+  await settle(page);
+  const selected = await readCovers();
+  for (const part of [selected.row, selected.trailing, selected.before, selected.after, selected.chevronRow, selected.chevron]) {
+    expect(part.bg).toBe(selectedBg);
+    expect(part.bgImage).toBe("none");
+  }
+  const expectedSelectedShadow = await probe(
+    {
+      "box-shadow":
+        "var(--westron-space-150) 0 0 0 var(--westron-color-background-selected), calc(-1 * var(--westron-space-100)) 0 0 0 var(--westron-color-background-selected)",
+    },
+    "box-shadow",
+  );
+  expect(selected.chevron.boxShadow).toBe(expectedSelectedShadow);
+
+  await page.evaluate(() => {
+    document.getElementById("pin-trailing-action").removeAttribute("aria-current");
+    document.getElementById("pin-chevron-action").removeAttribute("aria-current");
+  });
+  await settle(page);
+
+  // Hover & pressed: covers match hover/pressed tokens and switch to pressMotion.
+  await page.locator("#pin-trailing-title").hover({ position: { x: 20, y: 8 } });
+  await settle(page);
+  const hovered = await readCovers();
+  for (const part of [hovered.row, hovered.trailing, hovered.before, hovered.after]) {
+    expect(part.bg).toBe(hoverBg);
+    expect(part.bgImage).toBe("none");
+  }
+
+  await page.mouse.down();
+  await settle(page);
+  const pressed = await readCovers();
+  for (const part of [pressed.row, pressed.trailing, pressed.before, pressed.after]) {
+    expect(part.bg).toBe(pressedBg);
+    expectMotion(part, pressMotion);
+  }
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  await settle(page);
+
+  // Branch-without-trailing hover/pressed and keyboard focus ring radius.
+  await page.locator("#pin-chevron-title").hover({ position: { x: 20, y: 8 } });
+  await settle(page);
+  expect((await readCovers()).chevron.bg).toBe(hoverBg);
+  await page.mouse.down();
+  await settle(page);
+  const pressedChevron = (await readCovers()).chevron;
+  expect(pressedChevron.bg).toBe(pressedBg);
+  expectMotion(pressedChevron, pressMotion);
+  await page.mouse.up();
+  await page.mouse.move(0, 0);
+  await settle(page);
+
+  await page.evaluate(() => document.getElementById("pin-chevron").setAttribute("data-westron-state", "focus"));
+  const focused = await readCovers();
+  expect(parseFloat(focused.chevron.radii[0])).toBeGreaterThanOrEqual(focused.chevron.height / 2);
+});
