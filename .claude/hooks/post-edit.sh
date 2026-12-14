@@ -26,17 +26,17 @@ field() {
     jq -r --arg key "$1" 'try (getpath($key | split(".") | map(tonumber? // .))
       | if . == null then empty elif type == "string" then . else tojson end) catch empty' <<< "$input" 2> /dev/null
   elif command -v python3 > /dev/null 2>&1; then
-    python3 -c '
+    python3 -I -c '
 import json, sys
 try:
-    value = json.loads(sys.argv[2])
+    value = json.load(sys.stdin)
     for key in sys.argv[1].split("."):
         value = value[int(key)] if isinstance(value, list) and key.isdigit() else value[key]
 except Exception:
     sys.exit(0)
 if value is not None:
     sys.stdout.write(value if isinstance(value, str) else json.dumps(value))
-' "$1" "$input" 2> /dev/null
+' "$1" <<< "$input" 2> /dev/null
   else
     plutil -extract "$1" raw -o - - <<< "$input" 2> /dev/null
   fi

@@ -2,7 +2,7 @@
 name: spec-reviewer
 description: Checks a westron component's implementation against its contract, requirement by requirement. Run it after implementation on a platform and before the result is shown to the human. Pass the component id and the platform.
 subagent: true
-mainAgent: false
+mainAgent: true
 tools:
   - read_file
   - run_command

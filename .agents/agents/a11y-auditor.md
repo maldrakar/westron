@@ -2,7 +2,7 @@
 name: a11y-auditor
 description: Checks the accessibility of a westron component on Apple (VoiceOver, Dynamic Type, contrast, touch target sizes, keyboard, reduced motion). Run it after a component is implemented, together with spec-reviewer. Pass the component id.
 subagent: true
-mainAgent: false
+mainAgent: true
 tools:
   - read_file
   - run_command

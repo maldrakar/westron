@@ -757,6 +757,25 @@ skip_of() { # skip_of <WESTRON_PACKAGE_SKIP> [CI]: package_skip's output and sta
 [ "$(skip_of WestronSnapshotTests)" = "status 2" ] && ok "package_skip: another value fails" ||
   fail "package_skip WestronSnapshotTests: $(skip_of WestronSnapshotTests)"
 
+if command -v agy > /dev/null 2>&1; then
+  # `agy agents` lists only user/plugin agents in this agy build; `agy --agent <unknown> --print ok` loads workspace
+  # `.agents/agents/` and prints `(available: ...)` without starting a session.
+  agy_agents_out="$(cd "$root" && agy --agent __nonexistent__ --print "ok" 2>&1 || true)"
+  if grep -q "operation not permitted" <<< "$agy_agents_out"; then
+    echo "ci-scope-test: skipped: agy agent check (sandboxed)"
+  else
+    for agent in spec-reviewer a11y-auditor; do
+      if grep -qE "(^|[[:space:],(])$agent([[:space:],)]|$)" <<< "$agy_agents_out"; then
+        ok "agy --agent lists $agent"
+      else
+        fail "agy --agent did not list $agent: $agy_agents_out"
+      fi
+    done
+  fi
+else
+  echo "ci-scope-test: skipped: agy agent check (agy not installed)"
+fi
+
 if [ "$failures" -gt 0 ]; then
   echo "ci-scope-test: $failures failed" >&2
   exit 1
