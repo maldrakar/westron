@@ -224,7 +224,7 @@ canon() { # a JSON file in one line, keys in their order
 }
 parser=yes
 command -v jq > /dev/null 2>&1 || command -v python3 > /dev/null 2>&1 || parser=no
-install_tools=(bash sed mkdir cp find rm mv mktemp chmod dirname)
+install_tools=(bash sed mkdir cp find rm mv mktemp chmod dirname tr)
 toolbox "$work/install-bin" "${install_tools[@]}"
 
 first="$work/first"
@@ -244,7 +244,7 @@ if [ "$parser" = yes ]; then
   check "install: plugins.json is JSON" eval '[ "$(canon "$first/.agents/plugins.json")" = "{\"entries\":[{\"path\":\".agents/plugins\",\"include_only\":[\"westron\"]}]}" ]'
 fi
 touch "$copy/stale.txt" "$copy/skills/.DS_Store"
-"$installer" "$first" > /dev/null
+PATH="$work/install-bin" "$installer" "$first" > /dev/null
 check "install again: what the plugin does not have is gone" eval '[ ! -e "$copy/stale.txt" ] && [ ! -e "$copy/skills/.DS_Store" ] && [ -f "$copy/plugin.json" ]'
 check "install again: no temporary directory left" eval '[ -z "$(find "$first/.agents/plugins" -mindepth 1 -maxdepth 1 -name ".*")" ]'
 set +e
@@ -252,6 +252,21 @@ set +e
 status=$?
 set -e
 check "install: the copy onto itself is refused" eval '[ "$status" = 1 ] && grep -q "is this plugin itself" "$work/stderr" && [ -f "$copy/plugin.json" ]'
+set +e
+PATH="$work/install-bin" "$installer" --checkout "$first" > /dev/null 2> "$work/stderr"
+status=$?
+set -e
+check "install --checkout: over westron-only plugins.json, no JSON tool needed" \
+  eval '[ "$status" = 0 ] && tr -d " \t\r\n" < "$first/.agents/plugins.json" | grep -qF "{\"entries\":[{\"path\":\".build/checkouts/westron/plugins\",\"include_only\":[\"westron\"]}]}"'
+unmerged="$work/unmerged"
+mkdir -p "$unmerged/.agents"
+printf '{"entries":[{"path":".agents/other"}]}\n' > "$unmerged/.agents/plugins.json"
+set +e
+PATH="$work/install-bin" "$installer" --project "$unmerged" > /dev/null 2> "$work/stderr"
+status=$?
+set -e
+check "install: plugins.json with another entry needs jq or python3, left untouched" \
+  eval '[ "$status" = 1 ] && [ "$(cat "$unmerged/.agents/plugins.json")" = "{\"entries\":[{\"path\":\".agents/other\"}]}" ] && grep -q "merging it needs jq or python3" "$work/stderr"'
 
 for merger in jq python3; do
   command -v "$merger" > /dev/null 2>&1 || { echo "westron-lint-hook-test: no $merger, so plugins.json is not merged by it here"; continue; }

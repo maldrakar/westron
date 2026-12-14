@@ -128,12 +128,30 @@ document["entries"] = kept
 print(json.dumps(document, indent=2, ensure_ascii=False))
 '
 
+single_json() {
+  printf '{\n  "entries": [\n    {\n      "path": "%s",\n      "include_only": ["%s"]\n    }\n  ]\n}\n' \
+    "$1" "$name"
+}
+
+is_westron_only() {
+  local stripped p
+  stripped="$(tr -d ' \t\r\n' < "$1")"
+  for p in "$ours" "$other"; do
+    case "$stripped" in
+      "{\"entries\":[{\"path\":\"$p\",\"include_only\":[\"$name\"]}]}" | \
+      "{\"entries\":[{\"include_only\":[\"$name\"],\"path\":\"$p\"}]}")
+        return 0
+        ;;
+    esac
+  done
+  return 1
+}
+
 list_plugin() {
   local file="$project/.agents/plugins.json" merged
   mkdir -p "$project/.agents"
-  if [ ! -e "$file" ]; then
-    printf '{\n  "entries": [\n    {\n      "path": "%s",\n      "include_only": ["%s"]\n    }\n  ]\n}\n' \
-      "$ours" "$name" > "$file"
+  if [ ! -e "$file" ] || { [ -f "$file" ] && is_westron_only "$file"; }; then
+    single_json "$ours" > "$file"
     return
   fi
   if command -v jq > /dev/null 2>&1; then
