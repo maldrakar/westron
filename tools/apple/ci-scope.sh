@@ -25,7 +25,9 @@
 #                (not a Mac job, but decided here, so that one script maps a change to every job it needs)
 #
 # The web's own paths, platforms/web/ and the web glyphs spec/icons/web/, and the prototypes', spec/prototypes/ and the
-# prototype skill plugins/westron/skills/prototype/, select no Mac work, whatever the hook's rules place them under
+# prototype skill plugins/westron/skills/prototype/, and the plugin's files for agy (its plugin.json, hooks.json and
+# install-agy.sh at the plugin's root) with the test of its lint hook, tools/westron-lint-hook-test.sh (#316), select no
+# Mac work, whatever the hook's rules place them under
 # (they are in its rule of the tools' tests, which the Linux job `tools` runs on every change, and the hook's
 # generate): they are taken out of the changes before the Mac names are chosen. The job `web` reads what the hook's rule `web`
 # names (the web's tests, `--rules`) and what CI alone checks: the references, platforms/web/Snapshots/, and Git LFS's
@@ -119,7 +121,13 @@ snapshot_rule="$snapshot_code|$snapshot_scripts|^(\.xcode-version|\.lfsconfig|\.
 other_workflows='^\.github/workflows/(accessibility-audit|snapshot-references|docs)\.yml$'
 scripts_no_mac_job_runs='^tools/apple/(audit-scope|audit-scope-test|targeted-legs|targeted-legs-test|lock-test'
 scripts_no_mac_job_runs+='|a11y-retry-test|check-cache-test|catalog-screenshot|ci-scope-test)\.sh$'
-mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|tokens|plugins|platforms/web)/|^\\.claude(-plugin)?/"
+# The plugin as agy loads it and the test of its lint hook (#316): plain JSON and bash, which the hook's rule of the
+# tools' tests places (they read or run them) but which no Mac job reads beyond what the Linux job `tools` checks on
+# every change, taken out of the changes before the Mac names are chosen, as the prototypes are.
+agy_plugin_only='^(plugins/westron/(plugin\.json|hooks\.json|install-agy\.sh)|tools/westron-lint-hook-test\.sh)$'
+# The agents' own settings: Claude Code's (.claude/, .claude-plugin/) and the Antigravity CLI's (.agents/, .agy/).
+mac_reads_none="\\.md\$|^(decisions|reports|research_notes|design-language|spec|tokens|plugins|platforms/web)/"
+mac_reads_none+="|^\\.claude(-plugin)?/|^\\.agents/|^\\.agy/|$agy_plugin_only"
 mac_reads_none+="|^(LICENSE|llms\\.txt|\\.gitignore)\$|$other_workflows|$scripts_no_mac_job_runs"
 
 web_only='^(platforms/web|spec/icons/web)/'
@@ -128,9 +136,9 @@ web_ci_rule="$web_rule|$web_only|^(\.lfsconfig|\.gitattributes)$"
 web_ci_rule+="|^spec/(components/[^/]+/[^/]+\.spec\.yaml$|schema/|icons/)|^tokens/.*\.json$"
 web_ci_rule+="|^tools/(Package\.(swift|resolved)$|Sources/|westron$)"
 
-# The changes a Mac job could read: the web's and the prototypes' own paths taken out (above); and those docs and
-# format read, the DocC catalogs taken out of the rest (above).
-docs_changed="$(grep -vE "$web_only|$prototypes_only" <<< "$changed" || true)"
+# The changes a Mac job could read: the web's, the prototypes' and agy's plugin's own paths taken out (above); and
+# those docs and format read, the DocC catalogs taken out of the rest (above).
+docs_changed="$(grep -vE "$web_only|$prototypes_only|$agy_plugin_only" <<< "$changed" || true)"
 mac_changed="$(grep -vE "$docc_catalogs" <<< "$docs_changed" || true)"
 has() { [ -n "$mac_changed" ] && grep -qE "$1" <<< "$mac_changed"; }
 

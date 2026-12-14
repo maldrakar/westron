@@ -8,6 +8,15 @@
 # could not fix the failure and must explain the reason to the human. Exit code 2 returns the failed check and the tail
 # of its output to the agent.
 #
+# The Stop hook of two agents, told apart by the input JSON on stdin: Claude Code's (.claude/settings.json; its input has
+# `session_id`, `stop_hook_active`) and the Antigravity CLI's, agy (.agents/hooks.json; `hookEventName` "Stop" with
+# `terminationReason`, `conversationId` or `continuationActive`). agy reads stdout as one JSON object and ignores the
+# exit code, so for it the script always exits 0 and prints only that object: `{}` to let the agent stop, or
+# `{"decision": "continue", "reason": "<the failed check and the tail of its output>"}` to send it back; everything
+# else it prints goes to stderr. It runs nothing when a Stop hook already sent the agent back in this turn
+# (`continuationActive`) or when the turn ended otherwise than normally (a `terminationReason` other than
+# NO_TOOL_CALL: canceled, an error, a limit). The input JSON is read with jq, else python3, else plutil.
+#
 # --branch [<base>] (default base: main) is the same selection for work that is already committed, as the
 # orchestrator's test gate runs it (.claude/test-command) in an implementer's worktree before it hands back. It works
 # in the git checkout of the current directory, not in CLAUDE_PROJECT_DIR (the gate's points at the main checkout).
@@ -45,6 +54,40 @@ case "$#:${1:-}" in
     ;;
 esac
 
+# field <dotted key>: the value at that key of the input JSON, a string as it is, anything else as JSON (`true`);
+# nothing when the key is missing or null. json_string <text>: the text as a JSON string literal, control characters but
+# newline, return and tab dropped. (The same as in post-edit.sh.)
+field() {
+  if command -v jq > /dev/null 2>&1; then
+    jq -r --arg key "$1" 'try (getpath($key | split(".") | map(tonumber? // .))
+      | if . == null then empty elif type == "string" then . else tojson end) catch empty' <<< "$input" 2> /dev/null
+  elif command -v python3 > /dev/null 2>&1; then
+    python3 -I -c '
+import json, sys
+try:
+    value = json.load(sys.stdin)
+    for key in sys.argv[1].split("."):
+        value = value[int(key)] if isinstance(value, list) and key.isdigit() else value[key]
+except Exception:
+    sys.exit(0)
+if value is not None:
+    sys.stdout.write(value if isinstance(value, str) else json.dumps(value))
+' "$1" <<< "$input" 2> /dev/null
+  else
+    plutil -extract "$1" raw -o - - <<< "$input" 2> /dev/null
+  fi
+}
+json_string() {
+  local text="$1"
+  text="${text//\\/\\\\}"
+  text="${text//\"/\\\"}"
+  text="${text//$'\n'/\\n}"
+  text="${text//$'\r'/\\r}"
+  text="${text//$'\t'/\\t}"
+  printf '"%s"' "$(LC_ALL=C tr -d '\001-\010\013\014\016-\037' <<< "$text")"
+}
+
+agy=false
 if [ "$mode" = branch ]; then
   fail() {
     echo "stop-checks --branch: $1" >&2
@@ -60,9 +103,20 @@ if [ "$mode" = branch ]; then
     fail "git could not list the new files in $root"
   changed="$(printf '%s\n%s\n' "$tracked" "$untracked" | grep -v '^$' | sort -u)"
 elif [ "$mode" = stop ]; then
+  # Claude Code's input is not needed: a repeat without edits is recognized by the fingerprint. agy's tells it apart.
+  input="$(cat)"
+  if [ "$(field hookEventName)" = Stop ] && [ -z "$(field stop_hook_active)$(field session_id)" ] &&
+    [ -n "$(field terminationReason)$(field conversationId)$(field continuationActive)" ]; then
+    agy=true
+    agy_result='{}'
+    exec 3>&1 1>&2
+    trap 'printf "%s\n" "$agy_result" >&3; exit 0' EXIT
+    [ "$(field continuationActive)" != true ] || exit 0
+    termination="$(field terminationReason)"
+    [ -z "$termination" ] || [ "$termination" = NO_TOOL_CALL ] || exit 0
+  fi
   root="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
   cd "$root" || exit 0
-  cat > /dev/null # the input JSON is not needed: a repeat without edits is recognized by the fingerprint
 
   # --no-renames: a staged rename is listed under both names (a delete and an add), as in --branch, so that a file
   # moved out of what a check reads still selects it; a copy (status.renames=copies) as the file it adds, its source
@@ -181,6 +235,9 @@ skill='^plugins/westron/skills/westron/SKILL\.md$'
 # manifest and the marketplace's; the tools' tests also hold the names the plugin's hook and /westron:adopt write.
 plugin_block='^(plugins/westron/(skills/westron/product-agents\.md|\.claude-plugin/plugin\.json)|\.claude-plugin/marketplace\.json)$'
 plugin_sources="$plugin_block|^plugins/westron/(skills/adopt/SKILL\.md|hooks/)"
+# The plugin as agy loads it (#316): its manifest and hooks at the plugin's root, its installer, and the test of the
+# plugin's lint hook, which the tools' tests read or run.
+agy_plugin='^(plugins/westron/(plugin\.json|hooks\.json|install-agy\.sh)|tools/westron-lint-hook-test\.sh)$'
 # The raw-values lint (decisions/0019): its core, which tools/ compiles from the root package (whose manifest tools/
 # depends on by path) and whose names the generator's check of the block reads; its executable and command plugin,
 # whose sources the tools' tests read; and westron-lint.json, what the step raw-values reads, `package` too (through
@@ -202,7 +259,7 @@ site_inputs="$web_site|^platforms/web/(src|dist|catalog|generated)/"
 web_generate='^(platforms/web/(src|dist|catalog|tests/generated)/|spec/prototypes/|plugins/westron/skills/prototype/)'
 web_tools_reads='^(platforms/web/(src|dist|generated|design-system)/|spec/prototypes/|plugins/westron/skills/prototype/)'
 tools_steps=(
-  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$lint_core|$lint_entry|$web_tools_reads|$web_site|^Package\.swift$"
+  "tools|$tokens|$spec|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$agent_context_inputs|$skill|$plugin_sources|$agy_plugin|$lint_core|$lint_entry|$web_tools_reads|$web_site|^Package\.swift$"
   "raw-values|$westron_ui|$web_src|$web_site|$lint_core|$lint_entry"
   "generate|$tokens|$spec|$generated|$web_generate|$agent_context_inputs|$agent_context_outputs|$skill|$plugin_block|$lint_core"
   "tokens|$tokens"
@@ -214,7 +271,7 @@ tools_steps=(
   "site|$tokens|$spec|$agent_context_inputs|$skill|$westron_ui|$westron_contract|^platforms/apple/Sources/WestronTokens/|$site_inputs"
   "locks|^tools/apple/lock(-test)?\.sh$"
   "audit-scope|^tools/apple/(audit-scope|targeted-legs)(-test)?\.sh$|$apple_script|^platforms/apple/Catalog/CatalogUITests/|^\.github/workflows/accessibility-audit\.yml$|^platforms/apple/Sources/(WestronCatalog|WestronUI|WestronContract)/|^spec/(components|patterns)/"
-  "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/stop-checks\.sh$|^\.github/workflows/ci\.yml$|$apple_script"
+  "ci-scope|^tools/apple/ci-scope(-base|-test)?\.sh$|^\.claude/hooks/(stop-checks|post-edit)\.sh$|^\.github/workflows/ci\.yml$|$apple_script"
   "a11y-retry|^tools/apple/a11y-retry(-test)?\.sh$"
   "check-cache|^tools/apple/check-cache(-test)?\.sh$"
   "pages|^tools/apple/snapshot-pages(-test\.sh|\.swift)$"
@@ -255,7 +312,7 @@ if has '^tools/apple/input-source\.swift$|'"$toolchain"; then
 fi
 while IFS= read -r file; do
   [ -f "$file" ] && checks+=("jq -e . $(printf '%q' "$file") > /dev/null")
-done < <(grep -E '^platforms/apple/Snapshots/[^/]+/environment\.json$' <<< "$changed")
+done < <(grep -E '^platforms/apple/Snapshots/[^/]+/environment\.json$|^\.agents/[^/]+\.json$' <<< "$changed")
 has "$format_inputs" && checks+=("tools/apple/check.sh format")
 # The changes but the DocC catalogs, which only docs reads (above). Into a variable, not piped into `grep -q`, whose
 # early exit would fail the pipe under pipefail.
@@ -381,11 +438,16 @@ for check in "${checks[@]}"; do
   log=".build/agent/last-check.log"
   if ! bash -c "$check" > "$log" 2>&1; then
     echo "$fingerprint" > "$failed"
-    {
+    message="$(
       echo "Check failed: $check"
       grep -v "\[MT\]" "$log" | tail -40
       echo "Fix it and finish again. If it cannot be fixed, explain the reason to the human."
-    } >&2
+    )"
+    if [ "$agy" = true ]; then
+      agy_result="{\"decision\": \"continue\", \"reason\": $(json_string "$message")}"
+      exit 0
+    fi
+    echo "$message" >&2
     exit 2
   fi
 done

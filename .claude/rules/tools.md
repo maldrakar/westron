@@ -1,6 +1,8 @@
 ---
 paths:
   - "tools/**"
+trigger: glob
+globs: "**/tools/**"
 ---
 
 # Rules for tools/

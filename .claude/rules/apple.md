@@ -2,6 +2,8 @@
 paths:
   - "platforms/apple/**"
   - "Package.swift"
+trigger: glob
+globs: "**/platforms/apple/**, **/Package.swift"
 ---
 
 # Rules for Apple (SwiftUI)
