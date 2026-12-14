@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: Writes a prototype of a product's screens as an HTML page on westron's web library, in westron's handoff format, so that an agent can implement it on a platform. Use when asked to prototype, mock up or sketch a screen or flow of a product that uses westron, in Claude Code.
+description: Writes a prototype of a product's screens as an HTML page on westron's web library, in westron's handoff format, so that an agent can implement it on a platform. Use when asked to prototype, mock up or sketch a screen or flow of a product that uses westron.
 ---
 
 # Prototype a screen with westron
