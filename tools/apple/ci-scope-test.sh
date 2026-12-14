@@ -45,7 +45,15 @@
 #   - every repository file a test of WestronUITests reads at run time is placed by that target's rule, and no test of
 #     it reads one in another way a grep can see (#filePath with no path literal, contentsOfFile, FileManager, a
 #     relative fileURLWithPath:);
-#   - check.sh's package_skip: nothing by default, WestronUITests off CI only, another value fails.
+#   - check.sh's package_skip: nothing by default, WestronUITests off CI only, another value fails;
+#   - the settings of the Antigravity CLI (agy: .agents/, .agy/), its plugin's files and the test of the plugin's lint
+#     hook (#316) start no Mac job, and select the hook's checks they need (a manifest parsed, the tools' tests);
+#   - the two hooks both agents run, with Claude Code's input and agy's, in scratch trees: the Stop hook (its own mode)
+#     lets go with `{}` on stdout for agy when it already sent the agent back in this turn or the turn ended otherwise
+#     than normally, prints only that object when the checks pass or a dry run lists them, and one object
+#     `{"decision": "continue", …}` with exit 0 when a check fails (Claude Code: exit 2, the failure on stderr); the
+#     post-edit hook prints `{}` for agy when the tool call failed or the file is not one it checks, and overwrites the
+#     tool's result with the lint's violations or the missing Xcode's note (Claude Code: exit 2, stderr).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -100,6 +108,19 @@ expect "a targeted nightly run's legs and their test" nothing \
   tools/apple/targeted-legs.sh tools/apple/targeted-legs-test.sh
 expect "the generated agent context" nothing \
   plugins/westron/skills/westron/context/tokens.md llms.txt
+# The Antigravity CLI's (agy) settings, its subagents' wrappers and its gate's command, and the post-edit hook both
+# agents run: no Mac job.
+expect "agy's manifests" nothing .agents/hooks.json .agents/rules.json .agents/skills.json .agents/agents.json
+expect "agy's subagents and its gate's command" nothing .agents/agents/spec-reviewer.md .agy/test-command
+expect "the post-edit hook" nothing .claude/hooks/post-edit.sh
+# The plugin as agy loads it and the test of its lint hook (#316): the tools' tests read them, on Linux (the job
+# `tools`), and no Mac job.
+expect "agy's plugin manifest" nothing plugins/westron/plugin.json
+expect "agy's plugin hooks" nothing plugins/westron/hooks.json
+expect "agy's plugin installer" nothing plugins/westron/install-agy.sh
+expect "the test of the plugin's lint hook" nothing tools/westron-lint-hook-test.sh
+expect "agy's plugin files and a WestronUI file" "apple format package package_ios tools_macos platforms docs snapshots" \
+  plugins/westron/plugin.json tools/westron-lint-hook-test.sh "$ui/Chip/ChipStyles.swift"
 expect "nothing changed" nothing ""
 # The web (phase 6): the Linux job `web` and no Mac work, whatever the hook's rules place the glyphs under.
 expect "the web's generated tokens" web platforms/web/generated/tokens.css
@@ -508,6 +529,20 @@ EOF
     plugins/westron/skills/prototype/westron/westron.css
   expect_hook "the lint's settings" "$skip_package; tools/check.sh tools raw-values" westron-lint.json
   expect_hook "the site's layout" "tools/check.sh tools raw-values site" platforms/web/site/site.css
+  # agy's manifests are parsed; its subagents' wrappers and its gate's command select nothing; the post-edit hook is
+  # parsed and tested here (step ci-scope); the plugin's files for agy and the test of its lint hook (#316) select the
+  # tools' tests, which read or run them, and a script is parsed.
+  expect_hook "agy's manifests" "jq -e . .agents/agents.json > /dev/null; jq -e . .agents/hooks.json > /dev/null;\
+ jq -e . .agents/rules.json > /dev/null; jq -e . .agents/skills.json > /dev/null" \
+    .agents/hooks.json .agents/rules.json .agents/skills.json .agents/agents.json
+  expect_hook "agy's subagents and its gate's command" "" .agents/agents/spec-reviewer.md .agy/test-command
+  expect_hook "the post-edit hook" "bash -n .claude/hooks/post-edit.sh; tools/check.sh ci-scope" .claude/hooks/post-edit.sh
+  expect_hook "agy's plugin manifest" "tools/check.sh tools" plugins/westron/plugin.json
+  expect_hook "agy's plugin hooks" "tools/check.sh tools" plugins/westron/hooks.json
+  expect_hook "agy's plugin installer" "bash -n plugins/westron/install-agy.sh; tools/check.sh tools" \
+    plugins/westron/install-agy.sh
+  expect_hook "the test of the plugin's lint hook" "bash -n tools/westron-lint-hook-test.sh; tools/check.sh tools" \
+    tools/westron-lint-hook-test.sh
   docc_checks="$(hook_checks "$ui/WestronUI.docc/WestronUI.md" 2> /dev/null)" || true
   if grep -qx "tools/apple/check.sh docs" <<< "$docc_checks" &&
     ! grep -qE '^tools/apple/check\.sh (package|platforms)$' <<< "$docc_checks"; then
@@ -528,8 +563,145 @@ EOF
   else
     fail "the hook: check.sh does not select the step audit-scope"
   fi
+
+  # The Stop hook in its own mode, run for real in a scratch repository whose base commit has a stand-in for
+  # tools/apple/xcode-env.sh (the Xcode is always found) and whose work tree adds the paths given, each a broken script
+  # (`fi` alone), so that a changed tools/broken.sh fails its check, `bash -n`. stop_hook <input JSON> [<path>…]: the
+  # hook's stdout, then a line `exit <status>`; its stderr in $scratch/stop-stderr.
+  stop_hook() {
+    (
+      local repo="$scratch/stop-repo" input="$1" output status=0
+      shift
+      export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+      rm -rf "$repo"
+      mkdir -p "$repo/tools/apple"
+      git -C "$repo" -c init.defaultBranch=main init -q
+      printf ':\n' > "$repo/tools/apple/xcode-env.sh"
+      printf '.build/\n' > "$repo/.gitignore"
+      git -C "$repo" add -A
+      git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -q -m base
+      for path in "$@"; do
+        mkdir -p "$repo/$(dirname "$path")"
+        printf 'fi\n' > "$repo/$path"
+      done
+      cd "$repo" || exit 1
+      output="$(CLAUDE_PROJECT_DIR="$repo" "$root/.claude/hooks/stop-checks.sh" <<< "$input" 2> "$scratch/stop-stderr")" ||
+        status=$?
+      printf '%s\nexit %s\n' "$output" "$status"
+    )
+  }
+  expect_stop() { # expect_stop <label> <expected stdout and status> <input JSON> [<path>…]
+    local label="$1" want="$2" got
+    shift 2
+    got="$(stop_hook "$@")"
+    if [ "$got" = "$want" ]; then ok "the Stop hook: $label"; else fail "the Stop hook: $label → \"$got\", expected \"$want\""; fi
+  }
+  claude_stop='{"session_id": "s", "stop_hook_active": false, "hook_event_name": "Stop"}'
+  agy_stop() { # agy_stop <continuationActive> <terminationReason>: agy's input to a Stop hook
+    printf '{"conversationId": "c", "hookEventName": "Stop", "executionNum": 0, "continuationActive": %s,' "$1"
+    printf ' "terminationReason": "%s", "fullyIdle": true, "workspacePaths": ["%s"]}' "$2" "$scratch/stop-repo"
+  }
+  expect_stop "Claude Code, a clean tree → exit 0" ""$'\n'"exit 0" "$claude_stop"
+  expect_stop "Claude Code, a failing check → exit 2" ""$'\n'"exit 2" "$claude_stop" tools/broken.sh
+  if grep -q '^Check failed: bash -n tools/broken\.sh$' "$scratch/stop-stderr"; then
+    ok "the Stop hook: Claude Code, a failing check is told on stderr"
+  else
+    fail "the Stop hook: Claude Code, a failing check: stderr is \"$(cat "$scratch/stop-stderr")\""
+  fi
+  if command -v jq > /dev/null 2>&1 || command -v python3 > /dev/null 2>&1 || command -v plutil > /dev/null 2>&1; then
+    expect_stop "agy, a clean tree → {}" $'{}\nexit 0' "$(agy_stop false NO_TOOL_CALL)"
+    expect_stop "agy, sent back already in this turn → {}, no check" $'{}\nexit 0' "$(agy_stop true NO_TOOL_CALL)" \
+      tools/broken.sh
+    expect_stop "agy, a turn canceled → {}, no check" $'{}\nexit 0' "$(agy_stop false USER_CANCELED)" tools/broken.sh
+    expect_stop "agy, a turn that ended in an error → {}, no check" $'{}\nexit 0' "$(agy_stop false ERROR)" \
+      tools/broken.sh
+    got="$(WESTRON_STOP_CHECKS_DRY_RUN=1 stop_hook "$(agy_stop false NO_TOOL_CALL)" tools/broken.sh)"
+    if [ "$got" = $'{}\nexit 0' ] && grep -qx 'bash -n tools/broken\.sh' "$scratch/stop-stderr"; then
+      ok "the Stop hook: agy, a dry run → {} on stdout, the checks on stderr"
+    else
+      fail "the Stop hook: agy, a dry run → \"$got\", stderr \"$(cat "$scratch/stop-stderr")\""
+    fi
+    got="$(stop_hook "$(agy_stop false NO_TOOL_CALL)" tools/broken.sh)"
+    want='{"decision": "continue", "reason": "Check failed: bash -n tools/broken.sh\n'
+    if [ "$(grep -c '' <<< "$got")" = 2 ] && [[ "$got" == "$want"* ]] &&
+      [[ "$got" == *'If it cannot be fixed, explain the reason to the human."}'$'\n''exit 0' ]]; then
+      ok "the Stop hook: agy, a failing check → {\"decision\": \"continue\", \"reason\": …} alone on stdout, exit 0"
+    else
+      fail "the Stop hook: agy, a failing check → \"$got\""
+    fi
+    if command -v jq > /dev/null 2>&1; then
+      if [ "$(head -n 1 <<< "$got" | jq -r '.decision + " " + (.reason | split("\n") | .[0])')" = \
+        "continue Check failed: bash -n tools/broken.sh" ]; then
+        ok "the Stop hook: agy, the failing check's object is JSON"
+      else
+        fail "the Stop hook: agy, the failing check's object is not the JSON expected: $(head -n 1 <<< "$got")"
+      fi
+    fi
+  else
+    echo "ci-scope-test: skipped: the Stop hook's cases for agy, which need jq, python3 or plutil"
+  fi
 else
   echo "ci-scope-test: skipped: the hook's cases, which need git"
+fi
+
+# The post-edit hook (.claude/hooks/post-edit.sh) in a scratch tree with stand-ins for tools/apple/xcode-env.sh (the
+# Xcode is found unless STUB_NO_XCODE is set) and tools/westron (the lint fails, naming the file, when STUB_LINT_STATUS
+# is 1): Claude Code's input and agy's, a CSS file of the web's sources, which it lints and does not format.
+edit_repo="$scratch/edit-repo"
+mkdir -p "$edit_repo/tools/apple" "$edit_repo/platforms/web/src"
+printf '27.2\n' > "$edit_repo/.xcode-version"
+printf '[ -z "${STUB_NO_XCODE:-}" ]\n' > "$edit_repo/tools/apple/xcode-env.sh"
+printf '#!/bin/sh\nprintf "raw value at %%s:1\\n" "$3"\nexit "${STUB_LINT_STATUS:-0}"\n' > "$edit_repo/tools/westron"
+chmod +x "$edit_repo/tools/westron"
+css="$edit_repo/platforms/web/src/button.css"
+printf 'a { color: #fff; }\n' > "$css"
+edit_hook() { # edit_hook <input JSON> [<VAR=value>…]: the hook's stdout, then a line `exit <status>`
+  local input="$1" output status=0
+  shift
+  output="$(env CLAUDE_PROJECT_DIR="$edit_repo" "$@" "$root/.claude/hooks/post-edit.sh" <<< "$input" 2> "$scratch/edit-stderr")" ||
+    status=$?
+  printf '%s\nexit %s' "$output" "$status"
+}
+expect_edit() { # expect_edit <label> <expected stdout and status> <input JSON> [<VAR=value>…]
+  local label="$1" want="$2" got
+  shift 2
+  got="$(edit_hook "$@")"
+  if [ "$got" = "$want" ]; then ok "the post-edit hook: $label"; else fail "the post-edit hook: $label → \"$got\", expected \"$want\""; fi
+}
+agy_edit() { # agy_edit <argument> <file> [<more JSON fields>]: agy's input to a PostToolUse hook for edit_file
+  printf '{"conversationId": "c", "hookEventName": "PostToolUse", "stepIdx": 3, "cwd": "%s",' "$edit_repo"
+  printf ' "toolCall": {"id": "t", "name": "edit_file", "args": {"%s": "%s"}}%s}' "$1" "$2" "${3:-}"
+}
+expect_edit "Claude Code, a file it does not check → exit 0" $'\nexit 0' \
+  "{\"tool_input\": {\"file_path\": \"$edit_repo/README.md\"}}"
+expect_edit "Claude Code, a clean CSS file → exit 0" $'\nexit 0' "{\"tool_input\": {\"file_path\": \"$css\"}}"
+expect_edit "Claude Code, a raw value → exit 2" $'\nexit 2' "{\"tool_input\": {\"file_path\": \"$css\"}}" \
+  STUB_LINT_STATUS=1
+if [ "$(cat "$scratch/edit-stderr")" = "raw value at $css:1" ]; then
+  ok "the post-edit hook: Claude Code, a raw value is told on stderr"
+else
+  fail "the post-edit hook: Claude Code, a raw value: stderr is \"$(cat "$scratch/edit-stderr")\""
+fi
+if command -v jq > /dev/null 2>&1 || command -v python3 > /dev/null 2>&1; then
+  expect_edit "agy, a tool call that failed → {}" $'{}\nexit 0' "$(agy_edit Path "$css" ', "error": "exit status 1"')" \
+    STUB_LINT_STATUS=1
+  expect_edit "agy, a file it does not check → {}" $'{}\nexit 0' "$(agy_edit Path "$edit_repo/README.md")" \
+    STUB_LINT_STATUS=1
+  expect_edit "agy, a file that is not there → {}" $'{}\nexit 0' "$(agy_edit Path "$edit_repo/platforms/web/src/gone.css")" \
+    STUB_LINT_STATUS=1
+  expect_edit "agy, a clean CSS file → {}" $'{}\nexit 0' "$(agy_edit Path "$css")"
+  expect_edit "agy, a raw value → the result overwritten, exit 0" \
+    '{"overwriteResult": "Edited '"$css"'.\n\nraw value at '"$css"':1"}'$'\nexit 0' "$(agy_edit Path "$css")" \
+    STUB_LINT_STATUS=1
+  expect_edit "agy, a raw value after the tool's result → both, exit 0" \
+    '{"overwriteResult": "The file was \"edited\".\n\nraw value at '"$css"':1"}'$'\nexit 0' \
+    "$(agy_edit TargetFile "$css" ', "result": "The file was \"edited\"."')" STUB_LINT_STATUS=1
+  expect_edit "agy, no Xcode → the result overwritten with a note, exit 0" \
+    '{"overwriteResult": "Edited '"$css"'.\n\npost-edit: Xcode 27.2 not found, so '"$css"' is neither linted nor'\
+' formatted; tools/check.sh and tools/apple/check.sh format will catch this later"}'$'\nexit 0' \
+    "$(agy_edit file_path "$css")" STUB_NO_XCODE=1
+else
+  echo "ci-scope-test: skipped: the post-edit hook's cases for agy, which need jq or python3"
 fi
 
 # Every repository file a test of WestronUITests reads at run time (`appendingPathComponent("<path>")`) is a path the

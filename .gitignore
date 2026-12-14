@@ -13,3 +13,10 @@ CLAUDE.local.md
 
 # Claude Code subagent worktrees
 .claude/worktrees/
+
+# Personal Antigravity CLI (agy) settings
+.agents/settings.local.json
+GEMINI.local.md
+
+# Antigravity CLI (agy) subagent worktrees
+.agy/worktrees/
