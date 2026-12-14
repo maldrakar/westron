@@ -171,3 +171,14 @@ generated from the web library and the prototypes with their handoff (decisions/
 phase 6, the web. Then the Design System artifact and #36" becomes: the web library (#40, #39, #41, #42), then the
 Design System artifact and the prototypes, within phase 6, then #36 (decisions/0020, point 6.1). The body above is
 unchanged.
+
+## Note of 2026-12-14: Antigravity CLI (agy) plugin support
+
+`plugins/westron/` now ships Antigravity CLI's native root manifest (`plugins/westron/plugin.json` and
+`plugins/westron/hooks.json`) alongside Claude Code's (`.claude-plugin/plugin.json` and `hooks/hooks.json`, listed by
+`.claude-plugin/marketplace.json`), validated by `agy plugin validate plugins/westron`. Because `agy`'s workspace
+`.agents/plugins.json` loads plugins only from inside the product's repository root (skipping `../`, absolute paths, and
+external symlinks) and scans each listed directory one level deep, `plugins/westron/install-agy.sh` installs it at the
+project level without touching `~/.gemini/config/`: in copy mode into `.agents/plugins/westron`, or with `--checkout`
+pointing at `.build/checkouts/westron/plugins`. In `agy`, adoption starts with `/adopt` (in Claude Code,
+`/westron:adopt`). The body above is unchanged.

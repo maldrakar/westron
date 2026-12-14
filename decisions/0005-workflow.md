@@ -68,3 +68,7 @@ by the owner on 2026-12-05.
 - A parity gap between platforms with no record in the contract is a bug.
 - Component code has no raw values, only tokens.
 - Instead of saying "tests passed", the agent shows the command output or a screenshot.
+
+## Note of 2026-12-14: Antigravity CLI (.agents/)
+
+`.agents/` at the repository root mirrors `.claude/` for Antigravity CLI (`agy`) without duplicating prose: `.agents/skills.json` points to `.claude/skills` (`/new-component`, `/implement-platform`, `/visual-check`, `/release`), `.agents/rules.json` points to `.claude/rules` (`apple.md`, `tools.md`, carrying both `paths:` and `trigger: glob` / `globs:`), `.agents/agents.json` points to `.agents/agents/` (`spec-reviewer`, `a11y-auditor`, pointing to `.claude/agents/`), and `.agents/hooks.json` runs `.claude/hooks/post-edit.sh` (`PostToolUse`) and `.claude/hooks/stop-checks.sh` (`Stop`). Both hook scripts handle Claude Code and `agy` JSON contracts.
