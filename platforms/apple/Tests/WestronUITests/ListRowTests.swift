@@ -268,7 +268,9 @@ struct ListRowTests {
     }
 
     /// Also when the product sets the title's role, and right to left.
-    @Test("the bar: at the highlight's leading edge, stroke.thick wide, inset by the radius, in light and dark")
+    @Test(
+        "the bar: at the highlight's leading edge, stroke.thick wide, inset by min(radius, space.150), in light and dark"
+    )
     func barDrawn() throws {
         for scheme in [ColorScheme.light, .dark] {
             for ownRole in [false, true] {
@@ -281,11 +283,11 @@ struct ListRowTests {
                     .environment(\.colorScheme, scheme))
                 let bar = try #require(probe["bar"], "\(scheme) \(ownRole)")
                 let highlight = try #require(probe["highlight"])
-                let radius = CGFloat(ListRowMetrics.radius)
+                let inset = min(CGFloat(ListRowMetrics.radius), CGFloat(Westron.Dimension.space150))
                 #expect(abs(bar.minX - highlight.minX) < 0.5, "\(bar) \(highlight)")
                 #expect(abs(bar.width - CGFloat(Westron.Dimension.stroke.thick)) < 0.5, "\(bar)")
-                #expect(abs(bar.minY - (highlight.minY + radius)) < 0.5, "\(bar) \(highlight)")
-                #expect(abs(bar.maxY - (highlight.maxY - radius)) < 0.5, "\(bar) \(highlight)")
+                #expect(abs(bar.minY - (highlight.minY + inset)) < 0.5, "\(bar) \(highlight)")
+                #expect(abs(bar.maxY - (highlight.maxY - inset)) < 0.5, "\(bar) \(highlight)")
                 #expect(probe["ring"] == nil)
             }
         }
@@ -362,6 +364,30 @@ struct ListRowTests {
         let settled = try await SettledDraw.of(
             view.environment(\.colorScheme, .light), scale: Drawn.scale, label: "ListRowTests.\(label)")
         return Drawn(width: settled.width, height: settled.height, bytes: settled.bytes)
+    }
+
+    @Test("the selected bar is clipped to the highlight's rounded corners")
+    func barClippedToHighlight() async throws {
+        func row() -> some View {
+            ListRow {
+                Color.clear.frame(width: 80, height: 36)
+            }
+            .selected(true)
+            .listRowProbed("row")
+            .frame(width: 320)
+        }
+        let probe = show(row())
+        let frame = try #require(probe["row"])
+        #expect(frame.height >= 48 - 0.5, "\(frame)")
+        let drawn = try await draw(row(), label: "barClippedToHighlight: a 48 pt selected row")
+        // Halfway down the row, the bar shows at the leading edge.
+        let middle = frame.height / 2
+        #expect(
+            drawn.shows(.border.focus, x: 1, y: middle),
+            "\(String(describing: drawn.color(x: 1, y: middle)))")
+        // Near the unclipped bar tip, outside the continuous 24 pt corner, the pixel is clipped out.
+        let tip = drawn.color(x: 0.5, y: 12.5)
+        #expect((tip?.opacity ?? 1) < 0.05, "\(String(describing: tip))")
     }
 
     @Test("the drop target's ring is drawn over the row's content: where a guide crosses the ring, the ring shows")

@@ -28,7 +28,9 @@ of the product's own for a padding, a gap, a radius, a line or a size. The desig
 - `radius.control` → `.radius.control` (8 pt): A control westron draws with corners: a segmented control, the focus ring
   around an inline text field. 8 px, a quarter of a 32 px control. A button and a one-line framed text field are
   capsules; a multiline framed text field takes radius.150 (decisions/0013, revision of 2026-11-20).
-- `radius.row` → `.radius.row` (8 pt): The highlight of a row under the pointer or selected.
+- `radius.row` → `.radius.row` (24 pt): The highlight of a row under the pointer or selected: 24 px, giving single-line
+  rows capsule ends while taller multi-line rows keep 24 px rounded corners without cutting into wrapped lines
+  (decisions/0013, revision of 2026-12-16).
 - `radius.card` → `.radius.card` (12 pt): A card or a panel on the canvas.
 - `radius.overlay` → `.radius.overlay` (12 pt): A popover or a menu westron draws; system ones keep their own.
 - `radius.sheet` → `.radius.sheet` (16 pt): A sheet or a dialog westron draws.

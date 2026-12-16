@@ -116,8 +116,8 @@ description: >-
   control put in a slot against this contract, a Button, a selectable or pressable Chip or a TextField, dims itself as
   it does alone, inside the row's dimming: twice.
   A selected row draws a bar at its highlight's leading edge, inside it: bar.width wide, in bar.color, from the
-  highlight's top to its bottom each inset by container.radius, so that it reads as a bar on the highlight's straight
-  side, with round ends, in every theme. Selection is so shown by a mark that is neither the tint, which stands 1.16:1
+  highlight's top to its bottom each inset by the lesser of container.radius and space.150, clipped to the highlight, so
+  that it stays visible inside the highlight's leading edge with round ends, in every theme. Selection is so shown by a mark that is neither the tint, which stands 1.16:1
   off the canvas in light, nor the title's weight, which a product that sets its title's role does not get. A selected
   row's title is also set in typography.body.strong, its emphasized weight, where the product has set no other role,
   a second cue. A selected row that is also a drop target keeps its bar, which meets the ring's leading side in the

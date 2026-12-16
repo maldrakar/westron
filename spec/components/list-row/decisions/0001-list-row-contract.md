@@ -509,7 +509,8 @@ levels 1 to 3 keeps half the width or more. Not built. The contract's guidance: 
 (`lineLimit(1)`) only below the accessibility sizes.
 
 **D3. A bar on a selected row, in every theme.** At the highlight's leading edge, inside it, `stroke.thick` wide, in
-`color.border.focus`, inset vertically by `radius.row`, rounded ends, mirrored right to left. The high-contrast ring on
+`color.border.focus`, inset vertically by `radius.row` (revised on 2026-12-16, #327: inset vertically by the lesser of
+`container.radius` and `space.150`, clipped to the highlight), rounded ends, mirrored right to left. The high-contrast ring on
 selected is gone: a ring means a drop target only. The bold title stays as a second cue, and the bar carries the
 selection where a product sets the title's role. The tint is not the signal: `background.selected` and
 `background.pressed` stand at equal luminance in some themes, which is acceptable with the bar, since a pressed row has
@@ -709,6 +710,13 @@ applies it to both (`ListRowMetrics.slotRole`); the `tokens` block said it of th
 binds `leading.font` and `trailing.font` to `typography.body.regular` as well, so that every source that reads the
 bindings, such as the agent context's list of slots that take a role with no call, finds all four. Nothing drawn
 changes, and no generated file under `platforms/apple/` does.
+
+## Revision of 2026-12-16: capsule row radius and clamped bar inset (#327)
+
+`radius.row` moved from `radius.100` (8 px) to `radius.300` (24 px) so single-line row highlights draw capsule ends
+while taller multi-line rows keep 24 px rounded corners (`decisions/0013`, revision of 2026-12-16). Because insetting
+D3's selected bar top and bottom by `radius.row` would collapse the bar on 28–44 px rows, the bar is now inset
+vertically by the lesser of `container.radius` and `space.150` (12 px) and clipped to the highlight shape.
 
 ## Open points
 

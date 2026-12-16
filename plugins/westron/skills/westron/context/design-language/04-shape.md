@@ -24,14 +24,15 @@ This chapter says why. The values are in decisions/0013 and in `tokens/semantic/
   | Token | For |
   |---|---|
   | `radius.control` | A segmented control westron draws, the focus ring of an inline field; a button and a one-line field are capsules, a multiline field takes `radius.150` |
-  | `radius.row` | The highlight of a row under the pointer or selected |
+  | `radius.row` | The highlight of a row under the pointer or selected: `radius.300` (24 px), giving single-line rows capsule ends while taller multi-line rows keep 24 px rounded corners (`decisions/0013`, revision of 2026-12-16) |
   | `radius.card` | A card or a panel on the canvas |
   | `radius.overlay` | A popover or a menu westron draws; system ones keep their own |
   | `radius.sheet` | A sheet or a dialog westron draws |
 
-- **A larger thing has a larger corner, within limits.** Controls and rows have the smallest corner, cards and overlays
-  a larger one, sheets the largest. Container corners stay modest. A large corner pushes content away from the edge,
-  and that costs room in a table or a log.
+- **A larger thing has a larger corner, within limits.** Controls have the smallest corner, cards and overlays
+  a larger one, sheets the largest; row highlights take `radius.300` (24 px) so single-line rows draw capsule ends
+  while taller multi-line rows keep 24 px rounded corners (`decisions/0013`, revision of 2026-12-16). Container corners
+  stay modest. A large corner pushes content away from the edge, and that costs room in a table or a log.
 - **The roles sit on one ladder.** `radius.25` to `radius.400` are steps of the space ladder (chapter 06): `radius.100`
   equals `space.100`. So a corner and the padding inside it come from one scale and stay in proportion.
 - **A capsule is the platform's capsule.** Buttons, one-line text fields, tags and badges are capsules: fully round

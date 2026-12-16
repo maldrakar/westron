@@ -4,7 +4,8 @@ Date: 2026-11-15. Status: accepted. The owner chose direction B on the direction
 comfortable. Revised 2026-11-16: control heights and the disabled opacity. Revised 2026-11-18: the roles of the
 spacing rhythm and where the page margin applies. Revised 2026-11-20: buttons are capsules, the iOS control heights,
 the minimum hit target; then filled fields, a capsule on one line, and the check's quiet ring. Revised 2026-11-23:
-the floating button's glass, the one exception to flat fills (decisions/0015).
+the floating button's glass, the one exception to flat fills (decisions/0015). Revised 2026-12-16: `radius.row` moves
+from `radius.100` (8 px) to `radius.300` (24 px) for capsule-ended single-line row highlights (#327).
 
 ## Context
 
@@ -75,7 +76,7 @@ The owner chose B: the soft shape and its rhythm, with the cobalt palette (decis
   | Token | Radius | For |
   |---|---|---|
   | `radius.control` | 8 | a button, a field, a segmented control westron draws |
-  | `radius.row` | 8 | the highlight of a row under the pointer or selected |
+  | `radius.row` | 24 (was 8; revised 2026-12-16) | the highlight of a row under the pointer or selected |
   | `radius.card` | 12 | a card or a panel on the canvas |
   | `radius.overlay` | 12 | a popover or a menu westron draws |
   | `radius.sheet` | 16 | a sheet or a dialog westron draws |
@@ -261,6 +262,12 @@ existing ladder, with no new role token (`radius.field` aliasing it is the propo
 field's horizontal padding is Button's, `space.200`, `space.250` and `space.300`; a multiline field holds its lines off
 its edges by `space.50`, `space.100` and `space.150`, which keeps a field of one line as tall as a single one; in high
 contrast the check's ring is `border.strong`, as the coordinator assumed, awaiting the owner's confirmation.
+
+## Revision of 2026-12-16
+
+`radius.row` moves from `radius.100` (8 px) to `radius.300` (24 px) (#327). Single-line row highlights (28–44 px tall)
+now draw capsule ends, matching buttons and one-line fields, while taller multi-line accessibility rows keep 24 px
+rounded corners instead of cutting into wrapped lines.
 
 ## Why
 

@@ -140,29 +140,30 @@ then dims itself once at opacity.disabled while the row dims the rest (the Discl
 the chevron's cell nor a Checkbox at the start is ever dimmed twice. Another control put in a slot against this
 contract, a Button, a selectable or pressable Chip or a TextField, dims itself as it does alone, inside the row's
 dimming: twice. A selected row draws a bar at its highlight's leading edge, inside it: bar.width wide, in bar.color,
-from the highlight's top to its bottom each inset by container.radius, so that it reads as a bar on the highlight's
-straight side, with round ends, in every theme. Selection is so shown by a mark that is neither the tint, which stands
-1.16:1 off the canvas in light, nor the title's weight, which a product that sets its title's role does not get. A
-selected row's title is also set in typography.body.strong, its emphasized weight, where the product has set no other
-role, a second cue. A selected row that is also a drop target keeps its bar, which meets the ring's leading side in the
-same blue. A press tints the row in motion.press and does not scale it: a row is as wide as its list, and a scale would
-move its edges against the rows beside it (decisions/0001, Q6; design-language/05). Hover, selection and dropTarget
-change the highlight in motion.fade; Reduce Motion keeps these fades (design-language/05). Drag and drop. The place a
-dragged row would land between two rows is the mark `insertion`: Rule(purpose: insertion) (spec/components/rule, #116),
-drawn over the row's top or bottom edge at the level the drop would take, from the leading edge of that level's leading
-slot to the row's trailing padding; no gap opens and no dashed slot is drawn, on any platform (decisions/0001, Q4). The
-mark does not travel: moved to another edge or level, the old mark fades out and the new one in, in motion.fade. It is
-drawn above the rows beside it in one stack, so that the next row's highlight never covers the half of a bottom mark
-that stands on it, and whole beside a disabled row: it shows where a drop lands, which the disabled row does not own. In
-a List each row is a cell of its own, which the row cannot draw above: what a mark shows there differs by platform
-(platforms; decisions/0001, "The insertion mark in a List"). What a drag carries, the lifted copy, is a ListRow on a
-dragged Surface; the row it was lifted from stays as the system's drag leaves it. Neither the mark nor dropTarget is
-announced: a drag has another way, a menu item or a named accessibility action, which is the product's
-(design-language/08, "Every gesture has another way"). Swipe actions are not this component's: they are the system's
-.swipeActions in a List, and the pilot's own gesture elsewhere until OS 27 (decisions/0014, open point 3;
-decisions/0001, "Swipe"). In a right-to-left language the row mirrors: the leading slot and the indent from the right,
-the guides under it, the selected row's bar at the right edge, the trailing slot and the chevron's cell at the left. The
-row has no size option: the compact density's row sizes arrive with #33, and the default density is the only one.
+from the highlight's top to its bottom each inset by the lesser of container.radius and space.150, clipped to the
+highlight, so that it stays visible inside the highlight's leading edge with round ends, in every theme. Selection is so
+shown by a mark that is neither the tint, which stands 1.16:1 off the canvas in light, nor the title's weight, which a
+product that sets its title's role does not get. A selected row's title is also set in typography.body.strong, its
+emphasized weight, where the product has set no other role, a second cue. A selected row that is also a drop target
+keeps its bar, which meets the ring's leading side in the same blue. A press tints the row in motion.press and does not
+scale it: a row is as wide as its list, and a scale would move its edges against the rows beside it (decisions/0001, Q6;
+design-language/05). Hover, selection and dropTarget change the highlight in motion.fade; Reduce Motion keeps these
+fades (design-language/05). Drag and drop. The place a dragged row would land between two rows is the mark `insertion`:
+Rule(purpose: insertion) (spec/components/rule, #116), drawn over the row's top or bottom edge at the level the drop
+would take, from the leading edge of that level's leading slot to the row's trailing padding; no gap opens and no dashed
+slot is drawn, on any platform (decisions/0001, Q4). The mark does not travel: moved to another edge or level, the old
+mark fades out and the new one in, in motion.fade. It is drawn above the rows beside it in one stack, so that the next
+row's highlight never covers the half of a bottom mark that stands on it, and whole beside a disabled row: it shows
+where a drop lands, which the disabled row does not own. In a List each row is a cell of its own, which the row cannot
+draw above: what a mark shows there differs by platform (platforms; decisions/0001, "The insertion mark in a List").
+What a drag carries, the lifted copy, is a ListRow on a dragged Surface; the row it was lifted from stays as the
+system's drag leaves it. Neither the mark nor dropTarget is announced: a drag has another way, a menu item or a named
+accessibility action, which is the product's (design-language/08, "Every gesture has another way"). Swipe actions are
+not this component's: they are the system's .swipeActions in a List, and the pilot's own gesture elsewhere until OS 27
+(decisions/0014, open point 3; decisions/0001, "Swipe"). In a right-to-left language the row mirrors: the leading slot
+and the indent from the right, the guides under it, the selected row's bar at the right edge, the trailing slot and the
+chevron's cell at the left. The row has no size option: the compact density's row sizes arrive with #33, and the default
+density is the only one.
 
 ## On Apple
 

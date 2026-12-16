@@ -39,8 +39,8 @@
       "$description": "A control westron draws with corners: a segmented control, the focus ring around an inline text field. 8 px, a quarter of a 32 px control. A button and a one-line framed text field are capsules; a multiline framed text field takes radius.150 (decisions/0013, revision of 2026-11-20)."
     },
     "row": {
-      "$value": "{radius.100}",
-      "$description": "The highlight of a row under the pointer or selected."
+      "$value": "{radius.300}",
+      "$description": "The highlight of a row under the pointer or selected: 24 px, giving single-line rows capsule ends while taller multi-line rows keep 24 px rounded corners without cutting into wrapped lines (decisions/0013, revision of 2026-12-16)."
     },
     "card": {
       "$value": "{radius.150}",
