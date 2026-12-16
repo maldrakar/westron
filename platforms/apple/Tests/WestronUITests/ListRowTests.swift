@@ -366,6 +366,30 @@ struct ListRowTests {
         return Drawn(width: settled.width, height: settled.height, bytes: settled.bytes)
     }
 
+    @Test("the selected bar is clipped to the highlight's rounded corners")
+    func barClippedToHighlight() async throws {
+        func row() -> some View {
+            ListRow {
+                Color.clear.frame(width: 80, height: 36)
+            }
+            .selected(true)
+            .listRowProbed("row")
+            .frame(width: 320)
+        }
+        let probe = show(row())
+        let frame = try #require(probe["row"])
+        #expect(frame.height >= 48 - 0.5, "\(frame)")
+        let drawn = try await draw(row(), label: "barClippedToHighlight: a 48 pt selected row")
+        // Halfway down the row, the bar shows at the leading edge.
+        let middle = frame.height / 2
+        #expect(
+            drawn.shows(.border.focus, x: 1, y: middle),
+            "\(String(describing: drawn.color(x: 1, y: middle)))")
+        // Near the unclipped bar tip, outside the continuous 24 pt corner, the pixel is clipped out.
+        let tip = drawn.color(x: 0.5, y: 12.5)
+        #expect((tip?.opacity ?? 1) < 0.05, "\(String(describing: tip))")
+    }
+
     @Test("the drop target's ring is drawn over the row's content: where a guide crosses the ring, the ring shows")
     func ringOverContent() async throws {
         func row() -> some View {

@@ -200,9 +200,24 @@ function measureRows({ cells, sections, supplement }) {
           check(`container.opacity on ${child.className}`, getComputedStyle(child).opacity, opacity === null ? "1" : probe({ opacity: v(opacity) }, "opacity"));
         }
         const bar = getComputedStyle(title, "::before");
+        const barRadius = px(v(tokens["container.radius"]));
+        const barInset = Math.min(barRadius, px(v("space.150")));
         check("bar.color", bar.backgroundColor, color(tokens["bar.color"]));
         if (tokens["bar.width"] !== null) check("bar.width", bar.width, `${px(v(tokens["bar.width"]))}px`);
         check("the bar at the leading edge", bar.getPropertyValue(rtl ? "right" : "left"), "0px");
+        check("the bar's top inset", bar.top, `${barInset}px`);
+        check("the bar's bottom inset", bar.bottom, `${barInset}px`);
+        const expectedBarClip = probe(
+          {
+            "clip-path": rtl
+              ? `inset(${-barInset}px 0px ${-barInset}px ${-2 * barRadius}px round ${barRadius}px)`
+              : `inset(${-barInset}px ${-2 * barRadius}px ${-barInset}px 0px round ${barRadius}px)`,
+          },
+          "clip-path",
+        );
+        if (!bar.clipPath.startsWith("inset(") || bar.clipPath !== expectedBarClip) {
+          problems.push(`${at}: the bar's clip-path is ${JSON.stringify(bar.clipPath)}, expected ${JSON.stringify(expectedBarClip)}`);
+        }
         const ring = getComputedStyle(title, "::after");
         check("ring.color", ring.borderTopColor, color(tokens["ring.color"]));
         if (tokens["ring.width"] !== null) check("ring.width", ring.borderTopWidth, `${px(v(tokens["ring.width"]))}px`);
@@ -581,6 +596,22 @@ test("selected tints the row, sets the title in body.strong and draws the bar at
     await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--westron-typography-body-strong-font-weight").trim()),
   );
   expect(await computed(page, "#inbox .westron-list-row__title", "background-color", "::before")).toBe(await tokenColor(page, "color.border.focus"));
+  const expectedBar = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.paddingTop = "min(var(--westron-radius-row), var(--westron-space-150))";
+    probe.style.clipPath =
+      "inset(calc(-1 * min(var(--westron-radius-row), var(--westron-space-150))) calc(-2 * var(--westron-radius-row)) calc(-1 * min(var(--westron-radius-row), var(--westron-space-150))) 0 round var(--westron-radius-row))";
+    document.body.append(probe);
+    const style = getComputedStyle(probe);
+    const result = { inset: style.paddingTop, clipPath: style.clipPath };
+    probe.remove();
+    return result;
+  });
+  expect(await computed(page, "#inbox .westron-list-row__title", "top", "::before")).toBe(expectedBar.inset);
+  expect(await computed(page, "#inbox .westron-list-row__title", "bottom", "::before")).toBe(expectedBar.inset);
+  const barClip = await computed(page, "#inbox .westron-list-row__title", "clip-path", "::before");
+  expect(barClip.startsWith("inset(")).toBe(true);
+  expect(barClip).toBe(expectedBar.clipPath);
   await page.evaluate(() => document.getElementById("inbox-action").setAttribute("aria-current", "false"));
   await settle(page);
   expect(await computed(page, "#inbox", "background-color")).toBe("rgba(0, 0, 0, 0)");
@@ -643,6 +674,21 @@ test("right to left: the indent and the slots from the right, the bar at the rig
   expect(await computed(page, "#rtl", "padding-right")).toBe(`${12 + 2 * 24}px`);
   expect(await computed(page, "#rtl", "padding-left")).toBe("12px");
   expect(await computed(page, "#rtl .westron-list-row__title", "right", "::before")).toBe("0px");
+  expect(await computed(page, "#rtl .westron-list-row__title", "top", "::before")).toBe("12px");
+  expect(await computed(page, "#rtl .westron-list-row__title", "bottom", "::before")).toBe("12px");
+  const rtlBarClip = await computed(page, "#rtl .westron-list-row__title", "clip-path", "::before");
+  expect(rtlBarClip.startsWith("inset(")).toBe(true);
+  expect(rtlBarClip).toBe(
+    await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.clipPath =
+        "inset(calc(-1 * min(var(--westron-radius-row), var(--westron-space-150))) 0 calc(-1 * min(var(--westron-radius-row), var(--westron-space-150))) calc(-2 * var(--westron-radius-row)) round var(--westron-radius-row))";
+      document.body.append(probe);
+      const value = getComputedStyle(probe).clipPath;
+      probe.remove();
+      return value;
+    }),
+  );
   const seen = await page.evaluate(() => {
     const row = document.getElementById("rtl").getBoundingClientRect();
     const leading = document.querySelector("#rtl .westron-list-row__leading").getBoundingClientRect();

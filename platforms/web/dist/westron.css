@@ -3848,9 +3848,9 @@
   }
 
   /* The selected bar, bar.color at bar.width, on the highlight's leading edge inset by the lesser of container.radius
-     and space.150; and the drop target's ring, ring.color at ring.width inside the edge, over the content. The title's
-     pseudo-elements, the row their containing block, so a title cut to one line does not cut them; both fade in
-     motion.fade. */
+     and space.150, clipped to the highlight's rounded shape; and the drop target's ring, ring.color at ring.width
+     inside the edge, over the content. The title's pseudo-elements, the row their containing block, so a title cut to
+     one line does not cut them; both fade in motion.fade. */
   .westron-list-row__title::before,
   .westron-list-row__title::after {
     content: "";
@@ -3864,12 +3864,25 @@
   }
 
   .westron-list-row__title::before {
+    --_row-bar-inset: min(var(--westron-radius-row), var(--westron-space-150));
     inset-inline-start: 0;
-    inset-block: min(var(--westron-radius-row), var(--westron-space-150));
+    inset-block: var(--_row-bar-inset);
     inline-size: var(--westron-stroke-thick);
     border-radius: 9999px; /* westron-lint: allow a capsule, the bar's round ends */
     background-color: transparent;
+    clip-path: inset(
+      calc(-1 * var(--_row-bar-inset)) calc(-2 * var(--westron-radius-row)) calc(-1 * var(--_row-bar-inset)) 0
+        round var(--westron-radius-row)
+    );
     transition-property: background-color;
+  }
+
+  .westron-list-row:dir(rtl) > .westron-list-row__title::before,
+  .westron-list-row:dir(rtl) > .westron-list-row__action > .westron-list-row__title::before {
+    clip-path: inset(
+      calc(-1 * var(--_row-bar-inset)) 0 calc(-1 * var(--_row-bar-inset)) calc(-2 * var(--westron-radius-row))
+        round var(--westron-radius-row)
+    );
   }
 
   .westron-list-row__title::after {
