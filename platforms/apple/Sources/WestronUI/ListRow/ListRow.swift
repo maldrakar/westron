@@ -312,16 +312,18 @@ private struct ListRowHighlight: ViewModifier {
                         shape.fill(background)
                             .listRowProbed("highlight")
                     }
-                    // A selected row's bar, at the highlight's leading edge and inside it, as long as the highlight's
-                    // straight side: a cue of selection that is neither the tint nor the title's weight.
+                    // A selected row's bar, at the highlight's leading edge and inside it, inset vertically by the
+                    // lesser of `container.radius` and `space.150` and clipped to the highlight shape: a cue of
+                    // selection that is neither the tint nor the title's weight.
                     if let barColor = tokens.barColor, let barWidth = tokens.barWidth {
                         Capsule(style: .continuous)
                             .fill(barColor)
                             .frame(width: CGFloat(barWidth))
                             .listRowProbed("bar")
-                            .padding(.vertical, radius)
+                            .padding(.vertical, min(radius, CGFloat(Westron.Dimension.space150)))
                     }
                 }
+                .clipShape(shape)
                 // The tint of a press in `motion.press`; of the pointer, the selection and a drop in `motion.fade`.
                 .animation(ListRowMotion.highlight, value: effective.contains(.hover))
                 .animation(ListRowMotion.highlight, value: effective.contains(.selected))

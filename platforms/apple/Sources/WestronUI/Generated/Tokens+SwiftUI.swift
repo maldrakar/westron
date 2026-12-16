@@ -102,7 +102,9 @@ extension CGFloat {
             CGFloat(Westron.Dimension.radius.control)
         }
 
-        /// The highlight of a row under the pointer or selected.
+        /// The highlight of a row under the pointer or selected: 24 px, giving single-line rows capsule ends while
+        /// taller multi-line rows keep 24 px rounded corners without cutting into wrapped lines (decisions/0013,
+        /// revision of 2026-12-16).
         public static var row: CGFloat {
             CGFloat(Westron.Dimension.radius.row)
         }

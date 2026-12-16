@@ -268,7 +268,9 @@ struct ListRowTests {
     }
 
     /// Also when the product sets the title's role, and right to left.
-    @Test("the bar: at the highlight's leading edge, stroke.thick wide, inset by the radius, in light and dark")
+    @Test(
+        "the bar: at the highlight's leading edge, stroke.thick wide, inset by min(radius, space.150), in light and dark"
+    )
     func barDrawn() throws {
         for scheme in [ColorScheme.light, .dark] {
             for ownRole in [false, true] {
@@ -281,11 +283,11 @@ struct ListRowTests {
                     .environment(\.colorScheme, scheme))
                 let bar = try #require(probe["bar"], "\(scheme) \(ownRole)")
                 let highlight = try #require(probe["highlight"])
-                let radius = CGFloat(ListRowMetrics.radius)
+                let inset = min(CGFloat(ListRowMetrics.radius), CGFloat(Westron.Dimension.space150))
                 #expect(abs(bar.minX - highlight.minX) < 0.5, "\(bar) \(highlight)")
                 #expect(abs(bar.width - CGFloat(Westron.Dimension.stroke.thick)) < 0.5, "\(bar)")
-                #expect(abs(bar.minY - (highlight.minY + radius)) < 0.5, "\(bar) \(highlight)")
-                #expect(abs(bar.maxY - (highlight.maxY - radius)) < 0.5, "\(bar) \(highlight)")
+                #expect(abs(bar.minY - (highlight.minY + inset)) < 0.5, "\(bar) \(highlight)")
+                #expect(abs(bar.maxY - (highlight.maxY - inset)) < 0.5, "\(bar) \(highlight)")
                 #expect(probe["ring"] == nil)
             }
         }

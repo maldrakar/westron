@@ -645,9 +645,10 @@
     letter-spacing: var(--westron-typography-body-strong-letter-spacing);
   }
 
-  /* The selected bar, bar.color at bar.width, on the highlight's leading edge inset by container.radius; and the
-     drop target's ring, ring.color at ring.width inside the edge, over the content. The title's pseudo-elements, the
-     row their containing block, so a title cut to one line does not cut them; both fade in motion.fade. */
+  /* The selected bar, bar.color at bar.width, on the highlight's leading edge inset by the lesser of container.radius
+     and space.150; and the drop target's ring, ring.color at ring.width inside the edge, over the content. The title's
+     pseudo-elements, the row their containing block, so a title cut to one line does not cut them; both fade in
+     motion.fade. */
   .westron-list-row__title::before,
   .westron-list-row__title::after {
     content: "";
@@ -662,7 +663,7 @@
 
   .westron-list-row__title::before {
     inset-inline-start: 0;
-    inset-block: var(--westron-radius-row);
+    inset-block: min(var(--westron-radius-row), var(--westron-space-150));
     inline-size: var(--westron-stroke-thick);
     border-radius: 9999px; /* westron-lint: allow a capsule, the bar's round ends */
     background-color: transparent;

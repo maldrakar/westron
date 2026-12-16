@@ -2635,8 +2635,10 @@ extension Westron.Dimension {
         /// text field takes radius.150 (decisions/0013, revision of 2026-11-20).
         public static let control = Westron.Dimension(name: "radius.control", value: 8)
 
-        /// The highlight of a row under the pointer or selected.
-        public static let row = Westron.Dimension(name: "radius.row", value: 8)
+        /// The highlight of a row under the pointer or selected: 24 px, giving single-line rows capsule ends while
+        /// taller multi-line rows keep 24 px rounded corners without cutting into wrapped lines (decisions/0013,
+        /// revision of 2026-12-16).
+        public static let row = Westron.Dimension(name: "radius.row", value: 24)
 
         /// A card or a panel on the canvas.
         public static let card = Westron.Dimension(name: "radius.card", value: 12)
