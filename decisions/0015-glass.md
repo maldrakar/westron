@@ -9,7 +9,8 @@ where the CI runner does not draw them the same twice ("Note of 2026-11-24"). On
 westron lays an underlay over a floating secondary's glass, `color.background.surface` at the new `opacity.underlay`,
 after OS 27's glass turned the label illegible (#185, "Note of 2026-12-01"), and, the same day, that the underlay
 takes no outline in the high-contrast themes ("Note of 2026-12-02"). On 2026-12-05 the snapshot job split into a leg a
-platform, and its artifacts' names with it (#265, "Note of 2026-12-05").
+platform, and its artifacts' names with it (#265, "Note of 2026-12-05"). On 2026-12-18 the owner decided how dynamic
+Liquid Glass control groups and adaptive bars transition across modes on Apple from OS 26 (#329, "Note of 2026-12-18").
 
 ## Decision
 
@@ -1168,3 +1169,33 @@ the iOS leg's job summary. What is compared, and what is not, is unchanged.
 - The implementation (#121's next step, `/implement-platform button apple`) starts by measuring glass in the matrix's
   two render paths, then adds the argument to `ButtonVariantStyle`, the supplements for the ground and the fallback,
   the catalog entry and the behavior tests (the press on glass, disabled, the hit area of a floating button).
+
+## Note of 2026-12-18: dynamic Liquid Glass control groups on Apple (#329)
+
+On 2026-12-18 the owner decided how dynamic Liquid Glass control groups and adaptive bars transition across modes on
+Apple from OS 26 (#329), following the pilot (`todo-app#285`, iPhone Lists bottom bar), where an adaptive `.bottomBar`
+item with `.sharedBackgroundVisibility(.hidden)` unifies circular buttons, menus, and a stretched search capsule at a
+token control size (`.size.control.l`).
+
+In the pilot comparison across five transition approaches — custom `Animatable` layout geometry, `.move`, `.smooth`,
+default `.bouncy` (`0.50 s`), and `.bouncy(duration: Westron.Transition.toggle.duration)` (`0.25 s`) — custom
+`Animatable` frame interpolation fought Liquid Glass's native geometry, `.move` and `.smooth` lacked the elastic
+character of Liquid Glass, and default `.bouncy` (`0.50 s`) felt sluggish against westron's UI timing. Laying controls
+out in `HStack(spacing: .space.withinGroup)` inside `GlassEffectContainer(spacing: .space50)` (keeping container
+`spacing` smaller than the resting gap so controls stay distinct floating glass shapes at rest) and driving mode
+switches with `.bouncy(duration: Westron.Transition.toggle.duration)` (`0.25 s`, falling back to `.fade` under
+`accessibilityReduceMotion`) gave the cleanest, most responsive result.
+
+Content `.transition(...)` modifiers are always applied before `.glassEffect(_:in: Capsule())`, using three native
+slot transitions:
+
+1. **Shape or width morph across modes** (e.g. a stretched search capsule morphing into a circular icon button, or an
+   icon circle into a labeled capsule): share `.glassEffectID(_:in:)` across both states with
+   `.glassEffectTransition(.matchedGeometry)` (`.materialize` under Reduce Motion) and `AnyTransition(.blurReplace)`
+   (`.opacity` under Reduce Motion) on the content.
+2. **Appearing or leaving control with no counterpart:** give it its own `.glassEffectID(_:in:)` with
+   `.glassEffectTransition(.materialize)` and `AnyTransition(.blurReplace)` (`.opacity` under Reduce Motion).
+3. **In-place control swap at the same position and size** (where `.matchedGeometry` sees zero frame delta): keep one
+   persistent `.glassEffect(_:in: Capsule())` and `.glassEffectID(_:in:)` wrapper and swap the inner control with
+   `AnyTransition(.scale.combined(with: .blurReplace))` (`.opacity` under Reduce Motion), so an accented or regular
+   glass platter never dips in fill density while the swapped control pops in place on the `.bouncy` spring.

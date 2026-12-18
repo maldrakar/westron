@@ -51,6 +51,28 @@ control, the contract records why.
   fill.
   A group of controls on one piece of glass is a bar's own group, or the system's `GlassEffectContainer` that a
   product writes around floating buttons; westron has no glass surface.
+
+  On Apple from OS 26 (#329), when a bar or floating control group combines controls that morph, appear, or swap
+  across modes — such as an adaptive `.bottomBar` item with `.sharedBackgroundVisibility(.hidden)` unifying circular
+  buttons, menus, and a stretched search capsule at a token control size like `.size.control.l` — lay the controls out
+  in a standard stack (`HStack(spacing: .space.withinGroup)`) inside `GlassEffectContainer(spacing: .space50)`. Keeping
+  `spacing` smaller than the resting gap lets controls remain distinct floating Liquid Glass shapes at rest rather than
+  coalescing into one blob; never write custom `Animatable` or `Layout` frame interpolation for Liquid Glass controls.
+  Drive mode switches with SwiftUI's `.bouncy(duration: Westron.Transition.toggle.duration)` (`0.25 s`, pairing
+  Liquid Glass's elastic overshoot with westron's `toggle` duration token), falling back to `.fade` under
+  `accessibilityReduceMotion`. Apply content `.transition(...)` modifiers before `.glassEffect(_:in: Capsule())`, using
+  three native slot transitions:
+
+  1. **Shape or width morph across modes** (for example, a stretched search capsule morphing into a circular icon
+     button, or an icon circle into a labeled capsule): share `.glassEffectID(_:in:)` across both states with
+     `.glassEffectTransition(.matchedGeometry)` (`.materialize` under Reduce Motion) and `AnyTransition(.blurReplace)`
+     (`.opacity` under Reduce Motion) on the content.
+  2. **Appearing or leaving control with no counterpart:** give it its own `.glassEffectID(_:in:)` with
+     `.glassEffectTransition(.materialize)` and `AnyTransition(.blurReplace)` (`.opacity` under Reduce Motion).
+  3. **In-place control swap at the same position and size** (where `.matchedGeometry` sees zero frame delta): keep
+     one persistent `.glassEffect(_:in: Capsule())` and `.glassEffectID(_:in:)` wrapper and swap the inner control with
+     `AnyTransition(.scale.combined(with: .blurReplace))` (`.opacity` under Reduce Motion), so an accented or regular
+     glass platter never dips in fill density while the swapped control pops in place on the `.bouncy` spring.
 - Brand color belongs "in the content layer, where it scrolls beneath Liquid Glass controls and gets picked up
   dynamically" (HIG Branding).
 - Glass needs iOS 26, macOS 26 and watchOS 26. It sits behind `if #available` with a fallback for the minimum versions

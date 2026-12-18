@@ -16,7 +16,9 @@ with a short tail, and only a check visibly overshoots. This chapter says why. T
 ## What is westron's and what is the system's
 
 Navigation motion belongs to the system: push and pop, sheets, popovers, menus, and Liquid Glass changing shape
-(chapter 09). westron's motions cover what westron draws: the content layer, and a surface the platform leaves to the
+(chapter 09). On Apple from OS 26, Liquid Glass control groups changing shape or swapping controls across modes inside
+`GlassEffectContainer` use the system's `.bouncy(duration: Westron.Transition.toggle.duration)` spring, and `.fade`
+under Reduce Motion (chapter 09). westron's motions cover what westron draws: the content layer, and a surface the platform leaves to the
 app, such as a popover on the web. A system sheet keeps the system's motion, even though `motion.reveal` names sheets.
 
 ## Eight motions, named by what moves
