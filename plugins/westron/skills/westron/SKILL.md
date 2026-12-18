@@ -59,7 +59,14 @@ generated with; where the product's pinned WestronUI differs, the package's decl
    macOS the style draws Button's look, applies the loading gate and hides the menu indicator while keeping native menu
    items; inside a system toolbar, leave the `Menu` unstyled so it takes the bar's own look); an empty state's image is
    an `IconTile`. A system `Picker` or `DatePicker`
-   stays only where the system draws its own control, such as a wheel or a pop-up menu.
+   stays only where the system draws its own control, such as a wheel or a pop-up menu. On Apple from OS 26, dynamic
+   Liquid Glass control groups that morph, appear, or swap across modes lay out a standard stack inside
+   `GlassEffectContainer(spacing: .space50)` (never custom `Animatable` frame layouts) and switch modes with
+   `.bouncy(duration: Westron.Transition.toggle.duration)` (`.fade` under Reduce Motion). Always apply content
+   `.transition(...)` before `.glassEffect(_:in: Capsule())` using the three slot transitions: shared `glassEffectID`
+   with `.matchedGeometry` for width/role morphs, `.materialize` for unmatched controls, and a persistent
+   `.glassEffect` + `AnyTransition(.scale.combined(with: .blurReplace))` for same-size in-place swaps; see
+   `context/design-language/09-platform-adaptation.md`.
 5. **Accessibility is part of the call.** Give each control the label its card requires, an icon-only button too; a
    check beside its own title takes `Toggle(isOn:accessibilityLabel:)`; an icon that means something takes `label:`;
    a heading takes `.accessibilityAddTraits(.isHeader)`. Never fix a height that text must grow out of: text follows
