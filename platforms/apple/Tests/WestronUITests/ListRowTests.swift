@@ -1201,6 +1201,113 @@ struct ListRowTests {
         let outsideTrailing = try #require(outside["trailing"])
         #expect(abs(outsideTrailing.maxX - (320 - pad)) < 1.5, "\(outsideTrailing)")
     }
+
+    // MARK: - Inline field exit transition (decisions/0005)
+
+    @Test(
+        "ListRowDepartingFieldMetrics computes inline-start inset and clamps height to max(size.control.m, wordsHeight)"
+    )
+    func departingFieldMetrics() {
+        let withoutLeading = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 12, leadingWidth: nil, gap: 12, wordsHeight: 22, controlHeight: 36)
+        #expect(withoutLeading == ListRowDepartingFieldMetrics(leadingInset: 12, height: 36))
+
+        let withLeading = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 36, leadingWidth: 28, gap: 12, wordsHeight: 22, controlHeight: 36)
+        #expect(withLeading == ListRowDepartingFieldMetrics(leadingInset: 76, height: 36))
+
+        let accessibilityHeight = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 36, leadingWidth: 28, gap: 12, wordsHeight: 65, controlHeight: 36)
+        #expect(accessibilityHeight == ListRowDepartingFieldMetrics(leadingInset: 76, height: 65))
+    }
+
+    @Test(
+        "listRowAnimatesFromField defaults to false, cascades, and leaves resting rows and accessibility representations untouched"
+    )
+    func animatesFromFieldEnvironmentAndLayout() throws {
+        #expect(!EnvironmentValues().listRowAnimatesFromField)
+        let values = ListRowBoolBox()
+        TextFieldStyleTests.show(
+            VStack {
+                ListRowAnimatesFromFieldReader { values.recorded.append($0) }
+                ListRowAnimatesFromFieldReader { values.recorded.append($0) }
+                    .listRowAnimatesFromField(false)
+            }
+            .listRowAnimatesFromField()
+        )
+        #expect(values.recorded.contains(true))
+        #expect(values.recorded.contains(false))
+
+        // Resting rows never mount the departing field capsule.
+        let resting = show(
+            ListRow(action: {}) {
+                Text("Groceries")
+            } leading: {
+                Icon(.folder)
+            } trailing: {
+                Text("4")
+            }
+            .frame(width: 320))
+        #expect(resting["departingField"] == nil)
+
+        // Accessibility representation passes animatesFromField: false so assistive technology sees resting frames.
+        let parts = ListRowParts(
+            title: Text("Groceries"), subtitle: EmptyView(), leading: Icon(.folder), trailing: Text("4"))
+        let representation = show(
+            ListRowContent(
+                level: 1, guides: false, parts: parts, cell: nil,
+                words: .button(action: {}, selected: false), animatesFromField: false
+            )
+            .listRowAnimatesFromField()
+            .frame(width: 320))
+        #expect(representation["departingField"] == nil)
+
+        // Live animated rows (standard, RTL, accessibility5, and pinned) lay out cleanly at the row's width.
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let animated = show(
+                ListRow(level: 1, action: {}) {
+                    Text("Groceries")
+                } leading: {
+                    Icon(.folder)
+                } trailing: {
+                    Text("4")
+                }
+                .listRowAnimatesFromField()
+                .listRowProbed("row")
+                .frame(width: 320)
+                .environment(\.layoutDirection, direction))
+            let row = try #require(animated["row"])
+            #expect(abs(row.width - 320) < 0.5, "\(direction): \(row)")
+        }
+        let pinnedAnimated = show(
+            ListRow(level: 1, action: {}) {
+                Text("Groceries")
+            } leading: {
+                Icon(.folder)
+            } trailing: {
+                Text("4")
+            }
+            .listRowPinsTrailing()
+            .listRowAnimatesFromField()
+            .listRowProbed("row")
+            .frame(width: 320))
+        #expect(try #require(pinnedAnimated["row"]).width >= 320 - 0.5)
+    }
+}
+
+private final class ListRowBoolBox: @unchecked Sendable {
+    var recorded: [Bool] = []
+}
+
+private struct ListRowAnimatesFromFieldReader: View {
+    let onRead: @MainActor (Bool) -> Void
+    @Environment(\.listRowAnimatesFromField) private var animatesFromField
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .onAppear { onRead(animatesFromField) }
+    }
 }
 
 /// A count kept across a view's callbacks.

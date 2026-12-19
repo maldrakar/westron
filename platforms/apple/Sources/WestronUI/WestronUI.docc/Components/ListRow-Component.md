@@ -21,6 +21,7 @@ issue; `spec/conventions.md` maps the contracts to each platform's API; a chapte
 - ``ListRow/init(level:guides:action:title:subtitle:leading:trailing:)``, of `ListRow`
 - ``ListRow/init(level:guides:title:subtitle:leading:trailing:)``, of `ListRow`
 - ``SwiftUICore/View/listRowPinsTrailing(_:)``, on `View`
+- ``SwiftUICore/View/listRowAnimatesFromField(_:)``, on `View`
 - ``SwiftUICore/View/insertionMark(_:level:)``, on `View`
 - ``SwiftUICore/View/selected(_:)``, on `View`
 - ``SwiftUICore/View/chosen(_:)``, on `View`
@@ -152,7 +153,14 @@ tree, and each row reads proxy.bounds(of: .scrollView) through onGeometryChange 
 chevron (or empty leaf cell) at the visible inline-end edge, clamped to the row's bounds and clear of the leading slot
 in both left-to-right and right-to-left layouts (falling back to the row's trailing edge outside a scroll view).
 Scrolling words and guides fade clear of the pinned cluster over container.paddingHorizontal via an alpha mask so rows
-work on any ground; at the accessibility text sizes the trailing slot stacks under the title as usual.
+work on any ground; at the accessibility text sizes the trailing slot stacks under the title as usual. The context
+animatesFromField is .listRowAnimatesFromField(\_: Bool = true), set through the environment and cascading: on iOS and
+macOS only the drawn row receives it while accessibilityRepresentation stays at rest so assistive technology and
+XCUITest see resting frames immediately; the words column offsets at inline-start by space.250 scaled relative to body
+(0 under accessibilityReduceMotion) and glides to 0 on motion.leave, a non-interactive, accessibility-hidden departing
+framed capsule centred vertically at height max(size.control.m, wordsHeight) dissolves on motion.leave (motion.fade
+under accessibilityReduceMotion) and unmounts via animation completion, and any trailing slot and Disclosure chevron
+cell fade from opacity 0 to 1 on motion.fade (decisions/0005).
 
 ### iOS
 
@@ -185,7 +193,8 @@ choice as a button's does (decisions/0002, the owner's answer 3).
 
 Not designed in this phase: the watchOS subset of westron's components is #34, and the pilot has no watch screen with a
 row. No pointer, so no hover; no keyboard focus to draw; no drag and drop, so no dropTarget and no insertion mark:
-.insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS, at least 44 pt high.
+.insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS, at least 44 pt high. The
+context modifier .listRowAnimatesFromField(\_:) compiles on the watch and is suppressed there.
 
 ## Topics
 

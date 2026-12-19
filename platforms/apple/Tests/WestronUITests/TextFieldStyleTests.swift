@@ -368,6 +368,67 @@ struct TextFieldStyleTests {
         #expect(TextFieldCatalogState(named: "hover") == nil)
         #expect(EnvironmentValues().forcedTextFieldStates.isEmpty)
     }
+
+    // MARK: - Inline row entry transition (decisions/0005)
+
+    @Test("textFieldAnimatesFromRow defaults to false and cascades through the environment")
+    @MainActor func animatesFromRowEnvironment() {
+        #expect(!EnvironmentValues().textFieldAnimatesFromRow)
+        let values = BoolBox()
+        Self.show(
+            VStack {
+                TextFieldAnimatesFromRowReader { values.recorded.append($0) }
+                TextFieldAnimatesFromRowReader { values.recorded.append($0) }
+                    .textFieldAnimatesFromRow(false)
+            }
+            .textFieldAnimatesFromRow()
+        )
+        #expect(values.recorded.contains(true))
+        #expect(values.recorded.contains(false))
+    }
+
+    @Test("textFieldAnimatesFromRow preserves axis resolution and field height across variants and lines")
+    @MainActor func animatesFromRowLayout() {
+        let framed = TextField("Name", text: .constant("Groceries"))
+            .textFieldStyle(.framed, size: .m)
+            .textFieldAnimatesFromRow()
+        let framedWithLeading = TextField("Search", text: .constant("Groceries"))
+            .textFieldStyle(.framed, size: .m, leadingIcon: .magnifier)
+            .textFieldAnimatesFromRow()
+        let multiline = TextField("Notes", text: .constant("Milk\nApples"), axis: .vertical)
+            .textFieldStyle(.framed, size: .m)
+            .textFieldAnimatesFromRow()
+        let inline = TextField("Title", text: .constant("Groceries"))
+            .textFieldStyle(.inline)
+            .textFieldAnimatesFromRow()
+
+        #expect(Self.resolvedAxes(framed) == [.horizontal])
+        #expect(Self.resolvedAxes(framedWithLeading) == [.horizontal])
+        #expect(Self.resolvedAxes(multiline) == [.vertical])
+        #expect(Self.resolvedAxes(inline) == [.horizontal])
+
+        let resting = TextField("Name", text: .constant("Groceries"))
+            .textFieldStyle(.framed, size: .m)
+        #expect(abs(Self.height(framed, offered: nil) - Self.height(resting, offered: nil)) < 0.5)
+        #expect(
+            Self.height(framed.environment(\.forcedTextFieldStates, [.focus]), offered: nil)
+                >= CGFloat.size.control.m - 0.5)
+    }
+}
+
+private final class BoolBox: @unchecked Sendable {
+    var recorded: [Bool] = []
+}
+
+private struct TextFieldAnimatesFromRowReader: View {
+    let onRead: @MainActor (Bool) -> Void
+    @Environment(\.textFieldAnimatesFromRow) private var animatesFromRow
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .onAppear { onRead(animatesFromRow) }
+    }
 }
 
 /// What the style reported through `TextFieldResolvedAxes`, written from the preference's callback.

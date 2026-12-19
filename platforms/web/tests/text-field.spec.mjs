@@ -447,3 +447,29 @@ test("a field with no data-variant draws only westron.base's reset", async ({ pa
   expect(await computed(page, "#plain", "background-color")).toBe("rgba(0, 0, 0, 0)");
   expect(await computed(page, "#plain", "border-top-left-radius")).toBe("0px");
 });
+
+test("data-text-field-animates-from-row animates single-line framed fields and respects leadingIcon, false override, and reduced motion", async ({ page }) => {
+  await mount(
+    page,
+    `<div data-text-field-animates-from-row>
+       <input id="framed" class="westron-text-field" data-variant="framed" aria-label="Name" value="Groceries">
+       <label id="with-leading" class="westron-text-field" data-variant="framed" data-leading-icon="magnifier"><input class="westron-text-field__input" aria-label="Search"></label>
+       <textarea id="multi" class="westron-text-field" data-variant="framed" aria-label="Notes">Milk</textarea>
+       <input id="inline" class="westron-text-field" data-variant="inline" aria-label="Title">
+       <input id="off" class="westron-text-field" data-variant="framed" data-text-field-animates-from-row="false" aria-label="Off">
+     </div>
+     <input id="resting" class="westron-text-field" data-variant="framed" aria-label="Resting">`,
+  );
+  expect(await computed(page, "#framed", "animation-name")).toBe(
+    "westron-text-field-from-row-surface, westron-text-field-from-row-padding",
+  );
+  expect(await computed(page, "#with-leading", "animation-name")).toBe("westron-text-field-from-row-surface");
+  expect(await computed(page, "#multi", "animation-name")).toBe("none");
+  expect(await computed(page, "#inline", "animation-name")).toBe("none");
+  expect(await computed(page, "#off", "animation-name")).toBe("none");
+  expect(await computed(page, "#resting", "animation-name")).toBe("none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await computed(page, "#framed", "animation-name")).toBe("westron-text-field-from-row-surface");
+  expect(await computed(page, "#with-leading", "animation-name")).toBe("westron-text-field-from-row-surface");
+});

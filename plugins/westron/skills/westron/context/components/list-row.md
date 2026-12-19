@@ -21,6 +21,7 @@ ListRow { … }
 ListRow { … } subtitle: { … } leading: { … } trailing: { … }
 ….insertionMark(.top)
 ….listRowPinsTrailing()
+….listRowAnimatesFromField()
 ….selected(isSelected)
 ….chosen(isChosen)
 ….dropTarget(isDropTarget)
@@ -51,6 +52,7 @@ public struct ListRow: View {
 }
 extension View {
     public func listRowPinsTrailing(_: Bool = true) -> some View
+    public func listRowAnimatesFromField(_: Bool = true) -> some View
     public func insertionMark(_: ListRowInsertionEdge?, level: Int = 0) -> some View
     public func selected(_: Bool) -> some View
     public func chosen(_: Bool) -> some View
@@ -119,6 +121,12 @@ The same look in several forms; the product picks one by what it writes.
   branches widen the scrollable tree horizontally, while its trailing slot and Disclosure chevron (or empty leaf cell
   from Disclosure's alignsLeaves) stay pinned at the visible inline-end edge of the scroll viewport (decisions/0004).
   Off by default, so rows keep end-truncation outside horizontal trees.
+- `animatesFromField`, `.listRowAnimatesFromField(_: Bool = true)`, on an ancestor: When a ListRow mounts in place of an
+  inline single-line framed TextField, keeps the row's live pressability and resting accessibility representation while
+  settling from the field's pose to the row's resting pose: leading slot and ancestor guides stay stationary, the words
+  column glides back to its resting inline-start edge (dropped under Reduce Motion or on watchOS), a decorative
+  departing framed capsule with high-contrast outline and focus ring around the words column dissolves and unmounts, and
+  any trailing slot and Disclosure chevron cell fade in. Off by default (decisions/0005).
 
 ## Accessibility
 

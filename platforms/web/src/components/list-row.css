@@ -837,6 +837,189 @@
     inset-block: auto calc(var(--westron-stroke-thick) / -2);
   }
 
+  /*
+   * animatesFromField (the contract's `context`, decisions/0005): when a ListRow mounts in place of an inline
+   * single-line framed TextField (size m), its leading slot and ancestor guides stay stationary, its title and
+   * subtitle glide at inline-start from space.250 to 0 on motion.leave (dropped under reduced motion), a decorative
+   * departing framed capsule with high-contrast outline and focus ring behind the words column dissolves from opacity
+   * 1 to 0 on motion.leave (motion.fade under reduced motion), and any trailing slot and Disclosure chevron fade from
+   * opacity 0 to 1 on motion.fade.
+   */
+  @keyframes westron-list-row-words-from-field {
+    from {
+      padding-inline-start: var(--westron-space-250);
+    }
+  }
+
+  @keyframes westron-list-row-departing-field {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes westron-list-row-trailing-from-field {
+    from {
+      opacity: 0;
+    }
+  }
+
+  [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    .westron-list-row
+    > :is(.westron-list-row__action, .westron-list-row__title, .westron-list-row__subtitle, .westron-list-row__trailing),
+  .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    > :is(.westron-list-row__action, .westron-list-row__title, .westron-list-row__subtitle, .westron-list-row__trailing) {
+    z-index: 0;
+  }
+
+  [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    .westron-list-row
+    :is(.westron-list-row__title, .westron-list-row__subtitle),
+  .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    :is(.westron-list-row__title, .westron-list-row__subtitle) {
+    animation: westron-list-row-words-from-field var(--westron-motion-leave-duration)
+      var(--westron-motion-leave-timing-function) var(--westron-motion-leave-delay) backwards;
+  }
+
+  [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    .westron-list-row
+    .westron-list-row__trailing,
+  .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    .westron-list-row__trailing,
+  [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    .westron-list-row
+    > .westron-disclosure__chevron,
+  .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    > .westron-disclosure__chevron {
+    animation: westron-list-row-trailing-from-field var(--westron-motion-fade-duration)
+      var(--westron-motion-fade-timing-function) var(--westron-motion-fade-delay) backwards;
+  }
+
+  [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    .westron-list-row:where(
+      :has(> .westron-list-row__leading),
+      :not([data-level]),
+      [data-level="0"],
+      [data-guides="false"]
+    )::before,
+  .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"]):where(
+      :has(> .westron-list-row__leading),
+      :not([data-level]),
+      [data-level="0"],
+      [data-guides="false"]
+    )::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    grid-column: text / end;
+    grid-row: title / end;
+    inset-inline: 0;
+    inset-block: auto;
+    inline-size: auto;
+    align-self: center;
+    block-size: max(var(--westron-size-control-m), 100%);
+    border-radius: calc(var(--westron-radius-400) + var(--westron-radius-400));
+    background: none;
+    background-color: var(--westron-color-background-muted);
+    box-shadow:
+      inset 0 0 0 calc(var(--westron-high-contrast) * var(--westron-stroke-thin)) var(--westron-color-border-strong),
+      0 0 0 var(--westron-stroke-focus) var(--westron-color-border-focus);
+    opacity: 0;
+    pointer-events: none;
+    animation: westron-list-row-departing-field var(--westron-motion-leave-duration)
+      var(--westron-motion-leave-timing-function) var(--westron-motion-leave-delay) both;
+  }
+
+  /* When pinsTrailing switches the row from grid to flex, position the departing capsule across the row's content box. */
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    :where(
+      [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"]) .westron-list-row,
+      .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    ):where(:has(> .westron-list-row__action), :not(:has(> .westron-list-row__subtitle))):where(
+      :has(> .westron-list-row__leading),
+      :not([data-level]),
+      [data-level="0"],
+      [data-guides="false"]
+    )::before,
+  [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+    :where(
+      [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]) .westron-list-row,
+      .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    ):where(:has(> .westron-list-row__action), :not(:has(> .westron-list-row__subtitle))):where(
+      :has(> .westron-list-row__leading),
+      :not([data-level]),
+      [data-level="0"],
+      [data-guides="false"]
+    )::before {
+    inset-inline: calc(var(--_row-pad-x) + var(--_row-level) * var(--_row-indent)) var(--_row-pad-x);
+    block-size: max(var(--westron-size-control-m), calc(100% - 2 * var(--_row-pad-block)));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+      .westron-list-row
+      :is(.westron-list-row__title, .westron-list-row__subtitle),
+    .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+      :is(.westron-list-row__title, .westron-list-row__subtitle) {
+      animation: none;
+    }
+
+    [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
+      .westron-list-row:where(
+        :has(> .westron-list-row__leading),
+        :not([data-level]),
+        [data-level="0"],
+        [data-guides="false"]
+      )::before,
+    .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"]):where(
+        :has(> .westron-list-row__leading),
+        :not([data-level]),
+        [data-level="0"],
+        [data-guides="false"]
+      )::before {
+      animation-duration: var(--westron-motion-fade-duration);
+      animation-timing-function: var(--westron-motion-fade-timing-function);
+      animation-delay: var(--westron-motion-fade-delay);
+    }
+  }
+
+  [data-list-row-animates-from-field][data-list-row-animates-from-field="false"]
+    .westron-list-row
+    :is(.westron-list-row__title, .westron-list-row__subtitle),
+  .westron-list-row[data-list-row-animates-from-field][data-list-row-animates-from-field="false"]
+    :is(.westron-list-row__title, .westron-list-row__subtitle),
+  [data-list-row-animates-from-field][data-list-row-animates-from-field="false"]
+    .westron-list-row
+    .westron-list-row__trailing,
+  .westron-list-row[data-list-row-animates-from-field][data-list-row-animates-from-field="false"]
+    .westron-list-row__trailing,
+  [data-list-row-animates-from-field][data-list-row-animates-from-field="false"]
+    .westron-list-row
+    > .westron-disclosure__chevron,
+  .westron-list-row[data-list-row-animates-from-field][data-list-row-animates-from-field="false"]
+    > .westron-disclosure__chevron {
+    animation: none;
+  }
+
+  [data-list-row-animates-from-field][data-list-row-animates-from-field="false"]
+    .westron-list-row:where(
+      :has(> .westron-list-row__leading),
+      :not([data-level]),
+      [data-level="0"],
+      [data-guides="false"]
+    )::before,
+  .westron-list-row[data-list-row-animates-from-field][data-list-row-animates-from-field="false"]:where(
+      :has(> .westron-list-row__leading),
+      :not([data-level]),
+      [data-level="0"],
+      [data-guides="false"]
+    )::before {
+    content: none;
+    animation: none;
+  }
+
   /* Under forced colors the tints are the system's canvas: the bar, the ring and the mark in Highlight, the guides
      in GrayText. */
   @media (forced-colors: active) {

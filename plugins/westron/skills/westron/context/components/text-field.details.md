@@ -72,7 +72,15 @@ marked only by a danger border would tell an error by color alone (design-langua
 signal"). The text, and with it a framed field's height, follows the person's text size (design-language/08, "Settings
 the person chooses"). A field is never drawn lower than its text needs, in either variant: its height is that of its
 lines and its padding, or its minimum height, whichever is more, and a layout that offers it less height does not
-squeeze it; a multiline field has as many lines as its text and the product's line limit give, and scrolls past them.
+squeeze it; a multiline field has as many lines as its text and the product's line limit give, and scrolls past them. By
+default a field mounts straight into its resting pose. When a product replaces an existing ListRow's title with an
+inline single-line framed field and sets the context animatesFromRow (`context`), the field animates from the row's
+resting title pose into its open-field pose: its capsule fill (and high-contrast outline) and focus ring bloom from
+opacity 0 to 1 on motion.fade, and when it has no leadingIcon its inline-start text padding glides from 0 to
+container.paddingHorizontal on motion.toggle. Under Reduce Motion horizontal travel is dropped so text starts at
+container.paddingHorizontal while the capsule and focus ring still fade on motion.fade. inline fields, multiline framed
+fields (lines: multiple), fields with a leadingIcon (which keep their icon room stationary and fade only their capsule
+and ring), and watchOS do not slide text horizontally (decisions/0005).
 
 ## On Apple
 
@@ -151,7 +159,12 @@ prompt's color (the macos block), so there the placeholder stays the system's, t
 the system places the search, SwiftUI's .searchable (the navigation bar, the toolbar, the top of a sidebar, and from iOS
 26 a bottom toolbar), the field is the system's, with its own magnifier, dictation and Cancel, and takes no westron
 style: SwiftUI has no style for it, and westron leaves it to the system as it leaves a menu or an alert
-(decisions/0014).
+(decisions/0014). The context animatesFromRow is .textFieldAnimatesFromRow(_: Bool = true), set through the environment
+and cascading: on iOS and macOS a single-line framed field initializes in the pre-entry pose on frame 0 and settles on
+appear, blooming its capsule fill, high-contrast outline and focus ring from opacity 0 to 1 on motion.fade and gliding
+its inline-start padding from 0 to container.paddingHorizontal on motion.toggle when leadingIcon is nil and
+accessibilityReduceMotion is off; inline fields, multiline framed fields, fields with a leadingIcon (capsule and ring
+fade only) and watchOS do not slide text horizontally (decisions/0005).
 
 ### iOS
 
@@ -231,4 +244,5 @@ The watch's field is the system's as it is: a tap opens the system's text input,
 roundedBorder, like westron's fill and capsule, has no place there. Both variants and both values of lines draw the
 system field; the Swift enum keeps every size and the style falls back to m. leadingIcon and trailingIcon compile on the
 watch and draw nothing there, a difference the contract cannot restrict, since no platform restriction names an option
-whose values are icons; #34 decides the watch's subset.
+whose values are icons; #34 decides the watch's subset. The context modifier .textFieldAnimatesFromRow(_:) compiles on
+the watch and changes nothing on the plain system field.

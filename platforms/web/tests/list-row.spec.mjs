@@ -1346,3 +1346,79 @@ test("data-list-row-pins-trailing covers match every highlight state without a d
   const focused = await readCovers();
   expect(parseFloat(focused.chevron.radii[0])).toBeGreaterThanOrEqual(focused.chevron.height / 2);
 });
+
+test("data-list-row-animates-from-field animates words, departing capsule and trailing/chevron, and respects false override and reduced motion", async ({ page }) => {
+  await mount(
+    page,
+    `<ul role="list" style="margin: 0; padding: 0; inline-size: 20em" data-list-row-animates-from-field>
+       <li id="row" class="westron-list-row" data-level="1">
+         <span id="leading" class="westron-list-row__leading"><span class="westron-icon" data-glyph="folder" aria-hidden="true"></span></span>
+         <button type="button" class="westron-list-row__action">
+           <span id="title" class="westron-list-row__title">Groceries</span>
+           <span id="subtitle" class="westron-list-row__subtitle">4 items</span>
+           <span id="trailing" class="westron-list-row__trailing">4</span>
+         </button>
+         <button id="chevron" type="button" class="westron-disclosure__chevron" aria-expanded="false" aria-label="Groceries"></button>
+       </li>
+       <li id="off-row" class="westron-list-row" data-list-row-animates-from-field="false">
+         <span class="westron-list-row__leading"><span class="westron-icon" data-glyph="folder" aria-hidden="true"></span></span>
+         <button type="button" class="westron-list-row__action">
+           <span id="off-title" class="westron-list-row__title">Off</span>
+           <span id="off-trailing" class="westron-list-row__trailing">1</span>
+         </button>
+       </li>
+     </ul>
+     <ul role="list" style="margin: 0; padding: 0; inline-size: 20em">
+       <li id="resting-row" class="westron-list-row">
+         <button type="button" class="westron-list-row__action">
+           <span id="resting-title" class="westron-list-row__title">Resting</span>
+           <span id="resting-trailing" class="westron-list-row__trailing">2</span>
+         </button>
+       </li>
+     </ul>`,
+  );
+
+  expect(await computed(page, "#leading", "animation-name")).toBe("none");
+  expect(await computed(page, "#title", "animation-name")).toBe("westron-list-row-words-from-field");
+  expect(await computed(page, "#subtitle", "animation-name")).toBe("westron-list-row-words-from-field");
+  expect(await computed(page, "#trailing", "animation-name")).toBe("westron-list-row-trailing-from-field");
+  expect(await computed(page, "#chevron", "animation-name")).toBe("westron-list-row-trailing-from-field");
+  expect(await computed(page, "#row", "animation-name", "::before")).toBe("westron-list-row-departing-field");
+  expect(await computed(page, "#row", "pointer-events", "::before")).toBe("none");
+  const controlM = parseFloat(
+    await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.blockSize = "var(--westron-size-control-m)";
+      document.body.append(probe);
+      const h = probe.getBoundingClientRect().height;
+      probe.remove();
+      return String(h);
+    }),
+  );
+  expect(parseFloat(await computed(page, "#row", "height", "::before"))).toBeGreaterThanOrEqual(controlM - 0.5);
+
+  expect(await computed(page, "#off-title", "animation-name")).toBe("none");
+  expect(await computed(page, "#off-trailing", "animation-name")).toBe("none");
+  expect(await computed(page, "#off-row", "content", "::before")).toBe("none");
+  expect(await computed(page, "#resting-title", "animation-name")).toBe("none");
+  expect(await computed(page, "#resting-trailing", "animation-name")).toBe("none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await computed(page, "#title", "animation-name")).toBe("none");
+  expect(await computed(page, "#subtitle", "animation-name")).toBe("none");
+  expect(await computed(page, "#trailing", "animation-name")).toBe("westron-list-row-trailing-from-field");
+  expect(await computed(page, "#chevron", "animation-name")).toBe("westron-list-row-trailing-from-field");
+  expect(await computed(page, "#row", "animation-name", "::before")).toBe("westron-list-row-departing-field");
+  const fadeTiming = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.transitionDuration = "var(--westron-motion-fade-duration)";
+    probe.style.transitionTimingFunction = "var(--westron-motion-fade-timing-function)";
+    document.body.append(probe);
+    const s = getComputedStyle(probe);
+    const out = [s.transitionDuration, s.transitionTimingFunction];
+    probe.remove();
+    return out;
+  });
+  expect(await computed(page, "#row", "animation-duration", "::before")).toBe(fadeTiming[0]);
+  expect(await computed(page, "#row", "animation-timing-function", "::before")).toBe(fadeTiming[1]);
+});

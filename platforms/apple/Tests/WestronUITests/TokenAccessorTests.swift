@@ -120,6 +120,14 @@ struct TokenAccessorTests {
             ("fill", AnyView(Rectangle().fill(.background.accent))),
             ("foregroundStyle", AnyView(Rectangle().foregroundStyle(.background.accent))),
             ("background", AnyView(Color.clear.background(.background.accent))),
+            (
+                "background(ignoresSafeAreaEdges: .bottom)",
+                AnyView(Color.clear.background(.background.accent, ignoresSafeAreaEdges: .bottom)),
+            ),
+            (
+                "background(ignoresSafeAreaEdges: [])",
+                AnyView(Color.clear.background(.background.accent, ignoresSafeAreaEdges: [])),
+            ),
             ("background(_:in:)", AnyView(Color.clear.background(.background.accent, in: Rectangle()))),
             ("strokeBorder", AnyView(Rectangle().strokeBorder(.background.accent, lineWidth: .space50))),
         ]
@@ -268,6 +276,9 @@ struct TokenAccessorTests {
             .textRole(.heading.small)
             .foregroundStyle(.text.secondary)
             .padding(.horizontal, .space200)
+            .background(.background.canvas)
+            .background(.background.canvas, ignoresSafeAreaEdges: .bottom)
+            .background(.background.canvas, ignoresSafeAreaEdges: [])
             .background(.background.surface, in: RoundedRectangle(cornerRadius: .radius150))
             .overlay(RoundedRectangle(cornerRadius: .radius150).stroke(.border.default, lineWidth: .stroke.thin))
             .shadow(.raised)
