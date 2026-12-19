@@ -29,19 +29,25 @@ extension View {
     }
 }
 
-/// Pure calculation of the departing framed capsule's inline-start inset and height during `animatesFromField`.
+/// Pure calculation of the departing framed capsule's inline insets and height during `animatesFromField`.
 struct ListRowDepartingFieldMetrics: Equatable, Sendable {
     /// Distance from the row's inline-start edge to the departing capsule's inline-start edge.
     let leadingInset: CGFloat
+    /// Distance from the row's inline-end edge to the departing capsule's inline-end edge.
+    let trailingInset: CGFloat
     /// Height of the departing capsule: `max(size.control.m, wordsHeight)`.
     let height: CGFloat
 
     static func resolve(
         slotStart: CGFloat, leadingWidth: CGFloat?, gap: CGFloat, wordsHeight: CGFloat,
-        controlHeight: CGFloat = .size.control.m
+        trailingPadding: CGFloat = CGFloat(ListRowMetrics.paddingHorizontal), trailingShift: CGFloat = .zero,
+        rowWidth: CGFloat? = nil, controlHeight: CGFloat = .size.control.m
     ) -> ListRowDepartingFieldMetrics {
         let leadingInset = slotStart + (leadingWidth.map { $0 + gap } ?? .zero)
+        let desiredTrailing = trailingPadding + max(.zero, trailingShift)
+        let trailingInset =
+            rowWidth.map { min(desiredTrailing, max(.zero, $0 - leadingInset)) } ?? desiredTrailing
         let height = max(controlHeight, wordsHeight)
-        return ListRowDepartingFieldMetrics(leadingInset: leadingInset, height: height)
+        return ListRowDepartingFieldMetrics(leadingInset: leadingInset, trailingInset: trailingInset, height: height)
     }
 }

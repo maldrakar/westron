@@ -4070,14 +4070,6 @@
 
   [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
     .westron-list-row
-    > :is(.westron-list-row__action, .westron-list-row__title, .westron-list-row__subtitle, .westron-list-row__trailing),
-  .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
-    > :is(.westron-list-row__action, .westron-list-row__title, .westron-list-row__subtitle, .westron-list-row__trailing) {
-    z-index: 0;
-  }
-
-  [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
-    .westron-list-row
     :is(.westron-list-row__title, .westron-list-row__subtitle),
   .westron-list-row[data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"])
     :is(.westron-list-row__title, .westron-list-row__subtitle) {
@@ -4114,7 +4106,7 @@
     )::before {
     content: "";
     position: absolute;
-    z-index: 0;
+    z-index: -1; /* westron-lint: allow departing capsule behind row content inside the row's stacking context */
     grid-column: text / end;
     grid-row: title / end;
     inset-inline: 0;
@@ -4134,7 +4126,35 @@
       var(--westron-motion-leave-timing-function) var(--westron-motion-leave-delay) both;
   }
 
-  /* When pinsTrailing switches the row from grid to flex, position the departing capsule across the row's content box. */
+  /* When pinsTrailing switches the row from grid to flex, position the departing capsule past any leading slot across
+     the words column to container.paddingHorizontal. */
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:has(> .westron-list-row__leading),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):has(
+      > .westron-list-row__leading
+    ) {
+    --_row-leading-offset: calc(1em + var(--westron-space-150)); /* westron-lint: allow an Icon's 1em width plus container.gap */
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:has(> .westron-list-row__leading .westron-icon-tile),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):has(
+      > .westron-list-row__leading .westron-icon-tile
+    ) {
+    --_row-leading-offset: calc(1.5lh + var(--westron-space-150)); /* westron-lint: allow IconTile's 1.5lh side plus container.gap */
+  }
+
+  [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
+    .westron-list-row:has(> .westron-list-row__leading .westron-checkbox),
+  .westron-list-row[data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"]):has(
+      > .westron-list-row__leading .westron-checkbox
+    ) {
+    --_row-leading-offset: calc(
+      /* westron-lint: allow Checkbox's 1.2lh hit area plus container.gap */
+      max(var(--westron-size-target-minimum), var(--westron-size-control-m), 1.2lh) + var(--westron-space-150)
+    );
+  }
+
   [data-list-row-pins-trailing]:not([data-list-row-pins-trailing="false"])
     :where(
       [data-list-row-animates-from-field]:not([data-list-row-animates-from-field="false"]) .westron-list-row,
@@ -4155,7 +4175,8 @@
       [data-level="0"],
       [data-guides="false"]
     )::before {
-    inset-inline: calc(var(--_row-pad-x) + var(--_row-level) * var(--_row-indent)) var(--_row-pad-x);
+    inset-inline: calc(var(--_row-pad-x) + var(--_row-level) * var(--_row-indent) + var(--_row-leading-offset, 0px))
+      var(--_row-pad-x);
     block-size: max(var(--westron-size-control-m), calc(100% - 2 * var(--_row-pad-block)));
   }
 

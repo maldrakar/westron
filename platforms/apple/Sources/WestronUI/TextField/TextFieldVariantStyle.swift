@@ -218,19 +218,10 @@ private struct TextFieldBody: View {
                     .animation(animatesEntry ? .fade : nil, value: hasEntered)
                 }
                 .overlay {
-                    if animatesEntry {
-                        let showsRing = hasEntered && tokens.focusRingColor != nil && tokens.focusRingWidth != nil
-                        ring(
-                            shape: shape,
-                            color: tokens.focusRingColor ?? .border.focus,
-                            width: tokens.focusRingWidth ?? .stroke.focus
-                        )
-                        .opacity(showsRing ? 1 : .zero)
-                        .animation(.fade, value: showsRing)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                    } else if let ringColor = tokens.focusRingColor, let ringWidth = tokens.focusRingWidth {
+                    if let ringColor = tokens.focusRingColor, let ringWidth = tokens.focusRingWidth {
                         ring(shape: shape, color: ringColor, width: ringWidth)
+                            .opacity(hasEntered ? 1 : .zero)
+                            .animation(animatesEntry ? .fade : nil, value: hasEntered)
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) {

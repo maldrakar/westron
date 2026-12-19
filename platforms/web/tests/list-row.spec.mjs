@@ -1384,6 +1384,7 @@ test("data-list-row-animates-from-field animates words, departing capsule and tr
   expect(await computed(page, "#trailing", "animation-name")).toBe("westron-list-row-trailing-from-field");
   expect(await computed(page, "#chevron", "animation-name")).toBe("westron-list-row-trailing-from-field");
   expect(await computed(page, "#row", "animation-name", "::before")).toBe("westron-list-row-departing-field");
+  expect(await computed(page, "#row", "z-index", "::before")).toBe("-1");
   expect(await computed(page, "#row", "pointer-events", "::before")).toBe("none");
   const controlM = parseFloat(
     await page.evaluate(() => {

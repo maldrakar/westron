@@ -443,14 +443,15 @@ private struct ListRowLayout: View {
     let words: ListRowWords
     let spacing: ListRowSpacing
     let pinGeometry: ListRowPinGeometry
-    let animatesFromField: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listRowTitleFont) private var titleFont
     @Environment(\.listRowOpacity) private var opacity
     @Environment(\.listRowPinsTrailing) private var pinsTrailing
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorSchemeContrast) private var contrast
+    #if !os(watchOS)
+        @Environment(\.colorSchemeContrast) private var contrast
+    #endif
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -463,7 +464,9 @@ private struct ListRowLayout: View {
     @State private var trailingClusterWidth: CGFloat = 0
     @State private var isExitingField: Bool
     @State private var showDepartingField: Bool
-    @State private var exitGeneration: UInt64 = 0
+    #if !os(watchOS)
+        @State private var exitGeneration: UInt64 = 0
+    #endif
 
     init(
         level: Int, guides: Bool, parts: ListRowParts, cell: AnyView?, words: ListRowWords, spacing: ListRowSpacing,
@@ -477,11 +480,9 @@ private struct ListRowLayout: View {
         self.spacing = spacing
         self.pinGeometry = pinGeometry
         #if os(watchOS)
-            self.animatesFromField = false
             _isExitingField = State(initialValue: false)
             _showDepartingField = State(initialValue: false)
         #else
-            self.animatesFromField = animatesFromField
             _isExitingField = State(initialValue: animatesFromField)
             _showDepartingField = State(initialValue: animatesFromField)
         #endif
@@ -524,19 +525,6 @@ private struct ListRowLayout: View {
                     settleExitFromField()
                 }
             }
-            .onChange(of: animatesFromField) { _, active in
-                if active {
-                    exitGeneration &+= 1
-                    let generation = exitGeneration
-                    showDepartingField = true
-                    isExitingField = true
-                    Task { @MainActor in
-                        if exitGeneration == generation, isExitingField {
-                            settleExitFromField()
-                        }
-                    }
-                }
-            }
         #endif
     }
 
@@ -558,7 +546,9 @@ private struct ListRowLayout: View {
         }
 
         @ViewBuilder
-        private func departingFieldBackground(anchors: ListRowExitAnchors.Value, slotStart: CGFloat) -> some View {
+        private func departingFieldBackground(
+            anchors: ListRowExitAnchors.Value, slotStart: CGFloat, trailingShift: CGFloat = .zero
+        ) -> some View {
             if showDepartingField {
                 GeometryReader { proxy in
                     let leadingSlotWidth =
@@ -566,7 +556,8 @@ private struct ListRowLayout: View {
                     let wordsHeight = anchors.words.map { proxy[$0].height } ?? .zero
                     let metrics = ListRowDepartingFieldMetrics.resolve(
                         slotStart: slotStart, leadingWidth: leadingSlotWidth, gap: spacing.gap,
-                        wordsHeight: wordsHeight)
+                        wordsHeight: wordsHeight, trailingPadding: spacing.padding, trailingShift: trailingShift,
+                        rowWidth: proxy.size.width)
                     let capsule = Capsule(style: .continuous)
                     let ringOutset = CGFloat(Westron.Dimension.stroke.focus)
                     ZStack {
@@ -581,7 +572,7 @@ private struct ListRowLayout: View {
                     .frame(height: metrics.height)
                     .listRowProbed("departingField")
                     .padding(.leading, metrics.leadingInset)
-                    .padding(.trailing, spacing.padding)
+                    .padding(.trailing, metrics.trailingInset)
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .center)
                 }
                 .opacity(isExitingField ? 1 : .zero)
@@ -593,13 +584,14 @@ private struct ListRowLayout: View {
 
     private func standardBody(stacks: Bool) -> some View {
         let slotStart = ListRowMetrics.slotStart(level: level, indent: spacing.indent, padding: spacing.padding)
+        let tracksExitAnchors = showDepartingField
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             if let leading = parts.leading {
                 leading
                     .textRole(ListRowMetrics.slotRole)
                     .anchorPreference(key: ListRowLeadingBounds.self, value: .bounds) { $0 }
                     .transformAnchorPreference(key: ListRowExitAnchors.self, value: .bounds) { value, anchor in
-                        if showDepartingField { value.leading = value.leading ?? anchor }
+                        if tracksExitAnchors { value.leading = value.leading ?? anchor }
                     }
                     .listRowProbed("leading")
                     .opacity(opacity)
@@ -626,7 +618,7 @@ private struct ListRowLayout: View {
         .frame(maxWidth: .infinity, minHeight: ListRowMetrics.minHeight, alignment: .leading)
         #if !os(watchOS)
             .backgroundPreferenceValue(ListRowExitAnchors.self) { anchors in
-                departingFieldBackground(anchors: anchors, slotStart: slotStart)
+                departingFieldBackground(anchors: anchors, slotStart: slotStart, trailingShift: pinning.shift)
             }
         #endif
         .backgroundPreferenceValue(ListRowLeadingBounds.self) { leading in
@@ -658,6 +650,7 @@ private struct ListRowLayout: View {
             visibleInlineEnd: pinGeometry.visibleInlineEnd,
             leadingEnd: leadingEnd,
             trailingClusterWidth: hasPinnedCluster ? trailingClusterWidth : 0)
+        let tracksExitAnchors = showDepartingField
 
         return ListRowPinnedRowLayout(
             shift: pinning.shift, minHeight: ListRowMetrics.minHeight, clipsWordsToTrailing: !isDrawn
@@ -668,7 +661,7 @@ private struct ListRowLayout: View {
                         .textRole(ListRowMetrics.slotRole)
                         .anchorPreference(key: ListRowLeadingBounds.self, value: .bounds) { $0 }
                         .transformAnchorPreference(key: ListRowExitAnchors.self, value: .bounds) { value, anchor in
-                            if showDepartingField { value.leading = value.leading ?? anchor }
+                            if tracksExitAnchors { value.leading = value.leading ?? anchor }
                         }
                         .onGeometryChange(for: CGFloat.self) {
                             $0.size.width
@@ -723,7 +716,7 @@ private struct ListRowLayout: View {
         }
         #if !os(watchOS)
             .backgroundPreferenceValue(ListRowExitAnchors.self) { anchors in
-                departingFieldBackground(anchors: anchors, slotStart: slotStart)
+                departingFieldBackground(anchors: anchors, slotStart: slotStart, trailingShift: pinning.shift)
             }
         #endif
         .backgroundPreferenceValue(ListRowLeadingBounds.self) { leading in
@@ -747,6 +740,7 @@ private struct ListRowLayout: View {
     /// The scrolling words block for `pinnedBody`: natural width in the drawn row (trailing is in the pinned cluster),
     /// and combining title, subtitle and trailing into one accessible element in `accessibilityRepresentation`.
     @ViewBuilder private func pinnedWordsElement(isDrawn: Bool) -> some View {
+        let tracksExitAnchors = showDepartingField
         let column = HStack(alignment: .firstTextBaseline, spacing: 0) {
             VStack(alignment: .leading, spacing: subtitleGap) {
                 parts.title
@@ -759,7 +753,7 @@ private struct ListRowLayout: View {
                 }
             }
             .transformAnchorPreference(key: ListRowExitAnchors.self, value: .bounds) { value, anchor in
-                if showDepartingField { value.words = value.words ?? anchor }
+                if tracksExitAnchors { value.words = value.words ?? anchor }
             }
             .padding(.leading, isDrawn ? wordsStartOffset : .zero)
             .fixedSize(horizontal: true, vertical: false)
@@ -799,6 +793,7 @@ private struct ListRowLayout: View {
     /// leading slot does: a frame taller than the line, such as a static Chip's, stands in the padding and grows the
     /// row only where it would cross the row's edge.
     @ViewBuilder private func wordsElement(stacks: Bool) -> some View {
+        let tracksExitAnchors = showDepartingField
         let column = HStack(alignment: .firstTextBaseline, spacing: 0) {
             VStack(alignment: .leading, spacing: subtitleGap) {
                 VStack(alignment: .leading, spacing: subtitleGap) {
@@ -812,7 +807,7 @@ private struct ListRowLayout: View {
                     }
                 }
                 .transformAnchorPreference(key: ListRowExitAnchors.self, value: .bounds) { value, anchor in
-                    if showDepartingField { value.words = value.words ?? anchor }
+                    if tracksExitAnchors { value.words = value.words ?? anchor }
                 }
                 .padding(.leading, wordsStartOffset)
                 if stacks, let trailing = parts.trailing {
