@@ -117,14 +117,52 @@ struct IconTileShape: Shape {
 /// baselines are the line's, so a row aligned on its first text baseline puts the tile's center on the middle of its
 /// title's first line.
 struct IconTileLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let side = side(subviews)
-        return CGSize(width: side, height: side)
+    struct Cache {
+        var measured = false
+        var side: CGFloat = 0
+        var lineHeight: CGFloat = 0
+        var firstBaseline: CGFloat = 0
+        var lastBaseline: CGFloat = 0
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    func updateCache(_ cache: inout Cache, subviews: Subviews) {
+        cache = Cache()
+    }
+
+    private func ensureMeasured(_ subviews: Subviews, _ cache: inout Cache) {
+        guard !cache.measured else { return }
+        if let line = subviews.first {
+            let dimensions = line.dimensions(in: .unspecified)
+            cache.lineHeight = dimensions.height
+            cache.firstBaseline = dimensions[VerticalAlignment.firstTextBaseline]
+            cache.lastBaseline = dimensions[VerticalAlignment.lastTextBaseline]
+        } else {
+            cache.lineHeight = 0
+            cache.firstBaseline = 0
+            cache.lastBaseline = 0
+        }
+        if subviews.count > 2 {
+            let scaled = subviews[1].sizeThatFits(.unspecified).height
+            let medium = subviews[2].sizeThatFits(.unspecified).height
+            cache.side = IconTileMetrics.side(
+                lineHeight: cache.lineHeight, scaleStep: medium > 0 ? scaled / medium : 1)
+        } else {
+            cache.side = 0
+        }
+        cache.measured = true
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        ensureMeasured(subviews, &cache)
+        return CGSize(width: cache.side, height: cache.side)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        ensureMeasured(subviews, &cache)
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
-        let side = side(subviews)
+        let side = cache.side
         let glyph = IconTileMetrics.glyph(side: side)
         for (index, subview) in subviews.enumerated() {
             let size: ProposedViewSize =
@@ -139,19 +177,11 @@ struct IconTileLayout: Layout {
 
     func explicitAlignment(
         of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-        cache: inout ()
+        cache: inout Cache
     ) -> CGFloat? {
-        guard guide == .firstTextBaseline || guide == .lastTextBaseline, let line = subviews.first else { return nil }
-        let dimensions = line.dimensions(in: .unspecified)
-        return bounds.midY - dimensions.height / 2 + dimensions[guide]
-    }
-
-    /// The tile's side: from the height of the hidden line and the ratio of the hidden reference symbols' heights.
-    private func side(_ subviews: Subviews) -> CGFloat {
-        guard subviews.count > 2 else { return 0 }
-        let line = subviews[0].sizeThatFits(.unspecified).height
-        let scaled = subviews[1].sizeThatFits(.unspecified).height
-        let medium = subviews[2].sizeThatFits(.unspecified).height
-        return IconTileMetrics.side(lineHeight: line, scaleStep: medium > 0 ? scaled / medium : 1)
+        guard guide == .firstTextBaseline || guide == .lastTextBaseline, !subviews.isEmpty else { return nil }
+        ensureMeasured(subviews, &cache)
+        let offset = guide == .firstTextBaseline ? cache.firstBaseline : cache.lastBaseline
+        return bounds.midY - cache.lineHeight / 2 + offset
     }
 }

@@ -291,6 +291,7 @@
         let content: Content
         let onReadyToAnimate: (UInt64) -> Void
 
+        @Environment(\.disclosurePerfProbe) private var perfProbe
         @State private var animatedGeneration: UInt64 = 0
         @State private var expandedHeight: CGFloat = 0
 
@@ -319,7 +320,8 @@
                     .resting
                 }
             DisclosureCurtainLayout(
-                progress: isAnimating ? progress : 1, isExpanded: isExpanded, reduceMotion: reduceMotion
+                progress: isAnimating ? progress : 1, isExpanded: isExpanded, reduceMotion: reduceMotion,
+                perfProbe: perfProbe
             ) {
                 content
             }
@@ -391,19 +393,40 @@
     }
 
     /// Lays out `Disclosure`'s subviews vertically with guide-safe top-down pull travel (`DisclosureCurtainMetrics`).
+    /// Caches subview measurements by proposed width across `sizeThatFits` and `placeSubviews` so nested
+    /// `DisclosureGroup`s stay `O(D)` linear instead of re-walking subtrees exponentially.
     private struct DisclosureCurtainLayout: Layout {
         let progress: CGFloat
         let isExpanded: Bool
         let reduceMotion: Bool
+        var perfProbe: DisclosurePerfProbe? = nil
+
+        struct Measurement {
+            var rowHeights: [CGFloat]
+            var maxWidth: CGFloat
+        }
 
         struct Cache {
-            var rowHeights: [CGFloat] = []
-            var maxWidth: CGFloat = 0
+            var unspecified: Measurement? = nil
+            var finiteWidth: CGFloat? = nil
+            var finite: Measurement? = nil
         }
 
         func makeCache(subviews: Subviews) -> Cache { Cache() }
 
-        private func measure(_ width: CGFloat?, _ subviews: Subviews, _ cache: inout Cache) {
+        func updateCache(_ cache: inout Cache, subviews: Subviews) {
+            cache = Cache()
+        }
+
+        private func measure(_ width: CGFloat?, _ subviews: Subviews, _ cache: inout Cache) -> Measurement {
+            if let width {
+                if cache.finiteWidth == width, let cached = cache.finite {
+                    return cached
+                }
+            } else if let cached = cache.unspecified {
+                return cached
+            }
+            perfProbe?.recordCurtainMeasurement()
             let proposal = ProposedViewSize(width: width, height: nil)
             var rowHeights: [CGFloat] = []
             rowHeights.reserveCapacity(subviews.count)
@@ -413,27 +436,33 @@
                 rowHeights.append(size.height)
                 maxWidth = max(maxWidth, size.width)
             }
-            cache.rowHeights = rowHeights
-            cache.maxWidth = maxWidth
+            let result = Measurement(rowHeights: rowHeights, maxWidth: maxWidth)
+            if let width {
+                cache.finiteWidth = width
+                cache.finite = result
+            } else {
+                cache.unspecified = result
+            }
+            return result
         }
 
         func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
             let proposedWidth = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-            measure(proposedWidth, subviews, &cache)
+            let measured = measure(proposedWidth, subviews, &cache)
             let metrics = DisclosureCurtainMetrics.layout(
-                rowHeights: cache.rowHeights, progress: progress, isExpanded: isExpanded, reduceMotion: reduceMotion)
-            return CGSize(width: proposedWidth ?? cache.maxWidth, height: metrics.height)
+                rowHeights: measured.rowHeights, progress: progress, isExpanded: isExpanded, reduceMotion: reduceMotion)
+            return CGSize(width: proposedWidth ?? measured.maxWidth, height: metrics.height)
         }
 
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
-            measure(bounds.width, subviews, &cache)
+            let measured = measure(bounds.width, subviews, &cache)
             let metrics = DisclosureCurtainMetrics.layout(
-                rowHeights: cache.rowHeights, progress: progress, isExpanded: isExpanded, reduceMotion: reduceMotion)
+                rowHeights: measured.rowHeights, progress: progress, isExpanded: isExpanded, reduceMotion: reduceMotion)
             for (index, subview) in subviews.enumerated() {
                 subview.place(
                     at: CGPoint(x: bounds.minX, y: bounds.minY + metrics.rowOffsetsY[index]),
                     anchor: .topLeading,
-                    proposal: ProposedViewSize(width: bounds.width, height: cache.rowHeights[index]))
+                    proposal: ProposedViewSize(width: bounds.width, height: measured.rowHeights[index]))
             }
         }
     }
@@ -569,6 +598,9 @@
         let labelTookCell: Bool
 
         struct Cache {
+            var hasMeasured = false
+            var measuredWidth: CGFloat? = nil
+            var totalWidth: CGFloat = 0
             var sizes: [CGSize] = []
             var baselines: [CGFloat] = []
             var baseline: CGFloat = 0
@@ -577,30 +609,60 @@
 
         func makeCache(subviews: Subviews) -> Cache { Cache() }
 
+        func updateCache(_ cache: inout Cache, subviews: Subviews) {
+            cache = Cache()
+        }
+
         /// The sizes of the label's views and of the cell at `width`, the cell's kept only when no label view took it.
         private func measure(_ width: CGFloat?, _ subviews: Subviews, _ cache: inout Cache) -> CGFloat {
-            guard let cellView = subviews.last else { return 0 }
+            if cache.hasMeasured && cache.measuredWidth == width {
+                return cache.totalWidth
+            }
+            guard let cellView = subviews.last else {
+                cache.hasMeasured = true
+                cache.measuredWidth = width
+                cache.totalWidth = 0
+                cache.sizes = []
+                cache.baselines = []
+                cache.baseline = 0
+                cache.height = 0
+                return 0
+            }
             let labelViews = subviews.dropLast()
             let taken = labelTookCell || labelViews.contains { $0[ListRowTakesDisclosureCell.self] }
-            let cellSize = taken ? .zero : cellView.sizeThatFits(.unspecified)
+            let cellDimensions = taken ? nil : cellView.dimensions(in: .unspecified)
+            let cellSize = cellDimensions.map { CGSize(width: $0.width, height: $0.height) } ?? .zero
             var remaining = width.map { max($0 - cellSize.width, 0) }
             var sizes: [CGSize] = []
+            sizes.reserveCapacity(subviews.count)
             var baselines: [CGFloat] = []
+            baselines.reserveCapacity(subviews.count)
+            var totalWidth: CGFloat = 0
             for view in labelViews {
                 let proposal = ProposedViewSize(width: remaining, height: nil)
-                let size = view.sizeThatFits(proposal)
+                let dimensions = view.dimensions(in: proposal)
+                let size = CGSize(width: dimensions.width, height: dimensions.height)
                 sizes.append(size)
-                baselines.append(view.dimensions(in: proposal)[VerticalAlignment.firstTextBaseline])
+                baselines.append(dimensions[VerticalAlignment.firstTextBaseline])
+                totalWidth += size.width
                 remaining = remaining.map { max($0 - size.width, 0) }
             }
             sizes.append(cellSize)
-            baselines.append(taken ? 0 : cellView.dimensions(in: .unspecified)[VerticalAlignment.firstTextBaseline])
+            baselines.append(cellDimensions?[VerticalAlignment.firstTextBaseline] ?? 0)
+            totalWidth += cellSize.width
             let baseline = baselines.max() ?? 0
+            var maxHeight: CGFloat = 0
+            for index in sizes.indices {
+                maxHeight = max(maxHeight, baseline - baselines[index] + sizes[index].height)
+            }
+            cache.hasMeasured = true
+            cache.measuredWidth = width
+            cache.totalWidth = totalWidth
             cache.sizes = sizes
             cache.baselines = baselines
             cache.baseline = baseline
-            cache.height = zip(sizes, baselines).map { baseline - $1 + $0.height }.max() ?? 0
-            return sizes.reduce(0) { $0 + $1.width }
+            cache.height = maxHeight
+            return totalWidth
         }
 
         func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
@@ -798,23 +860,51 @@
         }
     }
 
-    /// A leaf's empty cell: the chevron's cell, hidden, so that it takes exactly the cell's width at every text size, and
-    /// nothing to assistive technology or the pointer.
+    /// A leaf's empty cell: a lightweight non-interactive spacer at the chevron cell's exact capped width, height, and
+    /// text baseline, with no button, hover tracking, accessibility representation, or preference overhead.
     private struct DisclosureLeafCell: View {
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
         var body: some View {
-            DisclosureCell(isExpanded: .constant(false)) {
-                EmptyView()
-            }
-            // Never a stop for the keyboard's focus, whatever `.hidden()` does to it.
-            .disabled(true)
-            .hidden()
-            .allowsHitTesting(false)
-            // `DecorativeGlyph`: hidden alone, over the cell's own representation, it left an element of type other
-            // with no label in the cell's frame on iOS, outside a scroll view, in a lazy stack and in a List (#151).
-            .modifier(DecorativeGlyph())
-            .transformPreference(DisclosureCellsDrawn.self) { $0 = 0 }
-            .transformPreference(DisclosureCellsEnabled.self) { $0 = 0 }
+            DisclosureLeafCellSpacer()
+                .environment(\.dynamicTypeSize, min(dynamicTypeSize, DisclosureMetrics.structureLimit))
+                .allowsHitTesting(false)
+                // `DecorativeGlyph`: hides the hidden baseline glyph completely on iOS across lists and lazy stacks
+                // (#151).
+                .modifier(DecorativeGlyph())
         }
+    }
+
+    private struct DisclosureLeafCellSpacer: View {
+        @ScaledMetric(relativeTo: DisclosureMetrics.textStyle) private var diameter = CGFloat(
+            DisclosureMetrics.indicatorSize)
+
+        var body: some View {
+            let side = max(diameter, DisclosureMetrics.minimumHitSide)
+            Image(Westron.Icon.chevron)
+                .imageScale(DisclosureMetrics.chevronScale)
+                .hidden()
+                .frame(width: side, height: side)
+        }
+    }
+
+    /// Counts uncached `DisclosureCurtainLayout` measurement passes for performance regression tests. Internal; nil
+    /// everywhere outside tests.
+    final class DisclosurePerfProbe: @unchecked Sendable {
+        private(set) var curtainMeasurements = 0
+
+        func recordCurtainMeasurement() {
+            curtainMeasurements += 1
+        }
+
+        func reset() {
+            curtainMeasurements = 0
+        }
+    }
+
+    extension EnvironmentValues {
+        /// Performance counter probe a test hands `Disclosure`; nil everywhere else.
+        @Entry var disclosurePerfProbe: DisclosurePerfProbe? = nil
     }
 
     /// How many chevron cells a view draws enabled, the hidden copies left out: what the unit tests read to see that a
