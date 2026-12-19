@@ -22,6 +22,7 @@ ListRow { … } subtitle: { … } leading: { … } trailing: { … }
 ….insertionMark(.top)
 ….listRowPinsTrailing()
 ….listRowAnimatesFromField()
+….listRowNavigation()
 ….selected(isSelected)
 ….chosen(isChosen)
 ….dropTarget(isDropTarget)
@@ -53,6 +54,7 @@ public struct ListRow: View {
 extension View {
     public func listRowPinsTrailing(_: Bool = true) -> some View
     public func listRowAnimatesFromField(_: Bool = true) -> some View
+    public func listRowNavigation(_: Bool = true) -> some View
     public func insertionMark(_: ListRowInsertionEdge?, level: Int = 0) -> some View
     public func selected(_: Bool) -> some View
     public func chosen(_: Bool) -> some View
@@ -127,6 +129,8 @@ The same look in several forms; the product picks one by what it writes.
   column glides back to its resting inline-start edge (dropped under Reduce Motion or on watchOS), a decorative
   departing framed capsule with high-contrast outline and focus ring around the words column dissolves and unmounts, and
   any trailing slot and Disclosure chevron cell fade in. Off by default (decisions/0005).
+- `navigation`, `.listRowNavigation(_: Bool = true)`, on an ancestor: Off by default, so task, subtask and picker rows
+  stay compact (decisions/0006).
 
 ## Accessibility
 

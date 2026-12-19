@@ -18,13 +18,18 @@
     },
     "check": {
       "$value": {"duration": {"value": 350, "unit": "ms"}, "delay": {"value": 0, "unit": "ms"}, "timingFunction": "{easing.standard}"},
-      "$description": "A check popping into a done task. The one motion with a visible overshoot.",
+      "$description": "A check popping into a done task. A tactile spring with a visible overshoot.",
       "$extensions": {"dev.westron.spring": {"duration": 0.35, "bounce": 0.2}}
     },
     "move": {
       "$value": {"duration": {"value": 350, "unit": "ms"}, "delay": {"value": 0, "unit": "ms"}, "timingFunction": "{easing.standard}"},
-      "$description": "Something moving to a new place: a reordered row, a dropped item, a section folding or unfolding.",
+      "$description": "Something moving to a new place: a reordered row, a dropped item.",
       "$extensions": {"dev.westron.spring": {"duration": 0.35, "bounce": 0.15}}
+    },
+    "fold": {
+      "$value": {"duration": {"value": 350, "unit": "ms"}, "delay": {"value": 0, "unit": "ms"}, "timingFunction": "{easing.standard}"},
+      "$description": "A branch or section folding or unfolding: a tactile spring curtain with a short visible rebound.",
+      "$extensions": {"dev.westron.spring": {"duration": 0.35, "bounce": 0.3}}
     },
     "enter": {
       "$value": {"duration": {"value": 350, "unit": "ms"}, "delay": {"value": 0, "unit": "ms"}, "timingFunction": "{easing.enter}"},

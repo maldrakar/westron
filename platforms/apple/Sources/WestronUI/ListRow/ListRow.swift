@@ -160,6 +160,7 @@ private struct ListRowBody: View {
     @Environment(\.listRowLeafCell) private var leafCell
     @Environment(\.listRowPinsTrailing) private var pinsTrailing
     @Environment(\.listRowAnimatesFromField) private var animatesFromField
+    @Environment(\.listRowNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.isSelected) private var isSelected
     @Environment(\.isChosen) private var isChosen
@@ -175,10 +176,11 @@ private struct ListRowBody: View {
         // Announced as selected while selected or chosen, once when both; only selected is drawn (the highlight reads
         // `isSelected` alone), so chosen draws the row as at rest (decisions/0002).
         let announcedSelected = isSelected || isChosen
-        // The representation lays the title out in the role the drawn row draws it in, strong while selected, so
-        // that each element's frame is where its words are drawn.
-        let titleFont = ListRowTokens(form: action == nil ? .static : .pressable, states: isSelected ? [.selected] : [])
-            .titleFont
+        // The representation lays the title out in the role the drawn row draws it in, strong while selected (and
+        // medium at rest under `.listRowNavigation()`), so that each element's frame is where its words are drawn.
+        let titleFont = ListRowTokens(
+            form: action == nil ? .static : .pressable, states: isSelected ? [.selected] : [], navigation: navigation
+        ).titleFont
         Group {
             if let action {
                 Button(action: action) {
@@ -217,6 +219,8 @@ private struct ListRowBody: View {
         // Tells the Disclosure style whose label this row is that the row drew its chevron, so that the style draws no
         // second one after the label.
         .preference(key: ListRowTookDisclosureCell.self, value: disclosureCell != nil)
+        // Counts this row inside any enclosing Disclosure curtain so overshoot distributes across contiguous rows.
+        .preference(key: ListRowCurtainCount.self, value: 1)
         // And tells the style's header layout in the same pass, so that it keeps no place for a second cell.
         .layoutValue(key: ListRowTakesDisclosureCell.self, value: disclosureCell != nil)
     }
@@ -287,6 +291,7 @@ private struct ListRowHighlight: ViewModifier {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.forcedListRowStates) private var forcedStates
     @Environment(\.listRowDimsContent) private var dimmedAround
+    @Environment(\.listRowNavigation) private var navigation
 
     func body(content: Content) -> some View {
         // What the system and the environment report, and what the catalog forces for a screenshot.
@@ -295,7 +300,7 @@ private struct ListRowHighlight: ViewModifier {
             dropTarget: isDropTarget, enabled: isEnabled
         ).union(forcedStates)
         let effective = ListRowTokens.effective(states, form: form)
-        let tokens = ListRowTokens(form: form, states: states)
+        let tokens = ListRowTokens(form: form, states: states, navigation: navigation)
         let radius = CGFloat(ListRowMetrics.radius)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         // A disabled row dims what it draws once: here, unless a disabled row around it already does. The layout dims
@@ -448,6 +453,8 @@ private struct ListRowLayout: View {
     @Environment(\.listRowTitleFont) private var titleFont
     @Environment(\.listRowOpacity) private var opacity
     @Environment(\.listRowPinsTrailing) private var pinsTrailing
+    @Environment(\.listRowNavigation) private var navigation
+    @Environment(\.listRowCurtainExtraVerticalPadding) private var curtainExtraVerticalPadding
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if !os(watchOS)
         @Environment(\.colorSchemeContrast) private var contrast
@@ -457,6 +464,8 @@ private struct ListRowLayout: View {
     #endif
     @ScaledMetric(relativeTo: ListRowMetrics.textStyle) private var paddingVertical = CGFloat(
         ListRowMetrics.paddingVertical)
+    @ScaledMetric(relativeTo: ListRowMetrics.textStyle) private var navigationExtraPaddingVertical = CGFloat(
+        ListRowMetrics.navigationExtraPaddingVertical)
     @ScaledMetric(relativeTo: ListRowMetrics.textStyle) private var subtitleGap = CGFloat(ListRowMetrics.subtitleGap)
     @ScaledMetric(relativeTo: ListRowMetrics.textStyle) private var fieldPaddingHorizontal = CGFloat(
         Westron.Dimension.space250)
@@ -496,6 +505,12 @@ private struct ListRowLayout: View {
         #else
             false
         #endif
+    }
+
+    private var effectivePaddingVertical: CGFloat {
+        ListRowMetrics.effectivePaddingVertical(
+            base: paddingVertical, navigation: navigation, navigationExtra: navigationExtraPaddingVertical,
+            curtainExtra: curtainExtraVerticalPadding)
     }
 
     private var wordsStartOffset: CGFloat {
@@ -758,7 +773,7 @@ private struct ListRowLayout: View {
             .padding(.leading, isDrawn ? wordsStartOffset : .zero)
             .fixedSize(horizontal: true, vertical: false)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, paddingVertical)
+            .padding(.vertical, effectivePaddingVertical)
             if !isDrawn, let trailing = parts.trailing {
                 trailing
                     .textRole(ListRowMetrics.slotRole)
@@ -818,7 +833,7 @@ private struct ListRowLayout: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, stacks ? 0 : paddingVertical)
+            .padding(.vertical, stacks ? 0 : effectivePaddingVertical)
             if !stacks, let trailing = parts.trailing {
                 trailing
                     .textRole(ListRowMetrics.slotRole)
@@ -829,7 +844,7 @@ private struct ListRowLayout: View {
         }
         // Stacked, nothing stands beside the text: the padding goes around the whole column, as it always has, so that
         // the row's height rounds to the same pixels.
-        .padding(.vertical, stacks ? paddingVertical : 0)
+        .padding(.vertical, stacks ? effectivePaddingVertical : 0)
         .listRowProbed("words")
         switch words {
         case .drawn:

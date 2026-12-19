@@ -12,6 +12,9 @@
 # Opt-in inline field-to-row exit transition (`context.animatesFromField`) was added on 2026-12-19 (#331,
 # decisions/0005-inline-field-exit-transition.md), approved under the owner's confirmation on pilot todo-app#287 and
 # standing delegation (CLAUDE.md).
+# Opt-in navigation row sizing and resting title role (`context.navigation`) was added on 2026-12-19 (#333,
+# decisions/0006-navigation-rows.md), approved under the owner's confirmation on pilot todo-app#289 and standing
+# delegation (CLAUDE.md).
 id: list-row
 status: approved
 description: >-
@@ -150,7 +153,12 @@ description: >-
   ring color.border.focus at stroke.focus outside its edge) spanning from the words column's inline-start edge to the
   row's inline-end container.paddingHorizontal edge at height max(size.control.m, wordsHeight) vertically centred in
   the row dissolves from opacity 1 to 0 on motion.leave (motion.fade under Reduce Motion) and unmounts when complete,
-  and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on motion.fade (decisions/0005). The row
+  and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on motion.fade (decisions/0005). For
+  navigation trees (such as a lists screen or sidebar), setting the opt-in context navigation (`context`) raises the
+  resting title role to typography.body.medium (keeping typography.body.strong when selected, unless the product sets
+  another role on its title) and adds space.100 to container.paddingVertical on iOS and under coarse pointers on the
+  web (space.75 + space.100, matching an inline framed size m TextField row so inline rename has zero vertical shift),
+  while keeping space.75 on macOS, watchOS and fine pointers (decisions/0006). The row
   has no size option: the compact density's row sizes arrive with #33, and the default density is the only one.
 consumers: [todo-app/lists-screen, todo-app/list-screen]
 
@@ -230,6 +238,15 @@ context:
       Reduce Motion or on watchOS), a decorative departing framed capsule with high-contrast outline and focus ring
       around the words column dissolves and unmounts, and any trailing slot and Disclosure chevron cell fade in. Off by
       default (decisions/0005).
+  navigation:
+    type: bool
+    description: >-
+      Marks rows in a navigation tree (such as a lists screen or sidebar): sets the resting title role to
+      typography.body.medium (keeping typography.body.strong while selected, unless the product sets another role on
+      its title) and adds space.100 to container.paddingVertical on iOS and under coarse pointers on the web (space.75
+      + space.100, ~48 pt single-line height on touch so an inline framed size m TextField row replaces it without
+      vertical shift), while keeping container.paddingVertical (space.75) on macOS, watchOS and fine pointers. Off by
+      default, so task, subtask and picker rows stay compact (decisions/0006).
 
 tokens:
   container.minHeight: size.target.minimum
@@ -396,7 +413,11 @@ platforms:
       to body (0 under accessibilityReduceMotion) and glides to 0 on motion.leave, a non-interactive,
       accessibility-hidden departing framed capsule centred vertically at height max(size.control.m, wordsHeight)
       dissolves on motion.leave (motion.fade under accessibilityReduceMotion) and unmounts via animation completion, and
-      any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on motion.fade (decisions/0005).
+      any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on motion.fade (decisions/0005). The
+      context navigation is .listRowNavigation(_: Bool = true), set through the environment and cascading: both the
+      drawn row and accessibilityRepresentation resolve the resting title role to body.medium (body.strong while
+      selected), and on iOS the words column adds space.100 (scaled relative to body) to container.paddingVertical
+      (space.75 + space.100), while macOS and watchOS keep container.paddingVertical (decisions/0006).
     ios:
       description: >-
         Hover only with a pointer, on an iPad; an iPhone never enters it. Focus only with a hardware keyboard and
@@ -522,7 +543,11 @@ platforms:
       (dropped under prefers-reduced-motion: reduce), dissolve a decorative departing framed capsule with high-contrast
       outline and focus ring behind the words column from opacity 1 to 0 on motion.leave (motion.fade under
       prefers-reduced-motion: reduce), and fade the trailing slot and Disclosure chevron from opacity 0 to 1 on
-      motion.fade (decisions/0005).
+      motion.fade (decisions/0005). The context navigation is data-list-row-navigation on the row or an ancestor
+      (data-list-row-navigation="false" turns it off): the resting title uses typography.body.medium while selected
+      keeps typography.body.strong (and any product .westron-text[data-role] still wins), and under a coarse pointer
+      (@media (pointer: coarse) or data-pointer="coarse") the row's vertical padding is calc(space.75 + space.100) while
+      fine pointers keep space.75 (decisions/0006).
   linux:
     status: planned
     description: >-

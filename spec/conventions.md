@@ -536,7 +536,7 @@ contract says so with `strategy: extension-on-system-control` and the view as it
   either missing, changed or doubled. `Font.init(_: Westron.TextRole)` stays a reviewed adapter: it turns a token
   into a SwiftUI value, as `Color.init(_: Westron.Color)` does, and adds no modifier.
 - **The snapshot matrix** draws an extension as it draws a style: its axis is the group's tokens in token order (the
-  seventeen roles), its cell the hand-written `TextMatrixCell` with the real `.textRole(_:)`.
+  eighteen roles), its cell the hand-written `TextMatrixCell` with the real `.textRole(_:)`.
 
 ### Own components, when no system control exists
 

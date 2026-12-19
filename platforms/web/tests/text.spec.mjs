@@ -63,10 +63,10 @@ function measureTexts({ cells, sections }) {
   return problems;
 }
 
-test("the catalog draws all seventeen roles once", () => {
+test("the catalog draws all eighteen roles once", () => {
   const roles = textPages.flatMap((page) => page.cells.map((cell) => cell.options.role));
-  expect(new Set(roles).size).toBe(17);
-  expect(roles.length).toBe(17);
+  expect(new Set(roles).size).toBe(18);
+  expect(roles.length).toBe(18);
 });
 
 test.describe("computed styles by data-theme", () => {

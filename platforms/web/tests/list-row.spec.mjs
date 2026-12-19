@@ -1423,3 +1423,35 @@ test("data-list-row-animates-from-field animates words, departing capsule and tr
   expect(await computed(page, "#row", "animation-duration", "::before")).toBe(fadeTiming[0]);
   expect(await computed(page, "#row", "animation-timing-function", "::before")).toBe(fadeTiming[1]);
 });
+
+test("data-list-row-navigation uses body.medium at rest, keeps body.strong when selected, respects false opt-out, and adds space.100 padding under coarse pointers", async ({ page }) => {
+  await mount(
+    page,
+    `<div data-pointer="fine">
+       <ul role="list" style="margin: 0; padding: 0; inline-size: 20em" data-list-row-navigation>
+         <li id="nav-rest" class="westron-list-row"><button type="button" class="westron-list-row__action"><span id="nav-rest-title" class="westron-list-row__title">Inbox</span></button></li>
+         <li id="nav-selected" class="westron-list-row"><button type="button" class="westron-list-row__action" aria-current="page"><span id="nav-selected-title" class="westron-list-row__title">Today</span></button></li>
+         <li id="nav-custom" class="westron-list-row"><button type="button" class="westron-list-row__action"><span id="nav-custom-title" class="westron-list-row__title westron-text" data-role="callout.regular">Nested</span></button></li>
+         <li id="nav-off" class="westron-list-row" data-list-row-navigation="false"><button type="button" class="westron-list-row__action"><span id="nav-off-title" class="westron-list-row__title">Compact</span></button></li>
+       </ul>
+     </div>
+     <div data-pointer="coarse">
+       <ul role="list" style="margin: 0; padding: 0; inline-size: 20em" data-list-row-navigation>
+         <li id="nav-coarse" class="westron-list-row"><button type="button" class="westron-list-row__action"><span id="nav-coarse-title" class="westron-list-row__title">Projects</span></button></li>
+         <li id="nav-coarse-off" class="westron-list-row" data-list-row-navigation="false"><button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Task</span></button></li>
+       </ul>
+     </div>`,
+  );
+
+  expect(await computed(page, "#nav-rest-title", "font-weight")).toBe("500");
+  expect(await computed(page, "#nav-selected-title", "font-weight")).toBe("600");
+  expect(await computed(page, "#nav-custom-title", "font-weight")).toBe("400");
+  expect(await computed(page, "#nav-off-title", "font-weight")).toBe("400");
+  expect(await computed(page, "#nav-coarse-title", "font-weight")).toBe("500");
+
+  // Fine pointer keeps space.75 (6px, or centred in 28px minHeight = 3px -> max 6px); coarse navigation uses space.75 + space.100 (14px).
+  expect(parseFloat(await computed(page, "#nav-rest", "padding-top"))).toBeCloseTo(6, 1);
+  expect(parseFloat(await computed(page, "#nav-coarse", "padding-top"))).toBeCloseTo(14, 1);
+  expect(parseFloat(await computed(page, "#nav-coarse", "padding-bottom"))).toBeCloseTo(14, 1);
+  expect(parseFloat(await computed(page, "#nav-coarse-off", "padding-top"))).toBeLessThan(14);
+});

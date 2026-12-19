@@ -30,6 +30,8 @@ where the screen has one. The design language: `../design-language/03-typography
 
 - `typography.body.regular` → `.body.regular` (body, the system font): Main text: a row's title, a field's text, a
   paragraph. The size follows the body text style.
+- `typography.body.medium` → `.body.medium` (body, the system font): Main text with moderate emphasis: a navigation list
+  row's title at rest, a prominent label at body size. The size follows the body text style.
 - `typography.body.strong` → `.body.strong` (body, the system font): Main text that needs emphasis: the selected row, a
   row with children. The size follows the body text style.
 

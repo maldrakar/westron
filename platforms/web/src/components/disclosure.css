@@ -73,9 +73,9 @@
     padding: 0;
     list-style: none;
     transition:
-      opacity var(--westron-motion-move-duration) var(--westron-motion-move-timing-function)
-        var(--westron-motion-move-delay),
-      display var(--westron-motion-move-duration) allow-discrete;
+      opacity var(--westron-motion-fold-duration) var(--westron-motion-fold-timing-function)
+        var(--westron-motion-fold-delay),
+      display var(--westron-motion-fold-duration) allow-discrete;
   }
 
   .westron-disclosure > .westron-disclosure__content[hidden] {
@@ -140,8 +140,8 @@
     mask: var(--westron-glyph-chevron) center / 0.8em 0.8em no-repeat; /* westron-lint: allow the glyph's size */
     rotate: -90deg; /* westron-lint: allow a quarter turn, to the trailing side */
     transition:
-      rotate var(--westron-motion-move-duration) var(--westron-motion-move-timing-function)
-        var(--westron-motion-move-delay),
+      rotate var(--westron-motion-fold-duration) var(--westron-motion-fold-timing-function)
+        var(--westron-motion-fold-delay),
       scale var(--westron-motion-press-duration) var(--westron-motion-press-timing-function)
         var(--westron-motion-press-delay);
     -webkit-print-color-adjust: exact;

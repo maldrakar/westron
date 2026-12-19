@@ -45,9 +45,9 @@ its screen.
 ## Tokens
 
 - [Colors](tokens/color.md): 66 semantic colors, `Westron.Color`: `.foregroundStyle(.text.primary)`, `.background(.background.surface)`; 12 list colors, `Westron.Category`
-- [Text roles](tokens/typography.md): 17 text roles, `Westron.TextRole`: `.textRole(.body.regular)`
+- [Text roles](tokens/typography.md): 18 text roles, `Westron.TextRole`: `.textRole(.body.regular)`
 - [Space, size, radius, stroke and opacity](tokens/layout.md): 41 lengths, `CGFloat` in points: `.padding(.space.card)`, `VStack(spacing: .space.withinGroup)`, `.radius.card`, `.stroke.thin`, `.size.target.minimum`; 2 numbers, `Double`: `.opacity.disabled`
-- [Motion and shadows](tokens/motion-and-shadow.md): 8 motions, SwiftUI `Animation`: `.animation(.fade, value: …)`; 3 shadows, `Westron.Shadow`: `.shadow(.raised)`
+- [Motion and shadows](tokens/motion-and-shadow.md): 9 motions, SwiftUI `Animation`: `.animation(.fade, value: …)`; 3 shadows, `Westron.Shadow`: `.shadow(.raised)`
 
 ## Icons
 
@@ -64,9 +64,9 @@ Why westron looks and behaves as it does; read a chapter when a card or a token 
 - [00. Principles](design-language/00-principles.md): The rules that decide the cases the other chapters do not cover
 - [01. Tone](design-language/01-tone.md): The voice of interface copy and direction B's visual temperament
 - [02. Color](design-language/02-color.md): Cool neutrals, the cobalt accent, statuses, list colors, charts, the four themes, contrast
-- [03. Typography](design-language/03-typography.md): Onest headings, the system font for body text, Geist Mono for code, the seventeen text roles
+- [03. Typography](design-language/03-typography.md): Onest headings, the system font for body text, Geist Mono for code, the eighteen text roles
 - [04. Shape](design-language/04-shape.md): Radius roles, strokes, two-layer shadows by theme
-- [05. Motion](design-language/05-motion.md): The eight motions, one spring model for every platform, Reduce Motion
+- [05. Motion](design-language/05-motion.md): The nine motions, one spring model for every platform, Reduce Motion
 - [06. Layout](design-language/06-layout.md): The space ladder, direction B's rhythm, density, size by platform
 - [07. Icons](design-language/07-icons.md): Icon names, system icons and westron's domain set, status glyphs, size relative to text
 - [08. Accessibility](design-language/08-accessibility.md): Targets and how westron checks them

@@ -22,6 +22,7 @@ issue; `spec/conventions.md` maps the contracts to each platform's API; a chapte
 - ``ListRow/init(level:guides:title:subtitle:leading:trailing:)``, of `ListRow`
 - ``SwiftUICore/View/listRowPinsTrailing(_:)``, on `View`
 - ``SwiftUICore/View/listRowAnimatesFromField(_:)``, on `View`
+- ``SwiftUICore/View/listRowNavigation(_:)``, on `View`
 - ``SwiftUICore/View/insertionMark(_:level:)``, on `View`
 - ``SwiftUICore/View/selected(_:)``, on `View`
 - ``SwiftUICore/View/chosen(_:)``, on `View`
@@ -160,7 +161,11 @@ XCUITest see resting frames immediately; the words column offsets at inline-star
 (0 under accessibilityReduceMotion) and glides to 0 on motion.leave, a non-interactive, accessibility-hidden departing
 framed capsule centred vertically at height max(size.control.m, wordsHeight) dissolves on motion.leave (motion.fade
 under accessibilityReduceMotion) and unmounts via animation completion, and any trailing slot and Disclosure chevron
-cell fade from opacity 0 to 1 on motion.fade (decisions/0005).
+cell fade from opacity 0 to 1 on motion.fade (decisions/0005). The context navigation is .listRowNavigation(\_: Bool =
+true), set through the environment and cascading: both the drawn row and accessibilityRepresentation resolve the resting
+title role to body.medium (body.strong while selected), and on iOS the words column adds space.100 (scaled relative to
+body) to container.paddingVertical (space.75 + space.100), while macOS and watchOS keep container.paddingVertical
+(decisions/0006).
 
 ### iOS
 

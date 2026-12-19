@@ -14,14 +14,14 @@ or imitate it. The options are data attributes on it, `data-role`, which has no 
 ## Options
 
 - `role`, `data-role`: a typography token's path after `typography.`, `"heading.large"`, `"heading.medium"`,
-  `"heading.small"`, `"heading.overline"`, `"body.regular"`, `"body.strong"`, `"callout.regular"`, `"callout.strong"`,
-  `"subheadline.regular"`, `"subheadline.medium"`, `"subheadline.strong"`, `"footnote.regular"`, `"footnote.medium"`,
-  `"footnote.strong"`, `"caption.medium"`, `"code.regular"` or `"code.strong"`. Required: every instance names one. No
-  default: every call of the role names one. A text a component draws in a slot its contract binds to a role, such as a
-  ListRow's title or a Button's label, takes that role and needs no call. The values are the tokens under typography, by
-  their path after it, heading.large to code.strong, so the contract and the tokens cannot drift. A role is chosen by
-  what the text is, never by its size; a product that needs a size the roles do not have asks for a new role
-  (design-language/03).
+  `"heading.small"`, `"heading.overline"`, `"body.regular"`, `"body.medium"`, `"body.strong"`, `"callout.regular"`,
+  `"callout.strong"`, `"subheadline.regular"`, `"subheadline.medium"`, `"subheadline.strong"`, `"footnote.regular"`,
+  `"footnote.medium"`, `"footnote.strong"`, `"caption.medium"`, `"code.regular"` or `"code.strong"`. Required: every
+  instance names one. No default: every call of the role names one. A text a component draws in a slot its contract
+  binds to a role, such as a ListRow's title or a Button's label, takes that role and needs no call. The values are the
+  tokens under typography, by their path after it, heading.large to code.strong, so the contract and the tokens cannot
+  drift. A role is chosen by what the text is, never by its size; a product that needs a size the roles do not have asks
+  for a new role (design-language/03).
 
 ## Slots
 
@@ -58,7 +58,7 @@ are CSS's own (overflow-wrap, text-overflow, line-clamp), which westron does not
 ## Behaviour
 
 A role sets the font and the tracking and nothing else; the product sets the color with a color role, and the heading
-semantics itself. The roles are the typography tokens, all seventeen, named as the tokens are (design-language/03). On
+semantics itself. The roles are the typography tokens, all eighteen, named as the tokens are (design-language/03). On
 Apple a role follows its text style, so it scales with Dynamic Type and takes the Mac's sizes on macOS. Tracking is a
 percentage of the size the font is drawn at, on every platform and at every text size: headings are tracked in by 1 %,
 the overline out by 6 %, each the token's letterSpacing over its fontSize. With the system's Bold Text setting on, a

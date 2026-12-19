@@ -5,7 +5,8 @@ comfortable. Revised 2026-11-16: control heights and the disabled opacity. Revis
 spacing rhythm and where the page margin applies. Revised 2026-11-20: buttons are capsules, the iOS control heights,
 the minimum hit target; then filled fields, a capsule on one line, and the check's quiet ring. Revised 2026-11-23:
 the floating button's glass, the one exception to flat fills (decisions/0015). Revised 2026-12-16: `radius.row` moves
-from `radius.100` (8 px) to `radius.300` (24 px) for capsule-ended single-line row highlights (#327).
+from `radius.100` (8 px) to `radius.300` (24 px) for capsule-ended single-line row highlights (#327). Revised
+2026-12-19: added `typography.body.medium` and `motion.fold` from the `todo-app#289` pilot (#333).
 
 ## Context
 
@@ -23,7 +24,7 @@ The owner chose B: the soft shape and its rhythm, with the cobalt palette (decis
 
 ### Text roles
 
-- **Seventeen roles, named by the text style they follow and their weight.**
+- **Eighteen roles, named by the text style they follow and their weight.**
   - Headings: `typography.heading.large`, `medium`, `small` and `overline`, in Onest.
   - Text: `body`, `callout`, `subheadline`, `footnote` and `caption`, with `regular`, `medium` or `strong`
     (semibold), in the system font.
@@ -117,8 +118,9 @@ The owner chose B: the soft shape and its rhythm, with the cobalt palette (decis
   | `motion.fade` | — | 200 ms, `ease` | color and opacity |
   | `motion.press` | 0.15 s, 0 | `standard` | a control's tint and its scale down to 98 % |
   | `motion.toggle` | 0.25 s, 0.1 | `standard` | a switch's thumb, a segmented selection |
-  | `motion.check` | 0.35 s, 0.2 | `standard` | a check popping: the one visible overshoot |
-  | `motion.move` | 0.35 s, 0.15 | `standard` | a reordered row, a drop, a section folding |
+  | `motion.check` | 0.35 s, 0.2 | `standard` | a check popping: a visible overshoot |
+  | `motion.move` | 0.35 s, 0.15 | `standard` | a reordered row, a drop |
+  | `motion.fold` | 0.35 s, 0.3 | `standard` | a branch or section folding or unfolding: a tactile spring rebound |
   | `motion.enter` | 0.35 s, 0.15 | `enter` | a popover, a menu, an inserted row |
   | `motion.leave` | — | 200 ms, `exit` | something leaving, quicker than it came |
   | `motion.reveal` | 0.5 s, 0.1 | `standard` | a sheet, a side panel, an opened card |
@@ -268,6 +270,20 @@ contrast the check's ring is `border.strong`, as the coordinator assumed, awaiti
 `radius.row` moves from `radius.100` (8 px) to `radius.300` (24 px) (#327). Single-line row highlights (28–44 px tall)
 now draw capsule ends, matching buttons and one-line fields, while taller multi-line accessibility rows keep 24 px
 rounded corners instead of cutting into wrapped lines.
+
+## Revision of 2026-12-19
+
+From the `todo-app#289` pilot (#333, approved under the owner's confirmation on pilot `todo-app#289` and standing
+delegation, `CLAUDE.md`):
+
+- **`typography.body.medium`.** System Medium at the `body` text style (`17 px`, line height `1.294`), giving main text
+  moderate emphasis between `body.regular` and `body.strong`: used for navigation list row titles at rest
+  (`ListRow`'s `context.navigation`) and prominent body-sized labels, while `body.strong` stays reserved for selection
+  and stronger emphasis.
+- **`motion.fold`.** `350 ms`, `easing.standard`, spring `(duration: 0.35, bounce: 0.3)`: a tactile spring curtain with
+  a short visible rebound for branches and sections folding or unfolding (`Disclosure`). `motion.check` and
+  `motion.fold` are the two motions with a visible overshoot; `motion.move` keeps its light bounce (`0.15`) for
+  reordering and drops.
 
 ## Why
 

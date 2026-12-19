@@ -55,7 +55,8 @@
   .westron-list-row {
     /* container.paddingHorizontal, container.paddingVertical, container.indent and guide.width. */
     --_row-pad-x: var(--westron-space-150);
-    --_row-pad-y: var(--westron-space-75);
+    --_row-nav-extra: var(--_row-pointer-nav-extra, 0px);
+    --_row-pad-y: calc(var(--westron-space-75) + var(--_row-nav-on, 0) * var(--_row-nav-extra));
     --_row-indent: var(--westron-space-300);
     --_row-guide: var(--_row-pointer-guide, var(--westron-stroke-thin));
     --_row-guide-color: var(--westron-color-border-guide);
@@ -172,15 +173,39 @@
   @media (pointer: coarse) {
     .westron-list-row {
       --_row-guide: var(--_row-pointer-guide, var(--westron-stroke-regular));
+      --_row-nav-extra: var(--_row-pointer-nav-extra, var(--westron-space-100));
     }
   }
 
   [data-pointer="fine"] {
     --_row-pointer-guide: var(--westron-stroke-thin);
+    --_row-pointer-nav-extra: 0px;
   }
 
   [data-pointer="coarse"] {
     --_row-pointer-guide: var(--westron-stroke-regular);
+    --_row-pointer-nav-extra: var(--westron-space-100);
+  }
+
+  /* navigation (the contract's `context`, decisions/0006): resting title in typography.body.medium (selected keeps
+     body.strong, and any product .westron-text[data-role] wins), plus space.100 vertical padding under a coarse
+     pointer (calc(space.75 + space.100)), cascading with data-list-row-navigation="false" opting back out. */
+  [data-list-row-navigation]:not([data-list-row-navigation="false"]) {
+    --_row-nav-on: 1;
+    --_row-nav-title-font-family: var(--westron-typography-body-medium-font-family);
+    --_row-nav-title-font-size: var(--westron-typography-body-medium-font-size);
+    --_row-nav-title-font-weight: var(--westron-typography-body-medium-font-weight);
+    --_row-nav-title-line-height: var(--westron-typography-body-medium-line-height);
+    --_row-nav-title-letter-spacing: var(--westron-typography-body-medium-letter-spacing);
+  }
+
+  [data-list-row-navigation="false"] {
+    --_row-nav-on: 0;
+    --_row-nav-title-font-family: var(--westron-typography-body-regular-font-family);
+    --_row-nav-title-font-size: var(--westron-typography-body-regular-font-size);
+    --_row-nav-title-font-weight: var(--westron-typography-body-regular-font-weight);
+    --_row-nav-title-line-height: var(--westron-typography-body-regular-line-height);
+    --_row-nav-title-letter-spacing: var(--westron-typography-body-regular-letter-spacing);
   }
 
   /* The leading slot: the whole row's height, its content centred on the first line, container.gap before the
@@ -281,11 +306,11 @@
     grid-row: title / subtitle;
     min-inline-size: 0;
     color: var(--westron-color-text-primary);
-    font-family: var(--westron-typography-body-regular-font-family);
-    font-size: var(--westron-typography-body-regular-font-size);
-    font-weight: var(--westron-typography-body-regular-font-weight);
-    line-height: var(--westron-typography-body-regular-line-height);
-    letter-spacing: var(--westron-typography-body-regular-letter-spacing);
+    font-family: var(--_row-nav-title-font-family, var(--westron-typography-body-regular-font-family));
+    font-size: var(--_row-nav-title-font-size, var(--westron-typography-body-regular-font-size));
+    font-weight: var(--_row-nav-title-font-weight, var(--westron-typography-body-regular-font-weight));
+    line-height: var(--_row-nav-title-line-height, var(--westron-typography-body-regular-line-height));
+    letter-spacing: var(--_row-nav-title-letter-spacing, var(--westron-typography-body-regular-letter-spacing));
   }
 
   /* subtitle.font, subtitle.color and subtitle.gap. */

@@ -58,13 +58,10 @@
         let reduceMotion: Bool
 
         /// The motion of a toggle by the chevron or the keyboard: `content.revealMotion` and `chevron.turnMotion`,
-        /// `motion.move`, "a section folding", for the turn, the reveal and what stands after the group. With Reduce
-        /// Motion none: nothing slides, the group's height and what follows it change at once (chapter 05).
-        var toggle: Animation? { reduceMotion ? nil : .move }
-
-        /// How the content comes and goes: with the toggle's own motion, or, with Reduce Motion, a fade of its own in
-        /// `motion.fade`, travel's reduced form (decisions/0013), while the layout around it jumps.
-        var contentTransition: AnyTransition { reduceMotion ? AnyTransition.opacity.animation(.fade) : .opacity }
+        /// `motion.fold`, "a branch or section folding or unfolding", for the turn, the curtain and what stands after
+        /// the group. With Reduce Motion none: nothing slides, the group's height and what follows it change at once
+        /// (chapter 05; decisions/0002).
+        var toggle: Animation? { reduceMotion ? nil : .fold }
 
         /// Whether the chevron turns between its directions; with Reduce Motion it points its new way at once, as a turn
         /// is travel (chapter 05).
@@ -116,5 +113,59 @@
 
         /// A quarter turn, in degrees: the contract's shape of the chevron's turn, not a token.
         static let quarterTurn: Double = 90  // westron-lint: allow the contract's geometry
+    }
+
+    /// Pure geometry and opacity math for Disclosure's guide-safe clipped curtain (decisions/0002): keeps ancestor
+    /// `border.guide` lines solid during normal motion, caps vertical pull travel at half the first subview's height so
+    /// nested branches reveal strictly top-down, and distributes `progress > 1` spring overshoot evenly across
+    /// contiguous child `ListRow` vertical padding so guides stay gap-free.
+    enum DisclosureCurtainMetrics {
+        /// Opacity of the curtain at `progress`: solid `1` while `progress > 0` (`0` at `progress <= 0`) under normal
+        /// motion so continuous ancestor `border.guide` lines never dim across the band, and clamped linear `0...1`
+        /// fade under Reduce Motion.
+        static func opacity(progress: CGFloat, reduceMotion: Bool) -> Double {
+            if reduceMotion {
+                return Double(min(max(progress, 0), 1))
+            }
+            return progress > 0 ? 1 : 0
+        }
+
+        /// Extra top and bottom vertical padding injected into each visible child `ListRow` while `progress > 1` so the
+        /// spring rebound stretches contiguous rows symmetrically without opening gaps in `ListRowGuides`.
+        static func extraRowVerticalPadding(
+            progress: CGFloat, rowCount: Int, rowUnit: CGFloat, reduceMotion: Bool
+        ) -> CGFloat {
+            guard !reduceMotion, progress > 1, rowCount > 0, rowUnit > 0 else { return 0 }
+            let clampedRows = min(max(rowCount, 3), 4)
+            return ((progress - 1) * CGFloat(clampedRows) * rowUnit) / CGFloat(rowCount * 2)
+        }
+
+        /// Curtain container height and vertical origin offsets for each child subview at `progress`.
+        static func layout(
+            rowHeights: [CGFloat], progress: CGFloat, isExpanded: Bool, reduceMotion: Bool
+        ) -> (height: CGFloat, rowOffsetsY: [CGFloat]) {
+            guard !rowHeights.isEmpty else { return (0, []) }
+            var naturalOffsetsY: [CGFloat] = []
+            naturalOffsetsY.reserveCapacity(rowHeights.count)
+            var y: CGFloat = 0
+            for rawHeight in rowHeights {
+                let height = max(0, rawHeight)
+                naturalOffsetsY.append(y)
+                y += height
+            }
+            let fullHeight = y
+            if reduceMotion {
+                return (isExpanded ? fullHeight : 0, naturalOffsetsY)
+            }
+            if progress > 1 {
+                return (fullHeight, naturalOffsetsY)
+            }
+            let firstHeight = max(0, rowHeights[0])
+            let pullTravel = min(fullHeight, firstHeight / 2)
+            let clamped = max(0, progress)
+            let height = fullHeight * clamped
+            let shift = -(1 - clamped) * pullTravel
+            return (height, naturalOffsetsY.map { $0 + shift })
+        }
     }
 #endif

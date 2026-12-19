@@ -23,8 +23,10 @@ struct ListRowTokens: Equatable, Sendable {
     var titleFont: Westron.TextRole
 
     /// The tokens of a row of `form` in `states`, which hold at once. A state the current OS or the form never enters
-    /// is ignored, and a disabled row never enters hover, pressed or dropTarget (`effective`).
-    init(form: ListRowForm, states: Set<ListRowState>) {
+    /// is ignored, and a disabled row never enters hover, pressed or dropTarget (`effective`). When `navigation` is
+    /// true (`listRowNavigation(_:)`), the resting title role is `body.medium` instead of `body.regular`, while
+    /// `selected` still resolves to `body.strong` (decisions/0006).
+    init(form: ListRowForm, states: Set<ListRowState>, navigation: Bool = false) {
         let states = Self.effective(states, form: form)
         // The cases of container.background, in the contract's order: dropTarget, pressed, selected, hover.
         if states.contains(.dropTarget) {
@@ -53,7 +55,11 @@ struct ListRowTokens: Equatable, Sendable {
             barWidth = nil
         }
         opacity = states.contains(.disabled) ? .opacity.disabled : nil
-        titleFont = states.contains(.selected) ? .body.strong : .body.regular
+        if states.contains(.selected) {
+            titleFont = .body.strong
+        } else {
+            titleFont = navigation ? .body.medium : .body.regular
+        }
     }
 
     /// The states a row is drawn in: those the current OS and its form enter, and in disabled neither hover, pressed
@@ -89,6 +95,8 @@ enum ListRowMetrics {
     static let paddingHorizontal: Westron.Dimension = .space150
     /// `container.paddingVertical`, above and below the text.
     static let paddingVertical: Westron.Dimension = .space75
+    /// Extra vertical padding added to navigation rows on touch platforms (`space.100` on iOS; decisions/0006).
+    static let navigationExtraPaddingVertical: Westron.Dimension = .space100
     /// `container.gap`, between the leading slot and the title.
     static let gap: Westron.Dimension = .space150
     /// `container.trailingGap`, before the trailing slot and before the chevron's cell.
@@ -121,6 +129,27 @@ enum ListRowMetrics {
     /// contract's description: the bindings cannot say a size class).
     static func guideWidth(compact: Bool) -> CGFloat {
         compact ? .stroke.regular : .stroke.thin
+    }
+
+    /// Whether the current OS applies touch navigation extra vertical padding (`space.100` on iOS, none on macOS or
+    /// watchOS; decisions/0006).
+    static var appliesTouchNavigationPadding: Bool {
+        #if os(iOS)
+            true
+        #else
+            false
+        #endif
+    }
+
+    /// Effective vertical padding for a row's words column: `base` (`container.paddingVertical`), plus
+    /// `navigationExtra` (`space.100`) when `navigation` is enabled on touch platforms, plus any positive
+    /// `curtainExtra` injected by an unfolding `Disclosure` curtain's spring overshoot.
+    static func effectivePaddingVertical(
+        base: CGFloat, navigation: Bool, navigationExtra: CGFloat, curtainExtra: CGFloat,
+        appliesTouchNavigationPadding: Bool = Self.appliesTouchNavigationPadding
+    ) -> CGFloat {
+        let navigationPadding = (navigation && appliesTouchNavigationPadding) ? navigationExtra : 0
+        return base + navigationPadding + max(0, curtainExtra)
     }
 
     /// Whether the trailing slot moves under the title and the second line: at the accessibility text sizes.

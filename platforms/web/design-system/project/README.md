@@ -30,7 +30,7 @@ the names a product's code has, so an agent can implement it on a platform.
   var(--westron-typography-body-regular-font-family); font-size: var(--westron-typography-body-regular-font-size);
   font-weight: var(--westron-typography-body-regular-font-weight); line-height:
   var(--westron-typography-body-regular-line-height); letter-spacing:
-  var(--westron-typography-body-regular-letter-spacing)`. The Typography table lists the seventeen roles.
+  var(--westron-typography-body-regular-letter-spacing)`. The Typography table lists the eighteen roles.
 - **Four themes, and none of them yours to tint.** `light`, `dark`, `light-hc` and `dark-hc`. Every mockup and
   prototype sets `data-theme` on its `<html>` element, and any element may set another for an island of what it
   holds: this page loads its own copy of the color and shadow tokens, which holds the `light` values wherever no

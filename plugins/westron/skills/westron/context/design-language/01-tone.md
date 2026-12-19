@@ -85,9 +85,9 @@ The look is calm and soft, and dense where the work needs it.
   controls and rows get smaller, and its text keeps the person's size. People see more at once and still read at
   their own size.
 - **Motion with a light bounce.** Springs move what a person touches, such as a switch, a check or a dropped row, and
-  settle with a light bounce. A popping check is the one visible overshoot. Something leaves quicker than it came
-  (chapter 05). Motion answers a change; nothing moves for decoration. A change that must be read waits for it. With
-  Reduce Motion the change happens without the movement, and the wait stays.
+  settle with a light bounce. A popping check and a folding branch are the two visible overshoots. Something leaves
+  quicker than it came (chapter 05). Motion answers a change; nothing moves for decoration. A change that must be read
+  waits for it. With Reduce Motion the change happens without the movement, and the wait stays.
 
 ## Open questions
 

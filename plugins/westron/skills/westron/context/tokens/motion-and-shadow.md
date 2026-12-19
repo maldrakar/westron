@@ -17,10 +17,11 @@ product's own. The design language: `../design-language/05-motion.md`.
 - `motion.press` → `.press` (0.15 s, a spring): A control answering a press: its tint, and its scale down to 98 %.
 - `motion.toggle` → `.toggle` (0.25 s, a spring): A small thing changing place: a switch's thumb, a segmented control's
   selection, a checkbox.
-- `motion.check` → `.check` (0.35 s, a spring): A check popping into a done task. The one motion with a visible
+- `motion.check` → `.check` (0.35 s, a spring): A check popping into a done task. A tactile spring with a visible
   overshoot.
-- `motion.move` → `.move` (0.35 s, a spring): Something moving to a new place: a reordered row, a dropped item, a
-  section folding or unfolding.
+- `motion.move` → `.move` (0.35 s, a spring): Something moving to a new place: a reordered row, a dropped item.
+- `motion.fold` → `.fold` (0.35 s, a spring): A branch or section folding or unfolding: a tactile spring curtain with a
+  short visible rebound.
 - `motion.enter` → `.enter` (0.35 s, a spring): Something appearing: a popover, a menu, an inserted row.
 - `motion.leave` → `.leave` (0.2 s): Something leaving: a deleted row, a closing popover. Leaving is quicker than
   entering and does not bounce.
