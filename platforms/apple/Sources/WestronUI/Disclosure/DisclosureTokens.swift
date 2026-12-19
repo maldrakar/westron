@@ -63,10 +63,6 @@
         /// (chapter 05; decisions/0002).
         var toggle: Animation? { reduceMotion ? nil : .fold }
 
-        /// How the content comes and goes: with the toggle's own motion, or, with Reduce Motion, a fade of its own in
-        /// `motion.fade`, travel's reduced form (decisions/0013), while the layout around it jumps.
-        var contentTransition: AnyTransition { reduceMotion ? AnyTransition.opacity.animation(.fade) : .opacity }
-
         /// Whether the chevron turns between its directions; with Reduce Motion it points its new way at once, as a turn
         /// is travel (chapter 05).
         var turns: Bool { !reduceMotion }

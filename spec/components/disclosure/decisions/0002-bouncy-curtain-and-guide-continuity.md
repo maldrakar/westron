@@ -24,7 +24,12 @@ In the pilot (`todo-app`'s `ListsScreen`), folding and unfolding nested `Disclos
    folds its content inside a clipped curtain container (`DisclosureCurtainContainer` / `DisclosureCurtainView`):
    - **Resting parity:** when `isExpanded` starts `false`, nothing is mounted; when `isExpanded` starts `true`, the
      curtain starts settled (`progress = 1`, `isAnimating = false`) with zero animation overhead, leaving resting
-     snapshots, accessibility trees, and hit testing unchanged.
+     snapshots, accessibility trees, and hit testing unchanged. Clipping applies only while `isAnimating && !reduceMotion`
+     (and resting expanded content is lifted above the header), so top/bottom `ListRow` `.insertionMark` lines and
+     macOS `.focusEffect` rings stay unclipped at rest.
+   - **Programmatic transactions (`decisions/0001`, P9):** an interactive chevron press runs `motion.fold` (`motion.fade`
+     under Reduce Motion); a programmatic binding change honors the product's own transaction animation (or jumps
+     immediately with no curtain animation when `transaction.animation == nil` or `disablesAnimations == true`).
    - **Outgoing mount until settled:** collapsing keeps outgoing content mounted until the spring settles
      (`completionCriteria: .removed`, with a fallback cleanup timer for non-display-link hosts), disables hit testing
      and hides collapsing content from assistive technology immediately, and unmounts it once settled. Mid-flight
@@ -40,8 +45,12 @@ In the pilot (`todo-app`'s `ListsScreen`), folding and unfolding nested `Disclos
      (`((progress - 1) * min(max(rowCount, 3), 4) * rowUnit) / (rowCount * 2)`), so contiguous child rows absorb the
      spring rebound symmetrically while `ListRowGuides` remain continuous with zero gaps.
 3. **Reduce Motion.** Under `accessibilityReduceMotion`, the chevron snaps to its target angle with no turn animation,
-   curtain height jumps immediately (`isExpanded ? fullHeight : 0`) with zero vertical slide and zero overshoot padding,
-   and content fades cleanly in `motion.fade`.
-4. **Web.** On the web, `disclosure.css` transitions the chevron's `rotate` and the content's reveal/fold fade with
-   `var(--westron-motion-fold-*)`, snapping the chevron and fading content in `motion.fade` under
-   `prefers-reduced-motion: reduce`, while preserving native `[hidden]` semantics.
+   curtain height jumps immediately (`isExpanded ? fullHeight : 0`) with zero vertical slide, zero clipping, and zero
+   overshoot padding, and content fades in or out in place in `motion.fade`.
+4. **Web scope (`decisions/0020`, point 1.2).** Per `decisions/0020` point 1.2 (`westron.js` holds no DOM animation
+   state beyond `aria-expanded` and `hidden`), Web `Disclosure` does not add a JavaScript height/curtain runtime.
+   Instead, `disclosure.css` turns the chevron in `--westron-motion-fold` and fades content opacity via CSS
+   `@starting-style` and `transition: display … allow-discrete` in `--westron-motion-fold-duration`
+   (`--westron-motion-fade` under `prefers-reduced-motion: reduce`, with the chevron snapping immediately) while
+   changing height at once, as recorded in `disclosure.spec.yaml` `platforms.web.description` ("Differences from
+   Apple").

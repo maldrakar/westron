@@ -200,7 +200,7 @@ public struct AppleSnapshotMatrix: Generator {
         if options.allSatisfy({ $0.count + 13 <= AppleTokensSwift.lineLength }) {
             out += argument("options", options, indent: 2)
         } else {
-            // An option with more values than a line holds, such as the seventeen text roles: its values one per line.
+            // An option with more values than a line holds, such as the eighteen text roles: its values one per line.
             out += ["        options: ["]
             for (axis, line) in zip(matrix.axes, options) {
                 if line.count + 13 <= AppleTokensSwift.lineLength {

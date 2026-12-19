@@ -51,7 +51,8 @@ at most half the first subview's height at solid opacity so ancestor border.guid
 spring overshoot evenly across contiguous child ListRow vertical padding so guides never break, and whatever stands
 after the group, which moves with it. Folding runs the same in reverse, keeping outgoing content mounted until the
 spring settles while disabling hit testing and hiding it from assistive technology immediately, and preserving velocity
-if reversed mid-flight. A change of the binding made by the product drives the curtain cleanly too. Under Reduce Motion
+if reversed mid-flight. A change of the binding made by the product moves as the product's own transaction says (jumping
+straight to the resting state with no curtain animation when the transaction carries no animation). Under Reduce Motion
 motion.fold takes its reduced form (decisions/0013): the chevron points its new way at once, with no turn, the group's
 height and whatever stands after it change at once with no vertical slide, and the content fades in or out where it
 stands in motion.fade, the fade westron has; chapter 05's cap of 150 ms for travel's reduced fade has no token yet

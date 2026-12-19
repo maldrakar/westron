@@ -320,7 +320,7 @@ tools/apple/catalog-screenshot.sh ios --entry color-in-use --appearance dark --c
 The owner approves a component's look from its snapshot matrix (decisions/0005, the second gate; #24). `tools/westron
 generate` writes it from each approved contract into `Sources/WestronCatalog/Generated/<Component>+Matrix.swift`:
 every option's values (a bool as `false` and `true`, an option that is the system's own API such as Button's `role`
-included, and for an option whose values are tokens the group's tokens in token order, Text's seventeen roles),
+included, and for an option whose values are tokens the group's tokens in token order, Text's eighteen roles),
 rest and each state alone, the combinations a constraint of severity `error` leaves out, what each Apple OS draws
 differently (`platforms.apple`), and the sheets. A sheet fixes every option but the variant (or, without one, the first
 option that is not a bool): its values are the columns, rest and the states the rows, at most 3 × 6, which fits the

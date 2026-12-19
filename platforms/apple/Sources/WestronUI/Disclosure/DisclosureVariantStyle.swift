@@ -38,6 +38,12 @@
         /// The row's preference as of the last update: what the header's layout falls back on when a product's modifier
         /// hides the row's layout value.
         @State private var labelTookCell = false
+        /// Tracks whether an expansion change came from the chevron cell or from the product's own transaction
+        /// (`decisions/0001`, P9).
+        @State private var toggleSource = DisclosureToggleSource()
+        /// Whether the content curtain is mid-transition (kept at zIndex 0 while animating, lifted to 1 at rest so a
+        /// top `.insertionMark` on the first child paints cleanly over the header's bottom edge).
+        @State private var isCurtainAnimating = false
 
         /// The group's enabled state, which the cell takes wherever it is drawn.
         @Environment(\.isEnabled) private var isEnabled
@@ -46,7 +52,10 @@
             // Disabled is the group's, not the label's (the contract's disabled): inside a ListRow label the cell would
             // otherwise take the row's state, so a row disabled alone would lock its branch's fold, which a disabled
             // label of any other kind does not. Folding is navigation; the row's own action stays disabled.
-            let cell = DisclosureCell(isExpanded: configuration.$isExpanded) {
+            let cell = DisclosureCell(
+                isExpanded: configuration.$isExpanded,
+                onInteractiveToggle: { toggleSource.cellInitiated = true }
+            ) {
                 configuration.label
             }
             .environment(\.isEnabled, isEnabled)
@@ -73,45 +82,78 @@
                         cell
                     }
                 }
-                DisclosureCurtainContainer(isExpanded: configuration.isExpanded, style: style) {
+                DisclosureCurtainContainer(
+                    isExpanded: configuration.isExpanded, style: style, toggleSource: toggleSource,
+                    isAnimating: $isCurtainAnimating
+                ) {
                     configuration.content
+                }
+                .zIndex(isCurtainAnimating ? 0 : 1)
+            }
+            .transaction { transaction in
+                let animation = transaction.disablesAnimations ? nil : transaction.animation
+                MainActor.assumeIsolated {
+                    toggleSource.transactionAnimation = animation
                 }
             }
         }
     }
 
+    /// Tracks whether the next `isExpanded` mutation was initiated interactively by `DisclosureCell` or came from the
+    /// product's own binding transaction (`decisions/0001`, P9).
+    @MainActor
+    private final class DisclosureToggleSource {
+        var cellInitiated = false
+        var transactionAnimation: Animation?
+    }
+
     /// Hosts `Disclosure`'s content inside a guide-safe clipped curtain (decisions/0002): mounts nothing when collapsed
     /// at rest, starts settled with zero animation overhead when expanded at rest, keeps outgoing content mounted until
-    /// `motion.fold` settles (`completionCriteria: .removed`, with a fallback timer for non-display-link hosts), and
-    /// preserves velocity if `isExpanded` reverses mid-flight.
+    /// `motion.fold` settles (`completionCriteria: .removed`, with a fallback timer for non-display-link hosts),
+    /// honors programmatic binding transactions (`decisions/0001`, P9), and preserves velocity if `isExpanded` reverses
+    /// mid-flight.
     private struct DisclosureCurtainContainer<Content: View>: View {
         let isExpanded: Bool
         let style: DisclosureVariantStyle
+        let toggleSource: DisclosureToggleSource
+        @Binding var isAnimating: Bool
         let content: Content
 
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @State private var isMounted: Bool
         @State private var progress: CGFloat
-        @State private var isAnimating = false
         @State private var rowCount = 0
         @State private var animationGeneration: UInt64 = 0
-        @State private var animateTask: Task<Void, Never>?
+        @State private var pendingTarget: CGFloat?
+        @State private var pendingAnimation: Animation?
         @State private var fallbackTask: Task<Void, Never>?
 
-        init(isExpanded: Bool, style: DisclosureVariantStyle, @ViewBuilder content: () -> Content) {
+        init(
+            isExpanded: Bool, style: DisclosureVariantStyle, toggleSource: DisclosureToggleSource,
+            isAnimating: Binding<Bool>, @ViewBuilder content: () -> Content
+        ) {
             self.isExpanded = isExpanded
             self.style = style
+            self.toggleSource = toggleSource
+            _isAnimating = isAnimating
             self.content = content()
             _isMounted = State(initialValue: isExpanded)
             _progress = State(initialValue: isExpanded ? 1 : 0)
         }
 
         var body: some View {
-            Group {
+            // Concrete always-mounted container (never `Group`): SwiftUI distributes modifiers on `Group` to its
+            // children, so when `isMounted == false` a `Group` has zero children and `.onChange(of: isExpanded)` would
+            // never attach.
+            VStack(alignment: .leading, spacing: 0) {
                 if isMounted {
                     DisclosureCurtainView(
                         progress: progress, isExpanded: isExpanded, isAnimating: isAnimating,
-                        reduceMotion: reduceMotion, rowCount: rowCount, style: style, content: content
+                        reduceMotion: reduceMotion, rowCount: rowCount, generation: animationGeneration, style: style,
+                        content: content,
+                        onReadyToAnimate: { readyGeneration in
+                            startPendingAnimationIfNeeded(for: readyGeneration)
+                        }
                     )
                     .onPreferenceChange(ListRowCurtainCount.self) { count in
                         rowCount = count
@@ -122,32 +164,52 @@
                 handleExpansionChange(expanded: expanded)
             }
             .onDisappear {
-                animateTask?.cancel()
                 fallbackTask?.cancel()
+                fallbackTask = nil
             }
         }
 
+        private func resolvedAnimation(fromCell: Bool) -> Animation? {
+            if fromCell {
+                return reduceMotion ? .fade : .fold
+            }
+            guard let customAnimation = toggleSource.transactionAnimation else {
+                return nil
+            }
+            return reduceMotion ? .fade : customAnimation
+        }
+
         private func handleExpansionChange(expanded: Bool) {
-            animateTask?.cancel()
-            animateTask = nil
             fallbackTask?.cancel()
             fallbackTask = nil
+            pendingTarget = nil
+            pendingAnimation = nil
             animationGeneration &+= 1
             let generation = animationGeneration
+
+            let fromCell = toggleSource.cellInitiated
+            toggleSource.cellInitiated = false
+
+            // Programmatic binding change with no animation (`transaction.animation == nil` or `disablesAnimations`):
+            // jump straight to resting state without running the curtain (`decisions/0001`, P9).
+            guard let animation = resolvedAnimation(fromCell: fromCell) else {
+                isAnimating = false
+                isMounted = expanded
+                progress = expanded ? 1 : 0
+                return
+            }
 
             if expanded {
                 if !isMounted {
                     isMounted = true
                     isAnimating = true
                     progress = 0
-                    animateTask = Task { @MainActor in
-                        await Task.yield()
-                        guard !Task.isCancelled, animationGeneration == generation else { return }
-                        startCurtainAnimation(target: 1, expanded: true, generation: generation)
-                    }
+                    pendingTarget = 1
+                    pendingAnimation = animation
+                    scheduleFallback(generation: generation, expanded: true)
                 } else {
                     isAnimating = true
-                    startCurtainAnimation(target: 1, expanded: true, generation: generation)
+                    startCurtainAnimation(target: 1, expanded: true, animation: animation, generation: generation)
                 }
             } else {
                 guard isMounted else {
@@ -160,19 +222,34 @@
                     return
                 }
                 isAnimating = true
-                startCurtainAnimation(target: 0, expanded: false, generation: generation)
+                startCurtainAnimation(target: 0, expanded: false, animation: animation, generation: generation)
             }
         }
 
-        private func startCurtainAnimation(target: CGFloat, expanded: Bool, generation: UInt64) {
-            let motion: Animation = reduceMotion ? .fade : .fold
-            withAnimation(motion, completionCriteria: .removed) {
+        private func startPendingAnimationIfNeeded(for readyGeneration: UInt64) {
+            guard animationGeneration == readyGeneration, let target = pendingTarget, let animation = pendingAnimation
+            else { return }
+            pendingTarget = nil
+            pendingAnimation = nil
+            startCurtainAnimation(
+                target: target, expanded: target > 0, animation: animation, generation: readyGeneration)
+        }
+
+        private func startCurtainAnimation(
+            target: CGFloat, expanded: Bool, animation: Animation, generation: UInt64
+        ) {
+            withAnimation(animation, completionCriteria: .removed) {
                 progress = target
             } completion: {
                 MainActor.assumeIsolated {
                     settle(generation: generation, expanded: expanded)
                 }
             }
+            scheduleFallback(generation: generation, expanded: expanded)
+        }
+
+        private func scheduleFallback(generation: UInt64, expanded: Bool) {
+            fallbackTask?.cancel()
             let fallbackSeconds =
                 reduceMotion
                 ? Westron.Transition.fade.duration
@@ -188,6 +265,9 @@
             guard animationGeneration == generation else { return }
             fallbackTask?.cancel()
             fallbackTask = nil
+            pendingTarget = nil
+            pendingAnimation = nil
+            progress = expanded ? 1 : 0
             isAnimating = false
             if !expanded {
                 isMounted = false
@@ -195,17 +275,23 @@
         }
     }
 
-    /// Animatable clipped curtain rendering `Disclosure`'s content at interpolated `progress`: distributes `progress > 1`
-    /// spring overshoot across child `ListRow` vertical padding and suppresses implicit child geometry animations while
-    /// `isAnimating` so guides track each display frame without lag.
+    /// Animatable clipped curtain rendering `Disclosure`'s content at interpolated `progress`: clips only while
+    /// `isAnimating && !reduceMotion` (so resting insertion marks and focus rings stay unclipped and Reduce Motion
+    /// collapses fade out where they stood), distributes `progress > 1` spring overshoot across child `ListRow`
+    /// vertical padding, and suppresses implicit child geometry animations while `isAnimating` so guides track each
+    /// display frame without lag.
     private struct DisclosureCurtainView<Content: View>: View, Animatable {
         nonisolated var progress: CGFloat
         let isExpanded: Bool
         let isAnimating: Bool
         let reduceMotion: Bool
         let rowCount: Int
+        let generation: UInt64
         let style: DisclosureVariantStyle
         let content: Content
+        let onReadyToAnimate: (UInt64) -> Void
+
+        @State private var animatedGeneration: UInt64 = 0
 
         nonisolated var animatableData: CGFloat {
             get { progress }
@@ -238,10 +324,37 @@
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .clipped()
+            .modifier(DisclosureCurtainClip(isClipped: isAnimating && !reduceMotion))
             .opacity(opacity)
             .allowsHitTesting(isExpanded)
             .accessibilityHidden(!isExpanded)
+            .onAppear {
+                triggerReadyIfNeeded(for: generation)
+            }
+            .onChange(of: generation) { _, current in
+                triggerReadyIfNeeded(for: current)
+            }
+        }
+
+        private func triggerReadyIfNeeded(for current: UInt64) {
+            guard animatedGeneration != current else { return }
+            animatedGeneration = current
+            onReadyToAnimate(current)
+        }
+    }
+
+    /// Clips the curtain strictly while normal-motion fold/unfold animation is running; leaves resting content
+    /// unclipped (preserving top/bottom `.insertionMark` and macOS `.focusEffect` rings) and lets Reduce Motion
+    /// collapses fade out in place after height jumps to 0.
+    private struct DisclosureCurtainClip: ViewModifier {
+        let isClipped: Bool
+
+        func body(content: Content) -> some View {
+            if isClipped {
+                content.clipped()
+            } else {
+                content
+            }
         }
     }
 
@@ -297,6 +410,7 @@
     /// DisclosureGroup that assistive technology meets in its place.
     struct DisclosureCell<Label: View>: View {
         let isExpanded: Binding<Bool>
+        var onInteractiveToggle: (() -> Void)? = nil
         @ViewBuilder let label: Label
 
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -388,6 +502,7 @@
         }
 
         private func toggle(to expanded: Bool) {
+            onInteractiveToggle?()
             withAnimation(DisclosureMotion(reduceMotion: reduceMotion).toggle) {
                 isExpanded.wrappedValue = expanded
             }

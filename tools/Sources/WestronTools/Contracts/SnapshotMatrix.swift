@@ -2,7 +2,7 @@
 /// of its states, less what a constraint forbids, split into sheets that each fit one screenshot.
 ///
 /// - The axes are the contract's options in its order: an enum option's values, `false` and `true` for a bool option,
-///   the tokens of its group for an option whose values are tokens (Text's `role`: the seventeen typography tokens, in
+///   the tokens of its group for an option whose values are tokens (Text's `role`: the eighteen typography tokens, in
 ///   token order, read from `tokens/`), and an option that is the system's own API on Apple
 ///   (`platforms.apple.systemOptions`, Button's `role`) like any other, since it changes the drawing.
 /// - Each combination of the axes is drawn at rest and in each state of the contract alone: the matrix shows what each

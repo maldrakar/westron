@@ -343,6 +343,10 @@
                     record.slotEnds.allSatisfy { abs($0 - first) < 0.5 },
                     "the row's trailing slot over the updates: \(record.slotEnds)")
             }
+            // Programmatic collapse without animation unmounts content immediately (decisions/0001, P9).
+            expanded.value = false
+            for _ in 0..<3 { host.layout() }
+            #expect(record.cells.last == 1, "the collapsed parent kept its child mounted: \(record.cells)")
         }
 
         /// What the branch's updates showed, in order.

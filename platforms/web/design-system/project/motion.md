@@ -1,6 +1,6 @@
 # Motion
 
-Eight motions, named by what moves. The page has no table for them, so `components/bundle.css` declares them, three
+Nine motions, named by what moves. The page has no table for them, so `components/bundle.css` declares them, three
 properties a motion: its duration, its delay and its timing function, a spring sampled into `linear()` where the motion
 is a spring. A transition of a prototype's own takes all three,
 `transition: opacity var(--westron-motion-fade-duration) var(--westron-motion-fade-timing-function) var(--westron-motion-fade-delay)`,
