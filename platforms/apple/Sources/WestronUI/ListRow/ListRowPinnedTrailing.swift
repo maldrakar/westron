@@ -392,26 +392,25 @@ struct ListRowPinnedWordsMaskGate: ViewModifier {
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var latchedMask = false
 
+    private func intersectsFadeZone(pinContext: ListRowPinContext, wordsWidth: CGFloat) -> Bool {
+        let visibleInlineEnd = ListRowPinning.visibleInlineEnd(
+            containerVisibleMinX: pinContext.visibleMinX,
+            containerVisibleMaxX: pinContext.visibleMaxX,
+            rowMinX: rowSpan.minX,
+            rowWidth: rowSpan.width,
+            layoutDirection: layoutDirection)
+        let pinning = ListRowPinning.resolve(
+            rowWidth: rowSpan.width,
+            visibleInlineEnd: visibleInlineEnd,
+            leadingEnd: leadingEnd,
+            trailingClusterWidth: trailingClusterWidth)
+        return ListRowPinning.needsContentMask(
+            pinning: pinning, naturalContentEnd: leadingEnd + wordsWidth, fadeWidth: fadeWidth)
+    }
+
     @ViewBuilder func body(content: Content) -> some View {
         if isDrawn, let pinContext, let wordsWidth, wordsWidth > 0, trailingClusterWidth > 0, rowSpan.width > 0 {
-            let needsMask: Bool =
-                if latchedMask {
-                    true
-                } else {
-                    let visibleInlineEnd = ListRowPinning.visibleInlineEnd(
-                        containerVisibleMinX: pinContext.visibleMinX,
-                        containerVisibleMaxX: pinContext.visibleMaxX,
-                        rowMinX: rowSpan.minX,
-                        rowWidth: rowSpan.width,
-                        layoutDirection: layoutDirection)
-                    let pinning = ListRowPinning.resolve(
-                        rowWidth: rowSpan.width,
-                        visibleInlineEnd: visibleInlineEnd,
-                        leadingEnd: leadingEnd,
-                        trailingClusterWidth: trailingClusterWidth)
-                    ListRowPinning.needsContentMask(
-                        pinning: pinning, naturalContentEnd: leadingEnd + wordsWidth, fadeWidth: fadeWidth)
-                }
+            let needsMask = latchedMask || intersectsFadeZone(pinContext: pinContext, wordsWidth: wordsWidth)
             Group {
                 if needsMask {
                     content.mask {
