@@ -618,7 +618,7 @@ private struct ListRowLayout: View {
         .frame(maxWidth: .infinity, minHeight: ListRowMetrics.minHeight, alignment: .leading)
         #if !os(watchOS)
             .backgroundPreferenceValue(ListRowExitAnchors.self) { anchors in
-                departingFieldBackground(anchors: anchors, slotStart: slotStart, trailingShift: pinning.shift)
+                departingFieldBackground(anchors: anchors, slotStart: slotStart)
             }
         #endif
         .backgroundPreferenceValue(ListRowLeadingBounds.self) { leading in
