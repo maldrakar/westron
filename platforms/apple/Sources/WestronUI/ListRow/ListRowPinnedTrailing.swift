@@ -370,8 +370,9 @@ struct ListRowPinnedTrailingShift: ViewModifier {
             visibleInlineEnd: visibleInlineEnd,
             leadingEnd: leadingEnd,
             trailingClusterWidth: trailingClusterWidth)
-        let xOffset = layoutDirection == .rightToLeft ? pinning.shift : -pinning.shift
-        return content.offset(x: xOffset)
+        // `ListRowPinnedRowLayout` mirrors its subview coordinate space in right-to-left, so `-pinning.shift`
+        // always shifts inward from the trailing edge toward the leading edge in both layout directions.
+        return content.offset(x: -pinning.shift)
     }
 }
 
