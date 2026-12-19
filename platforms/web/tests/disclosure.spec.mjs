@@ -351,10 +351,19 @@ test("unfolding turns the glyph in motion.fold and fades the content in; folding
     probe.remove();
     return out;
   });
-  expect((await computed(page, "#one", "transition-duration", "::after")).split(", ")[0]).toBe(foldMotion[0]);
-  expect((await computed(page, "#one", "transition-timing-function", "::after")).split(", ")[0]).toBe(foldMotion[1]);
-  expect((await computed(page, "#one-items", "transition-duration")).split(", ")[0]).toBe(foldMotion[0]);
-  expect((await computed(page, "#one-items", "transition-timing-function")).split(", ")[0]).toBe(foldMotion[1]);
+  const firstTransitionItem = (value) => {
+    let depth = 0;
+    for (let i = 0; i < value.length; i += 1) {
+      if (value[i] === "(") depth += 1;
+      else if (value[i] === ")") depth -= 1;
+      else if (value[i] === "," && depth === 0) return value.slice(0, i).trim();
+    }
+    return value.trim();
+  };
+  expect(firstTransitionItem(await computed(page, "#one", "transition-duration", "::after"))).toBe(foldMotion[0]);
+  expect(firstTransitionItem(await computed(page, "#one", "transition-timing-function", "::after"))).toBe(foldMotion[1]);
+  expect(firstTransitionItem(await computed(page, "#one-items", "transition-duration"))).toBe(foldMotion[0]);
+  expect(firstTransitionItem(await computed(page, "#one-items", "transition-timing-function"))).toBe(foldMotion[1]);
   const running = () =>
     page.evaluate(() =>
       document

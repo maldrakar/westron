@@ -292,6 +292,7 @@
         let onReadyToAnimate: (UInt64) -> Void
 
         @State private var animatedGeneration: UInt64 = 0
+        @State private var expandedHeight: CGFloat = 0
 
         nonisolated var animatableData: CGFloat {
             get { progress }
@@ -309,10 +310,25 @@
                 isAnimating
                 ? DisclosureCurtainMetrics.opacity(progress: progress, reduceMotion: reduceMotion)
                 : 1
+            let clipMode: DisclosureCurtainClipShape.Mode =
+                if isAnimating && !reduceMotion {
+                    .clipped
+                } else if isAnimating && reduceMotion && !isExpanded {
+                    .reduceMotionCollapsing(expandedHeight: expandedHeight)
+                } else {
+                    .resting
+                }
             DisclosureCurtainLayout(
                 progress: isAnimating ? progress : 1, isExpanded: isExpanded, reduceMotion: reduceMotion
             ) {
                 content
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { height in
+                if isExpanded && !isAnimating {
+                    expandedHeight = height
+                }
             }
             .environment(\.listRowCurtainExtraVerticalPadding, extraPadding)
             // SwiftUI gives a group's content the automatic style again (measured on iOS 26: a branch inside a branch
@@ -324,7 +340,7 @@
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .clipShape(DisclosureCurtainClipShape(isClipped: isAnimating && !reduceMotion, outset: .space800))
+            .clipShape(DisclosureCurtainClipShape(mode: clipMode, outset: .space100))
             .opacity(opacity)
             .allowsHitTesting(isExpanded)
             .accessibilityHidden(!isExpanded)
@@ -344,18 +360,33 @@
     }
 
     /// Clips the curtain strictly while normal-motion fold/unfold animation is running; leaves resting content
-    /// unclipped (preserving top/bottom `.insertionMark` and macOS `.focusEffect` rings) and lets Reduce Motion
-    /// collapses fade out in place after height jumps to 0.
+    /// unclipped with a bounded outset (preserving `.insertionMark` and macOS `.focusEffect` rings) and lets Reduce
+    /// Motion collapses fade out in place over their measured resting height after layout height jumps to 0.
     private struct DisclosureCurtainClipShape: Shape {
-        let isClipped: Bool
+        enum Mode {
+            case clipped
+            case resting
+            case reduceMotionCollapsing(expandedHeight: CGFloat)
+        }
+
+        let mode: Mode
         let outset: CGFloat
 
         func path(in rect: CGRect) -> Path {
-            if isClipped {
+            switch mode {
+            case .clipped:
                 return Path(rect)
+            case .resting:
+                return Path(rect.insetBy(dx: -outset, dy: -outset))
+            case .reduceMotionCollapsing(let expandedHeight):
+                let height = max(rect.height, expandedHeight)
+                return Path(
+                    CGRect(
+                        x: rect.minX - outset,
+                        y: rect.minY - outset,
+                        width: rect.width + outset * 2,
+                        height: height + outset * 2))
             }
-            let verticalOutset = max(rect.height, outset * 32)
-            return Path(rect.insetBy(dx: -outset, dy: -verticalOutset))
         }
     }
 
