@@ -113,7 +113,12 @@ against 44 px), where Apple keeps a hit area of the target's height; under a coa
 adjustment does the rest; the field is named by aria-label or a `<label for>`, as Apple's product gives
 .accessibilityLabel; the glyphs stand in a flex row beside the control, the first line's box, and not on its first
 baseline as Apple measures it; Firefox sets a one-line `<input>` no tighter than its font's normal line, a pixel taller
-than heading.small's 1.294 in Onest.
+than heading.small's 1.294 in Onest. The context animatesFromRow is data-text-field-animates-from-row on the field or an
+ancestor (data-text-field-animates-from-row="false" turns it off): on a single-line framed field (an `<input>` or a
+`<label>` without a `<textarea>`), CSS keyframes bloom the capsule fill, high-contrast outline and focus ring from
+transparent on motion.fade and, when data-leading-icon is absent, slide padding-inline-start from 0 to
+container.paddingHorizontal on motion.toggle; under prefers-reduced-motion: reduce horizontal travel is dropped while
+the surface and focus-ring fades stay (decisions/0005).
 
 ## Behaviour
 
@@ -170,7 +175,15 @@ marked only by a danger border would tell an error by color alone (design-langua
 signal"). The text, and with it a framed field's height, follows the person's text size (design-language/08, "Settings
 the person chooses"). A field is never drawn lower than its text needs, in either variant: its height is that of its
 lines and its padding, or its minimum height, whichever is more, and a layout that offers it less height does not
-squeeze it; a multiline field has as many lines as its text and the product's line limit give, and scrolls past them.
+squeeze it; a multiline field has as many lines as its text and the product's line limit give, and scrolls past them. By
+default a field mounts straight into its resting pose. When a product replaces an existing ListRow's title with an
+inline single-line framed field and sets the context animatesFromRow (`context`), the field animates from the row's
+resting title pose into its open-field pose: its capsule fill (and high-contrast outline) and focus ring bloom from
+opacity 0 to 1 on motion.fade, and when it has no leadingIcon its inline-start text padding glides from 0 to
+container.paddingHorizontal on motion.toggle. Under Reduce Motion horizontal travel is dropped so text starts at
+container.paddingHorizontal while the capsule and focus ring still fade on motion.fade. inline fields, multiline framed
+fields (lines: multiple), fields with a leadingIcon (which keep their icon room stationary and fade only their capsule
+and ring), and watchOS do not slide text horizontally (decisions/0005).
 
 ## On the platforms
 

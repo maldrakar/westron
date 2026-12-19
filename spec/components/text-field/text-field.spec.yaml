@@ -14,7 +14,9 @@
 # after CI on iOS 27, a glyph fitted to its room (decisions/0003, "A glyph fitted to its room"). Revised on 2026-11-23
 # (#135): on macOS a framed field's accessibility frame is the system field's, a difference recorded in
 # platforms.apple, approved that day by the coordinating agent under the owner's delegation of the phase's contracts
-# (decisions/0004-the-accessibility-frame-on-macos.md).
+# (decisions/0004-the-accessibility-frame-on-macos.md). Revised on 2026-12-19 (#331): opt-in inline row-to-field entry
+# transition (`context.animatesFromRow`), approved under the owner's confirmation on pilot todo-app#287 and standing
+# delegation (CLAUDE.md; decisions/0005-inline-row-entry-transition.md).
 id: text-field
 status: approved
 description: >-
@@ -76,7 +78,15 @@ description: >-
   follows the person's text size (design-language/08, "Settings the person chooses"). A field is never drawn lower
   than its text needs, in either variant: its height is that of its lines and its padding, or its minimum height,
   whichever is more, and a layout that offers it less height does not squeeze it; a multiline field has as many lines
-  as its text and the product's line limit give, and scrolls past them.
+  as its text and the product's line limit give, and scrolls past them. By default a field mounts straight into its
+  resting pose. When a product replaces an existing ListRow's title with an inline single-line framed field and sets the
+  context animatesFromRow (`context`), the field animates from the row's resting title pose into its open-field pose:
+  its capsule fill (and high-contrast outline) and focus ring bloom from opacity 0 to 1 on motion.fade, and when it has
+  no leadingIcon its inline-start text padding glides from 0 to container.paddingHorizontal on motion.toggle. Under
+  Reduce Motion horizontal travel is dropped so text starts at container.paddingHorizontal while the capsule and focus
+  ring still fade on motion.fade. inline fields, multiline framed fields (lines: multiple), fields with a leadingIcon
+  (which keep their icon room stationary and fade only their capsule and ring), and watchOS do not slide text
+  horizontally (decisions/0005).
 consumers: [todo-app/lists-screen, todo-app/list-screen]
 
 options:
@@ -126,6 +136,15 @@ options:
 
 slots: [label, placeholder]
 states: [focus, disabled]
+
+context:
+  animatesFromRow:
+    type: bool
+    description: >-
+      When a single-line framed field mounts in place of an existing ListRow's title, animates from the row's resting
+      title pose into its open-field pose: the capsule fill (and high-contrast outline) and focus ring bloom in, and
+      when no leadingIcon is set the inline-start text padding glides into place (dropped under Reduce Motion while the
+      fades stay). Off by default, leaving resting fields unchanged (decisions/0005).
 
 tokens:
   container.height:
@@ -287,7 +306,13 @@ platforms:
       Where the system places the search, SwiftUI's .searchable (the
       navigation bar, the toolbar, the top of a sidebar, and from iOS 26 a bottom toolbar), the field is the
       system's, with its own magnifier, dictation and Cancel, and takes no westron style: SwiftUI has no style for it,
-      and westron leaves it to the system as it leaves a menu or an alert (decisions/0014).
+      and westron leaves it to the system as it leaves a menu or an alert (decisions/0014). The context animatesFromRow
+      is .textFieldAnimatesFromRow(_: Bool = true), set through the environment and cascading: on iOS and macOS a
+      single-line framed field initializes in the pre-entry pose on frame 0 and settles on appear, blooming its capsule
+      fill, high-contrast outline and focus ring from opacity 0 to 1 on motion.fade and gliding its inline-start padding
+      from 0 to container.paddingHorizontal on motion.toggle when leadingIcon is nil and accessibilityReduceMotion is
+      off; inline fields, multiline framed fields, fields with a leadingIcon (capsule and ring fade only) and watchOS do
+      not slide text horizontally (decisions/0005).
     ios:
       description: >-
         Focus is the field being edited, with the keyboard up. There is no pointer to hover with on an iPhone, and
@@ -379,7 +404,8 @@ platforms:
         and roundedBorder, like westron's fill and capsule, has no place there. Both variants and both values of lines
         draw the system field; the Swift enum keeps every size and the style falls back to m. leadingIcon and
         trailingIcon compile on the watch and draw nothing there, a difference the contract cannot restrict, since
-        no platform restriction names an option whose values are icons; #34 decides the watch's subset.
+        no platform restriction names an option whose values are icons; #34 decides the watch's subset. The context
+        modifier .textFieldAnimatesFromRow(_:) compiles on the watch and changes nothing on the plain system field.
   web:
     strategy: style-on-system-control
     base: input
@@ -437,7 +463,12 @@ platforms:
       rest; the field is named by aria-label or a <label for>, as Apple's product gives .accessibilityLabel; the glyphs
       stand in a flex row beside the control, the first line's box, and not on its first baseline as Apple measures it;
       Firefox sets a one-line <input> no tighter than its font's normal line, a pixel taller than heading.small's 1.294
-      in Onest.
+      in Onest. The context animatesFromRow is data-text-field-animates-from-row on the field or an ancestor
+      (data-text-field-animates-from-row="false" turns it off): on a single-line framed field (an <input> or a <label>
+      without a <textarea>), CSS keyframes bloom the capsule fill, high-contrast outline and focus ring from
+      transparent on motion.fade and, when data-leading-icon is absent, slide padding-inline-start from 0 to
+      container.paddingHorizontal on motion.toggle; under prefers-reduced-motion: reduce horizontal travel is dropped
+      while the surface and focus-ring fades stay (decisions/0005).
   linux:
     strategy: style-on-system-control
     base: GtkEntry

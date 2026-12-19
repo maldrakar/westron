@@ -17,12 +17,14 @@ Patterns that use it: [A form](../patterns/form.md).
 ```swift
 TextField(…)
     .textFieldStyle(.framed)
+….textFieldAnimatesFromRow()
 ```
 
 What WestronUI declares for it:
 
 ```swift
 extension View {
+    public func textFieldAnimatesFromRow(_: Bool = true) -> some View
     public func textFieldStyle(
         _: TextFieldVariant,
         size: TextFieldSize? = nil,
@@ -81,6 +83,14 @@ from there. westron adds no argument for it.
 
 - `focus`: the system's keyboard focus. Never entered on watchOS.
 - `disabled`: `.disabled(_:)`, the system's.
+
+## Context it sets
+
+- `animatesFromRow`, `.textFieldAnimatesFromRow(_: Bool = true)`, on an ancestor: When a single-line framed field mounts
+  in place of an existing ListRow's title, animates from the row's resting title pose into its open-field pose: the
+  capsule fill (and high-contrast outline) and focus ring bloom in, and when no leadingIcon is set the inline-start text
+  padding glides into place (dropped under Reduce Motion while the fades stay). Off by default, leaving resting fields
+  unchanged (decisions/0005).
 
 ## Accessibility
 

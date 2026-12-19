@@ -199,6 +199,64 @@
   }
 
   /*
+   * animatesFromRow (the contract's `context`, decisions/0005): when a single-line framed field mounts in place of an
+   * existing ListRow's title, its capsule fill, high-contrast outline and focus ring bloom from transparent on
+   * motion.fade and, when data-leading-icon is absent, its inline-start padding glides from 0 to
+   * container.paddingHorizontal on motion.toggle. Reduced motion drops horizontal travel while keeping the fades.
+   */
+  @keyframes westron-text-field-from-row-surface {
+    from {
+      background-color: transparent;
+      box-shadow: inset 0 0 0 calc(var(--westron-high-contrast) * var(--westron-stroke-thin)) transparent;
+      outline-color: transparent;
+    }
+  }
+
+  @keyframes westron-text-field-from-row-padding {
+    from {
+      padding-inline-start: 0;
+    }
+  }
+
+  :where(
+      [data-text-field-animates-from-row]:not([data-text-field-animates-from-row="false"]) .westron-text-field,
+      .westron-text-field[data-text-field-animates-from-row]:not([data-text-field-animates-from-row="false"])
+    )[data-variant="framed"]:not(textarea, :has(> textarea)) {
+    animation:
+      westron-text-field-from-row-surface var(--westron-motion-fade-duration)
+        var(--westron-motion-fade-timing-function) var(--westron-motion-fade-delay) backwards,
+      westron-text-field-from-row-padding var(--westron-motion-toggle-duration)
+        var(--westron-motion-toggle-timing-function) var(--westron-motion-toggle-delay) backwards;
+  }
+
+  :where(
+      [data-text-field-animates-from-row]:not([data-text-field-animates-from-row="false"]) .westron-text-field,
+      .westron-text-field[data-text-field-animates-from-row]:not([data-text-field-animates-from-row="false"])
+    )[data-variant="framed"][data-leading-icon]:not(textarea, :has(> textarea)) {
+    animation: westron-text-field-from-row-surface var(--westron-motion-fade-duration)
+      var(--westron-motion-fade-timing-function) var(--westron-motion-fade-delay) backwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+        [data-text-field-animates-from-row]:not([data-text-field-animates-from-row="false"]) .westron-text-field,
+        .westron-text-field[data-text-field-animates-from-row]:not([data-text-field-animates-from-row="false"])
+      )[data-variant="framed"]:not(textarea, :has(> textarea)) {
+      animation: westron-text-field-from-row-surface var(--westron-motion-fade-duration)
+        var(--westron-motion-fade-timing-function) var(--westron-motion-fade-delay) backwards;
+    }
+  }
+
+  [data-text-field-animates-from-row="false"]
+    .westron-text-field[data-variant="framed"]:not(textarea, :has(> textarea)),
+  .westron-text-field[data-variant="framed"][data-text-field-animates-from-row="false"]:not(
+      textarea,
+      :has(> textarea)
+    ) {
+    animation: none;
+  }
+
+  /*
    * Forced colors: a transparent border keeps a framed field's edge, the system drawing it in its own color, inside
    * the same box; the glyphs take the field's text color, GrayText when disabled.
    */

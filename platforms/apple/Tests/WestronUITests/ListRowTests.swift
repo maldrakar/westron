@@ -1201,6 +1201,187 @@ struct ListRowTests {
         let outsideTrailing = try #require(outside["trailing"])
         #expect(abs(outsideTrailing.maxX - (320 - pad)) < 1.5, "\(outsideTrailing)")
     }
+
+    // MARK: - Inline field exit transition (decisions/0005)
+
+    @Test(
+        "ListRowDepartingFieldMetrics computes inline insets, clamps pinned trailing shift, and clamps height to max(size.control.m, wordsHeight)"
+    )
+    func departingFieldMetrics() {
+        let withoutLeading = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 12, leadingWidth: nil, gap: 12, wordsHeight: 22, trailingPadding: 12, controlHeight: 36)
+        #expect(withoutLeading == ListRowDepartingFieldMetrics(leadingInset: 12, trailingInset: 12, height: 36))
+
+        let withLeading = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 36, leadingWidth: 28, gap: 12, wordsHeight: 22, trailingPadding: 12, controlHeight: 36)
+        #expect(withLeading == ListRowDepartingFieldMetrics(leadingInset: 76, trailingInset: 12, height: 36))
+
+        let accessibilityHeight = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 36, leadingWidth: 28, gap: 12, wordsHeight: 65, trailingPadding: 12, controlHeight: 36)
+        #expect(accessibilityHeight == ListRowDepartingFieldMetrics(leadingInset: 76, trailingInset: 12, height: 65))
+
+        let pinnedShift = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 36, leadingWidth: 28, gap: 12, wordsHeight: 22, trailingPadding: 12, trailingShift: 180,
+            rowWidth: 500, controlHeight: 36)
+        #expect(pinnedShift == ListRowDepartingFieldMetrics(leadingInset: 76, trailingInset: 192, height: 36))
+
+        let clampedShift = ListRowDepartingFieldMetrics.resolve(
+            slotStart: 280, leadingWidth: 28, gap: 12, wordsHeight: 22, trailingPadding: 12, trailingShift: 220,
+            rowWidth: 500, controlHeight: 36)
+        #expect(clampedShift == ListRowDepartingFieldMetrics(leadingInset: 320, trailingInset: 180, height: 36))
+    }
+
+    @Test(
+        "listRowAnimatesFromField defaults to false, cascades, mounts the departing capsule past leading, and leaves resting rows untouched"
+    )
+    func animatesFromFieldEnvironmentAndLayout() throws {
+        #expect(!EnvironmentValues().listRowAnimatesFromField)
+        let values = ListRowBoolBox()
+        TextFieldStyleTests.show(
+            VStack {
+                ListRowAnimatesFromFieldReader { values.recorded.append($0) }
+                ListRowAnimatesFromFieldReader { values.recorded.append($0) }
+                    .listRowAnimatesFromField(false)
+            }
+            .listRowAnimatesFromField()
+        )
+        #expect(values.recorded.contains(true))
+        #expect(values.recorded.contains(false))
+
+        // Resting rows and rows explicitly opting out never mount the departing field capsule.
+        let resting = show(
+            ListRow(level: 1, action: {}) {
+                Text("Groceries")
+            } leading: {
+                Icon(.folder)
+            } trailing: {
+                Text("4")
+            }
+            .listRowProbed("row")
+            .frame(width: 320))
+        #expect(resting["departingField"] == nil)
+
+        let optedOut = show(
+            ListRow(level: 1, action: {}) {
+                Text("Groceries")
+            } leading: {
+                Icon(.folder)
+            } trailing: {
+                Text("4")
+            }
+            .listRowAnimatesFromField(false)
+            .listRowAnimatesFromField(true)
+            .frame(width: 320))
+        #expect(optedOut["departingField"] == nil)
+
+        // Live animated rows (LTR and RTL, pressable and static) mount the departing capsule past leading and keep
+        // resting row geometry.
+        let pad = CGFloat(ListRowMetrics.paddingHorizontal)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let animated = show(
+                ListRow(level: 1, action: {}) {
+                    Text("Groceries")
+                } leading: {
+                    Icon(.folder)
+                } trailing: {
+                    Text("4")
+                }
+                .listRowAnimatesFromField(true)
+                .listRowProbed("row")
+                .frame(width: 320)
+                .environment(\.layoutDirection, direction))
+            let row = try #require(animated["row"])
+            let leading = try #require(animated["leading"])
+            #expect(abs(row.width - 320) < 0.5, "\(direction): \(row)")
+            #if !os(watchOS)
+                let departing = try #require(animated["departingField"], "\(direction)")
+                #expect(departing.height >= CGFloat.size.control.m - 0.5, "\(direction): \(departing)")
+                if direction == .leftToRight {
+                    #expect(departing.minX >= leading.maxX - 0.5, "\(departing) vs leading \(leading)")
+                    #expect(abs(departing.maxX - (row.maxX - pad)) < 1, "\(departing) vs row \(row)")
+                } else {
+                    #expect(departing.maxX <= leading.minX + 0.5, "\(departing) vs leading \(leading)")
+                    #expect(abs(departing.minX - (row.minX + pad)) < 1, "\(departing) vs row \(row)")
+                }
+            #else
+                #expect(animated["departingField"] == nil)
+            #endif
+        }
+
+        // Static row with animatesFromField mounts the departing capsule too, and settles with the same row width.
+        let staticAnimated = show(
+            ListRow(level: 1) {
+                Text("Groceries")
+            } leading: {
+                Icon(.folder)
+            }
+            .listRowAnimatesFromField(true)
+            .listRowProbed("row")
+            .frame(width: 320))
+        #expect(abs(try #require(staticAnimated["row"]).width - 320) < 0.5)
+        #if !os(watchOS)
+            #expect(staticAnimated["departingField"] != nil)
+        #endif
+
+        // Accessibility representation leaves animatesFromField off even when the ancestor environment sets it true.
+        let parts = ListRowParts(
+            title: Text("Groceries"), subtitle: EmptyView(), leading: Icon(.folder), trailing: Text("4"))
+        let representation = show(
+            ListRowContent(
+                level: 1, guides: false, parts: parts, cell: nil,
+                words: .button(action: {}, selected: false)
+            )
+            .listRowAnimatesFromField(true)
+            .frame(width: 320))
+        #expect(representation["departingField"] == nil)
+
+        #if os(iOS)
+            let tall = show(
+                ListRow(level: 0, action: {}) {
+                    Text("Groceries")
+                }
+                .listRowAnimatesFromField(true)
+                .frame(width: 320)
+                .dynamicTypeSize(.accessibility5), height: 900)
+            let tallDeparting = try #require(tall["departingField"])
+            #expect(tallDeparting.height > CGFloat.size.control.m + 10, "\(tallDeparting)")
+        #endif
+
+        let pinnedAnimated = show(
+            ListRow(level: 1, action: {}) {
+                Text("Groceries")
+            } leading: {
+                Icon(.folder)
+            } trailing: {
+                Text("4")
+            }
+            .listRowPinsTrailing()
+            .listRowAnimatesFromField(true)
+            .listRowProbed("row")
+            .frame(width: 320))
+        let pinnedRow = try #require(pinnedAnimated["row"])
+        #expect(pinnedRow.width >= 320 - 0.5)
+        #if !os(watchOS)
+            let pinnedDeparting = try #require(pinnedAnimated["departingField"])
+            let pinnedLeading = try #require(pinnedAnimated["leading"])
+            #expect(pinnedDeparting.minX >= pinnedLeading.maxX - 0.5, "\(pinnedDeparting) vs \(pinnedLeading)")
+        #endif
+    }
+}
+
+private final class ListRowBoolBox: @unchecked Sendable {
+    var recorded: [Bool] = []
+}
+
+private struct ListRowAnimatesFromFieldReader: View {
+    let onRead: @MainActor (Bool) -> Void
+    @Environment(\.listRowAnimatesFromField) private var animatesFromField
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .onAppear { onRead(animatesFromField) }
+    }
 }
 
 /// A count kept across a view's callbacks.

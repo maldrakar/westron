@@ -150,7 +150,12 @@ size, where Apple's moves under the title at the accessibility sizes; the guides
 size class; a row of one line with an IconTile is 41px under a fine pointer, taller than the 28px target, to keep
 space.50 above and below the tile, as the web's body text is 17px, where macOS's system body text is 13pt and its 24pt
 tile fits inside a 28pt row; a section whose title is a labelled Rule is a heading holding the row's button, where
-Apple's row is one button announced as a heading too.
+Apple's row is one button announced as a heading too. The context animatesFromField is data-list-row-animates-from-field
+on the row or an ancestor (data-list-row-animates-from-field="false" turns it off): CSS keyframes glide the title and
+subtitle's padding-inline-start from space.250 to 0 on motion.leave (dropped under prefers-reduced-motion: reduce),
+dissolve a decorative departing framed capsule with high-contrast outline and focus ring behind the words column from
+opacity 1 to 0 on motion.leave (motion.fade under prefers-reduced-motion: reduce), and fade the trailing slot and
+Disclosure chevron from opacity 0 to 1 on motion.fade (decisions/0005).
 
 ## Behaviour
 
@@ -276,8 +281,18 @@ accessibility action, which is the product's (design-language/08, "Every gesture
 not this component's: they are the system's .swipeActions in a List, and the pilot's own gesture elsewhere until OS 27
 (decisions/0014, open point 3; decisions/0001, "Swipe"). In a right-to-left language the row mirrors: the leading slot
 and the indent from the right, the guides under it, the selected row's bar at the right edge, the trailing slot and the
-chevron's cell at the left. The row has no size option: the compact density's row sizes arrive with #33, and the default
-density is the only one.
+chevron's cell at the left. By default a row mounts straight into its resting pose. When a row mounts in place of an
+inline single-line framed TextField (size m) and the product sets the context animatesFromField (`context`), the row
+mounts immediately with its live pressability and resting accessibility representation while settling from the field's
+pose to the row's resting pose: its leading slot and ancestor guides stay stationary at full opacity, its words column
+starts offset at inline-start by space.250 (dropped under Reduce Motion or on watchOS) and glides to 0 on motion.leave,
+a non-interactive, accessibility-hidden departing framed capsule (color.background.muted, plus color.border.strong at
+stroke.thin in high contrast, and focus ring color.border.focus at stroke.focus outside its edge) spanning from the
+words column's inline-start edge to the row's inline-end container.paddingHorizontal edge at height max(size.control.m,
+wordsHeight) vertically centred in the row dissolves from opacity 1 to 0 on motion.leave (motion.fade under Reduce
+Motion) and unmounts when complete, and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on
+motion.fade (decisions/0005). The row has no size option: the compact density's row sizes arrive with #33, and the
+default density is the only one.
 
 ## On the platforms
 

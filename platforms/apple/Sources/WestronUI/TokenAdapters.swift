@@ -39,9 +39,15 @@ extension View {
         foregroundStyle(Color(color))
     }
 
-    /// Puts a westron color behind the view, to the edges of the safe area it names.
+    /// Puts a westron color behind the view, across container and keyboard safe areas on the edges it names.
     public func background(_ color: Westron.Color, ignoresSafeAreaEdges edges: Edge.Set = .all) -> some View {
-        background(Color(color), ignoresSafeAreaEdges: edges)
+        background {
+            if edges.isEmpty {
+                Color(color)
+            } else {
+                Color(color).ignoresSafeArea(.all, edges: edges)
+            }
+        }
     }
 
     /// Puts a shape filled with a westron color behind the view.

@@ -17,6 +17,7 @@ issue; `spec/conventions.md` maps the contracts to each platform's API; a chapte
 
 ## In SwiftUI
 
+- ``SwiftUICore/View/textFieldAnimatesFromRow(_:)``, on `View`
 - ``SwiftUICore/View/textFieldStyle(_:size:leadingIcon:trailingIcon:)``, on `View`
 
 ## Options
@@ -143,7 +144,13 @@ prompt: Text(\"Search\").foregroundStyle(.text.placeholder)).textFieldStyle(.fra
 block), so there the placeholder stays the system's, the open point of decisions/0001. Where the system places the
 search, SwiftUI's .searchable (the navigation bar, the toolbar, the top of a sidebar, and from iOS 26 a bottom toolbar),
 the field is the system's, with its own magnifier, dictation and Cancel, and takes no westron style: SwiftUI has no
-style for it, and westron leaves it to the system as it leaves a menu or an alert (decisions/0014).
+style for it, and westron leaves it to the system as it leaves a menu or an alert (decisions/0014). The context
+animatesFromRow is .textFieldAnimatesFromRow(\_: Bool = true), set through the environment and cascading: on iOS and
+macOS a single-line framed field initializes in the pre-entry pose on frame 0 and settles on appear, blooming its
+capsule fill, high-contrast outline and focus ring from opacity 0 to 1 on motion.fade and gliding its inline-start
+padding from 0 to container.paddingHorizontal on motion.toggle when leadingIcon is nil and accessibilityReduceMotion is
+off; inline fields, multiline framed fields, fields with a leadingIcon (capsule and ring fade only) and watchOS do not
+slide text horizontally (decisions/0005).
 
 ### iOS
 
@@ -223,7 +230,8 @@ The watch's field is the system's as it is: a tap opens the system's text input,
 roundedBorder, like westron's fill and capsule, has no place there. Both variants and both values of lines draw the
 system field; the Swift enum keeps every size and the style falls back to m. leadingIcon and trailingIcon compile on the
 watch and draw nothing there, a difference the contract cannot restrict, since no platform restriction names an option
-whose values are icons; #34 decides the watch's subset.
+whose values are icons; #34 decides the watch's subset. The context modifier .textFieldAnimatesFromRow(\_:) compiles on
+the watch and changes nothing on the plain system field.
 
 ## Topics
 

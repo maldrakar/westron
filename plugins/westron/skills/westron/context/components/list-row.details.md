@@ -162,8 +162,18 @@ accessibility action, which is the product's (design-language/08, "Every gesture
 not this component's: they are the system's .swipeActions in a List, and the pilot's own gesture elsewhere until OS 27
 (decisions/0014, open point 3; decisions/0001, "Swipe"). In a right-to-left language the row mirrors: the leading slot
 and the indent from the right, the guides under it, the selected row's bar at the right edge, the trailing slot and the
-chevron's cell at the left. The row has no size option: the compact density's row sizes arrive with #33, and the default
-density is the only one.
+chevron's cell at the left. By default a row mounts straight into its resting pose. When a row mounts in place of an
+inline single-line framed TextField (size m) and the product sets the context animatesFromField (`context`), the row
+mounts immediately with its live pressability and resting accessibility representation while settling from the field's
+pose to the row's resting pose: its leading slot and ancestor guides stay stationary at full opacity, its words column
+starts offset at inline-start by space.250 (dropped under Reduce Motion or on watchOS) and glides to 0 on motion.leave,
+a non-interactive, accessibility-hidden departing framed capsule (color.background.muted, plus color.border.strong at
+stroke.thin in high contrast, and focus ring color.border.focus at stroke.focus outside its edge) spanning from the
+words column's inline-start edge to the row's inline-end container.paddingHorizontal edge at height max(size.control.m,
+wordsHeight) vertically centred in the row dissolves from opacity 1 to 0 on motion.leave (motion.fade under Reduce
+Motion) and unmounts when complete, and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on
+motion.fade (decisions/0005). The row has no size option: the compact density's row sizes arrive with #33, and the
+default density is the only one.
 
 ## On Apple
 
@@ -234,7 +244,14 @@ selection bars, drop rings, insertion marks and hit areas span the tree, and eac
 visible inline-end edge, clamped to the row's bounds and clear of the leading slot in both left-to-right and
 right-to-left layouts (falling back to the row's trailing edge outside a scroll view). Scrolling words and guides fade
 clear of the pinned cluster over container.paddingHorizontal via an alpha mask so rows work on any ground; at the
-accessibility text sizes the trailing slot stacks under the title as usual.
+accessibility text sizes the trailing slot stacks under the title as usual. The context animatesFromField is
+.listRowAnimatesFromField(_: Bool = true), set through the environment and cascading: on iOS and macOS only the drawn
+row receives it while accessibilityRepresentation stays at rest so assistive technology and XCUITest see resting frames
+immediately; the words column offsets at inline-start by space.250 scaled relative to body (0 under
+accessibilityReduceMotion) and glides to 0 on motion.leave, a non-interactive, accessibility-hidden departing framed
+capsule centred vertically at height max(size.control.m, wordsHeight) dissolves on motion.leave (motion.fade under
+accessibilityReduceMotion) and unmounts via animation completion, and any trailing slot and Disclosure chevron cell fade
+from opacity 0 to 1 on motion.fade (decisions/0005).
 
 ### iOS
 
@@ -267,4 +284,5 @@ choice as a button's does (decisions/0002, the owner's answer 3).
 
 Not designed in this phase: the watchOS subset of westron's components is #34, and the pilot has no watch screen with a
 row. No pointer, so no hover; no keyboard focus to draw; no drag and drop, so no dropTarget and no insertion mark:
-.insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS, at least 44 pt high.
+.insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS, at least 44 pt high. The
+context modifier .listRowAnimatesFromField(_:) compiles on the watch and is suppressed there.

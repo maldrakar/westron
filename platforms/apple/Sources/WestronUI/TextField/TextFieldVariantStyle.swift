@@ -64,6 +64,7 @@ private struct TextFieldBody: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.forcedTextFieldStates) private var forcedStates
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.textFieldAnimatesFromRow) private var animatesFromRow
     @FocusState private var isFocused: Bool
 
     /// Whether the field is in a state of its contract, read where the system keeps it, or forced by the catalog
@@ -93,7 +94,7 @@ private struct TextFieldBody: View {
                 variant: variant, size: .resolved(explicit: explicitSize, controlSize: controlSize), axis: axis)
             TextFieldSurface(
                 field: field, variant: variant, lineAxis: TextFieldAxis.read(field), tokens: tokens, metrics: metrics,
-                glyphs: glyphs, isFocused: $isFocused
+                glyphs: glyphs, isFocused: $isFocused, animatesFromRow: animatesFromRow
             )
             // What the style resolved, for the tests (`TextFieldResolvedAxes`).
             .preference(key: TextFieldResolvedAxes.self, value: [axis])
@@ -142,6 +143,8 @@ private struct TextFieldBody: View {
         let metrics: TextFieldMetrics
         let glyphs: TextFieldGlyphNames
         let isFocused: FocusState<Bool>.Binding
+        let animatesFromRow: Bool
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @ScaledMetric private var padding: CGFloat
         /// The padding above and below a multiline framed field's text, which holds its lines off the field's edges.
         /// It stands in for the centering a single line gets from the minimum height, which does not grow with the
@@ -149,11 +152,17 @@ private struct TextFieldBody: View {
         private var verticalPadding: CGFloat { metrics.paddingVertical.map(CGFloat.init) ?? .zero }
         /// The height the field is drawn at, which grows past its minimum with its text.
         @State private var drawnHeight: CGFloat = .zero
+        /// Whether the field has settled into its open-field pose (`textFieldAnimatesFromRow(_:)`). Starts `true`
+        /// whenever the entry transition is inactive, leaving resting fields and snapshot matrices unchanged.
+        @State private var hasEntered: Bool
+
+        /// Whether this field runs the row-to-field entry transition: single-line `framed` fields only.
+        private var animatesEntry: Bool { animatesFromRow && variant.offered == .framed && metrics.isCapsule }
 
         init(
             field: TextField<TextFieldVariantStyle._Label>, variant: TextFieldVariant, lineAxis: Axis?,
             tokens: TextFieldTokens, metrics: TextFieldMetrics, glyphs: TextFieldGlyphNames,
-            isFocused: FocusState<Bool>.Binding
+            isFocused: FocusState<Bool>.Binding, animatesFromRow: Bool
         ) {
             self.field = field
             self.variant = variant
@@ -162,9 +171,11 @@ private struct TextFieldBody: View {
             self.metrics = metrics
             self.glyphs = glyphs
             self.isFocused = isFocused
+            self.animatesFromRow = animatesFromRow
             let textStyle = Font.TextStyle((tokens.textFont ?? .body.regular).textStyle)
             _padding = ScaledMetric(
                 wrappedValue: metrics.paddingHorizontal.map(CGFloat.init) ?? .zero, relativeTo: textStyle)
+            _hasEntered = State(initialValue: !(animatesFromRow && variant.offered == .framed && metrics.isCapsule))
         }
 
         var body: some View {
@@ -172,6 +183,7 @@ private struct TextFieldBody: View {
             // `container.radius`); on `inline`, which has none, the corners its ring takes.
             let shape = TextFieldShape(
                 radius: metrics.isCapsule ? nil : CGFloat(metrics.radius ?? TextFieldMetrics.ringRadius))
+            let slidesText = animatesEntry && !reduceMotion && glyphs.leading == nil
 
             field
                 .textFieldStyle(.plain)
@@ -181,7 +193,9 @@ private struct TextFieldBody: View {
                 .modifier(TextFieldText(font: tokens.textFont, color: tokens.textColor))
                 .focused(isFocused)
                 .modifier(TextFieldGlyphs(glyphs: glyphs, tokens: tokens, metrics: metrics))
-                .padding(.horizontal, padding)
+                .padding(.leading, (!slidesText || hasEntered) ? padding : .zero)
+                .animation(slidesText ? .toggle : nil, value: hasEntered)
+                .padding(.trailing, padding)
                 .padding(.vertical, verticalPadding)
                 .frame(minHeight: metrics.height.map(CGFloat.init))
                 // The field's height is its own, its text's and padding's or its minimum height, whichever is more: a
@@ -192,16 +206,22 @@ private struct TextFieldBody: View {
                 // `lineLimit` give; past them the system field scrolls.
                 .fixedSize(horizontal: false, vertical: true)
                 .background {
-                    if let background = tokens.background {
-                        shape.fill(background)
+                    ZStack {
+                        if let background = tokens.background {
+                            shape.fill(background)
+                        }
+                        if let borderColor = tokens.borderColor, let borderWidth = tokens.borderWidth {
+                            shape.strokeBorder(borderColor, lineWidth: CGFloat(borderWidth))
+                        }
                     }
-                    if let borderColor = tokens.borderColor, let borderWidth = tokens.borderWidth {
-                        shape.strokeBorder(borderColor, lineWidth: CGFloat(borderWidth))
-                    }
+                    .opacity(hasEntered ? 1 : .zero)
+                    .animation(animatesEntry ? .fade : nil, value: hasEntered)
                 }
                 .overlay {
                     if let ringColor = tokens.focusRingColor, let ringWidth = tokens.focusRingWidth {
                         ring(shape: shape, color: ringColor, width: ringWidth)
+                            .opacity(hasEntered ? 1 : .zero)
+                            .animation(animatesEntry ? .fade : nil, value: hasEntered)
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) {
@@ -211,6 +231,11 @@ private struct TextFieldBody: View {
                 }
                 .modifier(TextFieldHitArea(extra: hitAreaExtra, isFocused: isFocused))
                 .opacity(tokens.opacity.map(Double.init) ?? 1)
+                .onAppear {
+                    if !hasEntered {
+                        hasEntered = true
+                    }
+                }
         }
 
         /// westron's focus ring, which replaces the system's (the contract), drawn outside the field's frame, so the
