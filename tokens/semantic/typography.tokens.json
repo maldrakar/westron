@@ -60,6 +60,17 @@
         "$description": "Main text: a row's title, a field's text, a paragraph. The size follows the body text style.",
         "$extensions": {"dev.westron.apple": {"textStyle": "body"}}
       },
+      "medium": {
+        "$value": {
+          "fontFamily": "{font.family.system}",
+          "fontSize": {"value": 17, "unit": "px"},
+          "fontWeight": "{font.weight.medium}",
+          "letterSpacing": {"value": 0, "unit": "px"},
+          "lineHeight": 1.294
+        },
+        "$description": "Main text with moderate emphasis: a navigation list row's title at rest, a prominent label at body size. The size follows the body text style.",
+        "$extensions": {"dev.westron.apple": {"textStyle": "body"}}
+      },
       "strong": {
         "$value": {
           "fontFamily": "{font.family.system}",

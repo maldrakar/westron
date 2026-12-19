@@ -1367,6 +1367,91 @@ struct ListRowTests {
             #expect(pinnedDeparting.minX >= pinnedLeading.maxX - 0.5, "\(pinnedDeparting) vs \(pinnedLeading)")
         #endif
     }
+
+    // MARK: - Navigation rows (decisions/0006)
+
+    @Test("listRowNavigation resolves resting title to body.medium and keeps body.strong when selected")
+    func navigationTokens() {
+        for form in ListRowForm.allCases {
+            #expect(ListRowTokens(form: form, states: [], navigation: false).titleFont == .body.regular)
+            #expect(ListRowTokens(form: form, states: [], navigation: true).titleFont == .body.medium)
+            #expect(ListRowTokens(form: form, states: [.hover], navigation: true).titleFont == .body.medium)
+            #expect(ListRowTokens(form: form, states: [.selected], navigation: true).titleFont == .body.strong)
+            #expect(
+                ListRowTokens(form: form, states: [.selected, .pressed], navigation: true).titleFont == .body.strong)
+        }
+    }
+
+    @Test(
+        "ListRowMetrics.effectivePaddingVertical adds space.100 on iOS navigation rows and absorbs positive curtain padding"
+    )
+    func navigationVerticalPaddingCalculation() {
+        let base = CGFloat(ListRowMetrics.paddingVertical)
+        let extra = CGFloat(ListRowMetrics.navigationExtraPaddingVertical)
+        #expect(extra == .space100)
+        // Touch navigation row adds space.100; non-touch (macOS/watchOS) keeps base.
+        #expect(
+            ListRowMetrics.effectivePaddingVertical(
+                base: base, navigation: true, navigationExtra: extra, curtainExtra: 0,
+                appliesTouchNavigationPadding: true) == base + extra)
+        #expect(
+            ListRowMetrics.effectivePaddingVertical(
+                base: base, navigation: false, navigationExtra: extra, curtainExtra: 0,
+                appliesTouchNavigationPadding: true) == base)
+        #expect(
+            ListRowMetrics.effectivePaddingVertical(
+                base: base, navigation: true, navigationExtra: extra, curtainExtra: 0,
+                appliesTouchNavigationPadding: false) == base)
+        // Curtain overshoot adds positive extra padding on every OS and ignores negative values.
+        #expect(
+            ListRowMetrics.effectivePaddingVertical(
+                base: base, navigation: true, navigationExtra: extra, curtainExtra: 4,
+                appliesTouchNavigationPadding: true) == base + extra + 4)
+        #expect(
+            ListRowMetrics.effectivePaddingVertical(
+                base: base, navigation: true, navigationExtra: extra, curtainExtra: 4,
+                appliesTouchNavigationPadding: false) == base + 4)
+        #expect(
+            ListRowMetrics.effectivePaddingVertical(
+                base: base, navigation: false, navigationExtra: extra, curtainExtra: -3,
+                appliesTouchNavigationPadding: true) == base)
+    }
+
+    @Test("listRowNavigation defaults to false, cascades with false opt-out, and sizes touch rows taller on iOS")
+    func navigationEnvironmentAndLayout() {
+        #expect(!EnvironmentValues().listRowNavigation)
+        #expect(EnvironmentValues().listRowCurtainExtraVerticalPadding == 0)
+        let values = ListRowBoolBox()
+        TextFieldStyleTests.show(
+            VStack {
+                ListRowNavigationReader { values.recorded.append($0) }
+                ListRowNavigationReader { values.recorded.append($0) }
+                    .listRowNavigation(false)
+            }
+            .listRowNavigation()
+        )
+        #expect(values.recorded.contains(true))
+        #expect(values.recorded.contains(false))
+
+        let plainHeight = rowHeight { ListRow(action: {}) { Text("Inbox") } }
+        let navHeight = rowHeight { ListRow(action: {}) { Text("Inbox") }.listRowNavigation() }
+        #if os(iOS)
+            #expect(navHeight > plainHeight + 2, "touch navigation row \(navHeight) vs plain \(plainHeight)")
+        #else
+            #expect(abs(navHeight - plainHeight) < 0.5, "non-touch navigation row \(navHeight) vs plain \(plainHeight)")
+        #endif
+    }
+}
+
+private struct ListRowNavigationReader: View {
+    let onRead: @MainActor (Bool) -> Void
+    @Environment(\.listRowNavigation) private var navigation
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .onAppear { onRead(navigation) }
+    }
 }
 
 private final class ListRowBoolBox: @unchecked Sendable {

@@ -190,6 +190,8 @@ struct TokenAccessorTests {
         #expect(Font(.heading.large) == .custom("Onest-Bold", size: large, relativeTo: .largeTitle))
         #expect(Font(.heading.large) != .custom("Onest-SemiBold", size: large, relativeTo: .largeTitle))
         #expect(Font(.body.regular) == .system(.body, design: .default, weight: .regular))
+        #expect(Font(.body.medium) == .system(.body, design: .default, weight: .medium))
+        #expect(Font(.body.strong) == .system(.body, design: .default, weight: .semibold))
         #expect(Font(.subheadline.strong) == .system(.subheadline, design: .default, weight: .semibold))
         #expect(Font(.caption.medium) == .system(.caption, design: .default, weight: .medium))
         #expect(Font(.heading.large) != Font(.heading.medium))
@@ -215,6 +217,7 @@ struct TokenAccessorTests {
     @Test("a motion is its spring, or its curve")
     func animations() {
         #expect(Animation.move == .spring(duration: 0.35, bounce: 0.15))
+        #expect(Animation.fold == .spring(duration: 0.35, bounce: 0.3))
         #expect(Animation.check == .spring(duration: 0.35, bounce: 0.2))
         #expect(Animation.press == .spring(duration: 0.15, bounce: 0))
         #expect(Animation.fade == .timingCurve(0.25, 0.1, 0.25, 1, duration: 0.2))

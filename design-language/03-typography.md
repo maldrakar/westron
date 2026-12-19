@@ -36,7 +36,7 @@ and `tokens/primitive/font.tokens.json`.
 
 ## Roles
 
-Seventeen roles in three groups (decisions/0013). A text role is named by the text style it follows and by its weight,
+Eighteen roles in three groups (decisions/0013). A text role is named by the text style it follows and by its weight,
 so the name says which size to expect and how much emphasis. Headings are named by rank, because they carry the
 brand's face; each still follows a text style. Code is named by its job. The table leaves out the `typography.`
 prefix.
@@ -48,6 +48,7 @@ prefix.
 | `heading.small` | Onest SemiBold | `headline` | The title of a block inside a card or a list |
 | `heading.overline` | Onest SemiBold | `caption` | A short label in capitals above a group: a sidebar section |
 | `body.regular` | System Regular | `body` | Main text: a row's title, a field's text, a paragraph |
+| `body.medium` | System Medium | `body` | Main text with moderate emphasis: a navigation list row's title at rest, a prominent label at body size |
 | `body.strong` | System SemiBold | `body` | Main text with emphasis: the selected row, a row with children |
 | `callout.regular` | System Regular | `callout` | One step below main text: a nested row's title, a card in a column |
 | `callout.strong` | System SemiBold | `callout` | The same with emphasis |
@@ -71,8 +72,8 @@ prefix.
 - **Four weights, far apart.** `font.weight.regular`, `medium`, `semibold` and `bold`. Few weights, far enough apart,
   keep the hierarchy readable at a glance (chapter 00, principle 4).
 - **Each weight has its jobs.** Bold is for the two large headings. SemiBold marks the small heading and the overline,
-  emphasis in running text and in code, and the words on buttons, chips and pills. Medium marks small labels, metadata
-  and rows that add something. Everything else is regular.
+  emphasis in running text and in code, and the words on buttons, chips and pills. Medium marks navigation list titles,
+  small labels, metadata and rows that add something. Everything else is regular.
 - **A new weight in Onest or Geist Mono costs a file.** westron ships only the instances its roles use, so such a
   weight means cutting a new one with the command in decisions/0011.
 - **Bold Text moves Onest and Geist Mono one weight up.** The HIG asks a custom font to honor the system's Bold Text

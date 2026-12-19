@@ -339,8 +339,22 @@ test("a tree's content list keeps no margin, padding or marker of its own: a chi
   expect(seen).toEqual({ list: ["0px", "0px", "none"], edge: 0, gap: 0 });
 });
 
-test("unfolding turns the glyph in motion.move and fades the content in; folding fades it out; reduced motion turns at once", async ({ page, browserName }) => {
+test("unfolding turns the glyph in motion.fold and fades the content in; folding fades it out; reduced motion turns at once", async ({ page, browserName }) => {
   await mount(page, groups);
+  const foldMotion = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.transitionDuration = "var(--westron-motion-fold-duration)";
+    probe.style.transitionTimingFunction = "var(--westron-motion-fold-timing-function)";
+    document.body.append(probe);
+    const s = getComputedStyle(probe);
+    const out = [s.transitionDuration, s.transitionTimingFunction];
+    probe.remove();
+    return out;
+  });
+  expect((await computed(page, "#one", "transition-duration", "::after")).split(", ")[0]).toBe(foldMotion[0]);
+  expect((await computed(page, "#one", "transition-timing-function", "::after")).split(", ")[0]).toBe(foldMotion[1]);
+  expect((await computed(page, "#one-items", "transition-duration")).split(", ")[0]).toBe(foldMotion[0]);
+  expect((await computed(page, "#one-items", "transition-timing-function")).split(", ")[0]).toBe(foldMotion[1]);
   const running = () =>
     page.evaluate(() =>
       document

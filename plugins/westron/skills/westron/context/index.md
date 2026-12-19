@@ -45,9 +45,9 @@ its screen.
 ## Tokens
 
 - [Colors](tokens/color.md): 66 semantic colors, `Westron.Color`: `.foregroundStyle(.text.primary)`, `.background(.background.surface)`; 12 list colors, `Westron.Category`
-- [Text roles](tokens/typography.md): 17 text roles, `Westron.TextRole`: `.textRole(.body.regular)`
+- [Text roles](tokens/typography.md): 18 text roles, `Westron.TextRole`: `.textRole(.body.regular)`
 - [Space, size, radius, stroke and opacity](tokens/layout.md): 41 lengths, `CGFloat` in points: `.padding(.space.card)`, `VStack(spacing: .space.withinGroup)`, `.radius.card`, `.stroke.thin`, `.size.target.minimum`; 2 numbers, `Double`: `.opacity.disabled`
-- [Motion and shadows](tokens/motion-and-shadow.md): 8 motions, SwiftUI `Animation`: `.animation(.fade, value: …)`; 3 shadows, `Westron.Shadow`: `.shadow(.raised)`
+- [Motion and shadows](tokens/motion-and-shadow.md): 9 motions, SwiftUI `Animation`: `.animation(.fade, value: …)`; 3 shadows, `Westron.Shadow`: `.shadow(.raised)`
 
 ## Icons
 

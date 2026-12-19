@@ -157,7 +157,7 @@ export interface SurfaceProps {
  *
  * Markup: <p class="westron-text" data-role="heading.large">Tasks · Дела</p>
  */
-export type TextRole = "heading.large" | "heading.medium" | "heading.small" | "heading.overline" | "body.regular" | "body.strong" | "callout.regular" | "callout.strong" | "subheadline.regular" | "subheadline.medium" | "subheadline.strong" | "footnote.regular" | "footnote.medium" | "footnote.strong" | "caption.medium" | "code.regular" | "code.strong";
+export type TextRole = "heading.large" | "heading.medium" | "heading.small" | "heading.overline" | "body.regular" | "body.medium" | "body.strong" | "callout.regular" | "callout.strong" | "subheadline.regular" | "subheadline.medium" | "subheadline.strong" | "footnote.regular" | "footnote.medium" | "footnote.strong" | "caption.medium" | "code.regular" | "code.strong";
 /** The slots: `label`, the element's content. */
 export type TextSlot = "label";
 export interface TextProps {

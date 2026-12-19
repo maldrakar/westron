@@ -26,14 +26,19 @@ extension Animation {
         Animation(Westron.Transition.toggle)
     }
 
-    /// A check popping into a done task. The one motion with a visible overshoot.
+    /// A check popping into a done task. A tactile spring with a visible overshoot.
     public static var check: Animation {
         Animation(Westron.Transition.check)
     }
 
-    /// Something moving to a new place: a reordered row, a dropped item, a section folding or unfolding.
+    /// Something moving to a new place: a reordered row, a dropped item.
     public static var move: Animation {
         Animation(Westron.Transition.move)
+    }
+
+    /// A branch or section folding or unfolding: a tactile spring curtain with a short visible rebound.
+    public static var fold: Animation {
+        Animation(Westron.Transition.fold)
     }
 
     /// Something appearing: a popover, a menu, an inserted row.

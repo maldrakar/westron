@@ -420,7 +420,7 @@ struct TokenOptionContractTests {
         }
     }
 
-    @Test("matrix: westron's Text contract, approved, is the seventeen roles in token order, on six sheets")
+    @Test("matrix: westron's Text contract, approved, is the eighteen roles in token order, on six sheets")
     func textMatrix() throws {
         let resolver = repositoryRoot.appendingPathComponent(TokenCheck.defaultResolver).path
         let real = try ContractTokens(Resolution(resolverFile: resolver))
@@ -430,13 +430,13 @@ struct TokenOptionContractTests {
         let matrix = try SnapshotMatrix(contract, source: textSource, tokens: real)
         #expect(
             matrix.axes.first?.values == [
-                "heading.large", "heading.medium", "heading.small", "heading.overline", "body.regular", "body.strong",
-                "callout.regular", "callout.strong", "subheadline.regular", "subheadline.medium", "subheadline.strong",
-                "footnote.regular", "footnote.medium", "footnote.strong", "caption.medium", "code.regular",
-                "code.strong",
+                "heading.large", "heading.medium", "heading.small", "heading.overline", "body.regular", "body.medium",
+                "body.strong", "callout.regular", "callout.strong", "subheadline.regular", "subheadline.medium",
+                "subheadline.strong", "footnote.regular", "footnote.medium", "footnote.strong", "caption.medium",
+                "code.regular", "code.strong",
             ])
-        #expect(matrix.combinations.count == 17)
-        #expect(matrix.sheets.map(\.columns.count) == [3, 3, 3, 3, 3, 2])
+        #expect(matrix.combinations.count == 18)
+        #expect(matrix.sheets.map(\.columns.count) == [3, 3, 3, 3, 3, 3])
         #expect(matrix.sheets.first?.id == "all_columns-1")
         #expect(matrix.sheets.allSatisfy { $0.rows == [nil] })
 
@@ -447,7 +447,7 @@ struct TokenOptionContractTests {
                 AppleSnapshotMatrix.registryFile,
             ])
         let swift = files[0].contents
-        #expect(swift.contains("    /// Text's matrix: 17 role at rest (the contract has no states) = 17 combinations"))
+        #expect(swift.contains("    /// Text's matrix: 18 role at rest (the contract has no states) = 18 combinations"))
         #expect(swift.contains("    ) { TextMatrixCell(TextMatrixValues($0)) }\n"))
         #expect(swift.contains("    private let role: Westron.TextRole\n"))
         #expect(swift.contains("    typealias Fields = (role: Westron.TextRole, state: String?)\n"))
@@ -468,7 +468,7 @@ struct TokenOptionContractTests {
         let typography = real.order.filter { $0.names.first == "typography" }.map(\.description)
         #expect(typography.first == "typography.heading.large")
         #expect(typography.last == "typography.code.strong")
-        #expect(typography.count == 17)
+        #expect(typography.count == 18)
     }
 
     @Test("API parity: an approved extension's modifier and its twin on the base are expected from the contract")

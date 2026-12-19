@@ -5,7 +5,7 @@
  *   <p class="westron-text" data-role="body.regular">…</p>
  *
  * The option role is data-role, a typography token's path after "typography." (decisions/0020, point 2.2); it has no
- * default, so without one of the seventeen roles only the margin reset below applies and the text keeps what it
+ * default, so without one of the eighteen roles only the margin reset below applies and the text keeps what it
  * inherits. A role sets the five parts of its token together, the family, the size, the weight, the line height and
  * the tracking, which is in em of the size, so it follows the text. It sets no color: the product's color role does,
  * and the element keeps the color it inherits. The element's own margins are reset, as Apple's Text has none; the
@@ -55,6 +55,14 @@
     font-weight: var(--westron-typography-body-regular-font-weight);
     line-height: var(--westron-typography-body-regular-line-height);
     letter-spacing: var(--westron-typography-body-regular-letter-spacing);
+  }
+
+  .westron-text[data-role="body.medium"] {
+    font-family: var(--westron-typography-body-medium-font-family);
+    font-size: var(--westron-typography-body-medium-font-size);
+    font-weight: var(--westron-typography-body-medium-font-weight);
+    line-height: var(--westron-typography-body-medium-line-height);
+    letter-spacing: var(--westron-typography-body-medium-letter-spacing);
   }
 
   .westron-text[data-role="body.strong"] {

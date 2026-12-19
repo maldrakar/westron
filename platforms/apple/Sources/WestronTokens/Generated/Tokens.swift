@@ -2287,6 +2287,18 @@ extension Westron.TextRole {
             lineHeight: 1.294,
             letterSpacing: 0)
 
+        /// Main text with moderate emphasis: a navigation list row's title at rest, a prominent label at body size. The
+        /// size follows the body text style.
+        public static let medium = Westron.TextRole(
+            name: "typography.body.medium",
+            textStyle: .body,
+            design: .default,
+            weight: .medium,
+            font: nil,
+            size: 17,
+            lineHeight: 1.294,
+            letterSpacing: 0)
+
         /// Main text that needs emphasis: the selected row, a row with children. The size follows the body text style.
         public static let strong = Westron.TextRole(
             name: "typography.body.strong",
@@ -2447,6 +2459,7 @@ extension Westron.TextRole {
         heading.small,
         heading.overline,
         body.regular,
+        body.medium,
         body.strong,
         callout.regular,
         callout.strong,
@@ -2487,7 +2500,7 @@ extension Westron.Transition {
         curve: Curve(x1: 0.2, y1: 0, x2: 0, y2: 1),
         spring: Spring(duration: 0.25, bounce: 0.1))
 
-    /// A check popping into a done task. The one motion with a visible overshoot.
+    /// A check popping into a done task. A tactile spring with a visible overshoot.
     public static let check = Westron.Transition(
         name: "motion.check",
         duration: 0.35,
@@ -2495,13 +2508,21 @@ extension Westron.Transition {
         curve: Curve(x1: 0.2, y1: 0, x2: 0, y2: 1),
         spring: Spring(duration: 0.35, bounce: 0.2))
 
-    /// Something moving to a new place: a reordered row, a dropped item, a section folding or unfolding.
+    /// Something moving to a new place: a reordered row, a dropped item.
     public static let move = Westron.Transition(
         name: "motion.move",
         duration: 0.35,
         delay: 0,
         curve: Curve(x1: 0.2, y1: 0, x2: 0, y2: 1),
         spring: Spring(duration: 0.35, bounce: 0.15))
+
+    /// A branch or section folding or unfolding: a tactile spring curtain with a short visible rebound.
+    public static let fold = Westron.Transition(
+        name: "motion.fold",
+        duration: 0.35,
+        delay: 0,
+        curve: Curve(x1: 0.2, y1: 0, x2: 0, y2: 1),
+        spring: Spring(duration: 0.35, bounce: 0.3))
 
     /// Something appearing: a popover, a menu, an inserted row.
     public static let enter = Westron.Transition(
@@ -2534,6 +2555,7 @@ extension Westron.Transition {
         toggle,
         check,
         move,
+        fold,
         enter,
         leave,
         reveal,

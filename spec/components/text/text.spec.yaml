@@ -7,7 +7,7 @@ status: approved
 description: >-
   A text role on the platform's own text view: westron adds no text type of its own, only the role. A role sets the
   font and the tracking and nothing else; the product sets the color with a color role, and the heading semantics
-  itself. The roles are the typography tokens, all seventeen, named as the tokens are (design-language/03). On Apple
+  itself. The roles are the typography tokens, all eighteen, named as the tokens are (design-language/03). On Apple
   a role follows its text style, so it scales with Dynamic Type and takes the Mac's sizes on macOS. Tracking is a
   percentage of the size the font is drawn at, on every platform and at every text size: headings are tracked in by
   1 %, the overline out by 6 %, each the token's letterSpacing over its fontSize. With the system's Bold Text setting
@@ -74,7 +74,7 @@ platforms:
       heading stays the element the product makes it (decisions/0020, point 1.1); <p> is named as the base, any text
       element takes the class alike. The role is data-role, a typography token's path after "typography.", <h2
       class="westron-text" data-role="heading.medium">. It has no default and is required: an element without one of
-      the seventeen roles draws the font it has without westron, the one it inherits or, for a heading, the browser's
+      the eighteen roles draws the font it has without westron, the one it inherits or, for a heading, the browser's
       own size and weight, a misuse that tools/westron prototype check reports. A role sets its token's five parts
       together, the family, the size, the weight, the line height and the letter spacing, and no color: the element
       keeps the color it inherits, which the product sets with a color role. Differences from Apple: the letter

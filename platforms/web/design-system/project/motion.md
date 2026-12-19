@@ -32,7 +32,7 @@ A small thing changing place: a switch's thumb, a segmented control's selection,
 
 ## `westron-motion-check`
 
-A check popping into a done task. The one motion with a visible overshoot.
+A check popping into a done task. A tactile spring with a visible overshoot.
 
 - `--westron-motion-check-duration`: `473ms`
 - `--westron-motion-check-delay`: `0ms`
@@ -40,11 +40,19 @@ A check popping into a done task. The one motion with a visible overshoot.
 
 ## `westron-motion-move`
 
-Something moving to a new place: a reordered row, a dropped item, a section folding or unfolding.
+Something moving to a new place: a reordered row, a dropped item.
 
 - `--westron-motion-move-duration`: `488ms`
 - `--westron-motion-move-delay`: `0ms`
 - `--westron-motion-move-timing-function`: `linear(0, 0.0212, 0.0748, 0.1487, 0.2336, 0.3226, 0.411, 0.4954, 0.5737, 0.6447, 0.7078, 0.7629, 0.8103, 0.8506, 0.8843, 0.9121, 0.9348, 0.9531, 0.9675, 0.9788, 0.9874, 0.9938, 0.9985, 1.0018, 1.0039, 1.0053, 1.006, 1.0063, 1.0062, 1.0059, 1.0055, 1.0049, 1.0044, 1.0038, 1.0033, 1.0028, 1.0023, 1.0019, 1.0016, 1.0013, 1)`
+
+## `westron-motion-fold`
+
+A branch or section folding or unfolding: a tactile spring curtain with a short visible rebound.
+
+- `--westron-motion-fold-duration`: `574ms`
+- `--westron-motion-fold-delay`: `0ms`
+- `--westron-motion-fold-timing-function`: `linear(0, 0.0294, 0.1036, 0.2051, 0.3198, 0.4375, 0.5508, 0.6546, 0.7461, 0.824, 0.8881, 0.9389, 0.9778, 1.0061, 1.0255, 1.0376, 1.044, 1.046, 1.0448, 1.0415, 1.0369, 1.0317, 1.0263, 1.021, 1.0162, 1.012, 1.0083, 1.0054, 1.003, 1.0011, 0.9998, 0.9989, 0.9983, 0.998, 0.9979, 0.9979, 0.9981, 0.9983, 0.9985, 0.9988, 1)`
 
 ## `westron-motion-enter`
 

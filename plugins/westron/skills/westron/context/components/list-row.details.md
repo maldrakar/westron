@@ -172,8 +172,12 @@ stroke.thin in high contrast, and focus ring color.border.focus at stroke.focus 
 words column's inline-start edge to the row's inline-end container.paddingHorizontal edge at height max(size.control.m,
 wordsHeight) vertically centred in the row dissolves from opacity 1 to 0 on motion.leave (motion.fade under Reduce
 Motion) and unmounts when complete, and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on
-motion.fade (decisions/0005). The row has no size option: the compact density's row sizes arrive with #33, and the
-default density is the only one.
+motion.fade (decisions/0005). For navigation trees (such as a lists screen or sidebar), setting the opt-in context
+navigation (`context`) raises the resting title role to typography.body.medium (keeping typography.body.strong when
+selected, unless the product sets another role on its title) and adds space.100 to container.paddingVertical on iOS and
+under coarse pointers on the web (space.75 + space.100, matching an inline framed size m TextField row so inline rename
+has zero vertical shift), while keeping space.75 on macOS, watchOS and fine pointers (decisions/0006). The row has no
+size option: the compact density's row sizes arrive with #33, and the default density is the only one.
 
 ## On Apple
 
@@ -251,7 +255,11 @@ immediately; the words column offsets at inline-start by space.250 scaled relati
 accessibilityReduceMotion) and glides to 0 on motion.leave, a non-interactive, accessibility-hidden departing framed
 capsule centred vertically at height max(size.control.m, wordsHeight) dissolves on motion.leave (motion.fade under
 accessibilityReduceMotion) and unmounts via animation completion, and any trailing slot and Disclosure chevron cell fade
-from opacity 0 to 1 on motion.fade (decisions/0005).
+from opacity 0 to 1 on motion.fade (decisions/0005). The context navigation is .listRowNavigation(_: Bool = true), set
+through the environment and cascading: both the drawn row and accessibilityRepresentation resolve the resting title role
+to body.medium (body.strong while selected), and on iOS the words column adds space.100 (scaled relative to body) to
+container.paddingVertical (space.75 + space.100), while macOS and watchOS keep container.paddingVertical
+(decisions/0006).
 
 ### iOS
 

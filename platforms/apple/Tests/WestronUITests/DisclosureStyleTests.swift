@@ -101,10 +101,10 @@
             #expect(DisclosureMetrics.angle(expanded: false, layoutDirection: .rightToLeft) == .degrees(90))
         }
 
-        @Test("a toggle moves in motion.move and turns the chevron; under Reduce Motion nothing moves")
+        @Test("a toggle moves in motion.fold and turns the chevron; under Reduce Motion nothing moves")
         func motion() {
             let full = DisclosureMotion(reduceMotion: false)
-            #expect(full.toggle == .move)
+            #expect(full.toggle == .fold)
             #expect(full.turns)
             #expect(full.scale(pressed: true) == 0.98)
             #expect(full.press == .press && full.hover == .fade)
@@ -114,6 +114,77 @@
             #expect(reduced.scale(pressed: true) == 1)
             // A press keeps its tint under Reduce Motion.
             #expect(reduced.press == .press && reduced.hover == .fade)
+        }
+
+        @Test(
+            "DisclosureCurtainMetrics preserves guide-safe top-down pull travel, solid opacity, and overshoot padding")
+        func curtainMetrics() {
+            // Empty subviews produce zero height and empty offsets.
+            let empty = DisclosureCurtainMetrics.layout(
+                rowHeights: [], progress: 0.5, isExpanded: true, reduceMotion: false)
+            #expect(empty.height == 0 && empty.rowOffsetsY.isEmpty)
+
+            // Normal motion: pull travel is capped at half the first row's height so nested rows reveal top-down.
+            let rows: [CGFloat] = [48, 44, 44]
+            let fullHeight: CGFloat = 136
+            let closed = DisclosureCurtainMetrics.layout(
+                rowHeights: rows, progress: 0, isExpanded: false, reduceMotion: false)
+            #expect(closed.height == 0)
+            #expect(closed.rowOffsetsY == [-24, 24, 68])
+
+            let half = DisclosureCurtainMetrics.layout(
+                rowHeights: rows, progress: 0.5, isExpanded: true, reduceMotion: false)
+            #expect(abs(half.height - fullHeight * 0.5) < 0.001)
+            // First row slides from -24 -> 0 (-12 at 0.5); every subsequent row stays strictly below the previous row.
+            #expect(half.rowOffsetsY == [-12, 36, 80])
+            #expect(half.rowOffsetsY[1] > 0 && half.rowOffsetsY[2] > half.rowOffsetsY[1])
+
+            let settled = DisclosureCurtainMetrics.layout(
+                rowHeights: rows, progress: 1, isExpanded: true, reduceMotion: false)
+            #expect(settled.height == fullHeight)
+            #expect(settled.rowOffsetsY == [0, 48, 92])
+
+            // Overshoot (progress > 1) keeps natural offsets and delegates rebound height to row padding.
+            let overshoot = DisclosureCurtainMetrics.layout(
+                rowHeights: rows, progress: 1.12, isExpanded: true, reduceMotion: false)
+            #expect(overshoot.height == fullHeight)
+            #expect(overshoot.rowOffsetsY == [0, 48, 92])
+
+            // Reduce Motion: height jumps immediately with no vertical slide.
+            let reducedExpanded = DisclosureCurtainMetrics.layout(
+                rowHeights: rows, progress: 0.2, isExpanded: true, reduceMotion: true)
+            #expect(reducedExpanded.height == fullHeight && reducedExpanded.rowOffsetsY == [0, 48, 92])
+            let reducedCollapsed = DisclosureCurtainMetrics.layout(
+                rowHeights: rows, progress: 0.8, isExpanded: false, reduceMotion: true)
+            #expect(reducedCollapsed.height == 0 && reducedCollapsed.rowOffsetsY == [0, 48, 92])
+
+            // Opacity: solid under normal motion whenever progress > 0 so ancestor guides never dim; linear under RM.
+            #expect(DisclosureCurtainMetrics.opacity(progress: 0, reduceMotion: false) == 0)
+            #expect(DisclosureCurtainMetrics.opacity(progress: -0.1, reduceMotion: false) == 0)
+            #expect(DisclosureCurtainMetrics.opacity(progress: 0.01, reduceMotion: false) == 1)
+            #expect(DisclosureCurtainMetrics.opacity(progress: 1.15, reduceMotion: false) == 1)
+            #expect(DisclosureCurtainMetrics.opacity(progress: 0, reduceMotion: true) == 0)
+            #expect(abs(DisclosureCurtainMetrics.opacity(progress: 0.4, reduceMotion: true) - 0.4) < 0.001)
+            #expect(DisclosureCurtainMetrics.opacity(progress: 1.2, reduceMotion: true) == 1)
+
+            // Extra row vertical padding: active only for !reduceMotion && progress > 1 && rowCount > 0.
+            #expect(
+                DisclosureCurtainMetrics.extraRowVerticalPadding(
+                    progress: 1.0, rowCount: 3, rowUnit: 44, reduceMotion: false) == 0)
+            #expect(
+                DisclosureCurtainMetrics.extraRowVerticalPadding(
+                    progress: 1.1, rowCount: 3, rowUnit: 44, reduceMotion: true) == 0)
+            #expect(
+                DisclosureCurtainMetrics.extraRowVerticalPadding(
+                    progress: 1.1, rowCount: 0, rowUnit: 44, reduceMotion: false) == 0)
+            // Single row clamps effective row multiplier to 3; total extra height = (1.1 - 1) * 3 * 44 = 13.2 -> 6.6/side.
+            let oneRow = DisclosureCurtainMetrics.extraRowVerticalPadding(
+                progress: 1.1, rowCount: 1, rowUnit: 44, reduceMotion: false)
+            #expect(abs(oneRow - 6.6) < 0.001)
+            // Ten rows clamps effective row multiplier to 4; total extra height = (1.1 - 1) * 4 * 44 = 17.6 -> 0.88/side.
+            let tenRows = DisclosureCurtainMetrics.extraRowVerticalPadding(
+                progress: 1.1, rowCount: 10, rowUnit: 44, reduceMotion: false)
+            #expect(abs(tenRows - 0.88) < 0.001)
         }
 
         @Test("the cell's metrics come from the contract: size.control.s, size.target.minimum, xxxLarge as ListRow's")

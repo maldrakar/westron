@@ -8,7 +8,7 @@
 import WestronUI
 
 extension ComponentMatrix {
-    /// Text's matrix: 17 role at rest (the contract has no states) = 17 combinations, none forbidden by a constraint,
+    /// Text's matrix: 18 role at rest (the contract has no states) = 18 combinations, none forbidden by a constraint,
     /// on 6 sheets.
     static let text = ComponentMatrix(
         component: "text",
@@ -21,6 +21,7 @@ extension ComponentMatrix {
                     "heading.small",
                     "heading.overline",
                     "body.regular",
+                    "body.medium",
                     "body.strong",
                     "callout.regular",
                     "callout.strong",
@@ -48,6 +49,7 @@ extension ComponentMatrix {
             Combination(["heading.small"], state: nil),
             Combination(["heading.overline"], state: nil),
             Combination(["body.regular"], state: nil),
+            Combination(["body.medium"], state: nil),
             Combination(["body.strong"], state: nil),
             Combination(["callout.regular"], state: nil),
             Combination(["callout.strong"], state: nil),
@@ -71,31 +73,31 @@ extension ComponentMatrix {
             Sheet(
                 "all_columns-2",
                 fixed: [],
-                columns: ["heading.overline", "body.regular", "body.strong"],
+                columns: ["heading.overline", "body.regular", "body.medium"],
                 rows: [nil]
             ),
             Sheet(
                 "all_columns-3",
                 fixed: [],
-                columns: ["callout.regular", "callout.strong", "subheadline.regular"],
+                columns: ["body.strong", "callout.regular", "callout.strong"],
                 rows: [nil]
             ),
             Sheet(
                 "all_columns-4",
                 fixed: [],
-                columns: ["subheadline.medium", "subheadline.strong", "footnote.regular"],
+                columns: ["subheadline.regular", "subheadline.medium", "subheadline.strong"],
                 rows: [nil]
             ),
             Sheet(
                 "all_columns-5",
                 fixed: [],
-                columns: ["footnote.medium", "footnote.strong", "caption.medium"],
+                columns: ["footnote.regular", "footnote.medium", "footnote.strong"],
                 rows: [nil]
             ),
             Sheet(
                 "all_columns-6",
                 fixed: [],
-                columns: ["code.regular", "code.strong"],
+                columns: ["caption.medium", "code.regular", "code.strong"],
                 rows: [nil]
             ),
         ]
@@ -131,6 +133,7 @@ struct TextMatrixValues {
         "heading.small": .heading.small,
         "heading.overline": .heading.overline,
         "body.regular": .body.regular,
+        "body.medium": .body.medium,
         "body.strong": .body.strong,
         "callout.regular": .callout.regular,
         "callout.strong": .callout.strong,
