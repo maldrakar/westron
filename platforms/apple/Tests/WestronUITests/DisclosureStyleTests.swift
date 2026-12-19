@@ -375,6 +375,44 @@
             }
         }
 
+        @Test("13 nested expanded DisclosureGroups keep DisclosureCurtainLayout measurements O(D) linear")
+        func nestedDisclosureLayoutStaysLinear() {
+            let perf = DisclosurePerfProbe()
+            let host = Host(
+                rootView: NestedDisclosures(depth: 13)
+                    .disclosureGroupStyle(.chevron)
+                    .environment(\.disclosurePerfProbe, perf)
+                    .frame(width: 320, alignment: .topLeading))
+            for _ in 0..<3 {
+                host.layout()
+            }
+            #expect(perf.curtainMeasurements > 0, "expected DisclosureCurtainLayout to measure")
+            #expect(
+                perf.curtainMeasurements <= 60,
+                "nested DisclosureCurtainLayout blew up: \(perf.curtainMeasurements) measurements for 13 levels")
+        }
+
+        /// Recursive expanded disclosure tree of `depth` nested groups for linear-layout regression testing.
+        private struct NestedDisclosures: View {
+            let depth: Int
+
+            var body: some View {
+                if depth > 0 {
+                    DisclosureGroup(isExpanded: .constant(true)) {
+                        AnyView(NestedDisclosures(depth: depth - 1))
+                    } label: {
+                        ListRow(level: 13 - depth, action: {}) {
+                            Text("Level \(13 - depth)")
+                        }
+                    }
+                } else {
+                    ListRow(level: 13, action: {}) {
+                        Text("Leaf")
+                    }
+                }
+            }
+        }
+
         /// What the branch's updates showed, in order.
         final class Record: @unchecked Sendable {
             /// Where the row's trailing slot ends.

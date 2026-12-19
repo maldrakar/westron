@@ -1202,6 +1202,409 @@ struct ListRowTests {
         #expect(abs(outsideTrailing.maxX - (320 - pad)) < 1.5, "\(outsideTrailing)")
     }
 
+    @Test("ListRowPinning maps container scroll bounds across horizontal padding and computes analytical fade alpha")
+    func pinningPaddingAndFadeMath() {
+        // Container has 8 pt horizontal padding inside .listRowPinsTrailing() (container 816 pt, row 8...808).
+        let ltrStart = ListRowPinning.visibleInlineEnd(
+            containerVisibleMinX: 0, containerVisibleMaxX: 392, rowMinX: 8, rowWidth: 800,
+            layoutDirection: .leftToRight)
+        #expect(ltrStart == 384)
+        let ltrMin = ListRowPinning.minVisibleInlineEnd(
+            containerWidth: 816, viewportWidth: 392, rowMinX: 8, rowWidth: 800, layoutDirection: .leftToRight)
+        #expect(ltrMin == 384)
+
+        // RTL: initial scroll sits at physical right [424, 816] -> local visible minX = 416 -> inlineEnd = 800 - 416 = 384.
+        let rtlStart = ListRowPinning.visibleInlineEnd(
+            containerVisibleMinX: 424, containerVisibleMaxX: 816, rowMinX: 8, rowWidth: 800,
+            layoutDirection: .rightToLeft)
+        #expect(rtlStart == 384)
+        let rtlMin = ListRowPinning.minVisibleInlineEnd(
+            containerWidth: 816, viewportWidth: 392, rowMinX: 8, rowWidth: 800, layoutDirection: .rightToLeft)
+        #expect(rtlMin == 384)
+
+        // Non-overflowing container: minVisibleInlineEnd returns nil so no offscreen mask is attached.
+        #expect(
+            ListRowPinning.minVisibleInlineEnd(
+                containerWidth: 320, viewportWidth: 392, rowMinX: 8, rowWidth: 304, layoutDirection: .leftToRight)
+                == nil)
+
+        // Analytical fade alpha matches ListRowPinnedMask linear ramp between clusterStart - fadeWidth and clusterStart.
+        let pinned = ListRowPinning.resolve(
+            rowWidth: 800, visibleInlineEnd: 384, leadingEnd: 60, trailingClusterWidth: 64)
+        #expect(pinned.isPinned && pinned.clusterStart == 320)
+        #expect(ListRowPinning.maskAlpha(at: 200, pinning: pinned, fadeWidth: 12) == 1)
+        #expect(ListRowPinning.maskAlpha(at: 308, pinning: pinned, fadeWidth: 12) == 1)
+        #expect(abs(ListRowPinning.maskAlpha(at: 314, pinning: pinned, fadeWidth: 12) - 0.5) < 0.001)
+        #expect(ListRowPinning.maskAlpha(at: 320, pinning: pinned, fadeWidth: 12) == 0)
+        #expect(ListRowPinning.maskAlpha(at: 400, pinning: pinned, fadeWidth: 12) == 0)
+
+        let unpinned = ListRowPinning.resolve(
+            rowWidth: 800, visibleInlineEnd: 800, leadingEnd: 60, trailingClusterWidth: 64)
+        #expect(!unpinned.isPinned)
+        #expect(ListRowPinning.maskAlpha(at: 780, pinning: unpinned, fadeWidth: 12) == 1)
+
+        // Shallow rows ending before clusterStart - fadeWidth require no content mask; deep rows do.
+        #expect(!ListRowPinning.needsContentMask(pinning: pinned, naturalContentEnd: 120, fadeWidth: 12))
+        #expect(!ListRowPinning.needsContentMask(pinning: pinned, naturalContentEnd: 308, fadeWidth: 12))
+        #expect(ListRowPinning.needsContentMask(pinning: pinned, naturalContentEnd: 312, fadeWidth: 12))
+        #expect(!ListRowPinning.needsContentMask(pinning: unpinned, naturalContentEnd: 600, fadeWidth: 12))
+
+        // ListRowPinContext tracks hasEnclosingScrollView and keeps viewportWidth stable across jitter.
+        let context = ListRowPinContext()
+        #expect(context.hasEnclosingScrollView == nil)
+        context.update(visibleMinX: 0, visibleMaxX: 392, viewportWidth: 392, containerWidth: 816)
+        #expect(
+            context.hasEnclosingScrollView == true && context.visibleMinX == 0 && context.visibleMaxX == 392
+                && context.viewportWidth == 392)
+        context.update(visibleMinX: 40, visibleMaxX: 432, viewportWidth: 392.001, containerWidth: 816)
+        #expect(context.visibleMinX == 40 && context.visibleMaxX == 432 && context.viewportWidth == 392)
+        context.update(visibleMinX: nil, visibleMaxX: nil, viewportWidth: nil, containerWidth: 816)
+        #expect(context.hasEnclosingScrollView == false)
+
+        // Pixel-snapped Canvas guide rects in LTR and RTL.
+        let canvasSize = CGSize(width: 320, height: 44)
+        let ltrGuide = ListRowPinning.guideRect(
+            centre: 22, lineWidth: 1, canvasSize: canvasSize, layoutDirection: .leftToRight, displayScale: 2)
+        #expect(ltrGuide == CGRect(x: 21.5, y: 0, width: 1, height: 44))
+        let rtlGuide = ListRowPinning.guideRect(
+            centre: 22, lineWidth: 1, canvasSize: canvasSize, layoutDirection: .rightToLeft, displayScale: 2)
+        #expect(rtlGuide == CGRect(x: 297.5, y: 0, width: 1, height: 44))
+        // Fractional pixel coordinates snap to displayScale pixel boundaries.
+        let snapped3x = ListRowPinning.guideRect(
+            centre: 22, lineWidth: 1, canvasSize: canvasSize, layoutDirection: .leftToRight, displayScale: 3)
+        #expect(abs((snapped3x.minX * 3) - (snapped3x.minX * 3).rounded()) < 0.0001)
+        #expect(abs(snapped3x.width - 1) < 0.0001)
+
+        // Accessibility scrolling width trims the words element strictly before the shifted Disclosure cell.
+        #expect(
+            ListRowPinning.accessibilityScrollingWidth(rowWidth: 800, trailingClusterWidth: 64, shift: 180) == 556)
+        #expect(
+            ListRowPinning.accessibilityScrollingWidth(rowWidth: 800, trailingClusterWidth: 64, shift: 900) == 0)
+    }
+
+    @Test(
+        "listRowPinsTrailing placed outside ScrollView falls back cleanly and pins trailing across horizontal scroll"
+    )
+    func pinsTrailingOutsideScrollViewFallback() throws {
+        let frames = Frames()
+        let perf = ListRowPerfProbe()
+        let viewportWidth: CGFloat = 360
+        let viewportHeight: CGFloat = 240
+        let pad = CGFloat(ListRowMetrics.paddingHorizontal)
+
+        // Placed OUTSIDE ScrollView (valid cascading environment placement per contract).
+        let tree = ScrollView([.horizontal, .vertical]) {
+            VStack(alignment: .leading, spacing: 0) {
+                ListRow(level: 0, action: {}) {
+                    Text("Work")
+                } leading: {
+                    Icon(.briefcase)
+                } trailing: {
+                    Text("9").recordingFrame("shallowTrailing", in: frames)
+                }
+                .recordingFrame("shallowRow", in: frames)
+                ListRow(level: 6, action: {}) {
+                    Text("A deeply nested project list with a very long title that overflows the viewport")
+                } leading: {
+                    Icon(.folder)
+                } trailing: {
+                    Text("14").recordingFrame("deepTrailing", in: frames)
+                }
+            }
+        }
+        .listRowPinsTrailing()
+        .recordingFrame("viewport", in: frames)
+        .environment(\.listRowPerfProbe, perf)
+        .frame(width: viewportWidth, height: viewportHeight, alignment: .topLeading)
+
+        #if canImport(AppKit)
+            func findScrollView(in view: NSView) -> NSScrollView? {
+                if let scroll = view as? NSScrollView { return scroll }
+                for subview in view.subviews {
+                    if let found = findScrollView(in: subview) { return found }
+                }
+                return nil
+            }
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: viewportWidth, height: viewportHeight), styleMask: [.titled],
+                backing: .buffered, defer: false)
+            let hosting = NSHostingView(rootView: tree)
+            window.contentView = hosting
+            window.orderFront(nil)
+            defer { window.orderOut(nil) }
+            func pump(_ passes: Int = 1) {
+                for _ in 0..<passes {
+                    window.contentView?.layoutSubtreeIfNeeded()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+                }
+            }
+            pump(6)
+            let scrollView = try #require(findScrollView(in: hosting))
+            let maxScrollX = max(0, (scrollView.documentView?.bounds.width ?? 0) - scrollView.contentView.bounds.width)
+            func scrollTo(_ x: CGFloat) {
+                let clipView = scrollView.contentView
+                clipView.scroll(to: NSPoint(x: x, y: clipView.bounds.origin.y))
+                scrollView.reflectScrolledClipView(clipView)
+                pump(2)
+            }
+        #else
+            func findScrollView(in view: UIView) -> UIScrollView? {
+                if let scroll = view as? UIScrollView { return scroll }
+                for subview in view.subviews {
+                    if let found = findScrollView(in: subview) { return found }
+                }
+                return nil
+            }
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: viewportWidth, height: viewportHeight))
+            let controller = UIHostingController(rootView: tree)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            func pump(_ passes: Int = 1) {
+                for _ in 0..<passes {
+                    window.layoutIfNeeded()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+                }
+            }
+            pump(6)
+            let scrollView = try #require(findScrollView(in: controller.view))
+            let maxScrollX = max(0, scrollView.contentSize.width - scrollView.bounds.width)
+            func scrollTo(_ x: CGFloat) {
+                scrollView.setContentOffset(CGPoint(x: x, y: scrollView.contentOffset.y), animated: false)
+                scrollView.layoutIfNeeded()
+                pump(2)
+            }
+        #endif
+
+        #expect(maxScrollX > 80, "expected overflow: maxScrollX \(maxScrollX)")
+        let viewport = try #require(frames["viewport"])
+        let startTrailing = try #require(frames["shallowTrailing"])
+        #expect(
+            abs(startTrailing.maxX - (viewport.maxX - pad)) < 1.5,
+            "start fallback trailing \(startTrailing) viewport \(viewport)")
+
+        perf.reset()
+        scrollTo(maxScrollX / 2)
+        let midTrailing = try #require(frames["shallowTrailing"])
+        #expect(
+            abs(midTrailing.maxX - (viewport.maxX - pad)) < 1.5,
+            "mid fallback trailing \(midTrailing) viewport \(viewport)")
+        scrollTo(maxScrollX)
+        let endTrailing = try #require(frames["shallowTrailing"])
+        #expect(
+            abs(endTrailing.maxX - (viewport.maxX - pad)) < 1.5,
+            "end fallback trailing \(endTrailing) viewport \(viewport)")
+        #expect(perf.bodyEvaluations == 0 && perf.pinnedLayoutSizeThatFits == 0)
+    }
+
+    @Test(
+        "pinned accessibility representation trims words strictly clear of the shifted Disclosure cell in LTR and RTL"
+    )
+    func pinnedAccessibilityFramesDoNotOverlap() throws {
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let context = ListRowPinContext()
+            // Row is 600 pt wide inside a 320 pt viewport (shift = 280 pt).
+            if direction == .leftToRight {
+                context.update(visibleMinX: 0, visibleMaxX: 320, viewportWidth: 320, containerWidth: 600)
+            } else {
+                context.update(visibleMinX: 280, visibleMaxX: 600, viewportWidth: 320, containerWidth: 600)
+            }
+            let shared = ListRowSharedPinMetrics()
+            shared.updateRowSpan(ListRowHorizontalSpan(minX: 0, width: 600))
+            shared.updateLeadingWidth(20)
+            shared.updateDrawnTrailingClusterWidth(64)
+
+            let parts = ListRowParts(
+                title: Text("A long branch title that extends past the viewport"),
+                subtitle: EmptyView(),
+                leading: Color.clear.frame(width: 20, height: 20),
+                trailing: Text("9"))
+            let probe = show(
+                ListRowContent(
+                    level: 1, guides: false, parts: parts,
+                    cell: AnyView(Color.clear.frame(width: 44, height: 44)),
+                    words: .button(action: {}, selected: false),
+                    sharedPinMetrics: shared
+                )
+                .listRowProbed("row")
+                .environment(\.listRowPinsTrailing, true)
+                .environment(\.listRowPinContext, context)
+                .environment(\.layoutDirection, direction)
+                .frame(width: 600),
+                width: 600, height: 120)
+
+            let row = try #require(probe["row"], "\(direction): missing row")
+            let words = try #require(probe["words"], "\(direction): missing words")
+            let cell = try #require(probe["cell"], "\(direction): missing cell")
+            if direction == .leftToRight {
+                #expect(
+                    words.maxX <= cell.minX + 0.5,
+                    "LTR overlap: words \(words) cell \(cell)")
+                #expect(
+                    abs(cell.maxX - (row.minX + 320 - CGFloat(ListRowMetrics.paddingHorizontal))) < 1.5,
+                    "LTR cell not pinned: \(cell) row \(row)")
+            } else {
+                #expect(
+                    words.minX >= cell.maxX - 0.5,
+                    "RTL overlap: words \(words) cell \(cell)")
+                #expect(
+                    abs(cell.minX - (row.minX + 280 + CGFloat(ListRowMetrics.paddingHorizontal))) < 1.5,
+                    "RTL cell not pinned: \(cell) row \(row)")
+            }
+        }
+    }
+
+    @Test(
+        "scrolling a 13-level pinned-trailing tree performs zero ListRowBody or ListRowPinnedRowLayout relayouts and keeps every trailing slot pinned across horizontal padding"
+    )
+    func pinsTrailingScrollDoesNotRelayoutRows() throws {
+        let perf = ListRowPerfProbe()
+        let frames = Frames()
+        let viewportWidth: CGFloat = 420
+        let viewportHeight: CGFloat = 760
+        let horizontalPad = CGFloat.space100
+        let pad = CGFloat(ListRowMetrics.paddingHorizontal)
+        let levels = Array(0...12)
+
+        let tree = ScrollView([.horizontal, .vertical]) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(levels, id: \.self) { level in
+                    ListRow(level: level, action: {}) {
+                        if level == 12 {
+                            Text(
+                                "Level 12 deeply nested project list with a very long title that widens the scroll view"
+                            )
+                        } else {
+                            Text("Level \(level)")
+                        }
+                    } leading: {
+                        Icon(.folder)
+                    } trailing: {
+                        Text("\(level)").recordingFrame("trailing-\(level)", in: frames)
+                    }
+                    .recordingFrame("row-\(level)", in: frames)
+                }
+            }
+            .padding(.horizontal, horizontalPad)
+            .listRowPinsTrailing()
+        }
+        .recordingFrame("viewport", in: frames)
+        .environment(\.listRowPerfProbe, perf)
+        .frame(width: viewportWidth, height: viewportHeight, alignment: .topLeading)
+
+        #if canImport(AppKit)
+            func findScrollView(in view: NSView) -> NSScrollView? {
+                if let scroll = view as? NSScrollView { return scroll }
+                for subview in view.subviews {
+                    if let found = findScrollView(in: subview) { return found }
+                }
+                return nil
+            }
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: viewportWidth, height: viewportHeight), styleMask: [.titled],
+                backing: .buffered, defer: false)
+            let hosting = NSHostingView(rootView: tree)
+            window.contentView = hosting
+            window.orderFront(nil)
+            defer { window.orderOut(nil) }
+            func pump(_ passes: Int = 1) {
+                for _ in 0..<passes {
+                    window.contentView?.layoutSubtreeIfNeeded()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+                }
+            }
+            pump(5)
+            let scrollView = try #require(findScrollView(in: hosting), "expected NSScrollView backing ScrollView")
+            let documentWidth = scrollView.documentView?.bounds.width ?? 0
+            let maxScrollX = max(0, documentWidth - scrollView.contentView.bounds.width)
+            func scrollTo(_ x: CGFloat) {
+                let clipView = scrollView.contentView
+                clipView.scroll(to: NSPoint(x: x, y: clipView.bounds.origin.y))
+                scrollView.reflectScrolledClipView(clipView)
+                pump(2)
+            }
+        #else
+            func findScrollView(in view: UIView) -> UIScrollView? {
+                if let scroll = view as? UIScrollView { return scroll }
+                for subview in view.subviews {
+                    if let found = findScrollView(in: subview) { return found }
+                }
+                return nil
+            }
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: viewportWidth, height: viewportHeight))
+            let controller = UIHostingController(rootView: tree)
+            window.rootViewController = controller
+            window.isHidden = false
+            defer { window.isHidden = true }
+            func pump(_ passes: Int = 1) {
+                for _ in 0..<passes {
+                    window.layoutIfNeeded()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+                }
+            }
+            pump(5)
+            let scrollView = try #require(
+                findScrollView(in: controller.view), "expected UIScrollView backing ScrollView")
+            let maxScrollX = max(0, scrollView.contentSize.width - scrollView.bounds.width)
+            func scrollTo(_ x: CGFloat) {
+                scrollView.setContentOffset(CGPoint(x: x, y: scrollView.contentOffset.y), animated: false)
+                scrollView.layoutIfNeeded()
+                pump(2)
+            }
+        #endif
+
+        #expect(maxScrollX > 100, "deep tree did not overflow horizontally: maxScrollX \(maxScrollX)")
+        #expect(perf.bodyEvaluations > 0 && perf.pinnedLayoutSizeThatFits > 0)
+
+        let viewport = try #require(frames["viewport"])
+        let startRow0MinX = try #require(frames["row-0"]).minX
+        // Verify start offset pinning before scrolling.
+        for level in levels {
+            let trailing = try #require(frames["trailing-\(level)"], "missing start trailing-\(level)")
+            #expect(
+                abs(trailing.maxX - (viewport.maxX - pad)) < 1.5,
+                "start level \(level): trailing \(trailing) viewport \(viewport)")
+        }
+
+        // Reset counters after warm-up and scroll across 20 horizontal steps.
+        perf.reset()
+        let steps = 20
+        for step in 1...steps {
+            let targetX = maxScrollX * CGFloat(step) / CGFloat(steps)
+            scrollTo(targetX)
+            if step == steps / 2 {
+                let midRow0MinX = try #require(frames["row-0"]).minX
+                #expect(
+                    abs((startRow0MinX - midRow0MinX) - targetX) < 2,
+                    "scroll did not advance at mid step: start \(startRow0MinX), mid \(midRow0MinX), target \(targetX)")
+                for level in levels {
+                    let trailing = try #require(frames["trailing-\(level)"], "missing mid trailing-\(level)")
+                    #expect(
+                        abs(trailing.maxX - (viewport.maxX - pad)) < 1.5,
+                        "mid level \(level): trailing \(trailing) viewport \(viewport)")
+                }
+            } else if step == steps {
+                let endRow0MinX = try #require(frames["row-0"]).minX
+                #expect(
+                    abs((startRow0MinX - endRow0MinX) - maxScrollX) < 2,
+                    "scroll did not reach end: start \(startRow0MinX), end \(endRow0MinX), maxScrollX \(maxScrollX)")
+                for level in levels {
+                    let trailing = try #require(frames["trailing-\(level)"], "missing end trailing-\(level)")
+                    #expect(
+                        abs(trailing.maxX - (viewport.maxX - horizontalPad - pad)) < 1.5,
+                        "end level \(level): trailing \(trailing) viewport \(viewport)")
+                }
+            }
+        }
+
+        #expect(
+            perf.bodyEvaluations == 0,
+            "horizontal scroll re-evaluated ListRowBody \(perf.bodyEvaluations) times")
+        #expect(
+            perf.pinnedLayoutSizeThatFits == 0,
+            "horizontal scroll re-ran ListRowPinnedRowLayout.sizeThatFits \(perf.pinnedLayoutSizeThatFits) times")
+    }
+
     // MARK: - Inline field exit transition (decisions/0005)
 
     @Test(
