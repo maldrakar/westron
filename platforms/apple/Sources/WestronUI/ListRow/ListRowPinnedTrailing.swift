@@ -76,6 +76,11 @@ final class ListRowPinContext {
     /// horizontal span `(minX, width)` inside the container without reacting to scroll movement.
     @ObservationIgnored let spaceID = UUID()
 
+    /// Whether the `.listRowPinsTrailing()` container found an enclosing scroll view (`nil` before first geometry pass,
+    /// `true` when inside a scroll view, `false` when placed on or outside a scroll view so rows fall back to
+    /// row-scoped scroll observation).
+    private(set) var hasEnclosingScrollView: Bool? = nil
+
     /// Visible horizontal bounds of the enclosing scroll view in this container's coordinate space, or `nil` outside a
     /// scroll view.
     private(set) var visibleMinX: CGFloat? = nil
@@ -91,6 +96,10 @@ final class ListRowPinContext {
     private static let viewportWidthTolerance: Double = 0.01
 
     func update(visibleMinX: CGFloat?, visibleMaxX: CGFloat?, viewportWidth: CGFloat?, containerWidth: CGFloat) {
+        let nextHasScrollView = visibleMinX != nil && visibleMaxX != nil
+        if self.hasEnclosingScrollView != nextHasScrollView {
+            self.hasEnclosingScrollView = nextHasScrollView
+        }
         if self.visibleMinX != visibleMinX {
             self.visibleMinX = visibleMinX
         }
@@ -112,6 +121,34 @@ final class ListRowPinContext {
     }
 }
 
+/// Drawn-row pin geometry shared with the row's `.accessibilityRepresentation`, because SwiftUI may not run
+/// `onGeometryChange` inside an accessibility representation. Only written on initial layout or size change (never
+/// during scroll) and never read by the drawn row body.
+@MainActor
+@Observable
+final class ListRowSharedPinMetrics {
+    private(set) var rowSpan = ListRowHorizontalSpan()
+    private(set) var leadingWidth: CGFloat = 0
+    private(set) var drawnTrailingClusterWidth: CGFloat = 0
+    private(set) var fallbackPinContext: ListRowPinContext? = nil
+
+    func updateRowSpan(_ span: ListRowHorizontalSpan) {
+        if rowSpan != span { rowSpan = span }
+    }
+
+    func updateLeadingWidth(_ width: CGFloat) {
+        if leadingWidth != width { leadingWidth = width }
+    }
+
+    func updateDrawnTrailingClusterWidth(_ width: CGFloat) {
+        if drawnTrailingClusterWidth != width { drawnTrailingClusterWidth = width }
+    }
+
+    func updateFallbackPinContext(_ context: ListRowPinContext?) {
+        if fallbackPinContext !== context { fallbackPinContext = context }
+    }
+}
+
 /// Horizontal-only snapshot read by `.listRowPinsTrailing()`'s container `onGeometryChange`: intentionally omits
 /// `minY`/`maxY` so pure vertical scrolling compares equal and never invokes the update action.
 private struct ListRowContainerHorizontalBounds: Equatable, Sendable {
@@ -125,6 +162,7 @@ private struct ListRowContainerHorizontalBounds: Equatable, Sendable {
 @MainActor
 private struct ListRowPinsTrailingModifier: ViewModifier {
     let pinsTrailing: Bool
+    var onContextReady: (@MainActor (ListRowPinContext) -> Void)? = nil
     @State private var context = ListRowPinContext()
 
     @ViewBuilder func body(content: Content) -> some View {
@@ -141,6 +179,7 @@ private struct ListRowPinsTrailingModifier: ViewModifier {
                         viewportWidth: visible?.width,
                         containerWidth: proxy.size.width)
                 } action: { bounds in
+                    onContextReady?(context)
                     context.update(
                         visibleMinX: bounds.visibleMinX,
                         visibleMaxX: bounds.visibleMaxX,
@@ -155,16 +194,24 @@ private struct ListRowPinsTrailingModifier: ViewModifier {
     }
 }
 
-/// Fallback for a `ListRow` that sees `listRowPinsTrailing == true` without an enclosing `ListRowPinContext`: installs
-/// a row-scoped `ListRowPinsTrailingModifier` on demand, and is a no-op when a container context is already present.
+/// Fallback for a `ListRow` that sees `listRowPinsTrailing == true` without an enclosing scroll-observing
+/// `ListRowPinContext` (either no context at all, or `.listRowPinsTrailing()` was placed on or outside `ScrollView`):
+/// installs a row-scoped `ListRowPinsTrailingModifier` on demand, and is a no-op on the fast path when an enclosing
+/// container context inside `ScrollView` is present.
+@MainActor
 struct ListRowEnsurePinContext: ViewModifier {
+    var sharedMetrics: ListRowSharedPinMetrics? = nil
     @Environment(\.listRowPinContext) private var pinContext
 
     @ViewBuilder func body(content: Content) -> some View {
-        if pinContext != nil {
+        if let pinContext, pinContext.hasEnclosingScrollView != false {
             content
         } else {
-            content.modifier(ListRowPinsTrailingModifier(pinsTrailing: true))
+            content.modifier(
+                ListRowPinsTrailingModifier(pinsTrailing: true) { fallback in
+                    sharedMetrics?.updateFallbackPinContext(fallback)
+                }
+            )
         }
     }
 }
@@ -179,6 +226,7 @@ struct ListRowHorizontalSpan: Equatable, Sendable {
 /// Measures a row's static horizontal span `(minX, width)` inside `pinContext.spaceID` without observing any
 /// scroll-varying properties of `ListRowPinContext`.
 struct ListRowPinnedSpanReader: ViewModifier {
+    var sharedMetrics: ListRowSharedPinMetrics? = nil
     @Environment(\.listRowPinContext) private var pinContext
     @Binding var rowSpan: ListRowHorizontalSpan
 
@@ -189,6 +237,7 @@ struct ListRowPinnedSpanReader: ViewModifier {
                 return ListRowHorizontalSpan(minX: frame.minX, width: frame.width)
             } action: { span in
                 rowSpan = span
+                sharedMetrics?.updateRowSpan(span)
             }
         } else {
             content
@@ -270,6 +319,30 @@ struct ListRowPinning: Equatable, Sendable {
     ) -> Bool {
         pinning.isPinned && naturalContentEnd > pinning.clusterStart - fadeWidth
     }
+
+    /// Computes the pixel-aligned physical `CGRect` for a vertical guide line at `centre` from the row's inline-start
+    /// edge inside a canvas of `canvasSize`, mirrored for RTL and snapped to `displayScale` like SwiftUI `Rectangle`
+    /// frames.
+    static func guideRect(
+        centre: CGFloat, lineWidth: CGFloat, canvasSize: CGSize, layoutDirection: LayoutDirection,
+        displayScale: CGFloat
+    ) -> CGRect {
+        let scale = max(1, displayScale)
+        let physicalCentre = layoutDirection == .rightToLeft ? canvasSize.width - centre : centre
+        let rawMinX = physicalCentre - lineWidth / 2
+        let snappedMinX = (rawMinX * scale).rounded() / scale
+        let snappedWidth = max(1 / scale, (lineWidth * scale).rounded() / scale)
+        return CGRect(x: snappedMinX, y: 0, width: snappedWidth, height: canvasSize.height)
+    }
+
+    /// Computes the non-overlapping horizontal width of the scrolling words track in `.accessibilityRepresentation`
+    /// when a Disclosure cell of `trailingClusterWidth` is pinned inward by `shift`.
+    static func accessibilityScrollingWidth(
+        rowWidth: CGFloat, trailingClusterWidth: CGFloat, shift: CGFloat
+    ) -> CGFloat {
+        let effectiveShift = min(max(0, shift), max(0, rowWidth - trailingClusterWidth))
+        return max(0, rowWidth - effectiveShift - trailingClusterWidth)
+    }
 }
 
 /// Leaf modifier that shifts only the trailing cluster inward via `.offset(x:)` as horizontal scroll changes, leaving
@@ -302,9 +375,11 @@ struct ListRowPinnedTrailingShift: ViewModifier {
     }
 }
 
-/// Leaf modifier on the natural-width words block that gates `.mask` using scroll-invariant dimensions so shallow rows,
-/// non-overflowing trees, and accessibility representations never attach an offscreen `.mask` pass, while deep rows
-/// keep a stable view identity across horizontal scroll.
+/// Leaf modifier on the natural-width words block that gates `.mask` directly from live `pinning` (handling
+/// `.contentMargins`, outer padding, safe-area insets, and leading overscroll accurately). Shallow rows whose words
+/// never enter the fade zone pay zero offscreen `.mask` passes; once a row enters the fade zone, its `.mask` branch
+/// stays latched while the container overflows so scrolling past the fade threshold never swaps `_ConditionalContent`
+/// or invalidates `ListRowPinnedRowLayout`, and unlatches automatically when the container shrinks to fit the viewport.
 struct ListRowPinnedWordsMaskGate: ViewModifier {
     let isDrawn: Bool
     let rowSpan: ListRowHorizontalSpan
@@ -315,34 +390,56 @@ struct ListRowPinnedWordsMaskGate: ViewModifier {
 
     @Environment(\.listRowPinContext) private var pinContext
     @Environment(\.layoutDirection) private var layoutDirection
+    @State private var latchedMask = false
 
     @ViewBuilder func body(content: Content) -> some View {
-        if isDrawn, let pinContext, let wordsWidth, wordsWidth > 0, trailingClusterWidth > 0, rowSpan.width > 0,
-            let minVisibleEnd = ListRowPinning.minVisibleInlineEnd(
-                containerWidth: pinContext.containerWidth,
-                viewportWidth: pinContext.viewportWidth,
-                rowMinX: rowSpan.minX,
-                rowWidth: rowSpan.width,
-                layoutDirection: layoutDirection)
-        {
-            let minPinning = ListRowPinning.resolve(
-                rowWidth: rowSpan.width,
-                visibleInlineEnd: minVisibleEnd,
-                leadingEnd: leadingEnd,
-                trailingClusterWidth: trailingClusterWidth)
-            if ListRowPinning.needsContentMask(
-                pinning: minPinning, naturalContentEnd: leadingEnd + wordsWidth, fadeWidth: fadeWidth)
-            {
-                content.mask {
-                    ListRowPinnedWordsMask(
-                        rowSpan: rowSpan,
+        if isDrawn, let pinContext, let wordsWidth, wordsWidth > 0, trailingClusterWidth > 0, rowSpan.width > 0 {
+            let needsMask: Bool =
+                if latchedMask {
+                    true
+                } else {
+                    let visibleInlineEnd = ListRowPinning.visibleInlineEnd(
+                        containerVisibleMinX: pinContext.visibleMinX,
+                        containerVisibleMaxX: pinContext.visibleMaxX,
+                        rowMinX: rowSpan.minX,
+                        rowWidth: rowSpan.width,
+                        layoutDirection: layoutDirection)
+                    let pinning = ListRowPinning.resolve(
+                        rowWidth: rowSpan.width,
+                        visibleInlineEnd: visibleInlineEnd,
                         leadingEnd: leadingEnd,
-                        wordsWidth: wordsWidth,
-                        trailingClusterWidth: trailingClusterWidth,
-                        fadeWidth: fadeWidth)
+                        trailingClusterWidth: trailingClusterWidth)
+                    ListRowPinning.needsContentMask(
+                        pinning: pinning, naturalContentEnd: leadingEnd + wordsWidth, fadeWidth: fadeWidth)
                 }
-            } else {
-                content
+            Group {
+                if needsMask {
+                    content.mask {
+                        ListRowPinnedWordsMask(
+                            rowSpan: rowSpan,
+                            leadingEnd: leadingEnd,
+                            wordsWidth: wordsWidth,
+                            trailingClusterWidth: trailingClusterWidth,
+                            fadeWidth: fadeWidth)
+                    }
+                } else {
+                    content
+                }
+            }
+            .onChange(of: needsMask, initial: true) { _, needed in
+                if needed && !latchedMask {
+                    latchedMask = true
+                }
+            }
+            .onChange(of: pinContext.containerWidth) { _, width in
+                if latchedMask, let viewportWidth = pinContext.viewportWidth, width <= viewportWidth {
+                    latchedMask = false
+                }
+            }
+            .onChange(of: pinContext.viewportWidth) { _, viewportWidth in
+                if latchedMask, let viewportWidth, pinContext.containerWidth <= viewportWidth {
+                    latchedMask = false
+                }
             }
         } else {
             content
@@ -350,8 +447,9 @@ struct ListRowPinnedWordsMaskGate: ViewModifier {
     }
 }
 
-/// Leaf mask view mounted only on deep rows that intersect the fade zone: reads scroll-varying `visibleMinX`/`visibleMaxX`
-/// inside `.mask` so updating gradient stops during horizontal scroll never invalidates row layout.
+/// Leaf mask view mounted only on rows whose words intersect the fade zone: reads scroll-varying
+/// `visibleMinX`/`visibleMaxX` inside `.mask` so updating gradient stops during horizontal scroll never invalidates row
+/// layout.
 private struct ListRowPinnedWordsMask: View {
     let rowSpan: ListRowHorizontalSpan
     let leadingEnd: CGFloat
@@ -384,15 +482,12 @@ private struct ListRowPinnedWordsMask: View {
     }
 }
 
-/// Lays out a ListRow when `pinsTrailing` is on below the accessibility text sizes: subview 0 is the scrolling track
-/// (leading slot and natural-width words) expanded to the row's full width; optional subview 1 is the trailing cluster
-/// (trailing slot and Disclosure chevron or empty leaf cell), placed once at the row's natural trailing edge and
-/// aligned on the first text baseline while `ListRowPinnedTrailingShift` offsets it to the visible inline-end edge.
+/// Lays out a drawn ListRow when `pinsTrailing` is on below the accessibility text sizes: subview 0 is the scrolling
+/// track (leading slot and natural-width words) expanded to the row's full width; optional subview 1 is the trailing
+/// cluster (trailing slot and Disclosure chevron or empty leaf cell), placed once at the row's natural trailing edge
+/// and aligned on the first text baseline while `ListRowPinnedTrailingShift` offsets it to the visible inline-end edge.
 struct ListRowPinnedRowLayout: Layout {
     let minHeight: CGFloat
-    /// When laying out the accessibility representation, keeps the words column ending where the pinned cell starts so
-    /// their accessibility frames do not overlap.
-    let clipsWordsToTrailing: Bool
     var perfProbe: ListRowPerfProbe? = nil
 
     struct Cache {
@@ -450,10 +545,7 @@ struct ListRowPinnedRowLayout: Layout {
         let trailing = subviews.count > 1 ? subviews[1] : nil
         ensureIdeal(subviews, &cache)
         let trailingSize = cache.trailingSize
-        let scrollingWidth =
-            clipsWordsToTrailing && trailing != nil
-            ? max(0, bounds.width - trailingSize.width)
-            : bounds.width
+        let scrollingWidth = bounds.width
         if cache.placedScrollingWidth != scrollingWidth {
             let scrollingProposal = ProposedViewSize(width: scrollingWidth, height: nil)
             let scrollingDimensions = scrolling.dimensions(in: scrollingProposal)
@@ -476,6 +568,142 @@ struct ListRowPinnedRowLayout: Layout {
             proposal: ProposedViewSize(width: scrollingWidth, height: scrollingSize.height))
         if let trailing {
             let trailingX = bounds.maxX - trailingSize.width
+            trailing.place(
+                at: CGPoint(x: trailingX, y: topY + baseline - trailingBaseline),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: trailingSize.width, height: trailingSize.height))
+        }
+    }
+}
+
+/// Used strictly inside `.accessibilityRepresentation` (`!isDrawn`) for pinned rows: reads the drawn row's shared
+/// static geometry and active `ListRowPinContext` so the words button ends strictly before the shifted Disclosure cell
+/// in both LTR and RTL without overlapping its accessibility frame, while leaving the drawn row's layout untouched.
+struct ListRowPinnedAccessibilityRow<Scrolling: View, Trailing: View>: View {
+    let minHeight: CGFloat
+    let slotStart: CGFloat
+    let hasLeading: Bool
+    let gap: CGFloat
+    let hasTrailing: Bool
+    let sharedMetrics: ListRowSharedPinMetrics?
+    @ViewBuilder let scrolling: () -> Scrolling
+    @ViewBuilder let trailing: () -> Trailing
+
+    @Environment(\.listRowPinContext) private var envPinContext
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    var body: some View {
+        let activeContext =
+            (envPinContext?.hasEnclosingScrollView == true ? envPinContext : nil)
+            ?? sharedMetrics?.fallbackPinContext
+            ?? envPinContext
+        let rowSpan = sharedMetrics?.rowSpan ?? ListRowHorizontalSpan()
+        let leadingWidth = sharedMetrics?.leadingWidth ?? 0
+        let leadingEnd = slotStart + (hasLeading ? leadingWidth + gap : 0)
+        let drawnTrailingWidth = sharedMetrics?.drawnTrailingClusterWidth ?? 0
+        let visibleInlineEnd = activeContext.flatMap {
+            ListRowPinning.visibleInlineEnd(
+                containerVisibleMinX: $0.visibleMinX,
+                containerVisibleMaxX: $0.visibleMaxX,
+                rowMinX: rowSpan.minX,
+                rowWidth: rowSpan.width,
+                layoutDirection: layoutDirection)
+        }
+        let pinning = ListRowPinning.resolve(
+            rowWidth: rowSpan.width,
+            visibleInlineEnd: visibleInlineEnd,
+            leadingEnd: leadingEnd,
+            trailingClusterWidth: drawnTrailingWidth)
+        ListRowPinnedAccessibilityLayout(shift: hasTrailing ? pinning.shift : 0, minHeight: minHeight) {
+            scrolling()
+            if hasTrailing {
+                trailing()
+            }
+        }
+    }
+}
+
+/// Lays out `.accessibilityRepresentation` for a pinned row so the scrolling words element spans
+/// `[0, rowWidth - shift - trailingWidth]` (mirrored automatically by `Layout` in RTL) and the Disclosure cell sits at
+/// `[rowWidth - shift - trailingWidth, rowWidth - shift]`, guaranteeing non-overlapping accessibility element frames.
+struct ListRowPinnedAccessibilityLayout: Layout {
+    let shift: CGFloat
+    let minHeight: CGFloat
+
+    struct Cache {
+        var hasIdeal = false
+        var scrollingIdeal: CGSize = .zero
+        var scrollingIdealBaseline: CGFloat = 0
+        var trailingSize: CGSize = .zero
+        var trailingBaseline: CGFloat = 0
+    }
+
+    func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+    func updateCache(_ cache: inout Cache, subviews: Subviews) {
+        cache = Cache()
+    }
+
+    private func ensureIdeal(_ subviews: Subviews, _ cache: inout Cache) {
+        guard !cache.hasIdeal, let scrolling = subviews.first else { return }
+        let trailing = subviews.count > 1 ? subviews[1] : nil
+        let scrollingDimensions = scrolling.dimensions(in: .unspecified)
+        cache.scrollingIdeal = CGSize(width: scrollingDimensions.width, height: scrollingDimensions.height)
+        cache.scrollingIdealBaseline = scrollingDimensions[VerticalAlignment.firstTextBaseline]
+        if let trailing {
+            let trailingDimensions = trailing.dimensions(in: .unspecified)
+            cache.trailingSize = CGSize(width: trailingDimensions.width, height: trailingDimensions.height)
+            cache.trailingBaseline = trailingDimensions[VerticalAlignment.firstTextBaseline]
+        } else {
+            cache.trailingSize = .zero
+            cache.trailingBaseline = 0
+        }
+        cache.hasIdeal = true
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        guard subviews.first != nil else { return CGSize(width: proposal.width ?? 0, height: minHeight) }
+        let hasTrailing = subviews.count > 1
+        ensureIdeal(subviews, &cache)
+        let idealWidth = cache.scrollingIdeal.width + cache.trailingSize.width
+        let width = proposal.width ?? idealWidth
+
+        let baseline =
+            hasTrailing ? max(cache.scrollingIdealBaseline, cache.trailingBaseline) : cache.scrollingIdealBaseline
+        let scrollingBelow = cache.scrollingIdeal.height - cache.scrollingIdealBaseline
+        let trailingBelow = hasTrailing ? cache.trailingSize.height - cache.trailingBaseline : 0
+        let contentHeight = baseline + max(scrollingBelow, trailingBelow)
+        return CGSize(width: width, height: max(minHeight, contentHeight))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        guard let scrolling = subviews.first else { return }
+        let trailing = subviews.count > 1 ? subviews[1] : nil
+        ensureIdeal(subviews, &cache)
+        let trailingSize = cache.trailingSize
+        let effectiveShift = trailing == nil ? 0 : min(max(0, shift), max(0, bounds.width - trailingSize.width))
+        let scrollingWidth =
+            trailing != nil
+            ? ListRowPinning.accessibilityScrollingWidth(
+                rowWidth: bounds.width, trailingClusterWidth: trailingSize.width, shift: effectiveShift)
+            : bounds.width
+        let scrollingProposal = ProposedViewSize(width: scrollingWidth, height: nil)
+        let scrollingDimensions = scrolling.dimensions(in: scrollingProposal)
+        let scrollingSize = CGSize(width: scrollingDimensions.width, height: scrollingDimensions.height)
+        let scrollingBaseline = scrollingDimensions[VerticalAlignment.firstTextBaseline]
+        let trailingBaseline = cache.trailingBaseline
+        let baseline = trailing == nil ? scrollingBaseline : max(scrollingBaseline, trailingBaseline)
+        let scrollingBelow = scrollingSize.height - scrollingBaseline
+        let trailingBelow = trailing == nil ? 0 : trailingSize.height - trailingBaseline
+        let contentHeight = baseline + max(scrollingBelow, trailingBelow)
+        let topY = bounds.minY + max(0, (bounds.height - contentHeight) / 2)
+
+        scrolling.place(
+            at: CGPoint(x: bounds.minX, y: topY + baseline - scrollingBaseline),
+            anchor: .topLeading,
+            proposal: ProposedViewSize(width: scrollingWidth, height: scrollingSize.height))
+        if let trailing {
+            let trailingX = bounds.maxX - effectiveShift - trailingSize.width
             trailing.place(
                 at: CGPoint(x: trailingX, y: topY + baseline - trailingBaseline),
                 anchor: .topLeading,

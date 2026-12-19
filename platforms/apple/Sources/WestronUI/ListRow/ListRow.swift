@@ -164,13 +164,15 @@ private struct ListRowBody: View {
     @Environment(\.isSelected) private var isSelected
     @Environment(\.isChosen) private var isChosen
     @Environment(\.isEnabled) private var isEnabled
+    @State private var sharedPinMetrics = ListRowSharedPinMetrics()
 
     var body: some View {
         let _ = perfProbe?.recordBodyEvaluation()
         // A branch's chevron; otherwise, in a tree whose leaves line up, a leaf's empty cell.
         let cell = disclosureCell ?? leafCell
         let content = ListRowContent(
-            level: level, guides: guides, parts: parts, cell: cell, animatesFromField: animatesFromField)
+            level: level, guides: guides, parts: parts, cell: cell, animatesFromField: animatesFromField,
+            sharedPinMetrics: sharedPinMetrics)
         // Announced as selected while selected or chosen, once when both; only selected is drawn (the highlight reads
         // `isSelected` alone), so chosen draws the row as at rest (decisions/0002).
         let announcedSelected = isSelected || isChosen
@@ -188,7 +190,8 @@ private struct ListRowBody: View {
                 .accessibilityRepresentation {
                     ListRowContent(
                         level: level, guides: false, parts: parts, cell: cell,
-                        words: .button(action: isEnabled ? action : nil, selected: announcedSelected)
+                        words: .button(action: isEnabled ? action : nil, selected: announcedSelected),
+                        sharedPinMetrics: sharedPinMetrics
                     )
                     .environment(\.listRowTitleFont, titleFont)
                 }
@@ -198,7 +201,7 @@ private struct ListRowBody: View {
                     .accessibilityRepresentation {
                         ListRowContent(
                             level: level, guides: false, parts: parts, cell: cell,
-                            words: .text(selected: announcedSelected)
+                            words: .text(selected: announcedSelected), sharedPinMetrics: sharedPinMetrics
                         )
                         .environment(\.listRowTitleFont, titleFont)
                     }
@@ -398,12 +401,13 @@ struct ListRowContent: View {
     let cell: AnyView?
     var words: ListRowWords = .drawn
     var animatesFromField = false
+    var sharedPinMetrics: ListRowSharedPinMetrics? = nil
 
     var body: some View {
         ListRowSpacingReader { spacing in
             ListRowLayout(
                 level: level, guides: guides, parts: parts, cell: cell, words: words, spacing: spacing,
-                animatesFromField: animatesFromField)
+                animatesFromField: animatesFromField, sharedPinMetrics: sharedPinMetrics)
         }
     }
 }
@@ -415,6 +419,7 @@ private struct ListRowLayout: View {
     let cell: AnyView?
     let words: ListRowWords
     let spacing: ListRowSpacing
+    let sharedPinMetrics: ListRowSharedPinMetrics?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.listRowTitleFont) private var titleFont
@@ -449,7 +454,7 @@ private struct ListRowLayout: View {
 
     init(
         level: Int, guides: Bool, parts: ListRowParts, cell: AnyView?, words: ListRowWords, spacing: ListRowSpacing,
-        animatesFromField: Bool
+        animatesFromField: Bool, sharedPinMetrics: ListRowSharedPinMetrics? = nil
     ) {
         self.level = level
         self.guides = guides
@@ -457,6 +462,7 @@ private struct ListRowLayout: View {
         self.cell = cell
         self.words = words
         self.spacing = spacing
+        self.sharedPinMetrics = sharedPinMetrics
         #if os(watchOS)
             _isExitingField = State(initialValue: false)
             _showDepartingField = State(initialValue: false)
@@ -623,18 +629,24 @@ private struct ListRowLayout: View {
     /// Layout for horizontal-scrolling deep trees (`listRowPinsTrailing()`): words take their natural width so deep
     /// branches widen the scroll container, while the trailing slot and Disclosure chevron (or empty leaf cell) stay
     /// pinned at the visible inline-end edge via a leaf `.offset(x:)` over a ground-independent alpha fade.
-    private var pinnedBody: some View {
-        let slotStart = ListRowMetrics.slotStart(level: level, indent: spacing.indent, padding: spacing.padding)
-        let leadingEnd = slotStart + (parts.leading == nil ? 0 : leadingWidth + spacing.gap)
+    @ViewBuilder private var pinnedBody: some View {
         let isDrawn: Bool =
             if case .drawn = words { true } else { false }
-        let hasPinnedCluster = isDrawn ? (parts.trailing != nil || cell != nil) : cell != nil
+        if isDrawn {
+            drawnPinnedBody
+        } else {
+            accessibilityPinnedBody
+        }
+    }
+
+    private var drawnPinnedBody: some View {
+        let slotStart = ListRowMetrics.slotStart(level: level, indent: spacing.indent, padding: spacing.padding)
+        let leadingEnd = slotStart + (parts.leading == nil ? 0 : leadingWidth + spacing.gap)
+        let hasPinnedCluster = parts.trailing != nil || cell != nil
         let effectiveTrailingClusterWidth = hasPinnedCluster ? trailingClusterWidth : 0
         let tracksExitAnchors = showDepartingField
 
-        return ListRowPinnedRowLayout(
-            minHeight: ListRowMetrics.minHeight, clipsWordsToTrailing: !isDrawn, perfProbe: perfProbe
-        ) {
+        return ListRowPinnedRowLayout(minHeight: ListRowMetrics.minHeight, perfProbe: perfProbe) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 if let leading = parts.leading {
                     leading
@@ -642,15 +654,16 @@ private struct ListRowLayout: View {
                         .modifier(ListRowExitAnchor(active: tracksExitAnchors, kind: .leading))
                         .onGeometryChange(for: CGFloat.self) {
                             $0.size.width
-                        } action: {
-                            leadingWidth = $0
+                        } action: { newWidth in
+                            leadingWidth = newWidth
+                            sharedPinMetrics?.updateLeadingWidth(newWidth)
                         }
                         .listRowProbed("leading")
                         .opacity(opacity)
                         .padding(.trailing, spacing.gap)
                 }
                 pinnedWordsElement(
-                    isDrawn: isDrawn, leadingEnd: leadingEnd,
+                    isDrawn: true, leadingEnd: leadingEnd,
                     trailingClusterWidth: effectiveTrailingClusterWidth
                 )
                 .opacity(opacity)
@@ -661,7 +674,7 @@ private struct ListRowLayout: View {
 
             if hasPinnedCluster {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    if isDrawn, let trailing = parts.trailing {
+                    if let trailing = parts.trailing {
                         trailing
                             .textRole(ListRowMetrics.slotRole)
                             .opacity(opacity * trailingExitOpacity)
@@ -682,8 +695,9 @@ private struct ListRowLayout: View {
                 .padding(.trailing, spacing.padding)
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width
-                } action: {
-                    trailingClusterWidth = $0
+                } action: { newWidth in
+                    trailingClusterWidth = newWidth
+                    sharedPinMetrics?.updateDrawnTrailingClusterWidth(newWidth)
                 }
                 .modifier(
                     ListRowPinnedTrailingShift(
@@ -705,7 +719,7 @@ private struct ListRowLayout: View {
         #endif
         .background {
             if guides && level > 0 {
-                ListRowGuides(
+                ListRowPinnedGuides(
                     centres: ListRowMetrics.guides(
                         level: level, enabled: guides, spacing: spacing,
                         slotWidth: parts.leading == nil ? 0 : leadingWidth),
@@ -718,42 +732,95 @@ private struct ListRowLayout: View {
                 .accessibilityHidden(true)
             }
         }
-        .modifier(ListRowPinnedSpanReader(rowSpan: $rowSpan))
-        .modifier(ListRowEnsurePinContext())
+        .modifier(ListRowPinnedSpanReader(sharedMetrics: sharedPinMetrics, rowSpan: $rowSpan))
+        .modifier(ListRowEnsurePinContext(sharedMetrics: sharedPinMetrics))
+    }
+
+    /// Accessibility-representation layout for pinned rows (`!isDrawn`): reads the drawn row's shared geometry and
+    /// active scroll context so the words button ends strictly before any shifted Disclosure chevron cell without
+    /// overlapping frames or running layout passes on the drawn row.
+    private var accessibilityPinnedBody: some View {
+        let slotStart = ListRowMetrics.slotStart(level: level, indent: spacing.indent, padding: spacing.padding)
+        let hasPinnedCell = cell != nil
+
+        return ListRowPinnedAccessibilityRow(
+            minHeight: ListRowMetrics.minHeight, slotStart: slotStart, hasLeading: parts.leading != nil,
+            gap: spacing.gap, hasTrailing: hasPinnedCell, sharedMetrics: sharedPinMetrics
+        ) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if let leading = parts.leading {
+                    leading
+                        .textRole(ListRowMetrics.slotRole)
+                        .listRowProbed("leading")
+                        .opacity(opacity)
+                        .padding(.trailing, spacing.gap)
+                }
+                pinnedWordsElement(isDrawn: false, leadingEnd: 0, trailingClusterWidth: 0)
+                    .opacity(opacity)
+            }
+            .padding(.leading, slotStart)
+            .padding(.trailing, hasPinnedCell ? 0 : spacing.padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } trailing: {
+            if let cell {
+                cell
+                    .environment(\.listRowDisclosureCellName, parts.title)
+                    .textRole(ListRowMetrics.slotRole)
+                    .listRowProbed("cell")
+                    .padding(.leading, spacing.trailingGap)
+                    .padding(.trailing, spacing.padding)
+            }
+        }
     }
 
     /// The scrolling words block for `pinnedBody`: natural width in the drawn row (trailing is in the pinned cluster),
-    /// and combining title, subtitle and trailing into one accessible element in `accessibilityRepresentation`.
+    /// and combining title, subtitle and trailing into one accessible element in `accessibilityRepresentation` that
+    /// fits strictly inside the non-overlapping width proposed by `ListRowPinnedAccessibilityLayout`.
     @ViewBuilder private func pinnedWordsElement(
         isDrawn: Bool, leadingEnd: CGFloat, trailingClusterWidth: CGFloat
     ) -> some View {
         let tracksExitAnchors = showDepartingField
         let column = HStack(alignment: .firstTextBaseline, spacing: 0) {
-            VStack(alignment: .leading, spacing: subtitleGap) {
-                parts.title
-                    .textRole(titleFont)
-                    .foregroundStyle(ListRowMetrics.titleColor)
-                if let subtitle = parts.subtitle {
-                    subtitle
-                        .textRole(ListRowMetrics.subtitleFont)
-                        .foregroundStyle(ListRowMetrics.subtitleColor)
+            if isDrawn {
+                VStack(alignment: .leading, spacing: subtitleGap) {
+                    parts.title
+                        .textRole(titleFont)
+                        .foregroundStyle(ListRowMetrics.titleColor)
+                    if let subtitle = parts.subtitle {
+                        subtitle
+                            .textRole(ListRowMetrics.subtitleFont)
+                            .foregroundStyle(ListRowMetrics.subtitleColor)
+                    }
                 }
-            }
-            .modifier(ListRowExitAnchor(active: tracksExitAnchors, kind: .words))
-            .padding(.leading, isDrawn ? wordsStartOffset : .zero)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.vertical, effectivePaddingVertical)
-            .modifier(ListRowWordsWidthReader(active: isDrawn, width: $wordsNaturalWidth))
-            .modifier(
-                ListRowPinnedWordsMaskGate(
-                    isDrawn: isDrawn, rowSpan: rowSpan, leadingEnd: leadingEnd, wordsWidth: wordsNaturalWidth,
-                    trailingClusterWidth: trailingClusterWidth, fadeWidth: spacing.padding)
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if !isDrawn, let trailing = parts.trailing {
-                trailing
-                    .textRole(ListRowMetrics.slotRole)
-                    .padding(.leading, spacing.trailingGap)
+                .modifier(ListRowExitAnchor(active: tracksExitAnchors, kind: .words))
+                .padding(.leading, wordsStartOffset)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.vertical, effectivePaddingVertical)
+                .modifier(ListRowWordsWidthReader(active: true, width: $wordsNaturalWidth))
+                .modifier(
+                    ListRowPinnedWordsMaskGate(
+                        isDrawn: true, rowSpan: rowSpan, leadingEnd: leadingEnd, wordsWidth: wordsNaturalWidth,
+                        trailingClusterWidth: trailingClusterWidth, fadeWidth: spacing.padding)
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: subtitleGap) {
+                    parts.title
+                        .textRole(titleFont)
+                        .foregroundStyle(ListRowMetrics.titleColor)
+                    if let subtitle = parts.subtitle {
+                        subtitle
+                            .textRole(ListRowMetrics.subtitleFont)
+                            .foregroundStyle(ListRowMetrics.subtitleColor)
+                    }
+                }
+                .padding(.vertical, effectivePaddingVertical)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let trailing = parts.trailing {
+                    trailing
+                        .textRole(ListRowMetrics.slotRole)
+                        .padding(.leading, spacing.trailingGap)
+                }
             }
         }
         .listRowProbed("words")
@@ -1003,47 +1070,65 @@ private struct ListRowGuidePinFade: Equatable, Sendable {
     let fadeWidth: CGFloat
 }
 
-/// The guides: one vertical line per ancestor level, the whole height of the row, decorative. Drawn in a single
-/// `Canvas` with analytical fade opacity under `.listRowPinsTrailing()`, avoiding both per-level subviews and an
-/// offscreen `.mask` pass; invisible probe rects attach only when a test sets `listRowProbe`.
+/// The guides for standard (unpinned) rows: one layout-snapped `Rectangle` per ancestor level, preserving exact
+/// resting snapshot pixel parity.
 private struct ListRowGuides: View {
     let centres: [CGFloat]
     let width: CGFloat
-    var pinFade: ListRowGuidePinFade? = nil
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            ForEach(centres.indices, id: \.self) { index in
+                Rectangle()
+                    .fill(ListRowMetrics.guideColor)
+                    .frame(width: width)
+                    .listRowProbed("guide \(index)")
+                    .padding(.leading, centres[index] - width / 2)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+/// The guides for pinned-trailing rows: one vertical line per ancestor level drawn in a single pixel-snapped `Canvas`
+/// with analytical per-line fade opacity under `.listRowPinsTrailing()`, avoiding both per-level subviews and an
+/// offscreen `.mask` pass; invisible probe rects attach only when a test sets `listRowProbe`.
+private struct ListRowPinnedGuides: View {
+    let centres: [CGFloat]
+    let width: CGFloat
+    let pinFade: ListRowGuidePinFade
 
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.listRowPinContext) private var pinContext
     @Environment(\.listRowProbe) private var probe
 
     var body: some View {
         if !centres.isEmpty {
-            let pinning: ListRowPinning? = pinFade.map { fade in
-                let visibleInlineEnd = pinContext.flatMap {
-                    ListRowPinning.visibleInlineEnd(
-                        containerVisibleMinX: $0.visibleMinX,
-                        containerVisibleMaxX: $0.visibleMaxX,
-                        rowMinX: fade.rowSpan.minX,
-                        rowWidth: fade.rowSpan.width,
-                        layoutDirection: layoutDirection)
-                }
-                return ListRowPinning.resolve(
-                    rowWidth: fade.rowSpan.width,
-                    visibleInlineEnd: visibleInlineEnd,
-                    leadingEnd: fade.leadingEnd,
-                    trailingClusterWidth: fade.trailingClusterWidth)
+            let visibleInlineEnd = pinContext.flatMap {
+                ListRowPinning.visibleInlineEnd(
+                    containerVisibleMinX: $0.visibleMinX,
+                    containerVisibleMaxX: $0.visibleMaxX,
+                    rowMinX: pinFade.rowSpan.minX,
+                    rowWidth: pinFade.rowSpan.width,
+                    layoutDirection: layoutDirection)
             }
-            let fadeWidth = pinFade?.fadeWidth ?? 0
-            let isRTL = layoutDirection == .rightToLeft
+            let pinning = ListRowPinning.resolve(
+                rowWidth: pinFade.rowSpan.width,
+                visibleInlineEnd: visibleInlineEnd,
+                leadingEnd: pinFade.leadingEnd,
+                trailingClusterWidth: pinFade.trailingClusterWidth)
+            let fadeWidth = pinFade.fadeWidth
+            let direction = layoutDirection
+            let scale = displayScale
             Canvas { context, size in
                 let guideColor = Color(ListRowMetrics.guideColor)
                 for centre in centres {
-                    let alpha =
-                        pinning.map {
-                            ListRowPinning.maskAlpha(at: centre, pinning: $0, fadeWidth: fadeWidth)
-                        } ?? 1
+                    let alpha = ListRowPinning.maskAlpha(at: centre, pinning: pinning, fadeWidth: fadeWidth)
                     guard alpha > 0 else { continue }
-                    let physicalCentre = isRTL ? size.width - centre : centre
-                    let rect = CGRect(x: physicalCentre - width / 2, y: 0, width: width, height: size.height)
+                    let rect = ListRowPinning.guideRect(
+                        centre: centre, lineWidth: width, canvasSize: size, layoutDirection: direction,
+                        displayScale: scale)
                     var lineContext = context
                     lineContext.opacity = alpha
                     lineContext.fill(Path(rect), with: .color(guideColor))

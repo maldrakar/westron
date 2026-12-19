@@ -150,22 +150,23 @@ holds these; the kept tests hold the rows whose title is a labelled Rule. The co
 .listRowPinsTrailing(\_: Bool = true), set through the environment and cascading: below the accessibility text sizes
 each row's words take their natural horizontal width so deep branches widen an enclosing horizontal ScrollView, every
 row expands to the widest row's width so highlights, selection bars, drop rings, insertion marks and hit areas span the
-tree, and each row reads proxy.bounds(of: .scrollView) through onGeometryChange to pin its trailing slot and Disclosure
-chevron (or empty leaf cell) at the visible inline-end edge, clamped to the row's bounds and clear of the leading slot
-in both left-to-right and right-to-left layouts (falling back to the row's trailing edge outside a scroll view).
-Scrolling words and guides fade clear of the pinned cluster over container.paddingHorizontal via an alpha mask so rows
-work on any ground; at the accessibility text sizes the trailing slot stacks under the title as usual. The context
-animatesFromField is .listRowAnimatesFromField(\_: Bool = true), set through the environment and cascading: on iOS and
-macOS only the drawn row receives it while accessibilityRepresentation stays at rest so assistive technology and
-XCUITest see resting frames immediately; the words column offsets at inline-start by space.250 scaled relative to body
-(0 under accessibilityReduceMotion) and glides to 0 on motion.leave, a non-interactive, accessibility-hidden departing
-framed capsule centred vertically at height max(size.control.m, wordsHeight) dissolves on motion.leave (motion.fade
-under accessibilityReduceMotion) and unmounts via animation completion, and any trailing slot and Disclosure chevron
-cell fade from opacity 0 to 1 on motion.fade (decisions/0005). The context navigation is .listRowNavigation(\_: Bool =
-true), set through the environment and cascading: both the drawn row and accessibilityRepresentation resolve the resting
-title role to body.medium (body.strong while selected), and on iOS the words column adds space.100 (scaled relative to
-body) to container.paddingVertical (space.75 + space.100), while macOS and watchOS keep container.paddingVertical
-(decisions/0006).
+tree, and .listRowPinsTrailing() observes proxy.bounds(of: .scrollView) once at the container (falling back per row when
+placed outside a scroll view) so each row pins its trailing slot and Disclosure chevron (or empty leaf cell) at the
+visible inline-end edge via a leaf offset, clamped to the row's bounds and clear of the leading slot in both
+left-to-right and right-to-left layouts (falling back to the row's trailing edge outside a scroll view). Scrolling words
+fade clear of the pinned cluster over container.paddingHorizontal via an alpha mask only when intersecting the fade
+zone, and ancestor guides fade analytically in a Canvas so rows work on any ground; at the accessibility text sizes the
+trailing slot stacks under the title as usual. The context animatesFromField is .listRowAnimatesFromField(\_: Bool =
+true), set through the environment and cascading: on iOS and macOS only the drawn row receives it while
+accessibilityRepresentation stays at rest so assistive technology and XCUITest see resting frames immediately; the words
+column offsets at inline-start by space.250 scaled relative to body (0 under accessibilityReduceMotion) and glides to 0
+on motion.leave, a non-interactive, accessibility-hidden departing framed capsule centred vertically at height
+max(size.control.m, wordsHeight) dissolves on motion.leave (motion.fade under accessibilityReduceMotion) and unmounts
+via animation completion, and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on motion.fade
+(decisions/0005). The context navigation is .listRowNavigation(\_: Bool = true), set through the environment and
+cascading: both the drawn row and accessibilityRepresentation resolve the resting title role to body.medium (body.strong
+while selected), and on iOS the words column adds space.100 (scaled relative to body) to container.paddingVertical
+(space.75 + space.100), while macOS and watchOS keep container.paddingVertical (decisions/0006).
 
 ### iOS
 
