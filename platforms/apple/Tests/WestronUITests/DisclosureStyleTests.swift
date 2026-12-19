@@ -347,6 +347,32 @@
             expanded.value = false
             for _ in 0..<3 { host.layout() }
             #expect(record.cells.last == 1, "the collapsed parent kept its child mounted: \(record.cells)")
+
+            // Animated expand (`withAnimation(.fold)`) mounts the curtain with `isAnimating == true` and clipping active.
+            let animatedRecord = Record()
+            let animatedExpanded = ExpandedBox()
+            let animatedHost = Host(
+                rootView: UnfoldingParent(
+                    expanded: animatedExpanded, record: animatedRecord, rowHidesLayoutValue: rowHidesLayoutValue))
+            animatedHost.layout()
+            #expect(animatedRecord.slotEnds.isEmpty, "the collapsed animated parent lays out its content")
+            withAnimation(.fold) {
+                animatedExpanded.value = true
+            }
+            for _ in 0..<5 { animatedHost.layout() }
+            #expect(!animatedRecord.slotEnds.isEmpty, "the animated unfolded parent shows no branch")
+            #expect(
+                animatedRecord.cells.last == 2,
+                "the cells drawn over the animated updates: \(animatedRecord.cells)")
+            #expect(
+                animatedRecord.cells.allSatisfy { $0 <= 2 },
+                "a second cell in some animated update: \(animatedRecord.cells)")
+            if !rowHidesLayoutValue {
+                let first = try #require(animatedRecord.slotEnds.first)
+                #expect(
+                    animatedRecord.slotEnds.allSatisfy { abs($0 - first) < 0.5 },
+                    "the row's trailing slot over the animated updates: \(animatedRecord.slotEnds)")
+            }
         }
 
         /// What the branch's updates showed, in order.

@@ -54,7 +54,7 @@
             // label of any other kind does not. Folding is navigation; the row's own action stays disabled.
             let cell = DisclosureCell(
                 isExpanded: configuration.$isExpanded,
-                onInteractiveToggle: { toggleSource.cellInitiated = true }
+                toggleSource: toggleSource
             ) {
                 configuration.label
             }
@@ -102,7 +102,7 @@
     /// Tracks whether the next `isExpanded` mutation was initiated interactively by `DisclosureCell` or came from the
     /// product's own binding transaction (`decisions/0001`, P9).
     @MainActor
-    private final class DisclosureToggleSource {
+    final class DisclosureToggleSource {
         var cellInitiated = false
         var transactionAnimation: Animation?
     }
@@ -324,7 +324,7 @@
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(DisclosureCurtainClip(isClipped: isAnimating && !reduceMotion))
+            .clipShape(DisclosureCurtainClipShape(isClipped: isAnimating && !reduceMotion, outset: .space800))
             .opacity(opacity)
             .allowsHitTesting(isExpanded)
             .accessibilityHidden(!isExpanded)
@@ -346,15 +346,16 @@
     /// Clips the curtain strictly while normal-motion fold/unfold animation is running; leaves resting content
     /// unclipped (preserving top/bottom `.insertionMark` and macOS `.focusEffect` rings) and lets Reduce Motion
     /// collapses fade out in place after height jumps to 0.
-    private struct DisclosureCurtainClip: ViewModifier {
+    private struct DisclosureCurtainClipShape: Shape {
         let isClipped: Bool
+        let outset: CGFloat
 
-        func body(content: Content) -> some View {
+        func path(in rect: CGRect) -> Path {
             if isClipped {
-                content.clipped()
-            } else {
-                content
+                return Path(rect)
             }
+            let verticalOutset = max(rect.height, outset * 32)
+            return Path(rect.insetBy(dx: -outset, dy: -verticalOutset))
         }
     }
 
@@ -410,7 +411,7 @@
     /// DisclosureGroup that assistive technology meets in its place.
     struct DisclosureCell<Label: View>: View {
         let isExpanded: Binding<Bool>
-        var onInteractiveToggle: (() -> Void)? = nil
+        var toggleSource: DisclosureToggleSource? = nil
         @ViewBuilder let label: Label
 
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -502,9 +503,12 @@
         }
 
         private func toggle(to expanded: Bool) {
-            onInteractiveToggle?()
+            toggleSource?.cellInitiated = true
             withAnimation(DisclosureMotion(reduceMotion: reduceMotion).toggle) {
                 isExpanded.wrappedValue = expanded
+            }
+            if isExpanded.wrappedValue != expanded {
+                toggleSource?.cellInitiated = false
             }
             toggleObserver?(expanded)
         }
