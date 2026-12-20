@@ -26,10 +26,14 @@
       "$description": "Something moving to a new place: a reordered row, a dropped item.",
       "$extensions": {"dev.westron.spring": {"duration": 0.35, "bounce": 0.15}}
     },
-    "fold": {
+    "unfold": {
       "$value": {"duration": {"value": 350, "unit": "ms"}, "delay": {"value": 0, "unit": "ms"}, "timingFunction": "{easing.standard}"},
-      "$description": "A branch or section folding or unfolding: a tactile spring curtain with a short visible rebound.",
+      "$description": "A branch or section unfolding: a tactile spring curtain with a short visible rebound.",
       "$extensions": {"dev.westron.spring": {"duration": 0.35, "bounce": 0.3}}
+    },
+    "fold": {
+      "$value": {"duration": {"value": 200, "unit": "ms"}, "delay": {"value": 0, "unit": "ms"}, "timingFunction": "{easing.ease}"},
+      "$description": "A branch or section folding shut: quicker than unfolding, on an ease curve with no spring and no bounce."
     },
     "enter": {
       "$value": {"duration": {"value": 350, "unit": "ms"}, "delay": {"value": 0, "unit": "ms"}, "timingFunction": "{easing.enter}"},

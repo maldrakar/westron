@@ -64,8 +64,8 @@
   }
 
   /* The content: directly under the header, flush with its leading edge, no gap of the style's own (a list's margin,
-     padding and markers too, as a tree's <ul> holds its rows); its reveal and its fold a fade in content.revealMotion,
-     its height at once. */
+     padding and markers too, as a tree's <ul> holds its rows); its reveal fades in motion.unfold and its fold in
+     motion.fold, its height at once. */
   .westron-disclosure > .westron-disclosure__content {
     grid-column: 1 / -1;
     min-inline-size: 0;
@@ -73,13 +73,17 @@
     padding: 0;
     list-style: none;
     transition:
-      opacity var(--westron-motion-fold-duration) var(--westron-motion-fold-timing-function)
-        var(--westron-motion-fold-delay),
-      display var(--westron-motion-fold-duration) allow-discrete;
+      opacity var(--westron-motion-unfold-duration) var(--westron-motion-unfold-timing-function)
+        var(--westron-motion-unfold-delay),
+      display var(--westron-motion-unfold-duration) allow-discrete;
   }
 
   .westron-disclosure > .westron-disclosure__content[hidden] {
     opacity: 0;
+    transition:
+      opacity var(--westron-motion-fold-duration) var(--westron-motion-fold-timing-function)
+        var(--westron-motion-fold-delay),
+      display var(--westron-motion-fold-duration) allow-discrete;
   }
 
   /* The reveal a person makes, a press of the chevron, hovered or focused while its content appears, starts from
@@ -154,6 +158,11 @@
 
   .westron-disclosure__chevron[aria-expanded="true"]::after {
     rotate: 0deg;
+    transition:
+      rotate var(--westron-motion-unfold-duration) var(--westron-motion-unfold-timing-function)
+        var(--westron-motion-unfold-delay),
+      scale var(--westron-motion-press-duration) var(--westron-motion-press-timing-function)
+        var(--westron-motion-press-delay);
   }
 
   .westron-disclosure__chevron:where([data-westron-state~="hover"]):not(:disabled, [aria-disabled="true"]) {
@@ -190,7 +199,8 @@
   /* Reduce motion: the chevron points its new way at once and the press loses its scale; the content fades in
      motion.fade. */
   @media (prefers-reduced-motion: reduce) {
-    .westron-disclosure__chevron::after {
+    .westron-disclosure__chevron::after,
+    .westron-disclosure__chevron[aria-expanded="true"]::after {
       transition: none;
     }
 
@@ -198,7 +208,8 @@
       scale: none;
     }
 
-    .westron-disclosure > .westron-disclosure__content {
+    .westron-disclosure > .westron-disclosure__content,
+    .westron-disclosure > .westron-disclosure__content[hidden] {
       transition-duration: var(--westron-motion-fade-duration);
       transition-timing-function: var(--westron-motion-fade-timing-function);
       transition-delay: var(--westron-motion-fade-delay);

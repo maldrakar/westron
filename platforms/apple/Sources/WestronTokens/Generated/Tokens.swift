@@ -2516,13 +2516,21 @@ extension Westron.Transition {
         curve: Curve(x1: 0.2, y1: 0, x2: 0, y2: 1),
         spring: Spring(duration: 0.35, bounce: 0.15))
 
-    /// A branch or section folding or unfolding: a tactile spring curtain with a short visible rebound.
-    public static let fold = Westron.Transition(
-        name: "motion.fold",
+    /// A branch or section unfolding: a tactile spring curtain with a short visible rebound.
+    public static let unfold = Westron.Transition(
+        name: "motion.unfold",
         duration: 0.35,
         delay: 0,
         curve: Curve(x1: 0.2, y1: 0, x2: 0, y2: 1),
         spring: Spring(duration: 0.35, bounce: 0.3))
+
+    /// A branch or section folding shut: quicker than unfolding, on an ease curve with no spring and no bounce.
+    public static let fold = Westron.Transition(
+        name: "motion.fold",
+        duration: 0.2,
+        delay: 0,
+        curve: Curve(x1: 0.25, y1: 0.1, x2: 0.25, y2: 1),
+        spring: nil)
 
     /// Something appearing: a popover, a menu, an inserted row.
     public static let enter = Westron.Transition(
@@ -2555,6 +2563,7 @@ extension Westron.Transition {
         toggle,
         check,
         move,
+        unfold,
         fold,
         enter,
         leave,

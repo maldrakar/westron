@@ -92,15 +92,16 @@ alignsLeaves is data-disclosure-aligns-leaves on the tree's element, which a Lis
 column. The focus ring is the shared outline of westron.base, stroke.focus in color.border.focus, space.focus-offset off
 the round cell (decisions/0020, point 6.2, taken in #156); the glyph prints, and under forced colors it is CanvasText,
 GrayText while disabled. Differences from Apple: the focus ring is westron's, where Apple's is the system's; the group's
-height changes at once and the content only fades in motion.fold (--westron-motion-fold-*), where Apple runs a
-guide-safe clipped spring curtain in motion.fold; Firefox, which has no transition of display, folds at once with no
-fade out, and fades the reveal as the others do; a reveal the product makes with no press, the chevron neither hovered
-nor focused, does not fade; the cell grows with the text past xxxLarge, where Apple's stops; the glyph keeps its stroke
-under the label's weight, where Apple's symbol takes the text role's weight; the chevron is centred on the label's first
-line, where Apple's sits on its first text baseline; the chevron is a button with aria-expanded, announced as expanded
-or collapsed in each browser's words, where macOS's is a disclosure triangle with the value 1 or 0; the arrow keys do
-not expand or collapse it, as they do on macOS, Space and Enter toggle it; hover begins in the cell's whole hit area,
-where Apple's begins at the drawn circle.
+height changes at once and the content only fades in motion.unfold (--westron-motion-unfold-*) when unfolding and
+motion.fold (--westron-motion-fold-*) when folding shut, where Apple runs a guide-safe clipped curtain in motion.unfold
+and motion.fold; Firefox, which has no transition of display, folds at once with no fade out, and fades the reveal as
+the others do; a reveal the product makes with no press, the chevron neither hovered nor focused, does not fade; the
+cell grows with the text past xxxLarge, where Apple's stops; the glyph keeps its stroke under the label's weight, where
+Apple's symbol takes the text role's weight; the chevron is centred on the label's first line, where Apple's sits on its
+first text baseline; the chevron is a button with aria-expanded, announced as expanded or collapsed in each browser's
+words, where macOS's is a disclosure triangle with the value 1 or 0; the arrow keys do not expand or collapse it, as
+they do on macOS, Space and Enter toggle it; hover begins in the cell's whole hit area, where Apple's begins at the
+drawn circle.
 
 ## Behaviour
 
@@ -126,27 +127,28 @@ label beside it, nor takes the label's. Under the pointer the cell shows a circl
 glyph up to the xxxLarge text size as a ListRow's horizontal structure does, in color.background.hover; the hover begins
 and ends at the drawn circle, not at the hit area around it. Pressed, the circle is color.background.pressed and the
 chevron scales down to 98 %, in motion.press; the hover tint changes in motion.fade. A toggle by the chevron or the
-keyboard moves in motion.fold, the tactile spring motion of a branch or section folding (design-language/05;
-decisions/0002): the chevron's turn, the content's reveal inside a guide-safe clipped curtain that reveals top-down by
-at most half the first subview's height at solid opacity so ancestor border.guide lines stay continuous and distributes
-spring overshoot evenly across contiguous child ListRow vertical padding so guides never break, and whatever stands
-after the group, which moves with it. Folding runs the same in reverse, keeping outgoing content mounted until the
-spring settles while disabling hit testing and hiding it from assistive technology immediately, and preserving velocity
-if reversed mid-flight. A change of the binding made by the product moves as the product's own transaction says (jumping
-straight to the resting state with no curtain animation when the transaction carries no animation). Under Reduce Motion
-motion.fold takes its reduced form (decisions/0013): the chevron points its new way at once, with no turn, the group's
-height and whatever stands after it change at once with no vertical slide, and the content fades in or out where it
-stands in motion.fade, the fade westron has; chapter 05's cap of 150 ms for travel's reduced fade has no token yet
-(chapter 05, open question 1; decisions/0001, "Open"); the press keeps its tint and loses its scale. Disabled draws the
-chevron and its cell at opacity.disabled, with no hover or press; the group keeps its expansion, and the label and the
-content are the product's, which .disabled reaches as it reaches any view. Disabled is the group's: the cell takes its
-enabled state and its look from the group, not from its label, so a label disabled alone, a ListRow or any other, leaves
-the chevron enabled, drawn whole and folding the group, the same whatever the label is; a disabled row is not pressable,
-but folding is navigation (the ListRow contract). A ListRow that draws the cell does not dim it with the rest of a
-disabled row, so a disabled group's chevron is drawn at opacity.disabled once, by itself, whatever its label. The
-chevron meets 3:1 as a non-text glyph on the canvas, the surface, the sunken ground, the hover and pressed tints and a
-selected row, 4.5:1 in high contrast (color.icon.tertiary's declared pairs). A leaf in a tree, a row with nothing to
-fold, lines up with the branches beside it when the product sets the context alignsLeaves on the tree (`context`).
+keyboard unfolds open in motion.unfold, the tactile spring motion of a branch or section unfolding, and folds shut in
+motion.fold, quicker on an ease curve with no spring (design-language/05; decisions/0002, 0003): the chevron's turn, the
+content's reveal inside a guide-safe clipped curtain that reveals top-down by at most half the first subview's height at
+solid opacity so ancestor border.guide lines stay continuous and distributes spring overshoot evenly across contiguous
+child ListRow vertical padding so guides never break, and whatever stands after the group, which moves with it. Folding
+runs in reverse in motion.fold, keeping outgoing content mounted until the transition settles while disabling hit
+testing and hiding it from assistive technology immediately, and smoothly retargeting if reversed mid-flight. A change
+of the binding made by the product moves as the product's own transaction says (jumping straight to the resting state
+with no curtain animation when the transaction carries no animation). Under Reduce Motion motion.unfold and motion.fold
+take their reduced form (decisions/0013): the chevron points its new way at once, with no turn, the group's height and
+whatever stands after it change at once with no vertical slide, and the content fades in or out where it stands in
+motion.fade, the fade westron has; chapter 05's cap of 150 ms for travel's reduced fade has no token yet (chapter 05,
+open question 1; decisions/0001, "Open"); the press keeps its tint and loses its scale. Disabled draws the chevron and
+its cell at opacity.disabled, with no hover or press; the group keeps its expansion, and the label and the content are
+the product's, which .disabled reaches as it reaches any view. Disabled is the group's: the cell takes its enabled state
+and its look from the group, not from its label, so a label disabled alone, a ListRow or any other, leaves the chevron
+enabled, drawn whole and folding the group, the same whatever the label is; a disabled row is not pressable, but folding
+is navigation (the ListRow contract). A ListRow that draws the cell does not dim it with the rest of a disabled row, so
+a disabled group's chevron is drawn at opacity.disabled once, by itself, whatever its label. The chevron meets 3:1 as a
+non-text glyph on the canvas, the surface, the sunken ground, the hover and pressed tints and a selected row, 4.5:1 in
+high contrast (color.icon.tertiary's declared pairs). A leaf in a tree, a row with nothing to fold, lines up with the
+branches beside it when the product sets the context alignsLeaves on the tree (`context`).
 
 ## On the platforms
 
