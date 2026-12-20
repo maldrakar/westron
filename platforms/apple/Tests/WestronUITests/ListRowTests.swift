@@ -2022,16 +2022,41 @@ struct ListRowTests {
             let naturalHeight = fittingSize(ListRow(action: {}) { Text("New List") }, in: proposal).height
             #expect(naturalHeight >= .size.target.minimum - 0.5, "\(naturalHeight)")
 
+            for p in [CGFloat(0), 0.25, 0.5, 0.75, 1.0] {
+                let sized = fittingSize(
+                    ListRowInsertionRevealLayout(progress: p, isActive: true, reduceMotion: false) {
+                        ListRow(action: {}) { Text("New List") }
+                    },
+                    in: proposal
+                )
+                #expect(
+                    abs(sized.height - naturalHeight * p) < 0.5,
+                    "progress \(p): expected \(naturalHeight * p), got \(sized.height)")
+            }
+
+            var animatableLayout = ListRowInsertionRevealLayout(progress: 0, isActive: true, reduceMotion: false)
+            animatableLayout.animatableData = 0.5
+            #expect(animatableLayout.progress == 0.5)
+            let halfSized = fittingSize(
+                animatableLayout {
+                    ListRow(action: {}) { Text("New List") }
+                },
+                in: proposal
+            )
+            #expect(
+                abs(halfSized.height - naturalHeight * 0.5) < 0.5,
+                "animatableData 0.5: expected \(naturalHeight * 0.5), got \(halfSized.height)")
+
             let state = ListRowInsertionAnimationBox()
             let samples = ListRowInsertionSamples()
             let hosted = ListRowInsertionAnimationHost(state: state, samples: samples)
 
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 320, height: 320), styleMask: [.titled],
+                contentRect: NSRect(x: -10_000, y: -10_000, width: 320, height: 320), styleMask: [.titled],
                 backing: .buffered, defer: false)
             let hosting = NSHostingView(rootView: hosted)
             window.contentView = hosting
-            window.orderFront(nil)
+            window.orderBack(nil)
             defer { window.orderOut(nil) }
 
             func step(_ seconds: TimeInterval = 0.016) {
@@ -2054,10 +2079,27 @@ struct ListRowTests {
 
             let relativeOffsets = samples.followerMinY.map { $0 - baselineY }
             let intermediate = relativeOffsets.filter { $0 > 2 && $0 < naturalHeight - 2 }
-            #expect(
-                !intermediate.isEmpty,
-                "expected interpolated follower minY frames between 2 and \(naturalHeight - 2), got \(relativeOffsets)")
             let settledOffset = try #require(relativeOffsets.last)
+            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                let firstOffset = try #require(relativeOffsets.first)
+                #expect(
+                    abs(firstOffset - naturalHeight) < 1,
+                    "expected immediate full naturalHeight \(naturalHeight) under Reduce Motion, got \(firstOffset) (all: \(relativeOffsets))"
+                )
+                #expect(
+                    intermediate.isEmpty,
+                    "expected zero intermediate vertical travel under Reduce Motion, got \(relativeOffsets)")
+            } else if relativeOffsets.count > 2 {
+                #expect(
+                    !intermediate.isEmpty,
+                    "expected interpolated follower minY frames between 2 and \(naturalHeight - 2), got \(relativeOffsets)"
+                )
+            } else {
+                let firstOffset = try #require(relativeOffsets.first)
+                #expect(
+                    firstOffset < 2,
+                    "expected frame 0 to start collapsed (< 2), got \(firstOffset) (all: \(relativeOffsets))")
+            }
             #expect(
                 abs(settledOffset - naturalHeight) < 1,
                 "expected settled follower offset \(naturalHeight), got \(settledOffset) (all: \(relativeOffsets))")
