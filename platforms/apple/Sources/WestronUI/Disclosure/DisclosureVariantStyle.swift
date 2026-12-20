@@ -111,7 +111,7 @@
     /// collapsed at rest, starts settled with zero animation overhead when expanded at rest, keeps outgoing content
     /// mounted until `motion.fold` settles (`completionCriteria: .removed`, with a fallback timer for non-display-link
     /// hosts), runs `motion.unfold` when unfolding and `motion.fold` when folding shut, honors programmatic binding
-    /// transactions (`decisions/0001`, P9), and preserves velocity if `isExpanded` reverses mid-flight.
+    /// transactions (`decisions/0001`, P9), and smoothly retargets if `isExpanded` reverses mid-flight.
     private struct DisclosureCurtainContainer<Content: View>: View {
         let isExpanded: Bool
         let style: DisclosureVariantStyle
@@ -768,7 +768,7 @@
         /// Whether the cell is in a state of its contract, read where the system keeps it, or forced by the catalog
         /// (`forcedDisclosureStates`). The switch is exhaustive over the generated `DisclosureState`, so a state added to
         /// or renamed in the contract fails the build here until the style follows it. `expanded` is the chevron's
-        /// direction, not a token: the cell's tokens do not change with it.
+        /// direction, not a token: the cell's resting visual tokens do not change with it.
         private func isIn(_ state: DisclosureState) -> Bool {
             guard state.isEntered else { return false }
             if forcedStates.contains(state) { return true }

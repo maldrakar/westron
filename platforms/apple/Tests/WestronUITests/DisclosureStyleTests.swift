@@ -87,7 +87,7 @@
             }
         }
 
-        @Test("disabled excludes hover and pressed; expanded changes no token")
+        @Test("disabled excludes hover and pressed; expanded changes no resting visual token")
         func effectiveStates() {
             #expect(DisclosureTokens.effective([.disabled, .hover, .pressed, .expanded]) == [.disabled, .expanded])
             #expect(DisclosureTokens(states: [.expanded]) == DisclosureTokens(states: []))
