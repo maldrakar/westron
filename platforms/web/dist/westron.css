@@ -4290,6 +4290,39 @@
     animation: none;
   }
 
+  /*
+   * animatesInsertion (the contract's `context`, decisions/0007): a newly inserted row takes its natural block size at
+   * once while fading opacity from 0 to 1 on motion.enter (motion.fade under reduced motion).
+   */
+  @keyframes westron-list-row-insert {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  [data-list-row-animates-insertion]:not([data-list-row-animates-insertion="false"]) .westron-list-row,
+  .westron-list-row[data-list-row-animates-insertion]:not([data-list-row-animates-insertion="false"]) {
+    animation: westron-list-row-insert var(--westron-motion-enter-duration)
+      var(--westron-motion-enter-timing-function) var(--westron-motion-enter-delay) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-list-row-animates-insertion]:not([data-list-row-animates-insertion="false"]) .westron-list-row,
+    .westron-list-row[data-list-row-animates-insertion]:not([data-list-row-animates-insertion="false"]) {
+      animation-duration: var(--westron-motion-fade-duration);
+      animation-timing-function: var(--westron-motion-fade-timing-function);
+      animation-delay: var(--westron-motion-fade-delay);
+    }
+  }
+
+  [data-list-row-animates-insertion][data-list-row-animates-insertion="false"] .westron-list-row,
+  .westron-list-row[data-list-row-animates-insertion][data-list-row-animates-insertion="false"] {
+    animation: none;
+  }
+
   /* Under forced colors the tints are the system's canvas: the bar, the ring and the mark in Highlight, the guides
      in GrayText. */
   @media (forced-colors: active) {

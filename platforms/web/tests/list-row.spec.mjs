@@ -1455,3 +1455,60 @@ test("data-list-row-navigation uses body.medium at rest, keeps body.strong when 
   expect(parseFloat(await computed(page, "#nav-coarse", "padding-bottom"))).toBeCloseTo(14, 1);
   expect(parseFloat(await computed(page, "#nav-coarse-off", "padding-top"))).toBeLessThan(14);
 });
+
+test("data-list-row-animates-insertion fades newly inserted rows on motion.enter, respects false override, and switches to motion.fade under reduced motion", async ({ page }) => {
+  await mount(
+    page,
+    `<ul role="list" style="margin: 0; padding: 0; inline-size: 20em" data-list-row-animates-insertion>
+       <li id="inserted-ancestor" class="westron-list-row">
+         <button type="button" class="westron-list-row__action"><span class="westron-list-row__title">New list</span></button>
+       </li>
+       <li id="inserted-off" class="westron-list-row" data-list-row-animates-insertion="false">
+         <button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Opted out</span></button>
+       </li>
+     </ul>
+     <ul role="list" style="margin: 0; padding: 0; inline-size: 20em">
+       <li id="inserted-self" class="westron-list-row" data-list-row-animates-insertion>
+         <button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Direct</span></button>
+       </li>
+       <li id="inserted-resting" class="westron-list-row">
+         <button type="button" class="westron-list-row__action"><span class="westron-list-row__title">Resting</span></button>
+       </li>
+     </ul>`,
+  );
+
+  const motionTokens = (motion) =>
+    page.evaluate((motion) => {
+      const probe = document.createElement("div");
+      probe.style.transitionDuration = `var(--westron-motion-${motion}-duration)`;
+      probe.style.transitionTimingFunction = `var(--westron-motion-${motion}-timing-function)`;
+      probe.style.transitionDelay = `var(--westron-motion-${motion}-delay)`;
+      document.body.append(probe);
+      const s = getComputedStyle(probe);
+      const out = [s.transitionDuration, s.transitionTimingFunction, s.transitionDelay];
+      probe.remove();
+      return out;
+    }, motion);
+
+  const enterTiming = await motionTokens("enter");
+  for (const id of ["#inserted-ancestor", "#inserted-self"]) {
+    expect(await computed(page, id, "animation-name")).toBe("westron-list-row-insert");
+    expect(await computed(page, id, "animation-duration")).toBe(enterTiming[0]);
+    expect(await computed(page, id, "animation-timing-function")).toBe(enterTiming[1]);
+    expect(await computed(page, id, "animation-delay")).toBe(enterTiming[2]);
+    expect(await computed(page, id, "animation-fill-mode")).toBe("both");
+  }
+  expect(await computed(page, "#inserted-off", "animation-name")).toBe("none");
+  expect(await computed(page, "#inserted-resting", "animation-name")).toBe("none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const fadeTiming = await motionTokens("fade");
+  for (const id of ["#inserted-ancestor", "#inserted-self"]) {
+    expect(await computed(page, id, "animation-name")).toBe("westron-list-row-insert");
+    expect(await computed(page, id, "animation-duration")).toBe(fadeTiming[0]);
+    expect(await computed(page, id, "animation-timing-function")).toBe(fadeTiming[1]);
+    expect(await computed(page, id, "animation-delay")).toBe(fadeTiming[2]);
+  }
+  expect(await computed(page, "#inserted-off", "animation-name")).toBe("none");
+  expect(await computed(page, "#inserted-resting", "animation-name")).toBe("none");
+});

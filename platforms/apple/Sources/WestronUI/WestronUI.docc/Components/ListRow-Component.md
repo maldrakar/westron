@@ -22,6 +22,7 @@ issue; `spec/conventions.md` maps the contracts to each platform's API; a chapte
 - ``ListRow/init(level:guides:title:subtitle:leading:trailing:)``, of `ListRow`
 - ``SwiftUICore/View/listRowPinsTrailing(_:)``, on `View`
 - ``SwiftUICore/View/listRowAnimatesFromField(_:)``, on `View`
+- ``SwiftUICore/View/listRowAnimatesInsertion(_:)``, on `View`
 - ``SwiftUICore/View/listRowNavigation(_:)``, on `View`
 - ``SwiftUICore/View/insertionMark(_:level:)``, on `View`
 - ``SwiftUICore/View/selected(_:)``, on `View`
@@ -166,7 +167,21 @@ via animation completion, and any trailing slot and Disclosure chevron cell fade
 (decisions/0005). The context navigation is .listRowNavigation(\_: Bool = true), set through the environment and
 cascading: both the drawn row and accessibilityRepresentation resolve the resting title role to body.medium (body.strong
 while selected), and on iOS the words column adds space.100 (scaled relative to body) to container.paddingVertical
-(space.75 + space.100), while macOS and watchOS keep container.paddingVertical (decisions/0006).
+(space.75 + space.100), while macOS and watchOS keep container.paddingVertical (decisions/0006). The context
+animatesInsertion is .listRowAnimatesInsertion(\_: Bool = true) on View, applied directly to a newly inserted row view
+(a ListRow or a product's inline field row standing in for a ListRow during creation): it wraps the modified row view
+directly in a stateful Layout and vertical-only clip shape rather than cascading through the environment to descendant
+rows. When mounted with animatesInsertion true (or toggled from false to true), reveal progress starts at 0 and animates
+to 1 on motion.enter (motion.fade under accessibilityReduceMotion); while active, the Layout measures the child at
+unconstrained height (caching per width within the pass), places it at topLeading with its full natural height from
+frame 0 (preserving unbroken view identity), and reports revealedHeight = max(0, naturalHeight) \* max(0, progress)
+(full max(0, naturalHeight) immediately under accessibilityReduceMotion), clips vertically only with horizontal bleed
+space.800 (unclipped under accessibilityReduceMotion) so outer focus rings and leading tiles are never clipped
+horizontally, and clamps opacity to [0, 1]. Once settled via animation completion or a structured fallback task
+(motion.enter + motion.reveal, or motion.fade under accessibilityReduceMotion) or when animatesInsertion is false, the
+layout passes sizeThatFits and placeSubviews straight through, the clip expands on all four sides by space.800, and
+opacity is 1; setting animatesInsertion to false snaps progress to 1 and settled immediately with animations disabled so
+clearing the flag after settle never reverse-animates (decisions/0007).
 
 ### iOS
 
@@ -200,7 +215,8 @@ choice as a button's does (decisions/0002, the owner's answer 3).
 Not designed in this phase: the watchOS subset of westron's components is #34, and the pilot has no watch screen with a
 row. No pointer, so no hover; no keyboard focus to draw; no drag and drop, so no dropTarget and no insertion mark:
 .insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS, at least 44 pt high. The
-context modifier .listRowAnimatesFromField(\_:) compiles on the watch and is suppressed there.
+context modifier .listRowAnimatesFromField(\_:) compiles on the watch and is suppressed there;
+.listRowAnimatesInsertion(\_:) compiles and runs on the watch as on iOS.
 
 ## Topics
 
