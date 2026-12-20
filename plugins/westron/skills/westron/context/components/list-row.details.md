@@ -172,12 +172,19 @@ stroke.thin in high contrast, and focus ring color.border.focus at stroke.focus 
 words column's inline-start edge to the row's inline-end container.paddingHorizontal edge at height max(size.control.m,
 wordsHeight) vertically centred in the row dissolves from opacity 1 to 0 on motion.leave (motion.fade under Reduce
 Motion) and unmounts when complete, and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on
-motion.fade (decisions/0005). For navigation trees (such as a lists screen or sidebar), setting the opt-in context
-navigation (`context`) raises the resting title role to typography.body.medium (keeping typography.body.strong when
-selected, unless the product sets another role on its title) and adds space.100 to container.paddingVertical on iOS and
-under coarse pointers on the web (space.75 + space.100, matching an inline framed size m TextField row so inline rename
-has zero vertical shift), while keeping space.75 on macOS, watchOS and fine pointers (decisions/0006). The row has no
-size option: the compact density's row sizes arrive with #33, and the default density is the only one.
+motion.fade (decisions/0005). When a newly inserted row mounts (a ListRow or a product's inline field row standing in
+for a ListRow during creation) and the product sets the context animatesInsertion (`context`), the row unfolds from
+height 0 to its natural height (aligned to its top edge, clipped vertically with horizontal bleed so outer focus rings
+and leading slots are never clipped, and keeping its full internal natural height and unbroken view identity from frame
+0) while fading opacity from 0 to 1 on motion.enter; under Reduce Motion it renders immediately at full natural height
+and fades opacity from 0 to 1 on motion.fade, and once settled or when off it passes layout and drawing straight through
+with zero resting pixel change and zero steady-state scroll overhead (decisions/0007). For navigation trees (such as a
+lists screen or sidebar), setting the opt-in context navigation (`context`) raises the resting title role to
+typography.body.medium (keeping typography.body.strong when selected, unless the product sets another role on its title)
+and adds space.100 to container.paddingVertical on iOS and under coarse pointers on the web (space.75 + space.100,
+matching an inline framed size m TextField row so inline rename has zero vertical shift), while keeping space.75 on
+macOS, watchOS and fine pointers (decisions/0006). The row has no size option: the compact density's row sizes arrive
+with #33, and the default density is the only one.
 
 ## On Apple
 
@@ -260,7 +267,21 @@ and Disclosure chevron cell fade from opacity 0 to 1 on motion.fade (decisions/0
 .listRowNavigation(_: Bool = true), set through the environment and cascading: both the drawn row and
 accessibilityRepresentation resolve the resting title role to body.medium (body.strong while selected), and on iOS the
 words column adds space.100 (scaled relative to body) to container.paddingVertical (space.75 + space.100), while macOS
-and watchOS keep container.paddingVertical (decisions/0006).
+and watchOS keep container.paddingVertical (decisions/0006). The context animatesInsertion is
+.listRowAnimatesInsertion(_: Bool = true) on View, applied directly to a newly inserted row view (a ListRow or a
+product's inline field row standing in for a ListRow during creation): it wraps the modified row view directly in a
+stateful Layout and vertical-only clip shape rather than cascading through the environment to descendant rows. When
+mounted with animatesInsertion true (or toggled from false to true), reveal progress starts at 0 and animates to 1 on
+motion.enter (motion.fade under accessibilityReduceMotion); while active, the Layout measures the child at unconstrained
+height (caching per width within the pass), places it at topLeading with its full natural height from frame 0
+(preserving unbroken view identity), and reports revealedHeight = max(0, naturalHeight) * max(0, progress) (full max(0,
+naturalHeight) immediately under accessibilityReduceMotion), clips vertically only with horizontal bleed space.800
+(unclipped under accessibilityReduceMotion) so outer focus rings and leading tiles are never clipped horizontally, and
+clamps opacity to [0, 1]. Once settled via animation completion or a structured fallback task (motion.enter +
+motion.reveal, or motion.fade under accessibilityReduceMotion) or when animatesInsertion is false, the layout passes
+sizeThatFits and placeSubviews straight through, the clip expands on all four sides by space.800, and opacity is 1;
+setting animatesInsertion to false snaps progress to 1 and settled immediately with animations disabled so clearing the
+flag after settle never reverse-animates (decisions/0007).
 
 ### iOS
 
@@ -294,4 +315,5 @@ choice as a button's does (decisions/0002, the owner's answer 3).
 Not designed in this phase: the watchOS subset of westron's components is #34, and the pilot has no watch screen with a
 row. No pointer, so no hover; no keyboard focus to draw; no drag and drop, so no dropTarget and no insertion mark:
 .insertionMark draws nothing there. The row compiles for watchOS 10 and is drawn as on iOS, at least 44 pt high. The
-context modifier .listRowAnimatesFromField(_:) compiles on the watch and is suppressed there.
+context modifier .listRowAnimatesFromField(_:) compiles on the watch and is suppressed there;
+.listRowAnimatesInsertion(_:) compiles and runs on the watch as on iOS.
