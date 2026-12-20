@@ -68,13 +68,16 @@ private struct ListRowInsertionHostModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var progress: CGFloat
     @State private var isSettled: Bool
-    @State private var animationGeneration: UInt64 = 0
+    @State private var animationGeneration: UInt64
+    @State private var pendingGeneration: UInt64?
     @State private var fallbackTask: Task<Void, Never>?
 
     init(animatesInsertion: Bool) {
         self.animatesInsertion = animatesInsertion
         _progress = State(initialValue: animatesInsertion ? .zero : 1)
         _isSettled = State(initialValue: !animatesInsertion)
+        _animationGeneration = State(initialValue: animatesInsertion ? 1 : 0)
+        _pendingGeneration = State(initialValue: animatesInsertion ? 1 : nil)
     }
 
     private var isActive: Bool {
@@ -82,36 +85,35 @@ private struct ListRowInsertionHostModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
-            .modifier(
-                ListRowInsertionRevealModifier(
-                    progress: isActive ? progress : 1,
-                    isActive: isActive,
-                    reduceMotion: reduceMotion
-                )
-            )
-            .onAppear {
-                if isActive {
-                    startReveal()
-                }
+        ListRowInsertionRevealView(
+            progress: isActive ? progress : 1,
+            isActive: isActive,
+            reduceMotion: reduceMotion,
+            generation: animationGeneration,
+            content: content,
+            onReadyToAnimate: { readyGeneration in
+                startPendingRevealIfNeeded(for: readyGeneration)
             }
-            .onChange(of: animatesInsertion) { _, newValue in
-                if newValue {
-                    restartReveal()
-                } else {
-                    cancelAndSnapSettled()
-                }
+        )
+        .onChange(of: animatesInsertion) { _, newValue in
+            if newValue {
+                restartReveal()
+            } else {
+                cancelAndSnapSettled()
             }
-            .onDisappear {
-                fallbackTask?.cancel()
-                fallbackTask = nil
-            }
+        }
+        .onDisappear {
+            fallbackTask?.cancel()
+            fallbackTask = nil
+        }
     }
 
-    private func startReveal() {
-        animationGeneration &+= 1
-        let generation = animationGeneration
-        runRevealAnimation(generation: generation)
+    private func startPendingRevealIfNeeded(for readyGeneration: UInt64) {
+        guard animatesInsertion, !isSettled, animationGeneration == readyGeneration,
+            pendingGeneration == readyGeneration
+        else { return }
+        pendingGeneration = nil
+        runRevealAnimation(generation: readyGeneration)
     }
 
     private func restartReveal() {
@@ -119,18 +121,14 @@ private struct ListRowInsertionHostModifier: ViewModifier {
         let generation = animationGeneration
         fallbackTask?.cancel()
         fallbackTask = nil
+        pendingGeneration = generation
         var reset = Transaction()
         reset.disablesAnimations = true
         withTransaction(reset) {
             progress = .zero
             isSettled = false
         }
-        // Yield once on the main actor so SwiftUI commits progress = 0 before starting the 0 -> 1 animation.
-        fallbackTask = Task { @MainActor in
-            await Task.yield()
-            guard !Task.isCancelled, animatesInsertion, !isSettled, animationGeneration == generation else { return }
-            runRevealAnimation(generation: generation)
-        }
+        scheduleFallback(generation: generation)
     }
 
     private func runRevealAnimation(generation: UInt64) {
@@ -143,6 +141,11 @@ private struct ListRowInsertionHostModifier: ViewModifier {
                 settle(generation: generation)
             }
         }
+        scheduleFallback(generation: generation)
+    }
+
+    private func scheduleFallback(generation: UInt64) {
+        fallbackTask?.cancel()
         let fallbackSeconds = ListRowInsertionMetrics.fallbackSettleDuration(reduceMotion: reduceMotion)
         fallbackTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(fallbackSeconds))
@@ -155,6 +158,7 @@ private struct ListRowInsertionHostModifier: ViewModifier {
         guard animationGeneration == generation else { return }
         fallbackTask?.cancel()
         fallbackTask = nil
+        pendingGeneration = nil
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -165,6 +169,7 @@ private struct ListRowInsertionHostModifier: ViewModifier {
 
     private func cancelAndSnapSettled() {
         animationGeneration &+= 1
+        pendingGeneration = nil
         fallbackTask?.cancel()
         fallbackTask = nil
         var transaction = Transaction()
@@ -178,19 +183,24 @@ private struct ListRowInsertionHostModifier: ViewModifier {
 
 /// Animatable reveal wrapper interpolating `progress` across display frames while unfolding the row vertically
 /// (`0 -> naturalHeight`) with vertical-only clipping and clamped opacity (`0 -> 1`).
-private struct ListRowInsertionRevealModifier: ViewModifier, Animatable {
+private struct ListRowInsertionRevealView<Content: View>: View, Animatable {
     nonisolated var progress: CGFloat
     let isActive: Bool
     let reduceMotion: Bool
+    let generation: UInt64
+    let content: Content
+    let onReadyToAnimate: (UInt64) -> Void
+
+    @State private var animatedGeneration: UInt64 = 0
 
     nonisolated var animatableData: CGFloat {
         get { progress }
         set { progress = newValue }
     }
 
-    func body(content: Content) -> some View {
+    var body: some View {
         ListRowInsertionRevealLayout(
-            progress: progress,
+            progress: isActive ? progress : 1,
             isActive: isActive,
             reduceMotion: reduceMotion
         ) {
@@ -203,6 +213,18 @@ private struct ListRowInsertionRevealModifier: ViewModifier, Animatable {
             )
         )
         .opacity(isActive ? ListRowInsertionMetrics.opacity(progress: progress) : 1)
+        .onAppear {
+            triggerReadyIfNeeded(for: generation)
+        }
+        .onChange(of: generation) { _, current in
+            triggerReadyIfNeeded(for: current)
+        }
+    }
+
+    private func triggerReadyIfNeeded(for current: UInt64) {
+        guard animatedGeneration != current else { return }
+        animatedGeneration = current
+        onReadyToAnimate(current)
     }
 }
 
@@ -237,9 +259,14 @@ struct ListRowInsertionRevealLayout: Layout {
         var naturalSize: CGSize?
     }
 
-    let progress: CGFloat
+    nonisolated var progress: CGFloat
     let isActive: Bool
     let reduceMotion: Bool
+
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
 
     func makeCache(subviews: Subviews) -> Cache { Cache() }
 
