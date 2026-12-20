@@ -58,10 +58,12 @@
         let reduceMotion: Bool
 
         /// The motion of a toggle by the chevron or the keyboard: `content.revealMotion` and `chevron.turnMotion`,
-        /// `motion.fold`, "a branch or section folding or unfolding", for the turn, the curtain and what stands after
-        /// the group. With Reduce Motion none: nothing slides, the group's height and what follows it change at once
-        /// (chapter 05; decisions/0002).
-        var toggle: Animation? { reduceMotion ? nil : .fold }
+        /// `motion.unfold` when unfolding open and `motion.fold` when folding shut, for the turn, the curtain and what
+        /// stands after the group. With Reduce Motion none: nothing slides, the group's height and what follows it
+        /// change at once (chapter 05; decisions/0002, 0003).
+        func toggle(expanding: Bool) -> Animation? {
+            reduceMotion ? nil : (expanding ? .unfold : .fold)
+        }
 
         /// Whether the chevron turns between its directions; with Reduce Motion it points its new way at once, as a turn
         /// is travel (chapter 05).

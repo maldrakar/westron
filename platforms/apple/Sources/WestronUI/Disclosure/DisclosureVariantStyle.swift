@@ -107,11 +107,11 @@
         var transactionAnimation: Animation?
     }
 
-    /// Hosts `Disclosure`'s content inside a guide-safe clipped curtain (decisions/0002): mounts nothing when collapsed
-    /// at rest, starts settled with zero animation overhead when expanded at rest, keeps outgoing content mounted until
-    /// `motion.fold` settles (`completionCriteria: .removed`, with a fallback timer for non-display-link hosts),
-    /// honors programmatic binding transactions (`decisions/0001`, P9), and preserves velocity if `isExpanded` reverses
-    /// mid-flight.
+    /// Hosts `Disclosure`'s content inside a guide-safe clipped curtain (decisions/0002, 0003): mounts nothing when
+    /// collapsed at rest, starts settled with zero animation overhead when expanded at rest, keeps outgoing content
+    /// mounted until `motion.fold` settles (`completionCriteria: .removed`, with a fallback timer for non-display-link
+    /// hosts), runs `motion.unfold` when unfolding and `motion.fold` when folding shut, honors programmatic binding
+    /// transactions (`decisions/0001`, P9), and preserves velocity if `isExpanded` reverses mid-flight.
     private struct DisclosureCurtainContainer<Content: View>: View {
         let isExpanded: Bool
         let style: DisclosureVariantStyle
@@ -169,9 +169,9 @@
             }
         }
 
-        private func resolvedAnimation(fromCell: Bool) -> Animation? {
+        private func resolvedAnimation(fromCell: Bool, expanding: Bool) -> Animation? {
             if fromCell {
-                return reduceMotion ? .fade : .fold
+                return reduceMotion ? .fade : (expanding ? .unfold : .fold)
             }
             guard let customAnimation = toggleSource.transactionAnimation else {
                 return nil
@@ -192,7 +192,7 @@
 
             // Programmatic binding change with no animation (`transaction.animation == nil` or `disablesAnimations`):
             // jump straight to resting state without running the curtain (`decisions/0001`, P9).
-            guard let animation = resolvedAnimation(fromCell: fromCell) else {
+            guard let animation = resolvedAnimation(fromCell: fromCell, expanding: expanded) else {
                 isAnimating = false
                 isMounted = expanded
                 progress = expanded ? 1 : 0
@@ -253,7 +253,7 @@
             let fallbackSeconds =
                 reduceMotion
                 ? Westron.Transition.fade.duration
-                : Westron.Transition.fold.duration + Westron.Transition.reveal.duration
+                : Westron.Transition.unfold.duration + Westron.Transition.reveal.duration
             fallbackTask = Task { @MainActor in
                 try? await Task.sleep(for: .seconds(fallbackSeconds))
                 guard !Task.isCancelled else { return }
@@ -564,7 +564,7 @@
 
         private func toggle(to expanded: Bool) {
             toggleSource?.cellInitiated = true
-            withAnimation(DisclosureMotion(reduceMotion: reduceMotion).toggle) {
+            withAnimation(DisclosureMotion(reduceMotion: reduceMotion).toggle(expanding: expanded)) {
                 isExpanded.wrappedValue = expanded
             }
             if isExpanded.wrappedValue != expanded {

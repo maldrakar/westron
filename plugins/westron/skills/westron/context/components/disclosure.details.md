@@ -45,27 +45,28 @@ label beside it, nor takes the label's. Under the pointer the cell shows a circl
 glyph up to the xxxLarge text size as a ListRow's horizontal structure does, in color.background.hover; the hover begins
 and ends at the drawn circle, not at the hit area around it. Pressed, the circle is color.background.pressed and the
 chevron scales down to 98 %, in motion.press; the hover tint changes in motion.fade. A toggle by the chevron or the
-keyboard moves in motion.fold, the tactile spring motion of a branch or section folding (design-language/05;
-decisions/0002): the chevron's turn, the content's reveal inside a guide-safe clipped curtain that reveals top-down by
-at most half the first subview's height at solid opacity so ancestor border.guide lines stay continuous and distributes
-spring overshoot evenly across contiguous child ListRow vertical padding so guides never break, and whatever stands
-after the group, which moves with it. Folding runs the same in reverse, keeping outgoing content mounted until the
-spring settles while disabling hit testing and hiding it from assistive technology immediately, and preserving velocity
-if reversed mid-flight. A change of the binding made by the product moves as the product's own transaction says (jumping
-straight to the resting state with no curtain animation when the transaction carries no animation). Under Reduce Motion
-motion.fold takes its reduced form (decisions/0013): the chevron points its new way at once, with no turn, the group's
-height and whatever stands after it change at once with no vertical slide, and the content fades in or out where it
-stands in motion.fade, the fade westron has; chapter 05's cap of 150 ms for travel's reduced fade has no token yet
-(chapter 05, open question 1; decisions/0001, "Open"); the press keeps its tint and loses its scale. Disabled draws the
-chevron and its cell at opacity.disabled, with no hover or press; the group keeps its expansion, and the label and the
-content are the product's, which .disabled reaches as it reaches any view. Disabled is the group's: the cell takes its
-enabled state and its look from the group, not from its label, so a label disabled alone, a ListRow or any other, leaves
-the chevron enabled, drawn whole and folding the group, the same whatever the label is; a disabled row is not pressable,
-but folding is navigation (the ListRow contract). A ListRow that draws the cell does not dim it with the rest of a
-disabled row, so a disabled group's chevron is drawn at opacity.disabled once, by itself, whatever its label. The
-chevron meets 3:1 as a non-text glyph on the canvas, the surface, the sunken ground, the hover and pressed tints and a
-selected row, 4.5:1 in high contrast (color.icon.tertiary's declared pairs). A leaf in a tree, a row with nothing to
-fold, lines up with the branches beside it when the product sets the context alignsLeaves on the tree (`context`).
+keyboard unfolds open in motion.unfold, the tactile spring motion of a branch or section unfolding, and folds shut in
+motion.fold, quicker on an ease curve with no spring (design-language/05; decisions/0002, 0003): the chevron's turn, the
+content's reveal inside a guide-safe clipped curtain that reveals top-down by at most half the first subview's height at
+solid opacity so ancestor border.guide lines stay continuous and distributes spring overshoot evenly across contiguous
+child ListRow vertical padding so guides never break, and whatever stands after the group, which moves with it. Folding
+runs in reverse in motion.fold, keeping outgoing content mounted until the transition settles while disabling hit
+testing and hiding it from assistive technology immediately, and smoothly retargeting if reversed mid-flight. A change
+of the binding made by the product moves as the product's own transaction says (jumping straight to the resting state
+with no curtain animation when the transaction carries no animation). Under Reduce Motion motion.unfold and motion.fold
+take their reduced form (decisions/0013): the chevron points its new way at once, with no turn, the group's height and
+whatever stands after it change at once with no vertical slide, and the content fades in or out where it stands in
+motion.fade, the fade westron has; chapter 05's cap of 150 ms for travel's reduced fade has no token yet (chapter 05,
+open question 1; decisions/0001, "Open"); the press keeps its tint and loses its scale. Disabled draws the chevron and
+its cell at opacity.disabled, with no hover or press; the group keeps its expansion, and the label and the content are
+the product's, which .disabled reaches as it reaches any view. Disabled is the group's: the cell takes its enabled state
+and its look from the group, not from its label, so a label disabled alone, a ListRow or any other, leaves the chevron
+enabled, drawn whole and folding the group, the same whatever the label is; a disabled row is not pressable, but folding
+is navigation (the ListRow contract). A ListRow that draws the cell does not dim it with the rest of a disabled row, so
+a disabled group's chevron is drawn at opacity.disabled once, by itself, whatever its label. The chevron meets 3:1 as a
+non-text glyph on the canvas, the surface, the sunken ground, the hover and pressed tints and a selected row, 4.5:1 in
+high contrast (color.icon.tertiary's declared pairs). A leaf in a tree, a row with nothing to fold, lines up with the
+branches beside it when the product sets the context alignsLeaves on the tree (`context`).
 
 ## On Apple
 
@@ -73,33 +74,34 @@ fold, lines up with the branches beside it when the product sets the context ali
 14 without availability checks); expanded is configuration.isExpanded, the system's binding, which the product passes as
 DisclosureGroup(isExpanded:) or leaves to the group's own state. The style draws the header, the chevron's cell and the
 content's placement and reveal; the label, the content, the binding and the role stay the system's. The chevron's cell
-is a system Button that toggles configuration.isExpanded in motion.fold (under Reduce Motion with no animation, the
-content fading on its own in motion.fade), drawn by a ButtonStyle that sees isPressed, its focus the system's and its
-hover followed with onContinuousHover against the drawn circle, as Chip's is; the glyph is Image(.chevron) at
-imageScale(.small), hidden from assistive technology. The content runs in a clipped curtain driven by motion.fold
-(motion.fade under Reduce Motion) that mounts nothing when collapsed at rest, starts settled with zero animation
-overhead when expanded at rest, keeps outgoing content mounted until the spring settles (completionCriteria: .removed,
-with a fallback timer for non-display-link hosts), glides by at most half the first subview's height at solid opacity so
-ancestor border.guide lines stay continuous, and distributes progress > 1 spring overshoot across contiguous child
-ListRows through a package-internal vertical padding hook so guides stay gap-free (decisions/0002). For assistive
-technology the Button is represented by what the system's own DisclosureGroup is on each OS
-(accessibilityRepresentation), laid out in the cell's frame and named by the label, or by the row's title when a ListRow
-draws the cell: on macOS the system's DisclosureGroup on the same binding in its automatic style, a disclosure triangle
-whose value is 1 expanded and 0 collapsed, one element with its label merged in, whose press (AXPress) is the cell's own
-toggle, in its motion, as the system's press is lost when a ListRow draws the cell again in its own representation
-(measured); on iOS the system's Button on the label, as the system's DisclosureGroup is a button with no value there and
-loses its button inside a representation, with accessibilityValue "Expanded" or "Collapsed" from WestronUI's string
-catalog (decisions/0001, "Measured"). On macOS the system also gives the label of any DisclosureGroup style the
-disclosure role and the group's value, so a ListRow label reads as a disclosure triangle; on iOS it stays a button. The
-style passes itself to the content's groups, which SwiftUI would otherwise draw in the automatic style again. The style
-hands the cell to its label through ListRow's package-internal environment value; a ListRow that draws it says so
-through a preference, and for any other label the style lays the cell out after the label itself. The focus ring is the
-system's, on macOS on the circle (contentShape .focusEffect), as Button's, Chip's and ListRow's are the system's; on
-iOS, where only Full Keyboard Access focuses, the system draws its own around the cell. The context alignsLeaves is
-.disclosureAlignsLeaves(_: Bool = true), set through the environment and cascading; a ListRow reads it and draws the
-hidden cell. The style applies to every DisclosureGroup under the modifier, OutlineGroup's included; inside a List the
-contract does not promise westron's look (decisions/0001, Q5, and "Measured": what a List does with it on iOS and
-macOS). The pilot's tree is recursive DisclosureGroups in a lazy stack.
+is a system Button that toggles configuration.isExpanded in motion.unfold when unfolding and motion.fold when folding
+shut (under Reduce Motion with no animation, the content fading on its own in motion.fade), drawn by a ButtonStyle that
+sees isPressed, its focus the system's and its hover followed with onContinuousHover against the drawn circle, as Chip's
+is; the glyph is Image(.chevron) at imageScale(.small), hidden from assistive technology. The content runs in a clipped
+curtain driven by motion.unfold when unfolding and motion.fold when folding shut (motion.fade under Reduce Motion) that
+mounts nothing when collapsed at rest, starts settled with zero animation overhead when expanded at rest, keeps outgoing
+content mounted until the transition settles (completionCriteria: .removed, with a fallback timer for non-display-link
+hosts), glides by at most half the first subview's height at solid opacity so ancestor border.guide lines stay
+continuous, and distributes progress > 1 spring overshoot across contiguous child ListRows through a package-internal
+vertical padding hook so guides stay gap-free (decisions/0002, 0003). For assistive technology the Button is represented
+by what the system's own DisclosureGroup is on each OS (accessibilityRepresentation), laid out in the cell's frame and
+named by the label, or by the row's title when a ListRow draws the cell: on macOS the system's DisclosureGroup on the
+same binding in its automatic style, a disclosure triangle whose value is 1 expanded and 0 collapsed, one element with
+its label merged in, whose press (AXPress) is the cell's own toggle, in its motion, as the system's press is lost when a
+ListRow draws the cell again in its own representation (measured); on iOS the system's Button on the label, as the
+system's DisclosureGroup is a button with no value there and loses its button inside a representation, with
+accessibilityValue "Expanded" or "Collapsed" from WestronUI's string catalog (decisions/0001, "Measured"). On macOS the
+system also gives the label of any DisclosureGroup style the disclosure role and the group's value, so a ListRow label
+reads as a disclosure triangle; on iOS it stays a button. The style passes itself to the content's groups, which SwiftUI
+would otherwise draw in the automatic style again. The style hands the cell to its label through ListRow's
+package-internal environment value; a ListRow that draws it says so through a preference, and for any other label the
+style lays the cell out after the label itself. The focus ring is the system's, on macOS on the circle (contentShape
+.focusEffect), as Button's, Chip's and ListRow's are the system's; on iOS, where only Full Keyboard Access focuses, the
+system draws its own around the cell. The context alignsLeaves is .disclosureAlignsLeaves(_: Bool = true), set through
+the environment and cascading; a ListRow reads it and draws the hidden cell. The style applies to every DisclosureGroup
+under the modifier, OutlineGroup's included; inside a List the contract does not promise westron's look (decisions/0001,
+Q5, and "Measured": what a List does with it on iOS and macOS). The pilot's tree is recursive DisclosureGroups in a lazy
+stack.
 
 ### iOS
 

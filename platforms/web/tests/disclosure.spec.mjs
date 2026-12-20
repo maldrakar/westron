@@ -30,6 +30,16 @@ function measureChevrons({ cells, sections }) {
   }
   const v = (path, part) => `var(--westron-${path.replaceAll(".", "-")}${part ? `-${part}` : ""})`;
   const near = (a, b, tolerance = 0.05) => Math.abs(a - b) <= tolerance;
+  const firstTransitionItem = (value) => {
+    let depth = 0;
+    for (let i = 0; i < value.length; i += 1) {
+      if (value[i] === "(") depth += 1;
+      else if (value[i] === ")") depth -= 1;
+      else if (value[i] === "," && depth === 0) return value.slice(0, i).trim();
+    }
+    return value.trim();
+  };
+  const expandedTokens = cells.find((cell) => cell.state === "expanded")?.tokens;
   for (const animation of document.getAnimations()) {
     problems.push(`a motion runs at load: ${animation.effect.pseudoElement ?? ""} ${animation.transitionProperty ?? animation.animationName}`);
   }
@@ -90,9 +100,11 @@ function measureChevrons({ cells, sections }) {
         if (!near(parseFloat(mark.width), glyphSize) || !near(parseFloat(mark.height), glyphSize)) problems.push(`${at}: the glyph is ${mark.width} by ${mark.height}, expected ${glyphSize}`);
         check("the glyph", mark.maskImage, glyph);
         check("chevron.color", mark.backgroundColor, color(tokens["chevron.color"]));
+        const motionTokens = expanded && cell.state !== "expanded" ? expandedTokens : tokens;
         check("the way it points", mark.rotate, expanded ? "0deg" : rtl ? "90deg" : "-90deg");
         check("the press", mark.scale, cell.state === "pressed" ? "0.98" : "none");
-        check("chevron.turnMotion", mark.transitionDuration.split(", ")[0], duration(tokens["chevron.turnMotion"]));
+        check("chevron.turnMotion", mark.transitionDuration.split(", ")[0], duration(motionTokens["chevron.turnMotion"]));
+        check("chevron.turnMotion's curve", firstTransitionItem(mark.transitionTimingFunction), curve(motionTokens["chevron.turnMotion"]));
         check("indicator.pressMotion on the glyph", mark.transitionDuration.split(", ")[1], duration(tokens["indicator.pressMotion"]));
 
         // The shared ring.
@@ -118,7 +130,9 @@ function measureChevrons({ cells, sections }) {
         const content = chevron.getRootNode().getElementById(chevron.getAttribute("aria-controls"));
         check("the content's hidden", content.hidden, !expanded);
         check("the content shown", content.getClientRects().length > 0, expanded);
-        check("content.revealMotion", getComputedStyle(content).transitionDuration.split(", ")[0], duration(tokens["content.revealMotion"]));
+        const contentStyle = getComputedStyle(content);
+        check("content.revealMotion", contentStyle.transitionDuration.split(", ")[0], duration(motionTokens["content.revealMotion"]));
+        check("content.revealMotion's curve", firstTransitionItem(contentStyle.transitionTimingFunction), curve(motionTokens["content.revealMotion"]));
 
         // The cell inside its header, a ListRow or the group's first row, and above the content: it never takes a
         // press meant for what is beside or under it. The content directly under the header, across the group.
@@ -339,18 +353,21 @@ test("a tree's content list keeps no margin, padding or marker of its own: a chi
   expect(seen).toEqual({ list: ["0px", "0px", "none"], edge: 0, gap: 0 });
 });
 
-test("unfolding turns the glyph in motion.fold and fades the content in; folding fades it out; reduced motion turns at once", async ({ page, browserName }) => {
+test("unfolding turns the glyph in motion.unfold and fades the content in; folding shuts in motion.fold; reduced motion turns at once", async ({ page, browserName }) => {
   await mount(page, groups);
-  const foldMotion = await page.evaluate(() => {
-    const probe = document.createElement("div");
-    probe.style.transitionDuration = "var(--westron-motion-fold-duration)";
-    probe.style.transitionTimingFunction = "var(--westron-motion-fold-timing-function)";
-    document.body.append(probe);
-    const s = getComputedStyle(probe);
-    const out = [s.transitionDuration, s.transitionTimingFunction];
-    probe.remove();
-    return out;
-  });
+  const readMotion = (name) =>
+    page.evaluate((name) => {
+      const probe = document.createElement("div");
+      probe.style.transitionDuration = `var(--westron-motion-${name}-duration)`;
+      probe.style.transitionTimingFunction = `var(--westron-motion-${name}-timing-function)`;
+      document.body.append(probe);
+      const s = getComputedStyle(probe);
+      const out = [s.transitionDuration, s.transitionTimingFunction];
+      probe.remove();
+      return out;
+    }, name);
+  const unfoldMotion = await readMotion("unfold");
+  const foldMotion = await readMotion("fold");
   const firstTransitionItem = (value) => {
     let depth = 0;
     for (let i = 0; i < value.length; i += 1) {
@@ -360,6 +377,7 @@ test("unfolding turns the glyph in motion.fold and fades the content in; folding
     }
     return value.trim();
   };
+  // Collapsed at rest: ready to fold shut in motion.fold.
   expect(firstTransitionItem(await computed(page, "#one", "transition-duration", "::after"))).toBe(foldMotion[0]);
   expect(firstTransitionItem(await computed(page, "#one", "transition-timing-function", "::after"))).toBe(foldMotion[1]);
   expect(firstTransitionItem(await computed(page, "#one-items", "transition-duration"))).toBe(foldMotion[0]);
@@ -379,9 +397,19 @@ test("unfolding turns the glyph in motion.fold and fades the content in; folding
       document.getElementById("one").click();
     });
   await press();
+  // Expanded: unfolding runs in motion.unfold.
+  expect(firstTransitionItem(await computed(page, "#one", "transition-duration", "::after"))).toBe(unfoldMotion[0]);
+  expect(firstTransitionItem(await computed(page, "#one", "transition-timing-function", "::after"))).toBe(unfoldMotion[1]);
+  expect(firstTransitionItem(await computed(page, "#one-items", "transition-duration"))).toBe(unfoldMotion[0]);
+  expect(firstTransitionItem(await computed(page, "#one-items", "transition-timing-function"))).toBe(unfoldMotion[1]);
   expect(await running()).toEqual(["one-items opacity", "one::after rotate"]);
   await settle(page);
   await press();
+  // Collapsed again: folding runs in motion.fold.
+  expect(firstTransitionItem(await computed(page, "#one", "transition-duration", "::after"))).toBe(foldMotion[0]);
+  expect(firstTransitionItem(await computed(page, "#one", "transition-timing-function", "::after"))).toBe(foldMotion[1]);
+  expect(firstTransitionItem(await computed(page, "#one-items", "transition-duration"))).toBe(foldMotion[0]);
+  expect(firstTransitionItem(await computed(page, "#one-items", "transition-timing-function"))).toBe(foldMotion[1]);
   if (browserName === "firefox") {
     // Firefox runs no transition of display: the content leaves at once, without the fade.
     expect(await running()).toEqual(["one::after rotate"]);
@@ -400,6 +428,7 @@ test("unfolding turns the glyph in motion.fold and fades the content in; folding
   const contentDuration = await computed(page, "#one-items", "transition-duration");
   expect(parseFloat(contentDuration) * (contentDuration.endsWith("ms") ? 1 : 1000)).toBeCloseTo(parseFloat(fade) * (fade.endsWith("ms") ? 1 : 1000), 3);
   await press();
+  expect(await computed(page, "#one", "transition-property", "::after")).toBe("none");
   expect(await running()).toEqual(["one-items opacity"]);
 });
 

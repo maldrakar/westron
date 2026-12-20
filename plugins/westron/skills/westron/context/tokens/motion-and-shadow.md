@@ -20,8 +20,10 @@ product's own. The design language: `../design-language/05-motion.md`.
 - `motion.check` → `.check` (0.35 s, a spring): A check popping into a done task. A tactile spring with a visible
   overshoot.
 - `motion.move` → `.move` (0.35 s, a spring): Something moving to a new place: a reordered row, a dropped item.
-- `motion.fold` → `.fold` (0.35 s, a spring): A branch or section folding or unfolding: a tactile spring curtain with a
-  short visible rebound.
+- `motion.unfold` → `.unfold` (0.35 s, a spring): A branch or section unfolding: a tactile spring curtain with a short
+  visible rebound.
+- `motion.fold` → `.fold` (0.2 s): A branch or section folding shut: quicker than unfolding, on an ease curve with no
+  spring and no bounce.
 - `motion.enter` → `.enter` (0.35 s, a spring): Something appearing: a popover, a menu, an inserted row.
 - `motion.leave` → `.leave` (0.2 s): Something leaving: a deleted row, a closing popover. Leaving is quicker than
   entering and does not bounce.

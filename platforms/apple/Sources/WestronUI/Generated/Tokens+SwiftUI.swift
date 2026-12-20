@@ -36,7 +36,12 @@ extension Animation {
         Animation(Westron.Transition.move)
     }
 
-    /// A branch or section folding or unfolding: a tactile spring curtain with a short visible rebound.
+    /// A branch or section unfolding: a tactile spring curtain with a short visible rebound.
+    public static var unfold: Animation {
+        Animation(Westron.Transition.unfold)
+    }
+
+    /// A branch or section folding shut: quicker than unfolding, on an ease curve with no spring and no bounce.
     public static var fold: Animation {
         Animation(Westron.Transition.fold)
     }

@@ -6,7 +6,9 @@ spacing rhythm and where the page margin applies. Revised 2026-11-20: buttons ar
 the minimum hit target; then filled fields, a capsule on one line, and the check's quiet ring. Revised 2026-11-23:
 the floating button's glass, the one exception to flat fills (decisions/0015). Revised 2026-12-16: `radius.row` moves
 from `radius.100` (8 px) to `radius.300` (24 px) for capsule-ended single-line row highlights (#327). Revised
-2026-12-19: added `typography.body.medium` and `motion.fold` from the `todo-app#289` pilot (#333).
+2026-12-19: added `typography.body.medium` and `motion.fold` from the `todo-app#289` pilot (#333). Revised 2026-12-20:
+split bouncy `motion.unfold` (`350 ms`, spring `bounce: 0.3`) from crisp non-spring `motion.fold` (`200 ms`,
+`easing.ease`) from the `todo-app#294` pilot (#339).
 
 ## Context
 
@@ -120,7 +122,8 @@ The owner chose B: the soft shape and its rhythm, with the cobalt palette (decis
   | `motion.toggle` | 0.25 s, 0.1 | `standard` | a switch's thumb, a segmented selection |
   | `motion.check` | 0.35 s, 0.2 | `standard` | a check popping: a visible overshoot |
   | `motion.move` | 0.35 s, 0.15 | `standard` | a reordered row, a drop |
-  | `motion.fold` | 0.35 s, 0.3 | `standard` | a branch or section folding or unfolding: a tactile spring rebound |
+  | `motion.unfold` | 0.35 s, 0.3 | `standard` | a branch or section unfolding: a tactile spring rebound |
+  | `motion.fold` | — | 200 ms, `ease` | a branch or section folding shut, quicker than unfolding and without a spring |
   | `motion.enter` | 0.35 s, 0.15 | `enter` | a popover, a menu, an inserted row |
   | `motion.leave` | — | 200 ms, `exit` | something leaving, quicker than it came |
   | `motion.reveal` | 0.5 s, 0.1 | `standard` | a sheet, a side panel, an opened card |
@@ -284,6 +287,20 @@ delegation, `CLAUDE.md`):
   a short visible rebound for branches and sections folding or unfolding (`Disclosure`). `motion.check` and
   `motion.fold` are the two motions with a visible overshoot; `motion.move` keeps its light bounce (`0.15`) for
   reordering and drops.
+
+## Revision of 2026-12-20
+
+Validated on physical iPhone in the `todo-app#294` pilot (#339): unfolding a branch or section benefits from the
+`350 ms` `bounce: 0.3` tactile spring curtain, whereas folding shut feels sluggish or bouncy on a spring (even
+`bounce: 0`'s ~420 ms exponential tail) and settles crisply on a `200 ms` non-spring `easing.ease` curve — matching
+`design-language/05`'s directional asymmetry for `motion.enter` (`350 ms` spring) vs `motion.leave` (`200 ms`
+non-spring).
+
+- **`motion.unfold`.** `350 ms`, `easing.standard`, spring `(duration: 0.35, bounce: 0.3)`: a tactile spring curtain with
+  a short visible rebound for branches and sections unfolding (`Disclosure`).
+- **`motion.fold`.** `200 ms`, `easing.ease`, no spring and no bounce: quicker than unfolding, settling crisply when a
+  branch or section folds shut (`Disclosure`).
+- `motion.check` and `motion.unfold` are the two motions with a visible overshoot.
 
 ## Why
 

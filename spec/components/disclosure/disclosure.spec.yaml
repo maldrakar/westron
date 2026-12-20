@@ -5,7 +5,9 @@
 # measured.
 # Bouncy `motion.fold` and the guide-safe clipped curtain were added on 2026-12-19 (#333,
 # decisions/0002-bouncy-curtain-and-guide-continuity.md), approved under the owner's confirmation on pilot todo-app#289
-# and standing delegation (CLAUDE.md).
+# and standing delegation (CLAUDE.md). Asymmetric `motion.unfold` (bouncy 350 ms spring) and `motion.fold` (crisp
+# 200 ms non-spring ease) were split on 2026-12-20 (#339, decisions/0003-asymmetric-unfold-and-fold-motion.md) after
+# physical iPhone validation on todo-app#294.
 id: disclosure
 status: approved
 description: >-
@@ -32,19 +34,20 @@ description: >-
   pointer the cell shows a circle of size.control.s, growing with the glyph up to the xxxLarge text size as a ListRow's
   horizontal structure does, in color.background.hover; the hover begins and ends at the drawn circle, not at the hit
   area around it. Pressed, the circle is color.background.pressed and the chevron scales down to 98 %, in
-  motion.press; the hover tint changes in motion.fade. A toggle by the chevron or the keyboard moves in motion.fold,
-  the tactile spring motion of a branch or section folding (design-language/05; decisions/0002): the chevron's turn, the
-  content's reveal inside a guide-safe clipped curtain that reveals top-down by at most half the first subview's height
-  at solid opacity so ancestor border.guide lines stay continuous and distributes spring overshoot evenly across
-  contiguous child ListRow vertical padding so guides never break, and whatever stands after the group, which moves with
-  it. Folding runs the same in reverse, keeping outgoing content mounted until the spring settles while disabling hit
-  testing and hiding it from assistive technology immediately, and preserving velocity if reversed mid-flight. A change
+  motion.press; the hover tint changes in motion.fade. A toggle by the chevron or the keyboard unfolds open in
+  motion.unfold, the tactile spring motion of a branch or section unfolding, and folds shut in motion.fold, quicker on
+  an ease curve with no spring (design-language/05; decisions/0002, 0003): the chevron's turn, the content's reveal
+  inside a guide-safe clipped curtain that reveals top-down by at most half the first subview's height at solid opacity
+  so ancestor border.guide lines stay continuous and distributes spring overshoot evenly across contiguous child
+  ListRow vertical padding so guides never break, and whatever stands after the group, which moves with it. Folding
+  runs in reverse in motion.fold, keeping outgoing content mounted until the transition settles while disabling hit
+  testing and hiding it from assistive technology immediately, and smoothly retargeting if reversed mid-flight. A change
   of the binding made by the product moves as the product's own transaction says (jumping straight to the resting state
-  with no curtain animation when the transaction carries no animation). Under Reduce Motion motion.fold takes its reduced
-  form (decisions/0013): the chevron points its new way at once, with no turn, the group's height and whatever stands
-  after it change at once with no vertical slide, and the content fades in or out where it stands in motion.fade, the
-  fade westron has; chapter 05's cap of 150 ms for travel's reduced fade has no token yet (chapter 05, open question 1;
-  decisions/0001, "Open"); the press keeps its tint and loses its scale. Disabled draws the chevron and its
+  with no curtain animation when the transaction carries no animation). Under Reduce Motion motion.unfold and
+  motion.fold take their reduced form (decisions/0013): the chevron points its new way at once, with no turn, the
+  group's height and whatever stands after it change at once with no vertical slide, and the content fades in or out
+  where it stands in motion.fade, the fade westron has; chapter 05's cap of 150 ms for travel's reduced fade has no
+  token yet (chapter 05, open question 1; decisions/0001, "Open"); the press keeps its tint and loses its scale. Disabled draws the chevron and its
   cell at opacity.disabled, with no hover or press; the group keeps its expansion, and the label and the content are
   the product's, which .disabled reaches as it reaches any view. Disabled is the group's: the cell takes its enabled
   state and its look from the group, not from its label, so a label disabled alone, a ListRow or any other, leaves the
@@ -82,7 +85,10 @@ context:
 
 tokens:
   chevron.color: color.icon.tertiary
-  chevron.turnMotion: motion.fold
+  chevron.turnMotion:
+    token: motion.fold
+    cases:
+      - { when: { state: expanded }, token: motion.unfold }
   indicator.shape: capsule
   indicator.size: size.control.s
   indicator.background:
@@ -97,7 +103,10 @@ tokens:
   indicator.pressMotion: motion.press
   indicator.hoverMotion: motion.fade
   hitArea.size: size.target.minimum
-  content.revealMotion: motion.fold
+  content.revealMotion:
+    token: motion.fold
+    cases:
+      - { when: { state: expanded }, token: motion.unfold }
 
 accessibility:
   role: disclosure
@@ -127,16 +136,17 @@ platforms:
       macOS 14 without availability checks); expanded is configuration.isExpanded, the system's binding, which the
       product passes as DisclosureGroup(isExpanded:) or leaves to the group's own state. The style draws the header,
       the chevron's cell and the content's placement and reveal; the label, the content, the binding and the role stay
-      the system's. The chevron's cell is a system Button that toggles configuration.isExpanded in motion.fold (under
-      Reduce Motion with no animation, the content fading on its own in motion.fade), drawn by a ButtonStyle that sees
-      isPressed, its focus the system's and its hover followed with onContinuousHover against the drawn circle, as
-      Chip's is; the glyph is Image(.chevron) at imageScale(.small), hidden from assistive technology. The content runs
-      in a clipped curtain driven by motion.fold (motion.fade under Reduce Motion) that mounts nothing when collapsed at
-      rest, starts settled with zero animation overhead when expanded at rest, keeps outgoing content mounted until the
-      spring settles (completionCriteria: .removed, with a fallback timer for non-display-link hosts), glides by at most
-      half the first subview's height at solid opacity so ancestor border.guide lines stay continuous, and distributes
+      the system's. The chevron's cell is a system Button that toggles configuration.isExpanded in motion.unfold when
+      unfolding and motion.fold when folding shut (under Reduce Motion with no animation, the content fading on its own
+      in motion.fade), drawn by a ButtonStyle that sees isPressed, its focus the system's and its hover followed with
+      onContinuousHover against the drawn circle, as Chip's is; the glyph is Image(.chevron) at imageScale(.small),
+      hidden from assistive technology. The content runs in a clipped curtain driven by motion.unfold when unfolding and
+      motion.fold when folding shut (motion.fade under Reduce Motion) that mounts nothing when collapsed at rest, starts
+      settled with zero animation overhead when expanded at rest, keeps outgoing content mounted until the transition
+      settles (completionCriteria: .removed, with a fallback timer for non-display-link hosts), glides by at most half
+      the first subview's height at solid opacity so ancestor border.guide lines stay continuous, and distributes
       progress > 1 spring overshoot across contiguous child ListRows through a package-internal vertical padding hook
-      so guides stay gap-free (decisions/0002). For assistive technology the Button is represented by what the system's own
+      so guides stay gap-free (decisions/0002, 0003). For assistive technology the Button is represented by what the system's own
       DisclosureGroup is on each OS (accessibilityRepresentation), laid out in the cell's frame and named by the label,
       or by the row's title when a ListRow draws the cell: on macOS the system's DisclosureGroup on the same binding in
       its automatic style, a disclosure triangle whose value is 1 expanded and 0 collapsed, one element with its label
@@ -220,8 +230,9 @@ platforms:
       focus ring is the shared outline of westron.base, stroke.focus in color.border.focus, space.focus-offset off the
       round cell (decisions/0020, point 6.2, taken in #156); the glyph prints, and under forced colors it is CanvasText,
       GrayText while disabled. Differences from Apple: the focus ring is westron's, where Apple's is the system's; the
-      group's height changes at once and the content only fades in motion.fold (--westron-motion-fold-*), where Apple
-      runs a guide-safe clipped spring curtain in motion.fold;
+      group's height changes at once and the content only fades in motion.unfold (--westron-motion-unfold-*) when
+      unfolding and motion.fold (--westron-motion-fold-*) when folding shut, where Apple runs a guide-safe clipped
+      curtain in motion.unfold and motion.fold;
       Firefox, which has no transition of display, folds at once with no fade out, and fades the reveal as the others
       do; a reveal the product makes with no press, the chevron neither hovered nor focused, does not fade; the cell
       grows with the text past xxxLarge, where Apple's stops; the glyph keeps its stroke under the label's weight,

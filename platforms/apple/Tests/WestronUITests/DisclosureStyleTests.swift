@@ -48,6 +48,11 @@
             for line in lines[(start + 1)...] {
                 guard line.hasPrefix("    ") else { break }
                 let text = line.trimmingCharacters(in: .whitespaces)
+                if text.hasPrefix("token: ") {
+                    let value = String(text.dropFirst("token: ".count)).trimmingCharacters(in: .whitespaces)
+                    binding.token = value == "null" ? nil : value
+                    continue
+                }
                 guard text.hasPrefix("- {") else { continue }
                 let state = try #require(text.range(of: "state: "))
                 let name = String(text[state.upperBound...].prefix { $0 != " " && $0 != "}" })
@@ -101,15 +106,23 @@
             #expect(DisclosureMetrics.angle(expanded: false, layoutDirection: .rightToLeft) == .degrees(90))
         }
 
-        @Test("a toggle moves in motion.fold and turns the chevron; under Reduce Motion nothing moves")
-        func motion() {
+        @Test("unfolding moves in motion.unfold and folding in motion.fold; under Reduce Motion nothing moves")
+        func motion() throws {
+            let turn = try Self.binding("chevron.turnMotion")
+            let reveal = try Self.binding("content.revealMotion")
+            #expect(turn.resolve([.expanded]) == "motion.unfold")
+            #expect(turn.resolve([]) == "motion.fold")
+            #expect(reveal.resolve([.expanded]) == "motion.unfold")
+            #expect(reveal.resolve([]) == "motion.fold")
             let full = DisclosureMotion(reduceMotion: false)
-            #expect(full.toggle == .fold)
+            #expect(full.toggle(expanding: true) == .unfold)
+            #expect(full.toggle(expanding: false) == .fold)
             #expect(full.turns)
             #expect(full.scale(pressed: true) == 0.98)
             #expect(full.press == .press && full.hover == .fade)
             let reduced = DisclosureMotion(reduceMotion: true)
-            #expect(reduced.toggle == nil, "under Reduce Motion something slides")
+            #expect(reduced.toggle(expanding: true) == nil, "under Reduce Motion something slides")
+            #expect(reduced.toggle(expanding: false) == nil, "under Reduce Motion something slides")
             #expect(!reduced.turns)
             #expect(reduced.scale(pressed: true) == 1)
             // A press keeps its tint under Reduce Motion.
@@ -348,7 +361,7 @@
             for _ in 0..<3 { host.layout() }
             #expect(record.cells.last == 1, "the collapsed parent kept its child mounted: \(record.cells)")
 
-            // Animated expand (`withAnimation(.fold)`) mounts the curtain with `isAnimating == true` and clipping active.
+            // Animated expand (`withAnimation(.unfold)`) mounts the curtain with `isAnimating == true` and clipping active.
             let animatedRecord = Record()
             let animatedExpanded = ExpandedBox()
             let animatedHost = Host(
@@ -356,7 +369,7 @@
                     expanded: animatedExpanded, record: animatedRecord, rowHidesLayoutValue: rowHidesLayoutValue))
             animatedHost.layout()
             #expect(animatedRecord.slotEnds.isEmpty, "the collapsed animated parent lays out its content")
-            withAnimation(.fold) {
+            withAnimation(.unfold) {
                 animatedExpanded.value = true
             }
             for _ in 0..<5 { animatedHost.layout() }

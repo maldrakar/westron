@@ -76,6 +76,7 @@ it does, what each token is for, and the web library are on [westron's site](htt
 - ``SwiftUICore/Animation/toggle``, on `Animation`
 - ``SwiftUICore/Animation/check``, on `Animation`
 - ``SwiftUICore/Animation/move``, on `Animation`
+- ``SwiftUICore/Animation/unfold``, on `Animation`
 - ``SwiftUICore/Animation/fold``, on `Animation`
 - ``SwiftUICore/Animation/enter``, on `Animation`
 - ``SwiftUICore/Animation/leave``, on `Animation`

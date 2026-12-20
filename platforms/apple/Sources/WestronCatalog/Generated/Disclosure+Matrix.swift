@@ -15,7 +15,7 @@ import WestronUI
             component: "disclosure",
             options: [Option("variant", values: ["chevron"])],
             states: ["expanded", "hover", "focus", "pressed", "disabled"],
-            unbound: ["expanded", "focus"],
+            unbound: ["focus"],
             columns: "variant",
             platforms: [],
             excluded: [],

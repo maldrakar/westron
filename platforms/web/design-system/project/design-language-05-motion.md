@@ -5,7 +5,7 @@ decisions/0013, which the owner accepted by choosing direction B.
 
 Motion explains a change and then gets out of the way (chapter 00, principle 3). Every westron motion answers "what
 changed, and where did it go?". Direction B moves on springs with a light bounce: a thing arrives quickly and settles
-with a short tail, and only a check popping and a section folding visibly overshoot. This chapter says why. The values
+with a short tail, and only a check popping and a section unfolding visibly overshoot. This chapter says why. The values
 are in decisions/0013, `tokens/primitive/easing.tokens.json` and `tokens/semantic/motion.tokens.json`.
 
 ## What is westron's and what is the system's
@@ -16,7 +16,7 @@ Navigation motion belongs to the system: push and pop, sheets, popovers, menus, 
 under Reduce Motion (chapter 09). westron's motions cover what westron draws: the content layer, and a surface the platform leaves to the
 app, such as a popover on the web. A system sheet keeps the system's motion, even though `motion.reveal` names sheets.
 
-## Nine motions, named by what moves
+## Ten motions, named by what moves
 
 | Token | What moves | Spring |
 |---|---|---|
@@ -25,18 +25,20 @@ app, such as a popover on the web. A system sheet keeps the system's motion, eve
 | `motion.toggle` | A small thing changing place: a switch's thumb, a segmented selection | A light bounce |
 | `motion.check` | A check popping into a done task | A visible overshoot |
 | `motion.move` | Something moving to a new place: a reordered row, a drop | A light bounce |
-| `motion.fold` | A branch or section folding or unfolding | A tactile spring rebound |
+| `motion.unfold` | A branch or section unfolding | A tactile spring rebound |
+| `motion.fold` | A branch or section folding shut | None |
 | `motion.enter` | Something appearing: a popover, a menu, an inserted row | A light bounce |
 | `motion.leave` | Something leaving: a deleted row, a closing popover | None |
 | `motion.reveal` | A large surface appearing: a sheet, a side panel, an opened card | A light bounce |
 
 - **A name says what kind of change it is.** A row and a card that move both take `motion.move`, so the same change
-  looks the same in every component. An agent has nine names to choose from, and each says when it applies.
+  looks the same in every component. An agent has ten names to choose from, and each says when it applies.
 - **Feedback is quickest, a large surface slowest.** `press` answers at once and `toggle` takes a little longer.
-  `check`, `move`, `fold` and `enter` take long enough for the eye to follow, and `reveal` is the longest. A motion is
+  `check`, `move`, `unfold` and `enter` take long enough for the eye to follow, and `reveal` is the longest. A motion is
   never longer than it needs to be understood.
-- **Leaving is quicker than arriving.** `leave` takes less time than `enter` and does not bounce. A person watches what
-  arrives; what leaves only needs to be seen going.
+- **Leaving is quicker than arriving.** `leave` takes less time than `enter` and does not bounce, and `fold` folds shut
+  quicker (`200 ms`, on `easing.ease`) without a spring than `unfold` opens. A person watches what arrives; what leaves
+  or folds away only needs to be seen going.
 - **Color does not bounce.** `fade` has no spring, because a tint or an opacity has no place to overshoot.
 
 ## Springs
@@ -52,10 +54,10 @@ app, such as a popover on the web. A system sheet keeps the system's motion, eve
 - **The bounce is light.** Most of westron's springs land with a short tail and no visible wobble. Apple describes a
   small bounce, "like around 15%", as one that "doesn't feel very bouncy yet, but the long tail feels a little more
   brisk" (WWDC23). `press` has no bounce at all, so a control answers without a wobble.
-- **Two motions overshoot visibly.** `motion.check` and `motion.fold` are the two motions with a tactile spring
-  overshoot: a check pops past its size and back to mark a done task, and a folding or unfolding branch lands with a
-  short visible rebound. `motion.move` keeps a light bounce for reordering and drops, and everything else settles calmly
-  (chapter 01).
+- **Two motions overshoot visibly.** `motion.check` and `motion.unfold` are the two motions with a tactile spring
+  overshoot: a check pops past its size and back to mark a done task, and an unfolding branch lands with a short
+  visible rebound, while `motion.fold` folds shut quicker without a spring. `motion.move` keeps a light bounce for
+  reordering and drops, and everything else settles calmly (chapter 01).
 - **One spring for every platform.** SwiftUI takes `spring(duration:bounce:)`. libadwaita and Compose take stiffness
   `(2π / duration)²` and damping ratio `1 − bounce`. CSS samples the spring into `linear()` at build time. So all four
   overshoot by the same amount. The mapping is exact: it reproduces Apple's own worked example
@@ -72,7 +74,8 @@ motion, never a curve.
 - `easing.standard`: quick out, slow to settle. Something moving on screen, where the platform has no spring.
 - `easing.enter`: decelerates to rest. Something arriving; `motion.enter` uses it.
 - `easing.exit`: accelerates away. Something leaving, which the eye does not need to follow; `motion.leave` uses it.
-- `easing.ease`: CSS's `ease`, and libadwaita's. Fades of color and opacity; `motion.fade` uses it.
+- `easing.ease`: CSS's `ease`, and libadwaita's. Fades of color and opacity, and folding shut; `motion.fade` and
+  `motion.fold` use it.
 
 No curve overshoots. Overshoot comes only from a spring's bounce, so it is the same on every platform. A hand-made
 overshooting curve would differ on each (decisions/0013).

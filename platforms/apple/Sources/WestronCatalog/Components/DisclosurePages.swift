@@ -193,8 +193,9 @@
                 summary:
                     "DisclosureGroup(isExpanded:) { content } label: { label }.disclosureGroupStyle(.chevron): the "
                     + "collapse chevron in icon.tertiary at the label's end, pointing down while expanded and to the "
-                    + "trailing side while collapsed, turning in motion.fold; a circle of size.control.s under the "
-                    + "pointer (background.hover) and pressed (background.pressed); a hit area of size.target.minimum. "
+                    + "trailing side while collapsed, unfolding in motion.unfold and folding in motion.fold; a circle "
+                    + "of size.control.s under the pointer (background.hover) and pressed (background.pressed); a hit "
+                    + "area of size.target.minimum. "
                     + "Only the chevron folds: the label keeps its own action. On a ListRow the cell is the row's "
                     + "last trailing item; .disclosureAlignsLeaves() keeps a leaf's cell empty."
             ) {
