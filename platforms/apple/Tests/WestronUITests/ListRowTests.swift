@@ -1939,6 +1939,12 @@ struct ListRowTests {
             }, in: proposal)
         #expect(abs(passthrough.height - plain.height) < 0.5, "\(passthrough) vs \(plain)")
 
+        // Layout animatableData tracks progress directly for SwiftUI's Layout : Animatable interpolation.
+        var animatableLayout = ListRowInsertionRevealLayout(progress: 0.25, isActive: true, reduceMotion: false)
+        #expect(animatableLayout.animatableData == 0.25)
+        animatableLayout.animatableData = 0.75
+        #expect(animatableLayout.progress == 0.75)
+
         // Mounted inside a window, `.listRowAnimatesInsertion(true)` places the child at full natural height from Frame 0
         // and works on both a ListRow and a product inline field row standing in for a ListRow during creation.
         let rowProbe = show(
@@ -2006,7 +2012,94 @@ struct ListRowTests {
         let settledOuter = try #require(toggleFrames["outer"])
         #expect(abs(settledOuter.height - plain.height) < 0.5, "\(settledOuter) vs \(plain)")
     }
+
+    #if canImport(AppKit)
+        @Test(
+            "listRowAnimatesInsertion interpolates layout height across display frames rather than snapping on settle"
+        )
+        func animatesInsertionInterpolatesAcrossFrames() throws {
+            let proposal = CGSize(width: 320, height: 1000)
+            let naturalHeight = fittingSize(ListRow(action: {}) { Text("New List") }, in: proposal).height
+            #expect(naturalHeight >= .size.target.minimum - 0.5, "\(naturalHeight)")
+
+            let state = ListRowInsertionAnimationBox()
+            let samples = ListRowInsertionSamples()
+            let hosted = ListRowInsertionAnimationHost(state: state, samples: samples)
+
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 320, height: 320), styleMask: [.titled],
+                backing: .buffered, defer: false)
+            let hosting = NSHostingView(rootView: hosted)
+            window.contentView = hosting
+            window.orderFront(nil)
+            defer { window.orderOut(nil) }
+
+            func step(_ seconds: TimeInterval = 0.016) {
+                hosting.layoutSubtreeIfNeeded()
+                hosting.displayIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+            }
+
+            // Settle baseline with only the follower sibling mounted at y = 0.
+            for _ in 0..<3 { step(0.02) }
+            let baselineY = try #require(samples.followerMinY.last)
+            samples.followerMinY.removeAll()
+
+            // Mount the newly inserted row with `.listRowAnimatesInsertion(true)` above the follower sibling and
+            // sample ~16 ms ticks through `motion.enter` and settle.
+            state.inserted = true
+            for _ in 0..<60 {
+                step(0.016)
+            }
+
+            let relativeOffsets = samples.followerMinY.map { $0 - baselineY }
+            let intermediate = relativeOffsets.filter { $0 > 2 && $0 < naturalHeight - 2 }
+            #expect(
+                !intermediate.isEmpty,
+                "expected interpolated follower minY frames between 2 and \(naturalHeight - 2), got \(relativeOffsets)")
+            let settledOffset = try #require(relativeOffsets.last)
+            #expect(
+                abs(settledOffset - naturalHeight) < 1,
+                "expected settled follower offset \(naturalHeight), got \(settledOffset) (all: \(relativeOffsets))")
+        }
+    #endif
 }
+
+#if canImport(AppKit)
+    @Observable private final class ListRowInsertionAnimationBox: @unchecked Sendable {
+        var inserted = false
+    }
+
+    private final class ListRowInsertionSamples: @unchecked Sendable {
+        var followerMinY: [CGFloat] = []
+    }
+
+    private struct ListRowInsertionAnimationHost: View {
+        let state: ListRowInsertionAnimationBox
+        let samples: ListRowInsertionSamples
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                if state.inserted {
+                    ListRow(action: {}) {
+                        Text("New List")
+                    }
+                    .listRowAnimatesInsertion(true)
+                }
+                Color.clear
+                    .frame(height: 20)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.frame(in: .named("insertionHost")).minY
+                    } action: { y in
+                        samples.followerMinY.append(y)
+                    }
+                Spacer(minLength: 0)
+            }
+            .frame(width: 320, height: 320, alignment: .topLeading)
+            .coordinateSpace(.named("insertionHost"))
+        }
+    }
+#endif
 
 @Observable private final class ListRowInsertionToggleBox: @unchecked Sendable {
     var animatesInsertion = true
