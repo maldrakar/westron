@@ -148,16 +148,21 @@ size, where Apple's moves under the title at the accessibility sizes; the guides
 size class; a row of one line with an IconTile is 41px under a fine pointer, taller than the 28px target, to keep
 space.50 above and below the tile, as the web's body text is 17px, where macOS's system body text is 13pt and its 24pt
 tile fits inside a 28pt row; a section whose title is a labelled Rule is a heading holding the row's button, where
-Apple's row is one button announced as a heading too. The context animatesFromField is data-list-row-animates-from-field
+Apple's row is one button announced as a heading too; animatesInsertion takes its natural block size at once while
+fading opacity in motion.enter (motion.fade under prefers-reduced-motion: reduce), where Apple runs a clipped spring
+height curtain (0 to naturalHeight) in motion.enter. The context animatesFromField is data-list-row-animates-from-field
 on the row or an ancestor (data-list-row-animates-from-field="false" turns it off): CSS keyframes glide the title and
 subtitle's padding-inline-start from space.250 to 0 on motion.leave (dropped under prefers-reduced-motion: reduce),
 dissolve a decorative departing framed capsule with high-contrast outline and focus ring behind the words column from
 opacity 1 to 0 on motion.leave (motion.fade under prefers-reduced-motion: reduce), and fade the trailing slot and
-Disclosure chevron from opacity 0 to 1 on motion.fade (decisions/0005). The context navigation is
-data-list-row-navigation on the row or an ancestor (data-list-row-navigation="false" turns it off): the resting title
-uses typography.body.medium while selected keeps typography.body.strong (and any product .westron-text[data-role] still
-wins), and under a coarse pointer (@media (pointer: coarse) or data-pointer="coarse") the row's vertical padding is
-calc(space.75 + space.100) while fine pointers keep space.75 (decisions/0006).
+Disclosure chevron from opacity 0 to 1 on motion.fade (decisions/0005). The context animatesInsertion is
+data-list-row-animates-insertion on the row or an ancestor (data-list-row-animates-insertion="false" turns it off): CSS
+keyframes fade opacity from 0 to 1 on motion.enter (motion.fade under prefers-reduced-motion: reduce) while the row
+takes its natural block size at once (decisions/0007). The context navigation is data-list-row-navigation on the row or
+an ancestor (data-list-row-navigation="false" turns it off): the resting title uses typography.body.medium while
+selected keeps typography.body.strong (and any product .westron-text[data-role] still wins), and under a coarse pointer
+(@media (pointer: coarse) or data-pointer="coarse") the row's vertical padding is calc(space.75 + space.100) while fine
+pointers keep space.75 (decisions/0006).
 
 ## Behaviour
 
@@ -293,12 +298,19 @@ stroke.thin in high contrast, and focus ring color.border.focus at stroke.focus 
 words column's inline-start edge to the row's inline-end container.paddingHorizontal edge at height max(size.control.m,
 wordsHeight) vertically centred in the row dissolves from opacity 1 to 0 on motion.leave (motion.fade under Reduce
 Motion) and unmounts when complete, and any trailing slot and Disclosure chevron cell fade from opacity 0 to 1 on
-motion.fade (decisions/0005). For navigation trees (such as a lists screen or sidebar), setting the opt-in context
-navigation (`context`) raises the resting title role to typography.body.medium (keeping typography.body.strong when
-selected, unless the product sets another role on its title) and adds space.100 to container.paddingVertical on iOS and
-under coarse pointers on the web (space.75 + space.100, matching an inline framed size m TextField row so inline rename
-has zero vertical shift), while keeping space.75 on macOS, watchOS and fine pointers (decisions/0006). The row has no
-size option: the compact density's row sizes arrive with #33, and the default density is the only one.
+motion.fade (decisions/0005). When a newly inserted row mounts (a ListRow or a product's inline field row standing in
+for a ListRow during creation) and the product sets the context animatesInsertion (`context`), the row unfolds from
+height 0 to its natural height (aligned to its top edge, clipped vertically with horizontal bleed so outer focus rings
+and leading slots are never clipped, and keeping its full internal natural height and unbroken view identity from frame
+0) while fading opacity from 0 to 1 on motion.enter; under Reduce Motion it renders immediately at full natural height
+and fades opacity from 0 to 1 on motion.fade, and once settled or when off it passes layout and drawing straight through
+with zero resting pixel change and zero steady-state scroll overhead (decisions/0007). For navigation trees (such as a
+lists screen or sidebar), setting the opt-in context navigation (`context`) raises the resting title role to
+typography.body.medium (keeping typography.body.strong when selected, unless the product sets another role on its title)
+and adds space.100 to container.paddingVertical on iOS and under coarse pointers on the web (space.75 + space.100,
+matching an inline framed size m TextField row so inline rename has zero vertical shift), while keeping space.75 on
+macOS, watchOS and fine pointers (decisions/0006). The row has no size option: the compact density's row sizes arrive
+with #33, and the default density is the only one.
 
 ## On the platforms
 

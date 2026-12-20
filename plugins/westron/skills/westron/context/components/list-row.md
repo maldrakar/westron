@@ -22,6 +22,7 @@ ListRow { … } subtitle: { … } leading: { … } trailing: { … }
 ….insertionMark(.top)
 ….listRowPinsTrailing()
 ….listRowAnimatesFromField()
+….listRowAnimatesInsertion()
 ….listRowNavigation()
 ….selected(isSelected)
 ….chosen(isChosen)
@@ -54,6 +55,7 @@ public struct ListRow: View {
 extension View {
     public func listRowPinsTrailing(_: Bool = true) -> some View
     public func listRowAnimatesFromField(_: Bool = true) -> some View
+    public func listRowAnimatesInsertion(_: Bool = true) -> some View
     public func listRowNavigation(_: Bool = true) -> some View
     public func insertionMark(_: ListRowInsertionEdge?, level: Int = 0) -> some View
     public func selected(_: Bool) -> some View
@@ -129,6 +131,10 @@ The same look in several forms; the product picks one by what it writes.
   column glides back to its resting inline-start edge (dropped under Reduce Motion or on watchOS), a decorative
   departing framed capsule with high-contrast outline and focus ring around the words column dissolves and unmounts, and
   any trailing slot and Disclosure chevron cell fade in. Off by default (decisions/0005).
+- `animatesInsertion`, `.listRowAnimatesInsertion(_: Bool = true)`, on an ancestor: Unfolds a newly inserted row (a
+  ListRow or an inline field row standing in for one during creation) from height 0 to its natural height while fading
+  in (fading at full height under Reduce Motion), then passes layout straight through once settled. Off by default
+  (decisions/0007).
 - `navigation`, `.listRowNavigation(_: Bool = true)`, on an ancestor: Off by default, so task, subtask and picker rows
   stay compact (decisions/0006).
 

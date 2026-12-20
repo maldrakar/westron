@@ -1844,6 +1844,185 @@ struct ListRowTests {
             #expect(abs(navHeight - plainHeight) < 0.5, "non-touch navigation row \(navHeight) vs plain \(plainHeight)")
         #endif
     }
+
+    // MARK: - Inserted-row entry transition (decisions/0007)
+
+    @Test(
+        "ListRowInsertionMetrics computes normal motion unfold, overshoot opacity clamping, Reduce Motion full height, and fallback settle duration"
+    )
+    func insertionMetrics() {
+        #expect(ListRowInsertionMetrics.revealAnimation(reduceMotion: false) == .enter)
+        #expect(ListRowInsertionMetrics.revealAnimation(reduceMotion: true) == .fade)
+        #expect(
+            ListRowInsertionMetrics.fallbackSettleDuration(reduceMotion: false)
+                == Westron.Transition.enter.duration + Westron.Transition.reveal.duration)
+        #expect(ListRowInsertionMetrics.fallbackSettleDuration(reduceMotion: true) == Westron.Transition.fade.duration)
+
+        // Opacity clamps both negative undershoot and spring overshoot above 1.
+        #expect(ListRowInsertionMetrics.opacity(progress: -0.25) == 0)
+        #expect(ListRowInsertionMetrics.opacity(progress: 0) == 0)
+        #expect(abs(ListRowInsertionMetrics.opacity(progress: 0.5) - 0.5) < 0.0001)
+        #expect(ListRowInsertionMetrics.opacity(progress: 1) == 1)
+        #expect(ListRowInsertionMetrics.opacity(progress: 1.15) == 1)
+
+        // Normal motion unfolds 0 -> naturalHeight (preserving spring overshoot while clamping negative inputs).
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: 0, reduceMotion: false) == 0)
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: 0.5, reduceMotion: false) == 24)
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: 1, reduceMotion: false) == 48)
+        #expect(
+            abs(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: 1.1, reduceMotion: false) - 52.8)
+                < 0.01)
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: -0.1, reduceMotion: false) == 0)
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: -12, progress: 0.5, reduceMotion: false) == 0)
+
+        // Reduce Motion keeps full natural height immediately at every progress value.
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: 0, reduceMotion: true) == 48)
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: 0.5, reduceMotion: true) == 48)
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: 48, progress: 1.15, reduceMotion: true) == 48)
+        #expect(ListRowInsertionMetrics.revealedHeight(naturalHeight: -12, progress: 0.5, reduceMotion: true) == 0)
+    }
+
+    @Test(
+        "ListRowInsertionClipShape clips vertically with horizontal space.800 bleed while active and expands on all sides once settled"
+    )
+    func insertionClipShape() {
+        let rect = CGRect(x: 10, y: 20, width: 300, height: 24)
+        let bleed = CGFloat.space800
+
+        let active = ListRowInsertionClipShape(clipsVertically: true, bleed: bleed).path(in: rect).boundingRect
+        #expect(abs(active.minX - (rect.minX - bleed)) < 0.01, "\(active)")
+        #expect(abs(active.width - (rect.width + bleed * 2)) < 0.01, "\(active)")
+        #expect(abs(active.minY - rect.minY) < 0.01, "\(active)")
+        #expect(abs(active.height - rect.height) < 0.01, "\(active)")
+
+        let settled = ListRowInsertionClipShape(clipsVertically: false, bleed: bleed).path(in: rect).boundingRect
+        #expect(abs(settled.minX - (rect.minX - bleed)) < 0.01, "\(settled)")
+        #expect(abs(settled.minY - (rect.minY - bleed)) < 0.01, "\(settled)")
+        #expect(abs(settled.width - (rect.width + bleed * 2)) < 0.01, "\(settled)")
+        #expect(abs(settled.height - (rect.height + bleed * 2)) < 0.01, "\(settled)")
+    }
+
+    @Test(
+        "listRowAnimatesInsertion passes resting geometry straight through when false, unfolds from 0 while preserving child natural height, and snaps settled when cleared"
+    )
+    func animatesInsertionLayoutAndLifecycle() throws {
+        let proposal = CGSize(width: 320, height: 1000)
+        let plain = fittingSize(ListRow(action: {}) { Text("New List") }, in: proposal)
+        let disabled = fittingSize(
+            ListRow(action: {}) { Text("New List") }.listRowAnimatesInsertion(false), in: proposal)
+        #expect(abs(disabled.width - plain.width) < 0.5, "\(disabled) vs \(plain)")
+        #expect(abs(disabled.height - plain.height) < 0.5, "\(disabled) vs \(plain)")
+
+        // Active reveal layout unfolds 0 -> natural height under normal motion and stays full height under Reduce Motion.
+        let collapsed = fittingSize(
+            ListRowInsertionRevealLayout(progress: 0, isActive: true, reduceMotion: false) {
+                ListRow(action: {}) { Text("New List") }
+            }, in: proposal)
+        #expect(abs(collapsed.width - plain.width) < 0.5, "\(collapsed) vs \(plain)")
+        #expect(collapsed.height < 0.5, "\(collapsed)")
+
+        let halfway = fittingSize(
+            ListRowInsertionRevealLayout(progress: 0.5, isActive: true, reduceMotion: false) {
+                ListRow(action: {}) { Text("New List") }
+            }, in: proposal)
+        #expect(abs(halfway.height - plain.height * 0.5) < 1, "\(halfway) vs \(plain)")
+
+        let reduced = fittingSize(
+            ListRowInsertionRevealLayout(progress: 0, isActive: true, reduceMotion: true) {
+                ListRow(action: {}) { Text("New List") }
+            }, in: proposal)
+        #expect(abs(reduced.height - plain.height) < 0.5, "\(reduced) vs \(plain)")
+
+        let passthrough = fittingSize(
+            ListRowInsertionRevealLayout(progress: 0, isActive: false, reduceMotion: false) {
+                ListRow(action: {}) { Text("New List") }
+            }, in: proposal)
+        #expect(abs(passthrough.height - plain.height) < 0.5, "\(passthrough) vs \(plain)")
+
+        // Mounted inside a window, `.listRowAnimatesInsertion(true)` places the child at full natural height from Frame 0
+        // and works on both a ListRow and a product inline field row standing in for a ListRow during creation.
+        let rowProbe = show(
+            ListRow(level: 1, action: {}) {
+                Text("New List")
+            } leading: {
+                Icon(.folder)
+            }
+            .listRowProbed("row")
+            .listRowAnimatesInsertion(true)
+            .frame(width: 320))
+        let rowFrame = try #require(rowProbe["row"])
+        #expect(abs(rowFrame.width - 320) < 0.5, "\(rowFrame)")
+        #expect(rowFrame.height >= plain.height - 0.5, "\(rowFrame) vs \(plain)")
+
+        let fieldFrames = Frames()
+        TextFieldStyleTests.show(
+            HStack(spacing: .space150) {
+                Icon(.folder)
+                TextField("New List", text: .constant("")).textFieldStyle(.framed)
+            }
+            .recordingFrame("inlineField", in: fieldFrames)
+            .listRowAnimatesInsertion(true)
+            .frame(width: 320))
+        let fieldFrame = try #require(fieldFrames["inlineField"])
+        #expect(abs(fieldFrame.width - 320) < 0.5, "\(fieldFrame)")
+        #expect(fieldFrame.height >= CGFloat.size.control.m - 0.5, "\(fieldFrame)")
+
+        // Clearing `animatesInsertion` from true to false snaps immediately to resting full height.
+        let state = ListRowInsertionToggleBox()
+        let toggleFrames = Frames()
+        let hosted = ListRowInsertionToggleHost(state: state, frames: toggleFrames)
+            .frame(width: 320, height: 320, alignment: .topLeading)
+        #if canImport(AppKit)
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 320, height: 320), styleMask: [.titled],
+                backing: .buffered, defer: false)
+            window.contentView = NSHostingView(rootView: hosted)
+            window.orderFront(nil)
+            defer { window.orderOut(nil) }
+            func pump() {
+                for _ in 0..<3 {
+                    window.contentView?.layoutSubtreeIfNeeded()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+                }
+            }
+            pump()
+            state.animatesInsertion = false
+            pump()
+        #else
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 320))
+            window.rootViewController = UIHostingController(rootView: hosted)
+            window.isHidden = false
+            defer { window.isHidden = true }
+            func pump() {
+                for _ in 0..<3 {
+                    window.layoutIfNeeded()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+                }
+            }
+            pump()
+            state.animatesInsertion = false
+            pump()
+        #endif
+        let settledOuter = try #require(toggleFrames["outer"])
+        #expect(abs(settledOuter.height - plain.height) < 0.5, "\(settledOuter) vs \(plain)")
+    }
+}
+
+@Observable private final class ListRowInsertionToggleBox: @unchecked Sendable {
+    var animatesInsertion = true
+}
+
+private struct ListRowInsertionToggleHost: View {
+    let state: ListRowInsertionToggleBox
+    let frames: Frames
+
+    var body: some View {
+        ListRow(action: {}) {
+            Text("New List")
+        }
+        .listRowAnimatesInsertion(state.animatesInsertion)
+        .recordingFrame("outer", in: frames)
+    }
 }
 
 private struct ListRowNavigationReader: View {
